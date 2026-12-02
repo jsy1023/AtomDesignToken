@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 
 export default function BlocksHubPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<BlockCategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -131,7 +131,13 @@ export default function BlocksHubPage() {
         {filteredBlocks.length === 0 ? (
           <div className="py-20 text-center rounded-(--radius) border border-dashed border-(--border-subtle)">
             <h3 className="text-sm font-semibold text-(--text-primary)">{t('blocks.noResults')}</h3>
-            <p className="text-xs text-(--text-secondary) mt-1">카테고리나 검색어를 변경해 보세요.</p>
+            <p className="text-xs text-(--text-secondary) mt-1">
+              {locale === 'en'
+                ? 'Try changing the category or search query.'
+                : locale === 'ja'
+                ? 'カテゴリーや検索キーワードを変更してみてください。'
+                : '카테고리나 검색어를 변경해 보세요.'}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -161,7 +167,7 @@ export default function BlocksHubPage() {
                     add {block.id}
                   </span>
                   <span className="inline-flex items-center gap-0.5 text-xs text-(--text-primary) group-hover:translate-x-0.5 transition-transform">
-                    <span>문서</span>
+                    <span>{locale === 'en' ? 'Docs' : locale === 'ja' ? '詳細' : '문서'}</span>
                     <ArrowRight className="w-3 h-3" />
                   </span>
                 </div>

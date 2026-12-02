@@ -10,25 +10,25 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
-  if (locale === 'en') {
-    return {
+  const metaByLocale = {
+    en: {
       title: 'Local Studio Guide | AtomDesignToken',
       description:
         'How to run npx atomsystem studio, edit tokens and components in the local GUI, save SSOT files, and sync with Figma.',
-    };
-  }
-  if (locale === 'ja') {
-    return {
+    },
+    ja: {
       title: 'ローカルスタジオガイド | AtomDesignToken',
       description:
         'npx atomsystem studio の起動方法からトークン・コンポーネントの編集、保存、Figma連携までの使い方ガイド。',
-    };
-  }
-  return {
-    title: '로컬 스튜디오 가이드 | AtomDesignToken',
-    description:
-      'npx atomsystem studio 실행 방법부터 토큰/컴포넌트 편집, 저장 및 Figma 연동까지 로컬 스튜디오 사용 가이드.',
+    },
+    ko: {
+      title: '로컬 스튜디오 가이드 | AtomDesignToken',
+      description:
+        'npx atomsystem studio 실행 방법부터 토큰/컴포넌트 편집, 저장 및 Figma 연동까지 로컬 스튜디오 사용 가이드.',
+    },
   };
+
+  return locale === 'en' ? metaByLocale.en : locale === 'ja' ? metaByLocale.ja : metaByLocale.ko;
 }
 
 export default function LocalStudioGuidePage() {

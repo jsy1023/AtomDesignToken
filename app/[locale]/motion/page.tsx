@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useLocale } from 'next-intl';
 import { Header } from '@/components/Header';
 import { Button, NativeSelect, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Card } from '@/components/ui';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 
 export default function MotionPage() {
+  const locale = useLocale();
   const { theme } = useThemeEditor();
   const { t } = useI18n();
   const brandColor = theme?.color?.primary || 'var(--accent-primary)';
@@ -82,10 +84,18 @@ export default function MotionPage() {
             <div>
               <h2 className="docs-h2 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-(--atom-color-warning)" />
-                실시간 모션 테스트 플레이그라운드
+                {locale === 'en'
+                  ? 'Live Motion Test Playground'
+                  : locale === 'ja'
+                  ? 'リアルタイムモーションテストプレイグラウンド'
+                  : '실시간 모션 테스트 플레이그라운드'}
               </h2>
               <p className="text-xs text-(--text-secondary) mt-0.5">
-                지속 시간과 이징 곡선을 선택하고 애니메이션을 트리거해보세요.
+                {locale === 'en'
+                  ? 'Select a duration and easing curve, then trigger the animation.'
+                  : locale === 'ja'
+                  ? '持続時間とイージング曲線を選択してアニメーションをトリガーしてみてください。'
+                  : '지속 시간과 이징 곡선을 선택하고 애니메이션을 트리거해보세요.'}
               </p>
             </div>
 
@@ -96,14 +106,16 @@ export default function MotionPage() {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>재생하기</span>
+              <span>{locale === 'en' ? 'Play' : locale === 'ja' ? '再生する' : '재생하기'}</span>
             </Button>
           </div>
 
           {/* Controls */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
             <div className="space-y-1.5">
-              <span className="text-(--text-muted) text-[11px]">지속 시간 (Duration)</span>
+              <span className="text-(--text-muted) text-[11px]">
+                {locale === 'en' ? 'Duration' : locale === 'ja' ? '持続時間 (Duration)' : '지속 시간 (Duration)'}
+              </span>
               <NativeSelect
                 value={selectedDuration}
                 onChange={(e) => setSelectedDuration(e.target.value)}
@@ -118,7 +130,9 @@ export default function MotionPage() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-(--text-muted) text-[11px]">이징 곡선 (Easing)</span>
+              <span className="text-(--text-muted) text-[11px]">
+                {locale === 'en' ? 'Easing' : locale === 'ja' ? 'イージング曲線 (Easing)' : '이징 곡선 (Easing)'}
+              </span>
               <NativeSelect
                 value={selectedEasing}
                 onChange={(e) => setSelectedEasing(e.target.value)}
@@ -158,20 +172,40 @@ export default function MotionPage() {
         <section className="space-y-3">
           <div className="border-b border-(--border-subtle) pb-2">
             <h2 className="docs-h2">
-              지속 시간 토큰 (Duration Tokens)
+              {locale === 'en'
+                ? 'Duration Tokens'
+                : locale === 'ja'
+                ? '持続時間トークン (Duration Tokens)'
+                : '지속 시간 토큰 (Duration Tokens)'}
             </h2>
             <p className="text-xs text-(--text-secondary)">
-              컴포넌트의 면적과 성격에 따라 100ms ~ 500ms 범위의 체계적인 단위를 제공합니다.
+              {locale === 'en'
+                ? 'Provides systematic 100ms–500ms units tailored to component size and behavior.'
+                : locale === 'ja'
+                ? 'コンポーネントの面積と性質に応じて 100ms 〜 500ms の体系的な単位を提供します。'
+                : '컴포넌트의 면적과 성격에 따라 100ms ~ 500ms 범위의 체계적인 단위를 제공합니다.'}
             </p>
           </div>
 
           <Table>
             <TableHeader>
               <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
-                <TableHead className="py-2.5 px-3 font-medium">토큰 이름</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">CSS 변수</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">값 (Value)</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium hidden sm:table-cell">성격 및 권장 용도</TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Token Name' : locale === 'ja' ? 'トークン名' : '토큰 이름'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'CSS Variable' : locale === 'ja' ? 'CSS 変数' : 'CSS 변수'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Value' : locale === 'ja' ? '値 (Value)' : '값 (Value)'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium hidden sm:table-cell">
+                  {locale === 'en'
+                    ? 'Behavior & Recommended Usage'
+                    : locale === 'ja'
+                    ? '特性および推奨用途'
+                    : '성격 및 권장 용도'}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -186,7 +220,7 @@ export default function MotionPage() {
                       size="sm"
                       onClick={() => handleCopy(`var(${t.variable})`)}
                       className="inline-flex items-center gap-1.5 px-2 py-0.5 h-auto text-(--text-primary) font-mono text-[11px]"
-                      title="클릭하여 복사"
+                      title={locale === 'en' ? 'Click to copy' : locale === 'ja' ? 'クリックしてコピー' : '클릭하여 복사'}
                     >
                       {copiedVar === `var(${t.variable})` ? (
                         <Check className="w-3 h-3 text-(--atom-color-success)" />
@@ -212,20 +246,44 @@ export default function MotionPage() {
         <section className="space-y-3">
           <div className="border-b border-(--border-subtle) pb-2">
             <h2 className="text-lg font-bold text-(--text-primary)">
-              이징 곡선 토큰 (Easing Tokens)
+              {locale === 'en'
+                ? 'Easing Tokens'
+                : locale === 'ja'
+                ? 'イージング曲線トークン (Easing Tokens)'
+                : '이징 곡선 토큰 (Easing Tokens)'}
             </h2>
             <p className="text-xs text-(--text-secondary)">
-              물리적 세계의 질량과 감속을 시뮬레이션하는 표준 3차 베지에(cubic-bezier) 곡선입니다.
+              {locale === 'en'
+                ? 'Standard cubic-bezier curves simulating physical mass and deceleration.'
+                : locale === 'ja'
+                ? '物理世界の質量と減速をシミュレートする標準の3次ベジェ（cubic-bezier）曲線です。'
+                : '물리적 세계의 질량과 감속을 시뮬레이션하는 표준 3차 베지에(cubic-bezier) 곡선입니다.'}
             </p>
           </div>
 
           <Table>
             <TableHeader>
               <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
-                <TableHead className="py-2.5 px-3 font-medium">토큰 이름</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">CSS 변수</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">Cubic Bezier 공식</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium hidden md:table-cell">동작 특성 및 적용</TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Token Name' : locale === 'ja' ? 'トークン名' : '토큰 이름'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'CSS Variable' : locale === 'ja' ? 'CSS 変数' : 'CSS 변수'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en'
+                    ? 'Cubic Bezier Formula'
+                    : locale === 'ja'
+                    ? 'Cubic Bezier 式'
+                    : 'Cubic Bezier 공식'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium hidden md:table-cell">
+                  {locale === 'en'
+                    ? 'Motion Characteristics & Usage'
+                    : locale === 'ja'
+                    ? '動作特性および適用'
+                    : '동작 특성 및 적용'}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -240,7 +298,7 @@ export default function MotionPage() {
                       size="sm"
                       onClick={() => handleCopy(`var(${t.variable})`)}
                       className="inline-flex items-center gap-1.5 px-2 py-0.5 h-auto text-(--text-primary) font-mono text-[11px]"
-                      title="클릭하여 복사"
+                      title={locale === 'en' ? 'Click to copy' : locale === 'ja' ? 'クリックしてコピー' : '클릭하여 복사'}
                     >
                       {copiedVar === `var(${t.variable})` ? (
                         <Check className="w-3 h-3 text-(--atom-color-success)" />
@@ -266,10 +324,18 @@ export default function MotionPage() {
         <section className="space-y-4">
           <div className="border-b border-(--border-subtle) pb-2">
             <h2 className="text-lg font-bold text-(--text-primary)">
-              실무 UX 모션 패턴 예시
+              {locale === 'en'
+                ? 'Production UX Motion Pattern Examples'
+                : locale === 'ja'
+                ? '実務 UX モーションパターン例'
+                : '실무 UX 모션 패턴 예시'}
             </h2>
             <p className="text-xs text-(--text-secondary)">
-              모달, 바텀시트, 팝업 등에 사용되는 실전 인터랙션 프리셋을 클릭하여 테스트하세요.
+              {locale === 'en'
+                ? 'Click to test real-world interaction presets used in modals, bottom sheets, and popups.'
+                : locale === 'ja'
+                ? 'モーダル、ボトムシート、ポップアップなどに使われる実践的なインタラクションプリセットをクリックしてテストしてください。'
+                : '모달, 바텀시트, 팝업 등에 사용되는 실전 인터랙션 프리셋을 클릭하여 테스트하세요.'}
             </p>
           </div>
 
@@ -312,7 +378,9 @@ export default function MotionPage() {
                   </div>
 
                   <div className="text-[11px] font-mono text-(--text-muted) flex items-center justify-between">
-                    <span>클릭하여 테스트</span>
+                    <span>
+                      {locale === 'en' ? 'Click to test' : locale === 'ja' ? 'クリックしてテスト' : '클릭하여 테스트'}
+                    </span>
                     <RotateCcw className="w-3 h-3 group-hover:rotate-180 transition-transform" />
                   </div>
                 </div>
@@ -327,10 +395,18 @@ export default function MotionPage() {
         <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>AtomDesignToken — Motion &amp; Transition Specifications</span>
           <div className="flex items-center gap-4 text-(--text-secondary)">
-            <Link href="/" className="hover:text-(--text-primary)">홈으로</Link>
-            <Link href="/principles" className="hover:text-(--text-primary)">원칙</Link>
-            <Link href="/tokens" className="hover:text-(--text-primary)">토큰</Link>
-            <Link href="/dependencies" className="hover:text-(--text-primary)">디펜던시</Link>
+            <Link href="/" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Home' : locale === 'ja' ? 'ホーム' : '홈으로'}
+            </Link>
+            <Link href="/principles" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Principles' : locale === 'ja' ? '原則' : '원칙'}
+            </Link>
+            <Link href="/tokens" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Tokens' : locale === 'ja' ? 'トークン' : '토큰'}
+            </Link>
+            <Link href="/dependencies" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Dependencies' : locale === 'ja' ? '依存関係' : '디펜던시'}
+            </Link>
             <a
               href="https://www.designtokens.org/tr/2025.10/"
               target="_blank"

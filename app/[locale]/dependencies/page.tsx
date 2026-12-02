@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useLocale } from 'next-intl';
 import { Header } from '@/components/Header';
 import {
   Button,
@@ -33,6 +34,7 @@ import {
 } from 'lucide-react';
 
 export default function DependenciesPage() {
+  const locale = useLocale();
   const { theme } = useThemeEditor();
   const { t } = useI18n();
   const brandColor = theme?.color?.primary || 'var(--accent-primary)';
@@ -83,10 +85,18 @@ export default function DependenciesPage() {
           <div className="border-b border-(--border-subtle) pb-2">
             <h2 className="docs-h2 flex items-center gap-2">
               <Workflow className="w-4 h-4 text-(--accent-primary)" />
-              제로 런타임 토큰 컴파일 파이프라인
+              {locale === 'en'
+                ? 'Zero-Runtime Token Compilation Pipeline'
+                : locale === 'ja'
+                ? 'ゼロランタイムトークンコンパイルパイプライン'
+                : '제로 런타임 토큰 컴파일 파이프라인'}
             </h2>
             <p className="text-xs text-(--text-secondary)">
-              디자인 결정이 컴포넌트에 주입되기까지의 단방향 데이터 흐름(Data Flow)입니다.
+              {locale === 'en'
+                ? 'Unidirectional data flow from design decisions to component injection.'
+                : locale === 'ja'
+                ? 'デザイン決定がコンポーネントに注入されるまでの単方向データフロー（Data Flow）です。'
+                : '디자인 결정이 컴포넌트에 주입되기까지의 단방향 데이터 흐름(Data Flow)입니다.'}
             </p>
           </div>
 
@@ -95,7 +105,11 @@ export default function DependenciesPage() {
               <div className="text-[11px] text-(--accent-primary) uppercase font-bold">Step 1 · SSOT</div>
               <div className="font-bold text-sm text-(--text-primary)">Figma &amp; DTCG .md</div>
               <p className="text-[11px] text-(--text-secondary) font-sans">
-                마크다운 또는 tokens.json에 표준 W3C 포맷으로 디자인 결정 선언.
+                {locale === 'en'
+                  ? 'Declare design decisions in standard W3C format in Markdown or tokens.json.'
+                  : locale === 'ja'
+                  ? 'Markdown または tokens.json に標準 W3C フォーマットでデザイン決定を宣言。'
+                  : '마크다운 또는 tokens.json에 표준 W3C 포맷으로 디자인 결정 선언.'}
               </p>
             </Card>
 
@@ -103,7 +117,11 @@ export default function DependenciesPage() {
               <div className="text-[11px] text-(--accent-primary) uppercase font-bold">Step 2 · Build</div>
               <div className="font-bold text-sm text-(--text-primary)">Atom Compiler</div>
               <p className="text-[11px] text-(--text-secondary) font-sans">
-                Style Dictionary &amp; Tailwind v4 엔진으로 변수 매핑 및 타입 생성.
+                {locale === 'en'
+                  ? 'Map variables and generate types with Style Dictionary & Tailwind v4 engine.'
+                  : locale === 'ja'
+                  ? 'Style Dictionary & Tailwind v4 エンジンで変数マッピングと型生成。'
+                  : 'Style Dictionary & Tailwind v4 엔진으로 변수 매핑 및 타입 생성.'}
               </p>
             </Card>
 
@@ -111,7 +129,11 @@ export default function DependenciesPage() {
               <div className="text-[11px] text-(--atom-color-success) uppercase font-bold">Step 3 · Artifact</div>
               <div className="font-bold text-sm text-(--text-primary)">Pure CSS Tokens</div>
               <p className="text-[11px] text-(--text-secondary) font-sans">
-                브라우저 네이티브 var(--atom-*) 및 정적 CSS 파일로 출력.
+                {locale === 'en'
+                  ? 'Output as browser-native var(--atom-*) and static CSS files.'
+                  : locale === 'ja'
+                  ? 'ブラウザネイティブの var(--atom-*) および静的 CSS ファイルとして出力。'
+                  : '브라우저 네이티브 var(--atom-*) 및 정적 CSS 파일로 출력.'}
               </p>
             </Card>
 
@@ -119,7 +141,11 @@ export default function DependenciesPage() {
               <div className="text-[11px] text-(--atom-color-warning) uppercase font-bold">Step 4 · Runtime</div>
               <div className="font-bold text-sm text-(--text-primary)">0 KB Runtime</div>
               <p className="text-[11px] text-(--text-secondary) font-sans">
-                React, Vue, Vanilla HTML 어디서나 0ms 지연으로 테마 즉시 적용.
+                {locale === 'en'
+                  ? 'Apply themes instantly with 0ms delay in React, Vue, or Vanilla HTML.'
+                  : locale === 'ja'
+                  ? 'React、Vue、Vanilla HTML のどこでも 0ms 遅延でテーマを即時適用。'
+                  : 'React, Vue, Vanilla HTML 어디서나 0ms 지연으로 테마 즉시 적용.'}
               </p>
             </Card>
           </div>
@@ -130,10 +156,18 @@ export default function DependenciesPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-(--border-subtle) pb-3">
             <div>
               <h2 className="docs-h2">
-                시스템 패키지 및 도구 의존성
+                {locale === 'en'
+                  ? 'System Packages & Tool Dependencies'
+                  : locale === 'ja'
+                  ? 'システムパッケージおよびツール依存関係'
+                  : '시스템 패키지 및 도구 의존성'}
               </h2>
               <p className="text-xs text-(--text-secondary)">
-                프로젝트를 구성하는 각 기술 스택의 채택 이유와 번들 영향도입니다.
+                {locale === 'en'
+                  ? 'Rationale and bundle impact for each technology in the project stack.'
+                  : locale === 'ja'
+                  ? 'プロジェクトを構成する各技術スタックの採用理由とバンドルへの影響です。'
+                  : '프로젝트를 구성하는 각 기술 스택의 채택 이유와 번들 영향도입니다.'}
               </p>
             </div>
 
@@ -160,11 +194,21 @@ export default function DependenciesPage() {
           <Table>
             <TableHeader>
               <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
-                <TableHead className="py-2.5 px-3 font-medium">기술 / 패키지명</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">구분</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">채택 이유 및 역할</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">클라이언트 번들 영향</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium text-right">공식 문서</TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Tech / Package' : locale === 'ja' ? '技術 / パッケージ名' : '기술 / 패키지명'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Category' : locale === 'ja' ? '区分' : '구분'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Purpose & Rationale' : locale === 'ja' ? '採用理由と役割' : '채택 이유 및 역할'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Client Bundle Impact' : locale === 'ja' ? 'クライアントバンドル影響' : '클라이언트 번들 영향'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium text-right">
+                  {locale === 'en' ? 'Docs' : locale === 'ja' ? '公式ドキュメント' : '공식 문서'}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -208,21 +252,39 @@ export default function DependenciesPage() {
           <div className="border-b border-(--border-subtle) pb-2">
             <h2 className="text-lg font-bold text-(--text-primary) flex items-center gap-2">
               <Code2 className="w-4 h-4 text-(--atom-color-success)" />
-              프레임워크 간 크로스 플랫폼 호환성 매트릭스
+              {locale === 'en'
+                ? 'Cross-Platform Framework Compatibility Matrix'
+                : locale === 'ja'
+                ? 'フレームワーク間クロスプラットフォーム互換性マトリクス'
+                : '프레임워크 간 크로스 플랫폼 호환성 매트릭스'}
             </h2>
             <p className="text-xs text-(--text-secondary)">
-              모든 환경에서 추가 런타임 종속성 없이 동일한 토큰 스타일시트를 공유합니다.
+              {locale === 'en'
+                ? 'Share the exact same token stylesheet across all environments with zero extra runtime dependencies.'
+                : locale === 'ja'
+                ? 'すべての環境で追加のランタイム依存なしに同一のトークンスタイルシートを共有します。'
+                : '모든 환경에서 추가 런타임 종속성 없이 동일한 토큰 스타일시트를 공유합니다.'}
             </p>
           </div>
 
           <Table>
             <TableHeader>
               <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
-                <TableHead className="py-2.5 px-3 font-medium">대상 프레임워크</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">지원 버전</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">연동 방식</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium">런타임 비용</TableHead>
-                <TableHead className="py-2.5 px-3 font-medium text-right">호환성 상태</TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Target Framework' : locale === 'ja' ? '対象フレームワーク' : '대상 프레임워크'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Supported Versions' : locale === 'ja' ? '対応バージョン' : '지원 버전'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Integration Method' : locale === 'ja' ? '連携方式' : '연동 방식'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
+                  {locale === 'en' ? 'Runtime Cost' : locale === 'ja' ? 'ランタイムコスト' : '런타임 비용'}
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium text-right">
+                  {locale === 'en' ? 'Compatibility' : locale === 'ja' ? '互換性ステータス' : '호환성 상태'}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -258,10 +320,18 @@ export default function DependenciesPage() {
             <div>
               <h2 className="docs-h2 flex items-center gap-2">
                 <Bot className="w-4 h-4 text-(--accent-primary)" />
-                AtomSystem 연동 Agent Skills (.agents/skills)
+                {locale === 'en'
+                  ? 'AtomSystem Agent Skills (.agents/skills)'
+                  : locale === 'ja'
+                  ? 'AtomSystem 連携 Agent Skills (.agents/skills)'
+                  : 'AtomSystem 연동 Agent Skills (.agents/skills)'}
               </h2>
               <p className="text-xs text-(--text-secondary)">
-                AtomSystem과 AI 어시스턴트(Antigravity, Cursor, Windsurf, Copilot)가 참조하는 공식 에이전트 스킬 목록입니다.
+                {locale === 'en'
+                  ? 'Official agent skills referenced by AtomSystem and AI assistants (Antigravity, Cursor, Windsurf, Copilot).'
+                  : locale === 'ja'
+                  ? 'AtomSystem と AI アシスタント（Antigravity、Cursor、Windsurf、Copilot）が参照する公式エージェントスキル一覧です。'
+                  : 'AtomSystem과 AI 어시스턴트(Antigravity, Cursor, Windsurf, Copilot)가 참조하는 공식 에이전트 스킬 목록입니다.'}
               </p>
             </div>
             <Badge variant="neutral" className="font-mono text-[11px] self-start sm:self-auto">
@@ -308,7 +378,9 @@ export default function DependenciesPage() {
                 <div className="pt-2 border-t border-(--border-subtle)/60 flex flex-col gap-2">
                   <div className="text-[11px] font-medium text-(--text-primary) flex items-center gap-1">
                     <Terminal className="w-3 h-3 text-(--text-muted)" />
-                    <span>역할: {skill.role}</span>
+                    <span>
+                      {locale === 'en' ? `Role: ${skill.role}` : locale === 'ja' ? `役割: ${skill.role}` : `역할: ${skill.role}`}
+                    </span>
                   </div>
                   <div className="flex flex-wrap gap-1 items-center">
                     <span className="text-[10px] text-(--text-muted) mr-1 font-mono">Triggers:</span>
@@ -333,10 +405,18 @@ export default function DependenciesPage() {
         <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>AtomDesignToken — Zero-Runtime Dependencies Matrix</span>
           <div className="flex items-center gap-4 text-(--text-secondary)">
-            <Link href="/" className="hover:text-(--text-primary)">홈으로</Link>
-            <Link href="/principles" className="hover:text-(--text-primary)">원칙</Link>
-            <Link href="/tokens" className="hover:text-(--text-primary)">토큰</Link>
-            <Link href="/motion" className="hover:text-(--text-primary)">모션</Link>
+            <Link href="/" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Home' : locale === 'ja' ? 'ホーム' : '홈으로'}
+            </Link>
+            <Link href="/principles" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Principles' : locale === 'ja' ? '原則' : '원칙'}
+            </Link>
+            <Link href="/tokens" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Tokens' : locale === 'ja' ? 'トークン' : '토큰'}
+            </Link>
+            <Link href="/motion" className="hover:text-(--text-primary)">
+              {locale === 'en' ? 'Motion' : locale === 'ja' ? 'モーション' : '모션'}
+            </Link>
             <a
               href="https://www.designtokens.org/tr/2025.10/"
               target="_blank"

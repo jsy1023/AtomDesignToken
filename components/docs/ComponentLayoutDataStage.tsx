@@ -140,8 +140,12 @@ export function ComponentPreviewStage({
               {locale === 'ja' ? 'ナビゲーションバー形式の切り替え' : locale === 'en' ? 'Navbar Variant Switcher' : '네비게이션 바 스타일 변수 선택'}
             </span>
             <div className="flex items-center gap-1 bg-(--bg-secondary) p-1 rounded-(--radius-sm) border border-(--border-subtle)">
-              <Button type="button" size="sm" variant={navbarVariable === 'default' ? 'primary' : 'ghost'} onClick={() => setNavbarVariable('default')} className="px-2.5 py-1 text-xs font-medium h-auto">표준 스티키 (Standard)</Button>
-              <Button type="button" size="sm" variant={navbarVariable === 'floating' ? 'primary' : 'ghost'} onClick={() => setNavbarVariable('floating')} className="px-2.5 py-1 text-xs font-medium h-auto">플로팅 필 (Floating Pill)</Button>
+              <Button type="button" size="sm" variant={navbarVariable === 'default' ? 'primary' : 'ghost'} onClick={() => setNavbarVariable('default')} className="px-2.5 py-1 text-xs font-medium h-auto">
+                {locale === 'en' ? 'Standard Sticky' : locale === 'ja' ? '標準スティッキー (Standard)' : '표준 스티키 (Standard)'}
+              </Button>
+              <Button type="button" size="sm" variant={navbarVariable === 'floating' ? 'primary' : 'ghost'} onClick={() => setNavbarVariable('floating')} className="px-2.5 py-1 text-xs font-medium h-auto">
+                {locale === 'en' ? 'Floating Pill' : locale === 'ja' ? 'フローティングピル (Floating Pill)' : '플로팅 필 (Floating Pill)'}
+              </Button>
             </div>
           </div>
 
@@ -153,9 +157,9 @@ export function ComponentPreviewStage({
               </NavbarBrand>
               <NavbarNav>
                 {[
-                  { id: 'dash', label: '대시보드' },
-                  { id: 'components', label: '컴포넌트' },
-                  { id: 'tokens', label: '디자인 토큰' },
+                  { id: 'dash', label: locale === 'en' ? 'Dashboard' : locale === 'ja' ? 'ダッシュボード' : '대시보드' },
+                  { id: 'components', label: locale === 'en' ? 'Components' : locale === 'ja' ? 'コンポーネント' : '컴포넌트' },
+                  { id: 'tokens', label: locale === 'en' ? 'Design Tokens' : locale === 'ja' ? 'デザイントークン' : '디자인 토큰' },
                 ].map((n) => (
                   <NavbarLink key={n.id} href={`#${n.id}`} active={activeNavId === n.id} onClick={(e) => { e.preventDefault(); setActiveNavId(n.id); }}>
                     {n.label}
@@ -163,8 +167,8 @@ export function ComponentPreviewStage({
                 ))}
               </NavbarNav>
               <NavbarActions>
-                <Button variant="outline" size="sm">문서 보기</Button>
-                <Button variant="primary" size="sm">시작하기</Button>
+                <Button variant="outline" size="sm">{locale === 'en' ? 'Docs' : locale === 'ja' ? 'ドキュメント' : '문서 보기'}</Button>
+                <Button variant="primary" size="sm">{locale === 'en' ? 'Get Started' : locale === 'ja' ? 'はじめる' : '시작하기'}</Button>
               </NavbarActions>
             </Navbar>
           </div>
@@ -180,11 +184,17 @@ export function ComponentPreviewStage({
             </span>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)} className="text-xs">
-                {isSidebarCollapsed ? '전체 펼치기 (Expand)' : '슬림 접기 (Collapse)'}
+                {isSidebarCollapsed
+                  ? locale === 'en' ? 'Expand' : locale === 'ja' ? '展開する (Expand)' : '전체 펼치기 (Expand)'
+                  : locale === 'en' ? 'Collapse' : locale === 'ja' ? '折りたたむ (Collapse)' : '슬림 접기 (Collapse)'}
               </Button>
               <div className="flex items-center gap-1 bg-(--bg-secondary) p-1 rounded-(--radius-sm) border border-(--border-subtle)">
-                <Button type="button" size="sm" variant={sidebarVariable === 'default' ? 'primary' : 'ghost'} onClick={() => setSidebarVariable('default')} className="px-2.5 py-1 text-xs font-medium h-auto">엔터프라이즈 (Default)</Button>
-                <Button type="button" size="sm" variant={sidebarVariable === 'floating' ? 'primary' : 'ghost'} onClick={() => setSidebarVariable('floating')} className="px-2.5 py-1 text-xs font-medium h-auto">플로팅 카드 (Floating)</Button>
+                <Button type="button" size="sm" variant={sidebarVariable === 'default' ? 'primary' : 'ghost'} onClick={() => setSidebarVariable('default')} className="px-2.5 py-1 text-xs font-medium h-auto">
+                  {locale === 'en' ? 'Enterprise (Default)' : locale === 'ja' ? 'エンタープライズ (Default)' : '엔터프라이즈 (Default)'}
+                </Button>
+                <Button type="button" size="sm" variant={sidebarVariable === 'floating' ? 'primary' : 'ghost'} onClick={() => setSidebarVariable('floating')} className="px-2.5 py-1 text-xs font-medium h-auto">
+                  {locale === 'en' ? 'Floating Card' : locale === 'ja' ? 'フローティングカード (Floating)' : '플로팅 카드 (Floating)'}
+                </Button>
               </div>
             </div>
           </div>
@@ -206,37 +216,37 @@ export function ComponentPreviewStage({
 
               <SidebarContent>
                 <SidebarGroup>
-                  <SidebarGroupLabel>메인 메뉴 (Core)</SidebarGroupLabel>
+                  <SidebarGroupLabel>{locale === 'en' ? 'Core Menu' : locale === 'ja' ? 'メインメニュー (Core)' : '메인 메뉴 (Core)'}</SidebarGroupLabel>
                   <SidebarMenu>
                     <SidebarMenuItem>
                       <SidebarMenuButton active={activeNavId === 'dash'} collapsed={isSidebarCollapsed} onClick={() => setActiveNavId('dash')} icon={<LayoutDashboard className="w-4 h-4" />} badge={<span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white border border-white/30">Live</span>}>
-                        대시보드
+                        {locale === 'en' ? 'Dashboard' : locale === 'ja' ? 'ダッシュボード' : '대시보드'}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                       <SidebarMenuButton active={activeNavId === 'components'} collapsed={isSidebarCollapsed} onClick={() => setActiveNavId('components')} icon={<Layers className="w-4 h-4" />} badge={<Badge variant="neutral">35</Badge>}>
-                        컴포넌트 라이브러리
+                        {locale === 'en' ? 'Component Library' : locale === 'ja' ? 'コンポーネントライブラリ' : '컴포넌트 라이브러리'}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                       <SidebarMenuButton active={activeNavId === 'tokens'} collapsed={isSidebarCollapsed} onClick={() => setActiveNavId('tokens')} icon={<Palette className="w-4 h-4" />}>
-                        디자인 토큰 스튜디오
+                        {locale === 'en' ? 'Design Token Studio' : locale === 'ja' ? 'デザイントークンスタジオ' : '디자인 토큰 스튜디오'}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   </SidebarMenu>
                 </SidebarGroup>
 
                 <SidebarGroup>
-                  <SidebarGroupLabel>설정 및 관리 (Admin)</SidebarGroupLabel>
+                  <SidebarGroupLabel>{locale === 'en' ? 'Administration' : locale === 'ja' ? '設定・管理 (Admin)' : '설정 및 관리 (Admin)'}</SidebarGroupLabel>
                   <SidebarMenu>
                     <SidebarMenuItem>
                       <SidebarMenuButton active={activeNavId === 'team'} collapsed={isSidebarCollapsed} onClick={() => setActiveNavId('team')} icon={<Users className="w-4 h-4" />}>
-                        팀원 및 권한 관리
+                        {locale === 'en' ? 'Team & Permissions' : locale === 'ja' ? 'メンバーと権限管理' : '팀원 및 권한 관리'}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                       <SidebarMenuButton active={activeNavId === 'settings'} collapsed={isSidebarCollapsed} onClick={() => setActiveNavId('settings')} icon={<Settings className="w-4 h-4" />}>
-                        환경 설정
+                        {locale === 'en' ? 'Settings' : locale === 'ja' ? '環境設定' : '환경 설정'}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   </SidebarMenu>
@@ -248,7 +258,7 @@ export function ComponentPreviewStage({
                   <div className="flex items-center justify-between text-xs text-(--text-secondary)">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="w-6 h-6 rounded-full bg-(--atom-color-success)/20 text-(--atom-color-success) font-bold flex items-center justify-center text-[10px]">JS</div>
-                      <span className="truncate font-medium">관리자 (Admin)</span>
+                      <span className="truncate font-medium">{locale === 'en' ? 'Admin' : locale === 'ja' ? '管理者 (Admin)' : '관리자 (Admin)'}</span>
                     </div>
                     <span className="font-mono text-[10px] text-(--text-muted)">v0.15</span>
                   </div>
@@ -261,10 +271,20 @@ export function ComponentPreviewStage({
             <div className="flex-1 p-6 flex flex-col items-center justify-center text-center gap-2 text-(--text-secondary)">
               <div className="w-10 h-10 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) flex items-center justify-center font-bold">✓</div>
               <div className="font-bold text-sm text-(--text-primary)">
-                {activeNavId === 'dash' ? '대시보드 뷰어 활성화됨' : activeNavId === 'components' ? '컴포넌트 라이브러리 뷰어 활성화됨' : activeNavId === 'tokens' ? '디자인 토큰 스튜디오 뷰어 활성화됨' : '관리 메뉴 뷰어'}
+                {activeNavId === 'dash'
+                  ? locale === 'en' ? 'Dashboard Viewer Active' : locale === 'ja' ? 'ダッシュボードビュー有効' : '대시보드 뷰어 활성화됨'
+                  : activeNavId === 'components'
+                  ? locale === 'en' ? 'Component Library Viewer Active' : locale === 'ja' ? 'コンポーネントライブラリビュー有効' : '컴포넌트 라이브러리 뷰어 활성화됨'
+                  : activeNavId === 'tokens'
+                  ? locale === 'en' ? 'Design Token Studio Viewer Active' : locale === 'ja' ? 'デザイントークンスタジオビュー有効' : '디자인 토큰 스튜디오 뷰어 활성화됨'
+                  : locale === 'en' ? 'Admin Menu Viewer' : locale === 'ja' ? '管理メニュービュー' : '관리 메뉴 뷰어'}
               </div>
               <p className="text-xs text-(--text-muted) max-w-xs">
-                사이드바 메뉴 클릭 시 active 상태 전환 및 접기/펼치기 반응형 너비가 토큰 기반으로 부드럽게 전환됩니다.
+                {locale === 'en'
+                  ? 'Clicking sidebar items smoothly transitions active state and responsive collapsed width using design tokens.'
+                  : locale === 'ja'
+                  ? 'サイドバー項目をクリックすると、トークンベースでアクティブ状態や折りたたみ幅がスムーズに切り替わります。'
+                  : '사이드바 메뉴 클릭 시 active 상태 전환 및 접기/펼치기 반응형 너비가 토큰 기반으로 부드럽게 전환됩니다.'}
               </p>
             </div>
           </div>
@@ -278,11 +298,11 @@ export function ComponentPreviewStage({
             type="area"
             variant="primary"
             data={[
-              { label: '1월', value: 120 },
-              { label: '2월', value: 180 },
-              { label: '3월', value: 150 },
-              { label: '4월', value: 240 },
-              { label: '5월', value: 310 },
+              { label: locale === 'en' ? 'Jan' : locale === 'ja' ? '1月' : '1월', value: 120 },
+              { label: locale === 'en' ? 'Feb' : locale === 'ja' ? '2月' : '2월', value: 180 },
+              { label: locale === 'en' ? 'Mar' : locale === 'ja' ? '3月' : '3월', value: 150 },
+              { label: locale === 'en' ? 'Apr' : locale === 'ja' ? '4月' : '4월', value: 240 },
+              { label: locale === 'en' ? 'May' : locale === 'ja' ? '5月' : '5월', value: 310 },
             ]}
             height={200}
           />
@@ -297,19 +317,23 @@ export function ComponentPreviewStage({
             onClose={() => {}}
             inline={true}
             placement="right"
-            title="상세정보 인스펙터"
-            description="선택한 항목의 세부 속성을 편집합니다."
+            title={locale === 'en' ? 'Detail Inspector' : locale === 'ja' ? '詳細インスペクター' : '상세정보 인스펙터'}
+            description={locale === 'en' ? 'Edit detailed properties of the selected item.' : locale === 'ja' ? '選択した項目の詳細プロパティを編集します。' : '선택한 항목의 세부 속성을 편집합니다.'}
             footer={
               <div className="flex justify-end gap-2">
-                <Button variant="secondary" size="sm">취소</Button>
-                <Button variant="primary" size="sm">적용하기</Button>
+                <Button variant="secondary" size="sm">{locale === 'en' ? 'Cancel' : locale === 'ja' ? 'キャンセル' : '취소'}</Button>
+                <Button variant="primary" size="sm">{locale === 'en' ? 'Apply' : locale === 'ja' ? '適用する' : '적용하기'}</Button>
               </div>
             }
           >
             <div className="space-y-3 py-2 text-xs">
               <div className="p-3 rounded-(--radius) bg-(--bg-secondary) space-y-1">
-                <div className="font-semibold text-(--text-primary)">오프캔버스 드로어</div>
-                <div className="text-(--text-muted)">메인 화면의 컨텍스트를 유지하면서 추가 정보를 제공합니다.</div>
+                <div className="font-semibold text-(--text-primary)">
+                  {locale === 'en' ? 'Offcanvas Drawer' : locale === 'ja' ? 'オフキャンバスドロワー' : '오프캔버스 드로어'}
+                </div>
+                <div className="text-(--text-muted)">
+                  {locale === 'en' ? 'Provides additional details while preserving the main screen context.' : locale === 'ja' ? 'メイン画面のコンテキストを保ったまま追加情報を表示します。' : '메인 화면의 컨텍스트를 유지하면서 추가 정보를 제공합니다.'}
+                </div>
               </div>
             </div>
           </Offcanvas>
@@ -319,8 +343,21 @@ export function ComponentPreviewStage({
     case 'toast':
       return (
         <div className="w-full max-w-md py-2 flex flex-col gap-3">
-          <Toast variant="success" title="저장 완료" description="변경 사항이 안전하게 클라우드에 동기화되었습니다." inline={true} onClose={() => {}} />
-          <Toast variant="action" title="항목 삭제됨" description="선택한 프로젝트가 휴지통으로 이동되었습니다." inline={true} action={{ label: '실행 취소', onClick: () => {} }} onClose={() => {}} />
+          <Toast
+            variant="success"
+            title={locale === 'en' ? 'Saved' : locale === 'ja' ? '保存完了' : '저장 완료'}
+            description={locale === 'en' ? 'Changes have been safely synced to the cloud.' : locale === 'ja' ? '変更内容がクラウドに安全に同期されました。' : '변경 사항이 안전하게 클라우드에 동기화되었습니다.'}
+            inline={true}
+            onClose={() => {}}
+          />
+          <Toast
+            variant="action"
+            title={locale === 'en' ? 'Item Deleted' : locale === 'ja' ? '項目を削除しました' : '항목 삭제됨'}
+            description={locale === 'en' ? 'The selected project has been moved to trash.' : locale === 'ja' ? '選択したプロジェクトをゴミ箱に移動しました。' : '선택한 프로젝트가 휴지통으로 이동되었습니다.'}
+            inline={true}
+            action={{ label: locale === 'en' ? 'Undo' : locale === 'ja' ? '元に戻す' : '실행 취소', onClick: () => {} }}
+            onClose={() => {}}
+          />
         </div>
       );
 
@@ -333,7 +370,7 @@ export function ComponentPreviewStage({
             <div className="w-full flex items-center justify-between">
               <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">Studio SSOT Synchronized Preview</span>
               <Link href={`/studio?component=${studioCompId}`} className="text-xs font-semibold text-(--accent-primary) hover:underline flex items-center gap-1">
-                <span>스튜디오에서 편집</span>
+                <span>{locale === 'en' ? 'Edit in Studio' : locale === 'ja' ? 'スタジオで編集' : '스튜디오에서 편집'}</span>
                 <ExternalLink className="w-3 h-3" />
               </Link>
             </div>

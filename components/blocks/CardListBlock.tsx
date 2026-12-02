@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useLocale } from 'next-intl';
 import { Card, Button, Badge, Input } from '../ui';
 import {
   LayoutGrid,
   List as ListIcon,
   Search,
-  Bookmark,
   ArrowUpRight,
   Palette,
   Layers,
   Shield,
   Zap,
 } from 'lucide-react';
+
+type Locale = 'ko' | 'en' | 'ja';
 
 interface CardItem {
   id: string;
@@ -24,47 +26,75 @@ interface CardItem {
   icon: 'palette' | 'layers' | 'shield' | 'zap';
 }
 
-const INITIAL_CARDS: CardItem[] = [
-  {
-    id: 'c1',
-    category: 'Foundation',
-    title: '시맨틱 색상 & 다크모드 매트릭스',
-    description: 'W3C DTCG 표준 3단계 계층 구조를 준수하는 토큰 기반 컬러 시스템.',
-    tag: 'W3C 표준',
-    price: 'Free',
-    icon: 'palette',
+const getInitialCards = (locale: Locale): CardItem[] => {
+  const getLocalized = (ko: string, en: string, ja: string) => ({ ko, en, ja }[locale]);
+
+  return [
+    {
+      id: 'c1',
+      category: 'Foundation',
+      title: getLocalized('시맨틱 색상 & 다크모드 매트릭스', 'Semantic Color & Dark Mode Matrix', 'セマンティックカラー＆ダークモードマトリックス'),
+      description: getLocalized('W3C DTCG 표준 3단계 계층 구조를 준수하는 토큰 기반 컬러 시스템.', 'Token-based color system following the W3C DTCG 3-tier hierarchy.', 'W3C DTCG標準の3階層構造に準拠したトークンベースのカラーシステム。'),
+      tag: getLocalized('W3C 표준', 'W3C Standard', 'W3C標準'),
+      price: 'Free',
+      icon: 'palette',
+    },
+    {
+      id: 'c2',
+      category: 'Component',
+      title: getLocalized('고접근성 인터랙티브 모달 & 드로어', 'Accessible Interactive Modal & Drawer', '高アクセシビリティ対話型モーダル＆ドロワー'),
+      description: getLocalized('포커스 트랩과 키보드 내비게이션을 보장하는 시맨틱 레이어 컴포넌트.', 'Semantic layer components with guaranteed focus trap and keyboard navigation.', 'フォーカストラップとキーボードナビゲーションを保証するセマンティックレイヤーコンポーネント。'),
+      tag: 'A11y AAA',
+      price: '$19',
+      icon: 'layers',
+    },
+    {
+      id: 'c3',
+      category: 'Pattern',
+      title: getLocalized('B2B 핀테크 인증 & 결제 승인 플로우', 'B2B Fintech Auth & Payment Approval Flow', 'B2Bフィンテック認証＆決済承認フロー'),
+      description: getLocalized('실시간 유효성 검증과 가맹점 수수료율 자동 산출 반응형 위젯.', 'Responsive widget with real-time validation and automatic merchant fee calculation.', 'リアルタイム検証と加盟店手数料率の自動算出を備えたレスポンシブウィジェット。'),
+      tag: 'Fintech UX',
+      price: '$39',
+      icon: 'shield',
+    },
+    {
+      id: 'c4',
+      category: 'Component',
+      title: getLocalized('가변 폰트 & 타이포 스케일러', 'Variable Font & Type Scaler', 'バリアブルフォント＆タイポスケーラー'),
+      description: getLocalized('Fluid 폰트 크기 및 행간을 토큰으로 제어하는 타이포그래피 블록.', 'Typography block controlling fluid font sizes and line heights with tokens.', 'Fluidフォントサイズと行間をトークンで制御するタイポグラフィブロック。'),
+      tag: 'Typography',
+      price: 'Free',
+      icon: 'zap',
+    },
+  ];
+};
+
+const UI_COPY: Record<Locale, { all: string; searchPlaceholder: string; select: string; details: string }> = {
+  ko: {
+    all: '전체',
+    searchPlaceholder: '카드 필터...',
+    select: '선택',
+    details: '상세보기',
   },
-  {
-    id: 'c2',
-    category: 'Component',
-    title: '고접근성 인터랙티브 모달 & 드로어',
-    description: '포커스 트랩과 키보드 내비게이션을 보장하는 시맨틱 레이어 컴포넌트.',
-    tag: 'A11y AAA',
-    price: '$19',
-    icon: 'layers',
+  en: {
+    all: 'All',
+    searchPlaceholder: 'Filter cards...',
+    select: 'Select',
+    details: 'Details',
   },
-  {
-    id: 'c3',
-    category: 'Pattern',
-    title: 'B2B 핀테크 인증 & 결제 승인 플로우',
-    description: '실시간 유효성 검증과 가맹점 수수료율 자동 산출 반응형 위젯.',
-    tag: 'Fintech UX',
-    price: '$39',
-    icon: 'shield',
+  ja: {
+    all: 'すべて',
+    searchPlaceholder: 'カードを絞り込み...',
+    select: '選択',
+    details: '詳細を見る',
   },
-  {
-    id: 'c4',
-    category: 'Component',
-    title: '가변 폰트 & 타이포 스케일러',
-    description: 'Fluid 폰트 크기 및 행간을 토큰으로 제어하는 타이포그래피 블록.',
-    tag: 'Typography',
-    price: 'Free',
-    icon: 'zap',
-  },
-];
+};
 
 export function CardListBlock() {
-  const [cards, setCards] = useState<CardItem[]>(INITIAL_CARDS);
+  const rawLocale = useLocale();
+  const locale: Locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+  const t = UI_COPY[locale];
+  const cards = useMemo(() => getInitialCards(locale), [locale]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,7 +134,7 @@ export function CardListBlock() {
               onClick={() => setSelectedCategory(cat)}
               className="text-xs py-1 px-2.5 whitespace-nowrap"
             >
-              {cat === 'All' ? '전체' : cat}
+              {cat === 'All' ? t.all : cat}
             </Button>
           ))}
         </div>
@@ -117,7 +147,7 @@ export function CardListBlock() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="카드 필터..."
+              placeholder={t.searchPlaceholder}
               className="text-xs pl-7 pr-2.5 py-1 h-auto"
             />
           </div>
@@ -177,7 +207,7 @@ export function CardListBlock() {
                 <div className="pt-3 border-t border-(--border-subtle) flex items-center justify-between mt-3 text-xs">
                   <span className="font-semibold text-(--text-primary)">{c.price}</span>
                   <Button variant="ghost" size="sm" className="text-xs font-medium text-(--accent-primary) hover:underline flex items-center gap-0.5 h-auto p-0">
-                    <span>선택</span>
+                    <span>{t.select}</span>
                     <ArrowUpRight className="w-3 h-3" />
                   </Button>
                 </div>
@@ -203,7 +233,7 @@ export function CardListBlock() {
                 <div className="flex items-center gap-3 shrink-0 text-xs">
                   <span className="font-semibold text-(--text-primary)">{c.price}</span>
                   <Button variant="secondary" size="sm" className="text-xs py-1 px-2.5">
-                    상세보기
+                    {t.details}
                   </Button>
                 </div>
               </Card>

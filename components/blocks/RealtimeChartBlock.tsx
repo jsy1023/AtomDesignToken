@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useLocale } from 'next-intl';
 import { Card, Button, Badge } from '../ui';
 import {
   Play,
@@ -32,6 +33,32 @@ const INITIAL_POINTS: ChartPoint[] = [
 ];
 
 export function RealtimeChartBlock() {
+  const rawLocale = useLocale();
+  const locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+  const t = {
+    ko: {
+      pause: '일시정지',
+      play: '재생',
+      pauseStream: '스트림 일시정지',
+      resumeStream: '스트림 재생',
+      currencyUnit: '원',
+    },
+    en: {
+      pause: 'Pause',
+      play: 'Play',
+      pauseStream: 'Pause stream',
+      resumeStream: 'Resume stream',
+      currencyUnit: 'KRW',
+    },
+    ja: {
+      pause: '一時停止',
+      play: '再生',
+      pauseStream: 'ストリームを一時停止',
+      resumeStream: 'ストリームを再開',
+      currencyUnit: 'ウォン',
+    },
+  }[locale];
+
   const [data, setData] = useState<ChartPoint[]>(INITIAL_POINTS);
   const [isPlaying, setIsPlaying] = useState(true);
   const [chartType, setChartType] = useState<'line' | 'candle'>('line');
@@ -140,12 +167,12 @@ export function RealtimeChartBlock() {
             variant="secondary"
             size="sm"
             onClick={() => setIsPlaying(!isPlaying)}
-            aria-label={isPlaying ? 'Pause stream' : 'Resume stream'}
-            title={isPlaying ? 'Pause stream' : 'Resume stream'}
+            aria-label={isPlaying ? t.pauseStream : t.resumeStream}
+            title={isPlaying ? t.pauseStream : t.resumeStream}
             className="px-2.5 py-1 text-xs h-auto flex items-center gap-1.5"
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span className="text-xs font-medium">{isPlaying ? '일시정지' : '재생'}</span>
+            <span className="text-xs font-medium">{isPlaying ? t.pause : t.play}</span>
           </Button>
         </div>
       </div>
@@ -233,7 +260,7 @@ export function RealtimeChartBlock() {
         <div className="p-3 px-4">
           <div className="text-[11px] text-(--text-muted)">Change</div>
           <div className={`font-mono text-xs mt-0.5 ${isPositive ? 'text-(--atom-color-success) dark:text-(--atom-color-success)' : 'text-(--atom-color-destructive) dark:text-(--atom-color-destructive)'}`}>
-            {isPositive ? '+' : ''}{priceDiff.toLocaleString()} 원
+            {isPositive ? '+' : ''}{priceDiff.toLocaleString()} {t.currencyUnit}
           </div>
         </div>
       </div>

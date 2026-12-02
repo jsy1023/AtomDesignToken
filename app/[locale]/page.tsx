@@ -4,10 +4,20 @@ import React, { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { Header } from '@/components/Header';
-import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@/components/ui';
+import { CodeHighlight } from '@/components/common/CodeHighlight';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { useI18n } from '@/lib/i18n';
+import { useIsLocalHost } from '@/lib/hooks/useIsLocalHost';
+import { BRAND_PRESETS } from '@/lib/data/tokens';
 import {
   Copy,
   Check,
@@ -17,532 +27,550 @@ import {
   BookOpen,
   Code2,
   ExternalLink,
-  ShieldCheck,
-  Zap,
-  Cpu,
   Box,
   Sliders,
   Terminal,
-  CheckCircle2,
+  Sparkles,
+  Sun,
+  Moon,
 } from 'lucide-react';
+
+type WorkflowTab = 'init' | 'use' | 'refactor';
+
+const RADIUS_OPTIONS = ['4px', '8px', '12px', '9999px'];
 
 export default function Home() {
   const locale = useLocale();
-  const { theme } = useThemeEditor();
-  const { t, dictionary } = useI18n();
-  const brandColor = theme?.color?.primary || '#18181b';
+  const { theme, colorMode, toggleColorMode, updateColor, updateBorderRadius } = useThemeEditor();
+  const { t } = useI18n();
+  const { isLocalHost } = useIsLocalHost();
+
+  const brandColor = theme?.color?.primary || 'var(--accent-primary)';
   const radius = theme?.borderRadius || '8px';
-  const [copiedCli, setCopiedCli] = useState(false);
-  const [copiedStudioCli, setCopiedStudioCli] = useState(false);
-  const [copiedRefactorCli, setCopiedRefactorCli] = useState(false);
-  const [copiedAddCli, setCopiedAddCli] = useState(false);
 
-  const copyCli = () => {
-    navigator.clipboard.writeText('npx atomsystem init');
-    setCopiedCli(true);
-    setTimeout(() => setCopiedCli(false), 2000);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [activeWorkflow, setActiveWorkflow] = useState<WorkflowTab>('init');
+  const [previewEmail, setPreviewEmail] = useState('');
+
+  const copyCommand = (cmd: string) => {
+    navigator.clipboard.writeText(cmd);
+    setCopiedCmd(true);
+    setTimeout(() => setCopiedCmd(false), 2000);
   };
 
-  const copyStudio = () => {
-    navigator.clipboard.writeText('npx atomsystem studio');
-    setCopiedStudioCli(true);
-    setTimeout(() => setCopiedStudioCli(false), 2000);
-  };
+  const initComment =
+    locale === 'en'
+      ? '# Now ask Cursor / Claude:\n"Build a payment confirmation modal using tokens.json and @/components/ui"'
+      : locale === 'ja'
+      ? '# Cursor / Claude にこう指示してみてください:\n"tokens.json を基準に決済確認モーダルを @/components/ui で作って"'
+      : '# 이제 Cursor / Claude에게 이렇게 말해보세요:\n"tokens.json 기준으로 결제 확인 모달을 @/components/ui 로 만들어줘"';
 
-  const copyRefactor = () => {
-    navigator.clipboard.writeText('npx atomsystem refactor --fix');
-    setCopiedRefactorCli(true);
-    setTimeout(() => setCopiedRefactorCli(false), 2000);
-  };
+  const initSnippet = `$ npx atomsystem init
 
-  const copyAdd = () => {
-    navigator.clipboard.writeText('npx atomsystem add button');
-    setCopiedAddCli(true);
-    setTimeout(() => setCopiedAddCli(false), 2000);
-  };
+  ✓ Universal AI Guide   -> AGENTS.md
+  ✓ Claude Code Rules    -> CLAUDE.md
+  ✓ Cursor Rules         -> .cursorrules
+  ✓ Agent Skill          -> .agents/skills/atomsystem/SKILL.md
+  ✓ Unified Token SSOT   -> tokens/tokens.json
+  ✓ Zero-Runtime CSS     -> css/atom-ui.css
 
-  const features = [
+${initComment}`;
+
+  const useOptionAComment =
+    locale === 'en'
+      ? '// Option A: Copy source via CLI (Full customization)'
+      : locale === 'ja'
+      ? '// 方法A: CLIでソースをコピー (自由なカスタマイズ)'
+      : '// 방식 A: CLI로 내 프로젝트에 소스 복사 (자유로운 커스텀)';
+
+  const useOptionBComment =
+    locale === 'en'
+      ? '// Option B: Import from NPM package (Fast setup)'
+      : locale === 'ja'
+      ? '// 方法B: NPMパッケージから直接import (スピーディな導入)'
+      : '// 방식 B: NPM 패키지에서 바로 import (빠른 도입)';
+
+  const useButtonLabel =
+    locale === 'en' ? 'Get Started' : locale === 'ja' ? '始める' : '시작하기';
+
+  const useSnippet = `${useOptionAComment}
+$ npx atomsystem add button
+$ npx atomsystem add realtime-chart
+
+import { Button } from '@/components/ui';
+
+${useOptionBComment}
+import 'atomsystem/css/atom-ui.css';
+import { Button, Card, Badge } from 'atomsystem';
+
+export function Example() {
+  return (
+    <Card className="p-4 bg-(--bg-primary) border border-(--border-subtle)">
+      <Badge variant="primary">LIVE</Badge>
+      <Button variant="primary" className="mt-3">${useButtonLabel}</Button>
+    </Card>
+  );
+}`;
+
+  /* atom-ignore-start */
+  const refactorBeforeComment =
+    locale === 'en'
+      ? '// ❌ Before: Ad-hoc hardcoded styles from AI'
+      : locale === 'ja'
+      ? '// ❌ Before: AIが生成した任意のハードコーディング'
+      : '// ❌ Before: AI가 만든 임의 하드코딩';
+
+  const refactorMidComment =
+    locale === 'en'
+      ? '// After running $ npx atomsystem refactor --fix ➔'
+      : locale === 'ja'
+      ? '// $ npx atomsystem refactor --fix 実行後 ➔'
+      : '// $ npx atomsystem refactor --fix 실행 후 ➔';
+
+  const refactorAfterComment =
+    locale === 'en'
+      ? '// ✅ After: 100% Semantic Tokens'
+      : locale === 'ja'
+      ? '// ✅ After: 100% セマンティックトークンへ自動置換'
+      : '// ✅ After: 100% 시맨틱 토큰 자동 치환';
+
+  const refactorLabel =
+    locale === 'en' ? 'Save' : locale === 'ja' ? '保存する' : '저장하기';
+
+  const refactorSnippet = `${refactorBeforeComment}
+<div className="bg-[#3182f6] text-white p-[13px] rounded-[7px]">
+  ${refactorLabel}
+</div>
+
+${refactorMidComment}
+
+${refactorAfterComment}
+<div className="bg-(--accent-primary) text-(--text-primary) p-(--space-3) rounded-(--radius)">
+  ${refactorLabel}
+</div>`;
+  /* atom-ignore-end */
+
+  const directoryLinks = [
     {
-      title: t('home.principlesTitle', '설계 원칙 (Principles)'),
-      desc: t('home.principlesDesc', '단일 진실 공급원(SSOT), 제로 런타임, 3계층 아키텍처 등 6대 핵심 설계 규격.'),
-      href: '/principles',
-      linkText: t('home.principlesLink', '원칙 가이드 보기'),
-      icon: ShieldCheck,
+      title: locale === 'en' ? 'Docs & CLI Guide' : locale === 'ja' ? 'Docs & CLI ガイド' : 'Docs & 설치 가이드',
+      desc: locale === 'en' ? '3-min setup, CLI reference & AI rules' : locale === 'ja' ? '3分セットアップ・CLIリファレンス' : '3분 설치, CLI 명령어 사전, AI 연동법',
+      href: '/guide',
+      icon: BookOpen,
     },
     {
-      title: t('home.tokensTitle', '디자인 토큰 명세 (Tokens)'),
-      desc: t('home.tokensDesc', 'W3C DTCG 표준 기반 색상, 타이포그래피, 곡률, 간격, 그림자 CSS 변수 카탈로그.'),
-      href: '/tokens',
-      linkText: t('home.tokensLink', '토큰 명세서 보기'),
-      icon: Palette,
-    },
-    {
-      title: t('home.motionTitle', '모션 및 트랜지션 (Motion)'),
-      desc: t('home.motionDesc', '지속 시간(Duration)과 이징(Easing) 큐빅 베지에 타이밍 토큰 및 실시간 테스트.'),
-      href: '/motion',
-      linkText: t('home.motionLink', '모션 명세 보기'),
-      icon: Zap,
-    },
-    {
-      title: t('home.componentsTitle', '컴포넌트 가이드 & 명세 (Components)'),
-      desc: t('home.componentsDesc', '버튼, 인풋, 모달, 바텀시트, 탭 등 시맨틱 토큰과 결합된 프로덕션 UI 컴포넌트.'),
+      title: locale === 'en' ? 'UI Components' : locale === 'ja' ? 'UI コンポーネント' : 'UI 컴포넌트 (35종)',
+      desc: locale === 'en' ? 'Accessible primitives with live preview' : locale === 'ja' ? 'アクセシブルな標準コンポーネント' : '라이브 프리뷰, 코드 복사, Props 명세',
       href: '/components/button',
-      linkText: t('home.componentsLink', '컴포넌트 문서 보기'),
       icon: Layers,
     },
     {
-      title: t('home.blocksTitle', '디자인 블록 (Blocks)'),
-      desc: t('home.blocksDesc', '실시간 차트, AI 대화형 메신저, 카드 리스트, 슬라이더, 요금제 등 완성형 프로덕션 모듈.'),
+      title: locale === 'en' ? 'Design Blocks' : locale === 'ja' ? 'デザインブロック' : '디자인 블록 (7종)',
+      desc: locale === 'en' ? 'Charts, AI chat, pricing & file explorer' : locale === 'ja' ? 'チャート・チャット・料金表ブロック' : '차트, AI 챗, 요금제, KPI 완성형 모듈',
       href: '/blocks',
-      linkText: t('home.blocksLink', '디자인 블록 탐색'),
       icon: Box,
     },
     {
-      title: t('home.patternsTitle', 'UX 인터랙션 패턴 (Patterns)'),
-      desc: t('home.patternsDesc', '대시보드, 폼 유효성, 결제, 온보딩 등 검증된 실무 UX 패턴 및 안티패턴 체크리스트.'),
+      title: locale === 'en' ? 'Design Tokens' : locale === 'ja' ? 'デザイントークン' : '디자인 토큰 명세',
+      desc: locale === 'en' ? 'W3C DTCG colors, spacing, radius & JSON' : locale === 'ja' ? 'W3C DTCG カラー・余白・JSON' : 'W3C DTCG 색상·여백·곡률 변수 & JSON',
+      href: '/tokens',
+      icon: Palette,
+    },
+    {
+      title: locale === 'en' ? 'UX Patterns' : locale === 'ja' ? 'UX パターン' : 'UX 인터랙션 패턴',
+      desc: locale === 'en' ? 'Verified workflows & anti-pattern checks' : locale === 'ja' ? '実務UXパターン＆チェックリスト' : '대시보드·폼·결제 실무 패턴 체크리스트',
       href: '/patterns',
-      linkText: t('home.patternsLink', 'UX패턴 탐색'),
       icon: Code2,
     },
     {
-      title: t('home.dependenciesTitle', '디펜던시 매트릭스 (Dependencies)'),
-      desc: t('home.dependenciesDesc', '0KB 런타임 아키텍처, 패키지 의존성 및 프레임워크 간 크로스 플랫폼 호환성.'),
-      href: '/dependencies',
-      linkText: t('home.dependenciesLink', '디펜던시 확인'),
-      icon: Cpu,
-    },
-    {
-      title: t('home.guideTitle', '라이브러리 활용 가이드 (Guide)'),
-      desc: t('home.guideDesc', 'React, Vue, Vanilla HTML 어디서나 의존성 없이 스타일을 공유하고 빌드하는 실전 지침.'),
-      href: '/guide',
-      linkText: t('home.guideLink', '활용 가이드 보기'),
-      icon: BookOpen,
+      title: locale === 'en' ? 'Local Studio' : locale === 'ja' ? 'ローカル Studio' : '로컬 스튜디오 GUI',
+      desc: locale === 'en' ? 'Edit tokens visually at localhost:4000' : locale === 'ja' ? 'localhost:4000で視覚的に編集' : '브라우저에서 색상·곡률 편집 후 즉시 저장',
+      href: '/studio',
+      icon: Sliders,
     },
   ];
 
-  const heroTitle = t('home.heroTitle', '플랫폼에 독립적인 디자인 토큰과\n실무 UX 패턴 라이브러리');
-  const heroLines = heroTitle.split('\n');
+  const visibleDirectoryLinks = directoryLinks.filter(
+    (item) => isLocalHost || (item.href !== '/tokens' && item.href !== '/patterns')
+  );
 
   return (
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors">
-      {/* Global Minimal Header */}
       <Header brandColor={brandColor} />
 
-      {/* Main Content Area */}
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1 flex flex-col gap-8 sm:gap-10">
-        {/* Hero Section - Minimalist & Content-first */}
-        <section className="space-y-3 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-(--text-muted)">
+      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex-1 flex flex-col gap-12 sm:gap-16">
+        {/* 1. Hero: Clear Value Prop + Direct Action */}
+        <section className="space-y-5 max-w-3xl">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-(--text-muted)">
+            <Badge variant="primary">atomsystem v0.15.2</Badge>
+            <span>·</span>
             <a
               href="https://www.designtokens.org/tr/2025.10/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 hover:text-(--text-primary) transition-colors underline underline-offset-2"
             >
-              <span>W3C DTCG 2025.10 Spec</span>
+              <span>W3C DTCG 2025.10</span>
               <ExternalLink className="w-3 h-3" />
             </a>
-            <span>·</span>
-            <span>Universal Design Token System</span>
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-(--text-primary) leading-snug">
-            {heroLines.map((line, i) => (
-              <React.Fragment key={i}>
-                {line}
-                {i < heroLines.length - 1 && <br />}
-              </React.Fragment>
-            ))}
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-(--text-primary) leading-tight">
+            {locale === 'ja' ? (
+              <>AIのハードコーディングを防ぐ<br />デザイントークン＆UIパッケージ</>
+            ) : locale === 'en' ? (
+              <>Zero-Hardcoding Design Tokens<br />&amp; Agentic UI Package</>
+            ) : (
+              <>AI가 하드코딩 못 하게 막아주는<br />디자인 토큰 &amp; UI 컴포넌트 패키지</>
+            )}
           </h1>
 
-          <p className="text-xs sm:text-sm text-(--text-secondary) leading-relaxed">
-            {t('home.heroSubtitle', 'AtomDesignToken은 피그마 및 마크다운 기반의 디자인 결정을 단일 진실 공급원(SSOT)으로 관리하고, CSS 변수와 프레임워크 독립적 시맨틱 클래스로 컴파일하여 일관된 제품 경험을 구축합니다.')}
+          <p className="text-sm sm:text-base text-(--text-secondary) leading-relaxed max-w-2xl">
+            {locale === 'ja'
+              ? 'npx atomsystem init 一行で、W3C DTCGトークン・ゼロランタイムCSS・AIコーディング規約（AGENTS.md / .cursorrules）を自動構築します。'
+              : locale === 'en'
+              ? 'One command sets up W3C DTCG tokens, zero-runtime CSS, 35+ UI components, and AI coding rules (AGENTS.md, CLAUDE.md, .cursorrules) so humans and AI build from a single source of truth.'
+              : '명령어 한 줄로 W3C DTCG 디자인 토큰, 0KB CSS, 35종 UI 컴포넌트, 그리고 AI 코딩 규칙(AGENTS.md · CLAUDE.md · .cursorrules)을 한 번에 세팅합니다.'}
           </p>
 
-          {/* Quickstart Command */}
-          <div className="pt-2 flex items-center gap-3">
-            <div className="inline-flex items-center gap-3 px-3.5 py-2 rounded-lg bg-(--bg-secondary) border border-(--border-strong) text-xs font-mono">
-              <span className="text-(--text-muted)">$</span>
+          {/* Primary CTAs */}
+          <div className="pt-1 flex flex-wrap items-center gap-3">
+            <Link
+              href="/guide"
+              style={{ borderRadius: radius }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-(--accent-primary) text-white text-xs sm:text-sm font-semibold hover:opacity-90 transition shadow-xs"
+            >
+              <span>
+                {locale === 'en' ? 'Get Started in 3 Mins' : locale === 'ja' ? '3分で始める' : '3분 만에 시작하기'}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              href="/components/button"
+              style={{ borderRadius: radius }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-(--bg-secondary) border border-(--border-strong) text-(--text-primary) text-xs sm:text-sm font-semibold hover:bg-(--bg-primary) transition"
+            >
+              <span>
+                {locale === 'en' ? 'Browse Components' : locale === 'ja' ? 'コンポーネント一覧' : '컴포넌트 둘러보기'}
+              </span>
+            </Link>
+
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle) text-xs font-mono">
+              <Terminal className="w-3.5 h-3.5 text-(--accent-primary)" />
               <span className="text-(--text-primary)">npx atomsystem init</span>
               <Button
                 variant="ghost"
                 size="sm"
                 isIconOnly
                 type="button"
-                onClick={copyCli}
-                className="text-(--text-muted) hover:text-(--text-primary) ml-2 h-7 w-7"
+                onClick={() => copyCommand('npx atomsystem init')}
+                className="text-(--text-muted) hover:text-(--text-primary) h-6 w-6 p-0"
                 title={t('common.copy', '명령어 복사')}
               >
-                {copiedCli ? <Check className="w-3.5 h-3.5 text-(--atom-color-success)" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedCmd ? (
+                  <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
               </Button>
             </div>
-
-            <Link
-              href="/tokens"
-              style={{ borderRadius: radius }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-(--text-primary) text-(--bg-primary) text-xs font-semibold hover:opacity-90 transition shadow-xs"
-            >
-              <span>{t('home.getStarted', '시작하기')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
           </div>
         </section>
 
-        {/* Core Architecture: Local Studio Direct-to-Code Pipeline */}
+        {/* 2. Interactive "3 Ways to Use" Showcase */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-(--text-primary)">
+              {locale === 'en'
+                ? 'How it works in 3 scenarios'
+                : locale === 'ja'
+                ? '状況別の使い方（3つのシナリオ）'
+                : '어떻게 쓰나요? 상황별 3가지 사용법'}
+            </h2>
+            <p className="text-xs sm:text-sm text-(--text-secondary)">
+              {locale === 'en'
+                ? 'Pick the workflow that matches your project right now.'
+                : locale === 'ja'
+                ? 'プロジェクトの状況に合わせて、すぐ使える手順を確認できます。'
+                : '지금 내 프로젝트 상황에 맞는 탭을 눌러 실제 명령어와 코드를 바로 확인하세요.'}
+            </p>
+          </div>
+
+          <TabsList className="flex-wrap">
+            <TabsTrigger active={activeWorkflow === 'init'} onClick={() => setActiveWorkflow('init')}>
+              {locale === 'en'
+                ? '1. New Project + AI Rules'
+                : locale === 'ja'
+                ? '1. 新規プロジェクト + AI規約'
+                : '1. 새 프로젝트 + AI 규칙 세팅'}
+            </TabsTrigger>
+            <TabsTrigger active={activeWorkflow === 'use'} onClick={() => setActiveWorkflow('use')}>
+              {locale === 'en'
+                ? '2. Use Components & Blocks'
+                : locale === 'ja'
+                ? '2. コンポーネント＆ブロック利用'
+                : '2. 컴포넌트 · 블록 가져다 쓰기'}
+            </TabsTrigger>
+            <TabsTrigger active={activeWorkflow === 'refactor'} onClick={() => setActiveWorkflow('refactor')}>
+              {locale === 'en'
+                ? '3. Auto-Clean Hardcoding'
+                : locale === 'ja'
+                ? '3. ハードコード自動クリーン'
+                : '3. 기존 하드코딩 자동 청소'}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent active={activeWorkflow === 'init'} className="p-0 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-(--border-subtle) bg-(--bg-secondary)/40 flex items-center justify-between text-xs">
+              <span className="font-mono text-(--text-secondary)">
+                {locale === 'en'
+                  ? '$ npx atomsystem init — Provision tokens, CSS & AI rules'
+                  : locale === 'ja'
+                  ? '$ npx atomsystem init — トークン・CSS・AI規約を一括生成'
+                  : '$ npx atomsystem init — 토큰 · CSS · AI 지침 일괄 생성'}
+              </span>
+              <Link href="/guide#getting-started" className="text-(--accent-primary) font-semibold hover:underline flex items-center gap-1">
+                <span>{locale === 'en' ? 'Learn more' : locale === 'ja' ? '詳しく見る' : '자세히 보기'}</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+            <CodeHighlight code={initSnippet} language="bash" className="p-4 text-xs" />
+          </TabsContent>
+
+          <TabsContent active={activeWorkflow === 'use'} className="p-0 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-(--border-subtle) bg-(--bg-secondary)/40 flex items-center justify-between text-xs">
+              <span className="font-mono text-(--text-secondary)">
+                {locale === 'en'
+                  ? 'Supports both CLI copy (add) and NPM package import'
+                  : locale === 'ja'
+                  ? 'CLIソースコピー(add)とNPMパッケージimportの両方に対応'
+                  : 'CLI 소스 복사(add) 또는 NPM 패키지 import 모두 지원'}
+              </span>
+              <Link href="/components/button" className="text-(--accent-primary) font-semibold hover:underline flex items-center gap-1">
+                <span>{locale === 'en' ? 'View 35 Components' : locale === 'ja' ? '35種のコンポーネント' : '35종 컴포넌트 보기'}</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+            <CodeHighlight code={useSnippet} language="tsx" className="p-4 text-xs" />
+          </TabsContent>
+
+          <TabsContent active={activeWorkflow === 'refactor'} className="p-0 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-(--border-subtle) bg-(--bg-secondary)/40 flex items-center justify-between text-xs">
+              <span className="font-mono text-(--text-secondary)">
+                {locale === 'en'
+                  ? '$ npx atomsystem refactor --fix — Replace #HEX / px / Tailwind colors'
+                  : locale === 'ja'
+                  ? '$ npx atomsystem refactor --fix — 任意の#HEX / px / Tailwindカラーを自動置換'
+                  : '$ npx atomsystem refactor --fix — 임의 #HEX / px / Tailwind 컬러 자동 치환'}
+              </span>
+              <Link href="/guide#cli-reference" className="text-(--accent-primary) font-semibold hover:underline flex items-center gap-1">
+                <span>{locale === 'en' ? 'CLI Reference' : locale === 'ja' ? 'CLIリファレンス' : 'CLI 레퍼런스'}</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+            <CodeHighlight code={refactorSnippet} language="tsx" className="p-4 text-xs" />
+          </TabsContent>
+        </section>
+
+        {/* 3. Live Interactive Mini Theme Preview */}
         <section
           style={{ borderRadius: radius }}
-          className="p-6 sm:p-8 bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-8"
+          className="p-5 sm:p-7 border border-(--border-subtle) bg-(--bg-secondary)/30 space-y-6"
         >
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--border-subtle) pb-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-(--accent-primary) animate-pulse" />
-                <span className="text-[11px] font-semibold tracking-wider uppercase text-(--accent-primary)">
-                  {locale === 'ja'
-                    ? 'ローカルStudio ➔ コード即時同期パイプライン'
-                    : locale === 'en'
-                    ? 'Local Studio to Code Live Pipeline'
-                    : '로컬 스튜디오 ➔ 코드 실시간 동기화 파이프라인'}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--border-subtle) pb-4">
+            <div className="space-y-1">
+              <h2 className="text-base sm:text-lg font-bold text-(--text-primary) flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-(--accent-primary)" />
+                <span>
+                  {locale === 'en'
+                    ? 'Live Token Theme Preview'
+                    : locale === 'ja'
+                    ? 'リアルタイムトークンテーマ体験'
+                    : '실시간 토큰 테마 체험 (Live Preview)'}
                 </span>
-                <Badge variant="primary">SSOT Architecture</Badge>
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold text-(--text-primary) tracking-tight leading-snug">
-                {locale === 'ja' ? (
+              </h2>
+              <p className="text-xs text-(--text-secondary)">
+                {locale === 'en' ? (
                   <>
-                    ローカルStudioでデザインを調整、
-                    <br />
-                    即座にコードへ反映
+                    Change brand color and radius below to update CSS variables across the docs. In your own project, run{' '}
+                    <code className="font-mono text-(--text-primary)">npx atomsystem studio</code> for the full GUI.
                   </>
-                ) : locale === 'en' ? (
+                ) : locale === 'ja' ? (
                   <>
-                    Design &amp; Edit in Local Studio,
-                    <br />
-                    Reflected Instantly in Code
+                    色と角丸を変更すると下のUIとドキュメント全体のCSS変数が即座に反映されます。ローカル環境では{' '}
+                    <code className="font-mono text-(--text-primary)">npx atomsystem studio</code> でGUI編集できます。
                   </>
                 ) : (
                   <>
-                    로컬 스튜디오에서 디자인을 만들고 수정하면
-                    <br />
-                    바로 코드에 반영됩니다
+                    색상과 곡률을 바꾸면 아래 UI와 전체 문서의 CSS 변수가 즉시 바뀝니다. 내 프로젝트에서는{' '}
+                    <code className="font-mono text-(--text-primary)">npx atomsystem studio</code>로 GUI 편집이 가능합니다.
                   </>
                 )}
-              </h2>
-              <p className="text-xs sm:text-sm text-(--text-secondary) leading-relaxed">
-                {locale === 'ja'
-                  ? 'Figmaとコード間の断絶を解消。W3C DTCG標準トークンからコンポーネント、完成形テンプレートまで、5段階の組み立てパイプラインで自動同期されます。'
-                  : locale === 'en'
-                  ? 'Bridge the gap between design and production code. From raw palette tokens to semantic actions, themes, components, and templates—everything connects in one seamless Lego pipeline.'
-                  : '피그마와 코드 사이의 분절을 제거하세요. 원천 팔레트 토큰부터 액션, 테마, 28개 컴포넌트, 그리고 완성형 템플릿까지 하나의 견고한 레고 조립 파이프라인으로 실시간 연결됩니다.'}
               </p>
             </div>
-
-            <div className="flex flex-col gap-2 shrink-0 sm:min-w-[210px]">
-              <Link
-                href="/studio"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-(--radius-sm) bg-(--accent-primary) text-white text-xs font-semibold hover:opacity-90 transition shadow-xs"
-              >
-                <Sliders className="w-4 h-4 shrink-0" />
-                <span>{locale === 'ja' ? 'Studioを開く (/studio)' : locale === 'en' ? 'Open Studio (/studio)' : '로컬 스튜디오 열기 (/studio)'}</span>
-                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-              </Link>
-              <Link
-                href="/guide#figma-plugin"
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-strong) text-(--text-primary) text-xs font-semibold hover:bg-(--bg-secondary) transition shadow-2xs"
-              >
-                <Layers className="w-3.5 h-3.5 text-(--accent-primary) shrink-0" />
-                <span>
-                  {locale === 'ja'
-                    ? 'Figma連携ガイド'
-                    : locale === 'en'
-                    ? 'Figma Plugin Guide'
-                    : 'Figma 플러그인 가이드'}
-                </span>
-              </Link>
-            </div>
-          </div>
-
-          {/* 5-Step Lego Assembly Pipeline Visualizer */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-(--text-muted)">
-              <span className="font-semibold text-(--text-primary) flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-(--accent-primary)" />
-                <span>
-                  {locale === 'ja'
-                    ? '5段階レゴ組み立てパイプライン'
-                    : locale === 'en'
-                    ? '5-Tier Lego Assembly Pipeline'
-                    : '5단계 레고 조립 파이프라인'}
-                </span>
+            <Link
+              href="/studio"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-strong) text-xs font-semibold text-(--text-primary) hover:bg-(--bg-secondary) transition shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-(--accent-primary)" />
+              <span>
+                {locale === 'en' ? 'Local Studio Guide' : locale === 'ja' ? 'ローカルStudioガイド' : '로컬 스튜디오 가이드'}
               </span>
-              <span>tokens/token.json ➔ css/atom-ui.css</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-              {[
-                {
-                  step: '01',
-                  name: locale === 'ja' ? 'パレット トークン' : locale === 'en' ? 'Palette Tokens' : '팔레트 토큰',
-                  sub: '--atom-palette-blue-500',
-                  desc: locale === 'ja' ? '原色のカラー・余白・角丸' : locale === 'en' ? 'Raw color scales, spacing, radius' : '원천 색상·여백·곡률 수치',
-                  tag: 'Palette',
-                },
-                {
-                  step: '02',
-                  name: locale === 'ja' ? 'アクション トークン' : locale === 'en' ? 'Action Tokens' : '액션 토큰',
-                  sub: '--atom-color-primary',
-                  desc: locale === 'ja' ? 'primary, success, danger' : locale === 'en' ? 'Semantic roles & states' : '비즈니스 시맨틱 의미 부여',
-                  tag: 'Action',
-                },
-                {
-                  step: '03',
-                  name: locale === 'ja' ? 'テーマ トークン' : locale === 'en' ? 'Theme Tokens' : '테마 토큰',
-                  sub: 'var(--bg-primary)',
-                  desc: locale === 'ja' ? 'ライト/ダーク・ブランドモード' : locale === 'en' ? 'Light, Dark, Brand themes' : '라이트·다크·브랜드 스키마',
-                  tag: 'Theme',
-                },
-                {
-                  step: '04',
-                  name: locale === 'ja' ? 'コンポーネント' : locale === 'en' ? 'UI Components' : '컴포넌트',
-                  sub: '<Button>, <Card>, <Toast>',
-                  desc: locale === 'ja' ? '28種の高アクセシビリティ原子' : locale === 'en' ? '28 Accessible atomic primitives' : '28종 고접근성 표준 원자',
-                  tag: 'Component',
-                },
-                {
-                  step: '05',
-                  name: locale === 'ja' ? 'テンプレート / UX' : locale === 'en' ? 'Templates & UX' : '템플릿 / UX패턴',
-                  sub: 'Dashboard, Checkout, Chat',
-                  desc: locale === 'ja' ? '完成型コンテンツブロック' : locale === 'en' ? 'Production content blocks' : '완성형 콘텐츠 블록·UX 패턴',
-                  tag: 'Template',
-                },
-              ].map((tier) => (
-                <div
-                  key={tier.step}
-                  className="p-3.5 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col justify-between gap-2.5 relative group hover:border-(--accent-primary) transition shadow-2xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-(--accent-primary) font-bold">
-                      STEP {tier.step}
-                    </span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
-                      {tier.tag}
-                    </span>
-                  </div>
-                  <div>
-                    <div className="font-bold text-xs text-(--text-primary)">{tier.name}</div>
-                    <code className="text-[10px] font-mono text-(--text-muted) block truncate mt-0.5">{tier.sub}</code>
-                  </div>
-                  <p className="text-[11px] text-(--text-secondary) leading-snug">
-                    {tier.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
+            </Link>
           </div>
 
-          {/* 3 Practical Action Pillars Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-            {/* Pillar 1 */}
-            <div className="p-4 sm:p-5 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col justify-between gap-4">
-              <div className="space-y-2.5">
-                <div className="w-8 h-8 rounded-(--radius-sm) bg-(--accent-primary)/10 text-(--accent-primary) flex items-center justify-center">
-                  <Sliders className="w-4 h-4" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            {/* Controls */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-(--text-secondary) block">
+                  {locale === 'en'
+                    ? 'Brand Color (--accent-primary)'
+                    : locale === 'ja'
+                    ? 'ブランドカラー (--accent-primary)'
+                    : '브랜드 컬러 (--accent-primary)'}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {BRAND_PRESETS.map((swatch) => (
+                    <Button
+                      key={swatch.id}
+                      type="button"
+                      size="sm"
+                      variant={brandColor === swatch.brandColor ? 'primary' : 'outline'}
+                      onClick={() => updateColor('primary', swatch.brandColor)}
+                      className="text-xs gap-1.5 h-auto py-1.5 px-2.5"
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-(--border-strong) shrink-0"
+                        style={{ backgroundColor: swatch.brandColor }}
+                      />
+                      <span>{swatch.name}</span>
+                    </Button>
+                  ))}
                 </div>
-                <h3 className="font-bold text-sm text-(--text-primary)">
-                  {locale === 'ja'
-                    ? '1. Studioでデザイン ➔ コード即時同期'
-                    : locale === 'en'
-                    ? '1. Design in Studio ➔ Direct Code Reflection'
-                    : '1. 로컬 스튜디오 디자인 ➔ 코드 즉시 반영'}
-                </h3>
-                <p className="text-xs text-(--text-secondary) leading-relaxed">
-                  {locale === 'ja'
-                    ? 'ローカルGUI Studioで色・角丸・余白を視覚的に調整。[プロジェクトに即時反映]をクリックするとtokens/token.jsonとcss/atom-ui.cssへ即時保存され、実際のコードへ同期されます。'
-                    : locale === 'en'
-                    ? 'Adjust colors, borders, and paddings visually in the Local Studio GUI. One click compiles into tokens/token.json and css/atom-ui.css, updating your frontend code in real time.'
-                    : '로컬 GUI 스튜디오(/studio)에서 색상, 테두리, 모서리 곡률, 여백을 시각적으로 조절하고 [프로젝트에 즉시 반영하기]를 누르면 tokens/token.json과 css/atom-ui.css에 영구 저장되어 실제 프론트엔드 코드에 즉시 연결됩니다.'}
-                </p>
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-(--border-subtle)">
-                <div className="flex items-center justify-between text-[11px] font-mono bg-(--bg-secondary) px-2.5 py-1.5 rounded border border-(--border-subtle)">
-                  <span className="text-(--text-primary)">$ npx atomsystem studio</span>
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-(--text-secondary) block">
+                  {locale === 'en'
+                    ? 'Border Radius (--radius)'
+                    : locale === 'ja'
+                    ? '角丸 (--radius)'
+                    : '모서리 곡률 (--radius)'}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {RADIUS_OPTIONS.map((r) => (
+                    <Button
+                      key={r}
+                      type="button"
+                      size="sm"
+                      variant={radius === r ? 'primary' : 'outline'}
+                      onClick={() => updateBorderRadius(r)}
+                      className="text-xs font-mono h-auto py-1 px-2.5"
+                    >
+                      {r === '9999px' ? 'Pill' : r}
+                    </Button>
+                  ))}
                   <Button
-                    variant="ghost"
-                    size="sm"
-                    isIconOnly
                     type="button"
-                    onClick={copyStudio}
-                    className="p-1 h-auto text-(--text-muted) hover:text-(--text-primary)"
-                    title="명령어 복사"
+                    size="sm"
+                    variant="outline"
+                    onClick={toggleColorMode}
+                    className="text-xs gap-1.5 h-auto py-1 px-2.5"
                   >
-                    {copiedStudioCli ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
+                    {colorMode === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                    <span>{colorMode === 'dark' ? 'Light' : 'Dark'}</span>
                   </Button>
                 </div>
-                <Link
-                  href="/studio"
-                  className="text-xs font-semibold text-(--accent-primary) hover:underline flex items-center gap-1"
-                >
-                  <span>{locale === 'ja' ? 'Studioを起動する' : locale === 'en' ? 'Launch Local Studio' : '로컬 스튜디오 실행하기'}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
               </div>
             </div>
 
-            {/* Pillar 2 */}
-            <div className="p-4 sm:p-5 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col justify-between gap-4">
-              <div className="space-y-2.5">
-                <div className="w-8 h-8 rounded-(--radius-sm) bg-(--atom-color-success)/10 text-(--atom-color-success) flex items-center justify-center">
-                  <Box className="w-4 h-4" />
+            {/* Live UI Widget */}
+            <div className="lg:col-span-7">
+              <Card className="p-5 space-y-4 bg-(--bg-primary)">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="primary">Preview</Badge>
+                    <span className="text-sm font-bold text-(--text-primary)">
+                      {locale === 'en'
+                        ? 'Invite to Workspace'
+                        : locale === 'ja'
+                        ? 'チームワークスペースに招待'
+                        : '팀 워크스페이스 초대'}
+                    </span>
+                  </div>
+                  <code className="text-[11px] font-mono text-(--text-muted)">
+                    radius: {radius}
+                  </code>
                 </div>
-                <h3 className="font-bold text-sm text-(--text-primary)">
-                  {locale === 'ja'
-                    ? '2. 基本コードから独自のコンポーネント制作'
-                    : locale === 'en'
-                    ? '2. Build Custom Components on Primitives'
-                    : '2. 기본 코드를 시작으로 커스텀 제작'}
-                </h3>
-                <p className="text-xs text-(--text-secondary) leading-relaxed">
-                  {locale === 'ja'
-                    ? 'ゼロから作る必要はありません。28種のW3C準拠プリミティブをベースに、Studioでバリアントを追加しトークンをバインドして、独自のコンポーネントを自由に拡張できます。'
-                    : locale === 'en'
-                    ? 'Never start from zero. Based on 28 accessible primitive components, easily add new variants and bind tokens in the Studio to craft custom UI components tailored to your app.'
-                    : '0부터 처음 만들지 마세요. W3C DTCG 표준 기반 28개 고접근성 프리미티브 컴포넌트를 기반으로, 로컬 스튜디오에서 새 변수를 추가하고 토큰을 바인딩하여 당신만의 컴포넌트를 확장하세요.'}
-                </p>
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-(--border-subtle)">
-                <div className="flex items-center justify-between text-[11px] font-mono bg-(--bg-secondary) px-2.5 py-1.5 rounded border border-(--border-subtle)">
-                  <span className="text-(--text-primary)">$ npx atomsystem add button</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    isIconOnly
-                    type="button"
-                    onClick={copyAdd}
-                    className="p-1 h-auto text-(--text-muted) hover:text-(--text-primary)"
-                    title="명령어 복사"
-                  >
-                    {copiedAddCli ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
+                <Input
+                  type="email"
+                  placeholder="teammate@company.com"
+                  value={previewEmail}
+                  onChange={(e) => setPreviewEmail(e.target.value)}
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <Button variant="outline" size="sm">
+                    {locale === 'en' ? 'Cancel' : locale === 'ja' ? 'キャンセル' : '취소'}
+                  </Button>
+                  <Button variant="primary" size="sm">
+                    {locale === 'en' ? 'Send Invite' : locale === 'ja' ? '招待リンクを送信' : '초대 링크 보내기'}
                   </Button>
                 </div>
-                <Link
-                  href="/components/button"
-                  className="text-xs font-semibold text-(--accent-primary) hover:underline flex items-center gap-1"
-                >
-                  <span>{locale === 'ja' ? '28種コンポーネントを見る' : locale === 'en' ? 'Browse 28 Primitives' : '28종 기본 컴포넌트 둘러보기'}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Pillar 3 */}
-            <div className="p-4 sm:p-5 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col justify-between gap-4">
-              <div className="space-y-2.5">
-                <div className="w-8 h-8 rounded-(--radius-sm) bg-(--atom-color-warning,#f59e0b)/10 text-(--atom-color-warning,#f59e0b) flex items-center justify-center">
-                  <Terminal className="w-4 h-4" />
-                </div>
-                <h3 className="font-bold text-sm text-(--text-primary)">
-                  {locale === 'ja'
-                    ? '3. AIハードコード排除 ＆ 自動リファクタ'
-                    : locale === 'en'
-                    ? '3. Prevent AI Hardcoding & Auto-Refactor'
-                    : '3. AI 하드코딩 방지 & 자동 리팩토링'}
-                </h3>
-                <p className="text-xs text-(--text-secondary) leading-relaxed">
-                  {locale === 'ja'
-                    ? 'アドホックなvar(--accent-primary)やp-[13px]はもう不要！CursorやClaude CodeなどのAIが生成したコードをスキャンし、セマンティックなデザイントークンへ自動置換します。'
-                    : locale === 'en'
-                    ? 'Say goodbye to ad-hoc var(--accent-primary) or p-[13px]! Scan source code generated by AI coding assistants (Cursor, Claude Code) and auto-replace with semantic tokens in one command.'
-                    : '임의의 var(--accent-primary)이나 p-[13px], text-(--accent-primary) 같은 날림 코딩은 이제 그만! Cursor, Claude Code 등 AI가 작성한 소스코드를 스캔하여 시맨틱 디자인 토큰으로 원클릭 자동 치환합니다.'}
-                </p>
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-(--border-subtle)">
-                <div className="flex items-center justify-between text-[11px] font-mono bg-(--bg-secondary) px-2.5 py-1.5 rounded border border-(--border-subtle)">
-                  <span className="text-(--text-primary) whitespace-nowrap text-[10.5px] sm:text-[11px]">$ npx atomsystem refactor --fix</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    isIconOnly
-                    type="button"
-                    onClick={copyRefactor}
-                    className="p-1 h-auto text-(--text-muted) hover:text-(--text-primary) shrink-0 ml-1"
-                    title="명령어 복사"
-                  >
-                    {copiedRefactorCli ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
-                  </Button>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-(--atom-color-success) font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>npm run lint:components (0 Raw Tags)</span>
-                </div>
-              </div>
+              </Card>
             </div>
           </div>
         </section>
 
-        {/* Feature Cards Grid - Clean, Content-centric */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {features.map((f) => {
-            const Icon = f.icon;
-            return (
-              <Link
-                key={f.href}
-                href={f.href}
-                style={{ borderRadius: radius }}
-                className="p-5 border border-(--border-subtle) bg-(--bg-secondary) hover:border-(--border-strong) transition-colors flex flex-col justify-between gap-4 group"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-(--text-primary) font-semibold text-sm">
-                    <Icon className="w-4 h-4 text-(--text-muted) group-hover:text-(--text-primary) transition-colors" />
-                    <span>{f.title}</span>
-                  </div>
-                  <p className="text-xs text-(--text-secondary) leading-relaxed">
-                    {f.desc}
-                  </p>
-                </div>
+        {/* 4. Explore Directory */}
+        <section className="space-y-4">
+          <h2 className="text-lg font-bold tracking-tight text-(--text-primary)">
+            {locale === 'en' ? 'Explore AtomSystem' : locale === 'ja' ? 'ドキュメント＆カタログ' : '전체 문서 & 카탈로그'}
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {visibleDirectoryLinks.map((item) => {
+              const Icon = item.icon;
+              const visibleDirectoryLinks = directoryLinks.filter(
+    (item) => isLocalHost || (item.href !== '/tokens' && item.href !== '/patterns')
+  );
 
-                <div className="text-xs font-medium text-(--text-muted) group-hover:text-(--text-primary) transition-colors flex items-center gap-1">
-                  <span>{f.linkText}</span>
-                  <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Link>
-            );
-          })}
+  return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  style={{ borderRadius: radius }}
+                  className="p-4 border border-(--border-subtle) bg-(--bg-primary) hover:border-(--border-strong) transition-colors flex flex-col justify-between gap-3 group"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-(--text-primary)">
+                      <Icon className="w-4 h-4 text-(--accent-primary)" />
+                      <span>{item.title}</span>
+                    </div>
+                    <p className="text-xs text-(--text-secondary) leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                  <div className="text-xs font-medium text-(--text-muted) group-hover:text-(--text-primary) transition-colors flex items-center gap-1">
+                    <span>{locale === 'en' ? 'Open' : locale === 'ja' ? '開く' : '바로가기'}</span>
+                    <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </section>
       </main>
 
-      {/* Minimal Clean Footer */}
       <footer className="border-t border-(--border-subtle) py-6 text-xs text-(--text-muted)">
         <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>AtomDesignToken — Single Source of Truth for Design Tokens & Patterns</span>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-(--text-secondary)">
-            <Link href="/principles" className="hover:text-(--text-primary)">{t('nav.principles', '원칙')}</Link>
-            <span>|</span>
-            <Link href="/tokens" className="hover:text-(--text-primary)">{t('nav.tokens', '디자인 토큰')}</Link>
-            <span>|</span>
-            <Link href="/motion" className="hover:text-(--text-primary)">{t('nav.motion', '모션')}</Link>
-            <span>|</span>
-            <Link href="/components/button" className="hover:text-(--text-primary)">{t('nav.components', '컴포넌트')}</Link>
-            <span>|</span>
-            <Link href="/blocks" className="hover:text-(--text-primary)">{t('nav.blocks', '디자인 블록')}</Link>
-            <span>|</span>
-            <Link href="/patterns" className="hover:text-(--text-primary)">{t('nav.patterns', 'UX패턴')}</Link>
-            <span>|</span>
-            <Link href="/dependencies" className="hover:text-(--text-primary)">{t('nav.dependencies', '디펜던시')}</Link>
-            <span>|</span>
-            <Link href="/guide" className="hover:text-(--text-primary)">{t('nav.guide', '가이드')}</Link>
-            <span>|</span>
-            <a
-              href="https://www.designtokens.org/tr/2025.10/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-(--text-primary) inline-flex items-center gap-1 transition-colors"
-            >
-              <span>W3C DTCG</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+          <span>AtomSystem — Single Source of Truth for Design Tokens &amp; UI</span>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-(--text-secondary)">
+            <Link href="/guide" className="hover:text-(--text-primary)">Docs</Link>
+            <Link href="/components/button" className="hover:text-(--text-primary)">Components</Link>
+            <Link href="/blocks" className="hover:text-(--text-primary)">Blocks</Link>
+            {isLocalHost && <Link href="/tokens" className="hover:text-(--text-primary)">Tokens</Link>}
+            {isLocalHost && <Link href="/patterns" className="hover:text-(--text-primary)">Patterns</Link>}
+            <Link href="/studio" className="hover:text-(--text-primary)">Studio</Link>
           </div>
         </div>
       </footer>

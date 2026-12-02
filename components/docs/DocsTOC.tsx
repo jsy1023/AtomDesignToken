@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useLocale } from 'next-intl';
 import { GALLERY_COMPONENTS } from '@/lib/data/components';
 import { Button } from '@/components/ui/Button';
 
@@ -10,6 +11,7 @@ interface DocsTOCProps {
 }
 
 export function DocsTOC({ activeId, onSelectId }: DocsTOCProps) {
+  const locale = useLocale();
   const [currentActive, setCurrentActive] = useState(activeId || 'getting-started');
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export function DocsTOC({ activeId, onSelectId }: DocsTOCProps) {
                 : 'text-(--text-secondary) hover:text-(--text-primary)'
             }`}
           >
-            시작하기 (Quickstart)
+            {locale === 'en' ? 'Quickstart' : locale === 'ja' ? 'クイックスタート' : '시작하기 (Quickstart)'}
           </Button>
         </li>
 

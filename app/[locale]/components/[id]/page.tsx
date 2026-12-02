@@ -13,7 +13,7 @@ interface Props {
   params: Promise<{ id: string; locale: string }>;
 }
 
-function resolveComponentDoc(id: string): GalleryComponent | undefined {
+function resolveComponentDoc(id: string, locale: string): GalleryComponent | undefined {
   const staticComp = GALLERY_COMPONENTS.find((c) => c.id === id);
   if (staticComp) return staticComp;
 
@@ -39,6 +39,8 @@ function resolveComponentDoc(id: string): GalleryComponent | undefined {
         ? catLower
         : 'form';
 
+    const sourceFilePath = studioDef.sourceFile || `components/ui/${pascal}.tsx`;
+
     return {
       id: studioDef.id,
       name: studioDef.name,
@@ -47,42 +49,87 @@ function resolveComponentDoc(id: string): GalleryComponent | undefined {
       description: studioDef.description,
       callout: {
         type: 'tip',
-        title: '로컬 스튜디오 SSOT 자동 연동 컴포넌트',
-        text: `이 문서는 tokens/tokens.json 및 ${
-          studioDef.sourceFile || `components/ui/${pascal}.tsx`
-        } 정의와 실시간 동기화됩니다.`,
+        title:
+          locale === 'en'
+            ? 'Local Studio SSOT Auto-Synced Component'
+            : locale === 'ja'
+            ? 'ローカル Studio SSOT 自動連携コンポーネント'
+            : '로컬 스튜디오 SSOT 자동 연동 컴포넌트',
+        text:
+          locale === 'en'
+            ? `This documentation syncs in real time with tokens/tokens.json and ${sourceFilePath}.`
+            : locale === 'ja'
+            ? `このドキュメントは tokens/tokens.json および ${sourceFilePath} の定義とリアルタイムで同期されます。`
+            : `이 문서는 tokens/tokens.json 및 ${sourceFilePath} 정의와 실시간 동기화됩니다.`,
       },
       propsSpec: studioDef.docs?.propsSpec || [
         {
           name: 'componentType',
           type: types.map((t) => `'${t.id}'`).join(' | ') || 'string',
           defaultValue: `'${defaultType}'`,
-          description: '스튜디오에서 정의한 컴포넌트 외형 양식 (1. Type)',
+          description:
+            locale === 'en'
+              ? 'Component visual style defined in Studio (1. Type)'
+              : locale === 'ja'
+              ? 'Studioで定義されたコンポーネント外観スタイル (1. Type)'
+              : '스튜디오에서 정의한 컴포넌트 외형 양식 (1. Type)',
         },
         {
           name: 'variable',
           type: studioDef.variables.map((v) => `'${v.id}'`).join(' | ') || 'string',
           defaultValue: `'${defaultVar}'`,
-          description: '시맨틱 상태/옵션 토큰 변형 (2. Variable)',
+          description:
+            locale === 'en'
+              ? 'Semantic state/option token variant (2. Variable)'
+              : locale === 'ja'
+              ? 'セマンティック状態・オプショントークンバリアント (2. Variable)'
+              : '시맨틱 상태/옵션 토큰 변형 (2. Variable)',
         },
         {
           name: 'status',
           type: "'default' | 'hover' | 'active' | 'focus' | 'disabled' | 'loading'",
           defaultValue: "'default'",
-          description: '사용자 인터랙션 상태 피드백 (3. Status)',
+          description:
+            locale === 'en'
+              ? 'User interaction state feedback (3. Status)'
+              : locale === 'ja'
+              ? 'ユーザーインタラクション状態フィードバック (3. Status)'
+              : '사용자 인터랙션 상태 피드백 (3. Status)',
         },
       ],
       useCases: studioDef.docs?.useCases || [
-        `${studioDef.name} 표준 UI 블록 및 페이지 조립`,
-        '로컬 스튜디오에서 토큰 변경 시 프로젝트 전체 스타일 즉시 반영',
+        locale === 'en'
+          ? `${studioDef.name} standard UI block & page composition`
+          : locale === 'ja'
+          ? `${studioDef.name} 標準UIブロックおよびページ構築`
+          : `${studioDef.name} 표준 UI 블록 및 페이지 조립`,
+        locale === 'en'
+          ? 'Instant project-wide style updates when tokens change in Local Studio'
+          : locale === 'ja'
+          ? 'ローカルStudioでトークンを変更するとプロジェクト全体のスタイルに即時反映'
+          : '로컬 스튜디오에서 토큰 변경 시 프로젝트 전체 스타일 즉시 반영',
       ],
       usagePatterns: studioDef.docs?.usagePatterns || [
-        `componentType="${defaultType}"와 variable="${defaultVar}" 조합으로 Type·Variable·Status 3대 아키텍처를 일관되게 유지하세요.`,
+        locale === 'en'
+          ? `Combine componentType="${defaultType}" and variable="${defaultVar}" to maintain the Type·Variable·Status 3-tier architecture consistently.`
+          : locale === 'ja'
+          ? `componentType="${defaultType}" と variable="${defaultVar}" の組み合わせで Type·Variable·Status の3層アーキテクチャを一貫して維持してください。`
+          : `componentType="${defaultType}"와 variable="${defaultVar}" 조합으로 Type·Variable·Status 3대 아키텍처를 일관되게 유지하세요.`,
       ],
       dosAndDonts: [
         {
-          do: `@/components/ui에서 <${pascal} />를 import하고 스튜디오 시맨틱 토큰 변수를 사용하세요.`,
-          dont: '임의 HEX 컬러나 raw HTML 컨트롤로 동일 UI를 중복 구현하지 마세요.',
+          do:
+            locale === 'en'
+              ? `Import <${pascal} /> from @/components/ui and use Studio semantic token variables.`
+              : locale === 'ja'
+              ? `@/components/ui から <${pascal} /> をimportし、Studioのセマンティックトークン変数を使用してください。`
+              : `@/components/ui에서 <${pascal} />를 import하고 스튜디오 시맨틱 토큰 변수를 사용하세요.`,
+          dont:
+            locale === 'en'
+              ? 'Do not duplicate the same UI with arbitrary HEX colors or raw HTML controls.'
+              : locale === 'ja'
+              ? '任意のHEXカラーや生HTMLコントロールで同じUIを重複実装しないでください。'
+              : '임의 HEX 컬러나 raw HTML 컨트롤로 동일 UI를 중복 구현하지 마세요.',
         },
       ],
       relatedPatternIds: [],
@@ -101,18 +148,33 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  const component = resolveComponentDoc(id);
+  const { id, locale } = await params;
+  const component = resolveComponentDoc(id, locale);
 
   if (!component) {
     return {
-      title: '컴포넌트를 찾을 수 없습니다 | AtomDesignToken',
+      title:
+        locale === 'en'
+          ? 'Component Not Found | AtomDesignToken'
+          : locale === 'ja'
+          ? 'コンポーネントが見つかりません | AtomDesignToken'
+          : '컴포넌트를 찾을 수 없습니다 | AtomDesignToken',
     };
   }
 
   return {
-    title: `${component.name} 컴포넌트 가이드 & 사용 케이스 | AtomDesignToken`,
-    description: `${component.name} 컴포넌트의 실무 사용 패턴, 설계 원칙, 코드 복사 및 API 명세`,
+    title:
+      locale === 'en'
+        ? `${component.name} Component Guide & Use Cases | AtomDesignToken`
+        : locale === 'ja'
+        ? `${component.name} コンポーネントガイド & ユースケース | AtomDesignToken`
+        : `${component.name} 컴포넌트 가이드 & 사용 케이스 | AtomDesignToken`,
+    description:
+      locale === 'en'
+        ? `Production usage patterns, design principles, code snippets, and API specs for ${component.name}`
+        : locale === 'ja'
+        ? `${component.name} コンポーネントの実務パターン、設計原則、コードコピー、API仕様`
+        : `${component.name} 컴포넌트의 실무 사용 패턴, 설계 원칙, 코드 복사 및 API 명세`,
   };
 }
 
@@ -121,7 +183,7 @@ export default async function ComponentDetailPage({ params }: Props) {
   if (locale) {
     setRequestLocale(locale);
   }
-  const component = resolveComponentDoc(id);
+  const component = resolveComponentDoc(id, locale);
 
   if (!component) {
     notFound();

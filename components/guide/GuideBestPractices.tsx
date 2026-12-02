@@ -4,6 +4,7 @@ import React from 'react';
 import { RotateCcw, Layers, Database, Sparkles, CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
 import { LIBRARY_PHILOSOPHY } from '@/lib/data/libraryGuideData';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
+import { useLocale } from 'next-intl';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   RotateCcw: <RotateCcw className="w-5 h-5" />,
@@ -13,6 +14,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
 };
 
 export function GuideBestPractices() {
+  const locale = useLocale();
   const { theme } = useThemeEditor();
   const primaryColor = theme?.color?.primary || 'var(--accent-primary)';
 
@@ -25,10 +27,18 @@ export function GuideBestPractices() {
             Core Principles
           </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-(--text-primary)  tracking-tight mb-4">
-            라이브러리를 제대로 쓰는 4가지 황금률
+            {locale === 'en'
+              ? '4 Golden Rules for Using AtomSystem'
+              : locale === 'ja'
+              ? 'AtomSystem 活用の4つの原則'
+              : '라이브러리를 제대로 쓰는 4가지 황금률'}
           </h2>
           <p className="text-sm sm:text-base text-(--text-secondary) dark:text-(--text-muted) leading-relaxed">
-            {LIBRARY_PHILOSOPHY.introText}
+            {locale === 'en'
+              ? 'Stop rebuilding buttons, color rules, and modals from scratch. Connect W3C tokens and verified UI patterns in one CSS import.'
+              : locale === 'ja'
+              ? 'ボタンやカラー規約を毎回ゼロから作るのはやめましょう。W3Cトークンと検証済みUIパターンを1行のCSSとAIでつなぎます。'
+              : LIBRARY_PHILOSOPHY.introText}
           </p>
         </div>
 
@@ -38,7 +48,7 @@ export function GuideBestPractices() {
             return (
               <div
                 key={item.id}
-                className="group relative rounded-3xl p-6 sm:p-7 border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-neutral-400/40 dark:hover:border-neutral-600/40 transition-all shadow-xs hover:shadow-md"
+                className="group relative rounded-3xl p-6 sm:p-7 border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-(--border-strong) transition-all shadow-xs hover:shadow-md"
               >
                 {/* Header row in card */}
                 <div className="flex items-start justify-between gap-4 mb-4">
@@ -62,11 +72,15 @@ export function GuideBestPractices() {
 
                 {/* Problem vs Solution comparison */}
                 <div className="space-y-3 mb-5">
-                  <div className="p-3 rounded-xl bg-rose-500/5 border border-(--atom-color-destructive)/15 flex items-start gap-2.5">
+                  <div className="p-3 rounded-xl bg-(--atom-color-destructive)/5 border border-(--atom-color-destructive)/15 flex items-start gap-2.5">
                     <AlertTriangle className="w-4 h-4 text-(--atom-color-destructive) shrink-0 mt-0.5" />
                     <div>
                       <span className="text-[11px] font-bold text-(--atom-color-destructive) dark:text-(--atom-color-destructive) block mb-0.5">
-                        바퀴를 다시 깎을 때의 문제
+                        {locale === 'en'
+                          ? 'Problem When Reinventing the Wheel'
+                          : locale === 'ja'
+                          ? '車輪の再発明による問題'
+                          : '바퀴를 다시 깎을 때의 문제'}
                       </span>
                       <p className="text-xs text-(--text-secondary) leading-relaxed">
                         {item.problem}
@@ -78,7 +92,11 @@ export function GuideBestPractices() {
                     <CheckCircle2 className="w-4 h-4 text-(--atom-color-success) shrink-0 mt-0.5" />
                     <div>
                       <span className="text-[11px] font-bold text-(--atom-color-success) dark:text-(--atom-color-success) block mb-0.5">
-                        라이브러리 활용 해결책
+                        {locale === 'en'
+                          ? 'AtomSystem Solution'
+                          : locale === 'ja'
+                          ? 'ライブラリ活用による解決策'
+                          : '라이브러리 활용 해결책'}
                       </span>
                       <p className="text-xs text-(--text-secondary) leading-relaxed">
                         {item.solution}
@@ -89,7 +107,9 @@ export function GuideBestPractices() {
 
                 {/* Golden Key Rule Footer */}
                 <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-(--text-secondary) dark:text-(--text-muted) font-medium">
-                  <span className="text-[11px] text-(--text-muted) font-semibold">실천 수칙</span>
+                  <span className="text-[11px] text-(--text-muted) font-semibold">
+                    {locale === 'en' ? 'Action Rule' : locale === 'ja' ? '実践ルール' : '실천 수칙'}
+                  </span>
                   <span className="text-right font-mono text-[11px] text-(--text-primary)">
                     {item.keyRule}
                   </span>

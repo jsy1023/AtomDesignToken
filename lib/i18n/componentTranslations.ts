@@ -1457,9 +1457,13 @@ export const PATTERN_I18N: Record<'en' | 'ja', Record<string, { title: string; c
     "onboarding-wizard": { title: "Onboarding Tutorial & Step Wizard", categoryName: "Onboarding" },
     "file-uploader": { title: "Drag & Drop File Uploader & Media", categoryName: "Media & Files" },
     "bank-transfer": { title: "Bank Transfer & Fast Payment Flow", categoryName: "Fintech & Pay" },
+    "fintech-transfer": { title: "Bank Transfer & Fast Payment Flow", categoryName: "Fintech & Pay" },
     "cart-checkout": { title: "Shopping Cart & Order Checkout", categoryName: "Commerce & Order" },
+    "ecommerce-checkout": { title: "Shopping Cart & Order Checkout", categoryName: "Commerce & Order" },
     "realtime-search": { title: "Realtime Search & Empty UX Pattern", categoryName: "Search & Data" },
+    "search-empty": { title: "Realtime Search & Empty UX Pattern", categoryName: "Search & Data" },
     "api-docs": { title: "Developer Technical Docs & API Specs", categoryName: "Documentation & DX" },
+    "developer-docs": { title: "Developer Technical Docs & API Specs", categoryName: "Documentation & DX" },
     "complex-form-settings": { title: "Enterprise Settings & Multi-Step Form", categoryName: "Settings & Admin" }
   },
   ja: {
@@ -1472,9 +1476,13 @@ export const PATTERN_I18N: Record<'en' | 'ja', Record<string, { title: string; c
     "onboarding-wizard": { title: "オンボーディング＆多段階ウィザード", categoryName: "オンボーディング" },
     "file-uploader": { title: "ドラッグ＆ドロップファイルアップローダー", categoryName: "メディア & ファイル" },
     "bank-transfer": { title: "口座送金＆簡単決済フロー", categoryName: "フィンテック & 決済" },
+    "fintech-transfer": { title: "口座送金＆簡単決済フロー", categoryName: "フィンテック & 決済" },
     "cart-checkout": { title: "カート＆注文決済書パターン", categoryName: "コマース & 注文" },
+    "ecommerce-checkout": { title: "カート＆注文決済書パターン", categoryName: "コマース & 注文" },
     "realtime-search": { title: "リアルタイム検索＆Empty UXパターン", categoryName: "検索 & データ" },
+    "search-empty": { title: "リアルタイム検索＆Empty UXパターン", categoryName: "検索 & データ" },
     "api-docs": { title: "開発者向け技術ドキュメント＆API仕様", categoryName: "開発者文書 & DX" },
+    "developer-docs": { title: "開発者向け技術ドキュメント＆API仕様", categoryName: "開発者文書 & DX" },
     "complex-form-settings": { title: "エンタープライズ環境設定＆多段階フォーム", categoryName: "設定 & 管理" }
   }
 };

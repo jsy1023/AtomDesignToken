@@ -208,45 +208,55 @@ export function ComponentCoreStage({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">1. Type (외형 양식 · {compTypes.length})</label>
+                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                  {locale === 'en' ? `1. Type (${compTypes.length})` : locale === 'ja' ? `1. Type (外観スタイル · ${compTypes.length})` : `1. Type (외형 양식 · ${compTypes.length})`}
+                </label>
                 <NativeSelect value={btnInteractiveType} onChange={(e) => setBtnInteractiveType(e.target.value)} className="text-xs">
                   {compTypes.map((tp) => (
-                    <option key={tp.id} value={tp.id}>{tp.name}</option>
+                    <option key={tp.id} value={tp.id}>{formatLocaleText(tp.name, locale)}</option>
                   ))}
                 </NativeSelect>
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">2. Variable (시스템 색상 · {studioVariables.length})</label>
+                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                  {locale === 'en' ? `2. Variable (${studioVariables.length})` : locale === 'ja' ? `2. Variable (システムカラー · ${studioVariables.length})` : `2. Variable (시스템 색상 · ${studioVariables.length})`}
+                </label>
                 <NativeSelect value={btnInteractiveVar} onChange={(e) => setBtnInteractiveVar(e.target.value)} className="text-xs">
                   {studioVariables.map((vr) => (
-                    <option key={vr.id} value={vr.id}>{vr.name}</option>
+                    <option key={vr.id} value={vr.id}>{formatLocaleText(vr.name, locale)}</option>
                   ))}
                 </NativeSelect>
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">규격 (Size)</label>
+                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                  {locale === 'en' ? 'Size' : locale === 'ja' ? 'サイズ (Size)' : '규격 (Size)'}
+                </label>
                 <NativeSelect value={btnInteractiveSize} onChange={(e) => setBtnInteractiveSize(e.target.value as 'sm' | 'md' | 'lg')} className="text-xs">
-                  <option value="sm">Small (sm - 콤팩트)</option>
-                  <option value="md">Medium (md - 표준)</option>
-                  <option value="lg">Large (lg - 와이드)</option>
+                  <option value="sm">{locale === 'en' ? 'Small (sm)' : locale === 'ja' ? 'Small (sm - コンパクト)' : 'Small (sm - 콤팩트)'}</option>
+                  <option value="md">{locale === 'en' ? 'Medium (md)' : locale === 'ja' ? 'Medium (md - 標準)' : 'Medium (md - 표준)'}</option>
+                  <option value="lg">{locale === 'en' ? 'Large (lg)' : locale === 'ja' ? 'Large (lg - ワイド)' : 'Large (lg - 와이드)'}</option>
                 </NativeSelect>
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">아이콘 슬롯 (Slots)</label>
+                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                  {locale === 'en' ? 'Icon Slots' : locale === 'ja' ? 'アイコンスロット (Slots)' : '아이콘 슬롯 (Slots)'}
+                </label>
                 <NativeSelect value={btnInteractiveSlot} onChange={(e) => setBtnInteractiveSlot(e.target.value as typeof btnInteractiveSlot)} className="text-xs">
-                  <option value="none">아이콘 없음 (none)</option>
-                  <option value="left">왼쪽 아이콘 (left)</option>
-                  <option value="right">오른쪽 아이콘 (right)</option>
-                  <option value="icon-only">아이콘 단독 (icon-only)</option>
+                  <option value="none">{locale === 'en' ? 'None' : locale === 'ja' ? 'アイコンなし (none)' : '아이콘 없음 (none)'}</option>
+                  <option value="left">{locale === 'en' ? 'Left Icon' : locale === 'ja' ? '左アイコン (left)' : '왼쪽 아이콘 (left)'}</option>
+                  <option value="right">{locale === 'en' ? 'Right Icon' : locale === 'ja' ? '右アイコン (right)' : '오른쪽 아이콘 (right)'}</option>
+                  <option value="icon-only">{locale === 'en' ? 'Icon Only' : locale === 'ja' ? 'アイコンのみ (icon-only)' : '아이콘 단독 (icon-only)'}</option>
                 </NativeSelect>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-(--border-subtle)/50">
-              <span className="text-[11px] font-semibold text-(--text-secondary) mr-2">3. Status 시뮬레이션:</span>
+              <span className="text-[11px] font-semibold text-(--text-secondary) mr-2">
+                {locale === 'en' ? '3. Status Simulation:' : locale === 'ja' ? '3. Status シミュレーション:' : '3. Status 시뮬레이션:'}
+              </span>
               {(['default', 'hover', 'active', 'focus', 'disabled', 'loading'] as ComponentInteractiveStatus[]).map((st) => (
                 <Button
                   key={st}
@@ -255,7 +265,11 @@ export function ComponentCoreStage({
                   onClick={() => setBtnInteractiveStatus(st)}
                   className="text-[11px] px-2.5 py-1 h-auto"
                 >
-                  {st === 'default' ? '기본' : st === 'hover' ? '호버' : st === 'active' ? '클릭' : st === 'focus' ? '포커스' : st === 'disabled' ? '비활성' : '로딩'}
+                  {locale === 'en'
+                    ? st
+                    : locale === 'ja'
+                    ? st === 'default' ? '基本' : st === 'hover' ? 'ホバー' : st === 'active' ? 'クリック' : st === 'focus' ? 'フォーカス' : st === 'disabled' ? '無効' : '読込中'
+                    : st === 'default' ? '기본' : st === 'hover' ? '호버' : st === 'active' ? '클릭' : st === 'focus' ? '포커스' : st === 'disabled' ? '비활성' : '로딩'}
                 </Button>
               ))}
             </div>
@@ -298,7 +312,7 @@ export function ComponentCoreStage({
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
               {compTypes.map((tp) => (
                 <div key={tp.id} className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col items-center justify-between gap-2 text-center">
-                  <span className="text-[10px] font-mono text-(--text-secondary) font-bold line-clamp-1" title={tp.name}>{tp.name}</span>
+                  <span className="text-[10px] font-mono text-(--text-secondary) font-bold line-clamp-1" title={formatLocaleText(tp.name, locale)}>{formatLocaleText(tp.name, locale)}</span>
                   <Button componentType={tp.id} variable="primary" size="sm" className="w-full truncate text-[11px]">Button</Button>
                   <code className="text-[9px] font-mono text-(--text-muted)">type=&quot;{tp.id}&quot;</code>
                 </div>
@@ -317,7 +331,7 @@ export function ComponentCoreStage({
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
               {studioVariables.map((vr) => (
                 <div key={vr.id} className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col items-center justify-between gap-2 text-center">
-                  <span className="text-[10px] font-mono text-(--text-secondary) font-bold line-clamp-1" title={vr.name}>{vr.name}</span>
+                  <span className="text-[10px] font-mono text-(--text-secondary) font-bold line-clamp-1" title={formatLocaleText(vr.name, locale)}>{formatLocaleText(vr.name, locale)}</span>
                   <Button variable={vr.id} size="sm" className="w-full truncate text-[11px]">{vr.id}</Button>
                   <code className="text-[9px] font-mono text-(--text-muted)">variable=&quot;{vr.id}&quot;</code>
                 </div>
@@ -331,15 +345,28 @@ export function ComponentCoreStage({
       return (
         <div className="w-full max-w-xl flex flex-col gap-5 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">스튜디오 인풋 변수 (Standard vs Pill)</span>
+            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">
+              {locale === 'en' ? 'Studio Input Variables (Standard vs Pill)' : locale === 'ja' ? 'スタジオ Input バリアブル (Standard vs Pill)' : '스튜디오 인풋 변수 (Standard vs Pill)'}
+            </span>
             <Link href="/studio?component=input" className="text-xs font-semibold text-(--accent-primary) hover:underline flex items-center gap-1">
-              <span>스튜디오에서 편집</span>
+              <span>{locale === 'en' ? 'Edit in Studio' : locale === 'ja' ? 'スタジオで編集' : '스튜디오에서 편집'}</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input variable="standard" label={locale === 'ja' ? '標準インプット (Standard)' : locale === 'en' ? 'Standard Input (Default)' : '표준 인풋 (Standard)'} type="email" placeholder="name@company.com" helperText="스튜디오 기본 6px 곡률" />
-            <Input variable="pill" label={locale === 'ja' ? 'ピル型インプット (Pill)' : locale === 'en' ? 'Pill Round Input' : '라운드 알약 인풋 (Pill)'} placeholder="둥근 검색어 입력..." helperText="스튜디오 완전 원형 9999px 곡률" />
+            <Input
+              variable="standard"
+              label={locale === 'ja' ? '標準インプット (Standard)' : locale === 'en' ? 'Standard Input (Default)' : '표준 인풋 (Standard)'}
+              type="email"
+              placeholder="name@company.com"
+              helperText={locale === 'en' ? 'Studio default 6px radius' : locale === 'ja' ? 'スタジオ基本 6px 角丸' : '스튜디오 기본 6px 곡률'}
+            />
+            <Input
+              variable="pill"
+              label={locale === 'ja' ? 'ピル型インプット (Pill)' : locale === 'en' ? 'Pill Round Input' : '라운드 알약 인풋 (Pill)'}
+              placeholder={locale === 'en' ? 'Search...' : locale === 'ja' ? '検索キーワードを入力...' : '둥근 검색어 입력...'}
+              helperText={locale === 'en' ? 'Studio full 9999px pill radius' : locale === 'ja' ? 'スタジオ完全円形 9999px 角丸' : '스튜디오 완전 원형 9999px 곡률'}
+            />
           </div>
           <div className="pt-2">
             <Input
@@ -464,9 +491,11 @@ export function ComponentCoreStage({
       return (
         <div className="w-full max-w-md flex flex-col gap-4 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">스튜디오 탭 변수 (Underlined vs Pills)</span>
+            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">
+              {locale === 'en' ? 'Studio Tabs Variables (Underlined vs Pills)' : locale === 'ja' ? 'スタジオ Tabs バリアブル (Underlined vs Pills)' : '스튜디오 탭 변수 (Underlined vs Pills)'}
+            </span>
             <Link href="/studio?component=tabs" className="text-xs font-semibold text-(--accent-primary) hover:underline flex items-center gap-1">
-              <span>스튜디오에서 편집</span>
+              <span>{locale === 'en' ? 'Edit in Studio' : locale === 'ja' ? 'スタジオで編集' : '스튜디오에서 편집'}</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
@@ -490,19 +519,21 @@ export function ComponentCoreStage({
       return (
         <div className="w-full max-w-xl flex flex-col gap-4 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">스튜디오 배지 변수 프리뷰 (Studio Badge Variables)</span>
+            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">
+              {locale === 'en' ? 'Studio Badge Variables Preview' : locale === 'ja' ? 'スタジオ Badge バリアブル プレビュー' : '스튜디오 배지 변수 프리뷰 (Studio Badge Variables)'}
+            </span>
             <Link href="/studio?component=badge" className="text-xs font-semibold text-(--accent-primary) hover:underline flex items-center gap-1">
-              <span>스튜디오에서 편집</span>
+              <span>{locale === 'en' ? 'Edit in Studio' : locale === 'ja' ? 'スタジオで編集' : '스튜디오에서 편집'}</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 p-4 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle)">
-            <Badge variable="primary">Primary (주요 액션)</Badge>
-            <Badge variable="secondary">Secondary (보조)</Badge>
-            <Badge variable="success">Success (성공 완료)</Badge>
-            <Badge variable="warning">Warning (주의 대기)</Badge>
-            <Badge variable="destructive">Danger (위험 오류)</Badge>
-            <Badge variable="sharp-neutral">Sharp Neutral (샤프)</Badge>
+            <Badge variable="primary">{locale === 'en' ? 'Primary' : locale === 'ja' ? 'Primary (主要アクション)' : 'Primary (주요 액션)'}</Badge>
+            <Badge variable="secondary">{locale === 'en' ? 'Secondary' : locale === 'ja' ? 'Secondary (補助)' : 'Secondary (보조)'}</Badge>
+            <Badge variable="success">{locale === 'en' ? 'Success' : locale === 'ja' ? 'Success (成功)' : 'Success (성공 완료)'}</Badge>
+            <Badge variable="warning">{locale === 'en' ? 'Warning' : locale === 'ja' ? 'Warning (警告)' : 'Warning (주의 대기)'}</Badge>
+            <Badge variable="destructive">{locale === 'en' ? 'Danger' : locale === 'ja' ? 'Danger (危険)' : 'Danger (위험 오류)'}</Badge>
+            <Badge variable="sharp-neutral">{locale === 'en' ? 'Sharp Neutral' : locale === 'ja' ? 'Sharp Neutral (シャープ)' : 'Sharp Neutral (샤프)'}</Badge>
           </div>
         </div>
       );
@@ -511,27 +542,41 @@ export function ComponentCoreStage({
       return (
         <div className="w-full max-w-2xl flex flex-col gap-4 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">스튜디오 카드 변수 프리뷰 (Studio Card Variables)</span>
+            <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider">
+              {locale === 'en' ? 'Studio Card Variables Preview' : locale === 'ja' ? 'スタジオ Card バリアブル プレビュー' : '스튜디오 카드 변수 프리뷰 (Studio Card Variables)'}
+            </span>
             <Link href="/studio?component=card" className="text-xs font-semibold text-(--accent-primary) hover:underline flex items-center gap-1">
-              <span>스튜디오에서 편집</span>
+              <span>{locale === 'en' ? 'Edit in Studio' : locale === 'ja' ? 'スタジオで編集' : '스튜디오에서 편집'}</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Card variable="elevated" className="p-4 flex flex-col gap-1.5 shadow-sm">
               <Badge variant="primary" className="self-start text-[10px]">variable=&quot;elevated&quot;</Badge>
-              <h5 className="font-bold text-sm text-(--text-primary)">엘리베이티드 카드</h5>
-              <p className="text-xs text-(--text-secondary)">부드러운 그림자와 라운딩이 적용된 기본 카드</p>
+              <h5 className="font-bold text-sm text-(--text-primary)">
+                {locale === 'en' ? 'Elevated Card' : locale === 'ja' ? 'エレベーテッドカード' : '엘리베이티드 카드'}
+              </h5>
+              <p className="text-xs text-(--text-secondary)">
+                {locale === 'en' ? 'Default card with subtle shadow and rounded corners' : locale === 'ja' ? '柔らかな影と角丸が適用された基本カード' : '부드러운 그림자와 라운딩이 적용된 기본 카드'}
+              </p>
             </Card>
             <Card variable="outlined" className="p-4 flex flex-col gap-1.5 border-2 border-(--border-strong)">
               <Badge variant="neutral" className="self-start text-[10px]">variable=&quot;outlined&quot;</Badge>
-              <h5 className="font-bold text-sm text-(--text-primary)">아웃라인 카드</h5>
-              <p className="text-xs text-(--text-secondary)">선명한 경계선을 지닌 구조화 카드</p>
+              <h5 className="font-bold text-sm text-(--text-primary)">
+                {locale === 'en' ? 'Outlined Card' : locale === 'ja' ? 'アウトラインカード' : '아웃라인 카드'}
+              </h5>
+              <p className="text-xs text-(--text-secondary)">
+                {locale === 'en' ? 'Structured card with a crisp border' : locale === 'ja' ? 'くっきりとした境界線を持つ構造化カード' : '선명한 경계선을 지닌 구조화 카드'}
+              </p>
             </Card>
             <Card variable="interactive" interactive className="p-4 flex flex-col gap-1.5 hover:border-(--accent-primary) transition cursor-pointer">
               <Badge variant="success" className="self-start text-[10px]">variable=&quot;interactive&quot;</Badge>
-              <h5 className="font-bold text-sm text-(--text-primary)">인터랙티브 카드</h5>
-              <p className="text-xs text-(--text-secondary)">호버 시 위로 떠오르는 피드백 카드</p>
+              <h5 className="font-bold text-sm text-(--text-primary)">
+                {locale === 'en' ? 'Interactive Card' : locale === 'ja' ? 'インタラクティブカード' : '인터랙티브 카드'}
+              </h5>
+              <p className="text-xs text-(--text-secondary)">
+                {locale === 'en' ? 'Feedback card that lifts smoothly on hover' : locale === 'ja' ? 'ホバー時に浮き上がるフィードバックカード' : '호버 시 위로 떠오르는 피드백 카드'}
+              </p>
             </Card>
           </div>
         </div>

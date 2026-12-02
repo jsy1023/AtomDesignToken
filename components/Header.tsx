@@ -12,8 +12,9 @@ import {
   Moon,
 } from 'lucide-react';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
-import { NAVIGATION_DEPTH, NavGroup } from '@/lib/data/navigation';
+import { NAVIGATION_DEPTH, DOCS_EXTRA_LINKS, NavGroup } from '@/lib/data/navigation';
 import { useI18n, LOCALES } from '@/lib/i18n';
+import { useIsLocalHost } from '@/lib/hooks/useIsLocalHost';
 import {
   Button,
   Navbar,
@@ -37,9 +38,13 @@ interface HeaderProps {
 export function Header({ brandColor, rightExtra }: HeaderProps) {
   const pathname = usePathname();
   const { theme, brandConfig, colorMode, toggleColorMode } = useThemeEditor();
-  const brandName = brandConfig?.name || 'AtomDesignToken';
+  const brandName = brandConfig?.name || 'AtomSystem';
   const customLogoUrl = brandConfig?.logoUrl;
   const { locale, setLocale, t, dictionary } = useI18n();
+  const { isLocalHost } = useIsLocalHost();
+  const visibleNavGroups = NAVIGATION_DEPTH.filter(
+    (g) => isLocalHost || (g.id !== 'tokens' && g.id !== 'patterns')
+  );
   const activeBrandColor = brandColor || theme?.color?.primary || 'var(--accent-primary)';
   const [copiedCli, setCopiedCli] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -76,12 +81,18 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
 
   const getNavLabel = (groupId: string, fallback: string) => {
     switch (groupId) {
-      case 'foundations':
-        return t('nav.foundations', fallback);
-      case 'library':
-        return t('nav.library', fallback);
-      case 'engineering':
-        return t('nav.engineering', fallback);
+      case 'docs':
+        return locale === 'en' ? 'Docs' : locale === 'ja' ? 'ドキュメント' : 'Docs';
+      case 'components':
+        return t('nav.components', fallback);
+      case 'blocks':
+        return t('nav.blocks', fallback);
+      case 'tokens':
+        return t('nav.tokens', fallback);
+      case 'patterns':
+        return t('nav.patterns', fallback);
+      case 'studio':
+        return locale === 'en' ? 'Studio' : locale === 'ja' ? 'Studio' : '스튜디오';
       default:
         return fallback;
     }
@@ -138,34 +149,51 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
       innerClassName="h-12"
       mobileMenu={
         <NavbarMobileMenu isOpen={isMobileMenuOpen} className="px-6 py-4 space-y-5 max-h-[80vh] overflow-y-auto">
-          {NAVIGATION_DEPTH.map((group) => (
-            <div key={group.id} className="space-y-1.5">
-              <div className="text-xs font-mono text-(--text-muted) uppercase font-semibold">
-                {group.label} ({group.englishLabel})
-              </div>
-              <div className="grid grid-cols-1 gap-1 pl-2 border-l border-(--border-subtle)">
-                {group.items.map((sub) => {
-                  const isActive = pathname?.startsWith(sub.href);
-                  return (
-                    <Link
-                      key={sub.href}
-                      href={sub.href}
-                      className={`py-2 px-2.5 rounded-md text-sm transition-colors ${
-                        isActive
-                          ? 'font-bold text-(--text-primary) bg-(--bg-secondary)'
-                          : 'text-(--text-secondary) hover:text-(--text-primary)'
-                      }`}
-                    >
-                      <span className="font-medium">{getSubNavTitle(sub.href, sub.title)}</span>
-                      <span className="text-xs text-(--text-muted) ml-2">
-                        {getSubNavDescription(sub.href, sub.description)}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
+          <div className="grid grid-cols-1 gap-1">
+            {visibleNavGroups.map((group) => {
+              const sub = group.items[0];
+              const isActive = pathname?.startsWith(sub.href);
+              return (
+                <Link
+                  key={group.id}
+                  href={sub.href}
+                  className={`py-2 px-2.5 rounded-md text-sm transition-colors flex items-center justify-between ${
+                    isActive
+                      ? 'font-bold text-(--text-primary) bg-(--bg-secondary)'
+                      : 'text-(--text-secondary) hover:text-(--text-primary)'
+                  }`}
+                >
+                  <span className="font-medium">{getNavLabel(group.id, group.label)}</span>
+                  <span className="text-xs text-(--text-muted) truncate ml-2 max-w-[55%]">
+                    {getSubNavDescription(sub.href, sub.description)}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="space-y-1.5 pt-3 border-t border-(--border-subtle)">
+            <div className="text-xs font-mono text-(--text-muted) uppercase font-semibold">
+              Foundations & Specs
             </div>
-          ))}
+            <div className="grid grid-cols-1 gap-1 pl-2 border-l border-(--border-subtle)">
+              {DOCS_EXTRA_LINKS.map((sub) => {
+                const isActive = pathname?.startsWith(sub.href);
+                return (
+                  <Link
+                    key={sub.href}
+                    href={sub.href}
+                    className={`py-1.5 px-2.5 rounded-md text-xs transition-colors ${
+                      isActive
+                        ? 'font-bold text-(--text-primary) bg-(--bg-secondary)'
+                        : 'text-(--text-secondary) hover:text-(--text-primary)'
+                    }`}
+                  >
+                    <span className="font-medium">{getSubNavTitle(sub.href, sub.title)}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         </NavbarMobileMenu>
       }
     >
@@ -195,7 +223,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
         {/* Desktop 2-Depth Navigation using Nav */}
         <NavbarNav>
           <Nav variant="default">
-            {NAVIGATION_DEPTH.map((group) => {
+            {visibleNavGroups.map((group) => {
               const active = isGroupActive(group);
               const hasMultipleItems = group.items.length > 1;
 
@@ -207,6 +235,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
                   <NavItem key={group.id} active={isSingleActive}>
                     <Link href={singleItem.href} className="no-underline">
                       <NavLink
+                        as="span"
                         active={isSingleActive}
                         badge={
                           singleItem.badge ? (
@@ -216,7 +245,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
                           ) : undefined
                         }
                       >
-                        {group.label}
+                        {getNavLabel(group.id, group.label)}
                       </NavLink>
                     </Link>
                   </NavItem>
@@ -303,7 +332,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-(--border-subtle) bg-(--bg-secondary) hover:bg-(--bg-primary) text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors group"
-          title="GitHub에서 Star 누르기"
+          title={locale === 'en' ? 'Star on GitHub' : locale === 'ja' ? 'GitHubでStarを付ける' : 'GitHub에서 Star 누르기'}
         >
           <Star className="w-4 h-4 text-(--atom-color-warning) fill-(--atom-color-warning) group-hover:scale-110 transition-transform" />
           <span className="hidden sm:inline">Star</span>
@@ -318,7 +347,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           size="sm"
           onClick={copyCli}
           className="flex items-center gap-1.5 px-2.5 py-1.5 h-auto text-sm font-mono text-(--text-secondary) hover:text-(--text-primary)"
-          title="명령어 복사"
+          title={locale === 'en' ? 'Copy command' : locale === 'ja' ? 'コマンドをコピー' : '명령어 복사'}
         >
           <Terminal className="w-3.5 h-3.5 text-(--text-secondary)" />
           <span className="hidden sm:inline">npx atomsystem init</span>

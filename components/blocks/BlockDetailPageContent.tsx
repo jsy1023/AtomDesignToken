@@ -16,6 +16,7 @@ import {
 } from '@/components/blocks';
 import { Button } from '@/components/ui';
 import { CodeHighlight } from '@/components/common/CodeHighlight';
+import { useI18n } from '@/lib/i18n';
 import {
   Terminal,
   Copy,
@@ -37,6 +38,7 @@ interface BlockDetailPageContentProps {
 }
 
 export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
+  const { locale } = useI18n();
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [codeTab, setCodeTab] = useState<'react' | 'html'>('react');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -139,7 +141,7 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
                 className="text-xs flex items-center gap-1"
               >
                 {copiedCli ? <Check className="w-3.5 h-3.5 text-(--atom-color-success)" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedCli ? '복사됨' : '복사'}</span>
+                <span>{copiedCli ? (locale === 'en' ? 'Copied' : locale === 'ja' ? 'コピー済' : '복사됨') : (locale === 'en' ? 'Copy' : locale === 'ja' ? 'コピー' : '복사')}</span>
               </Button>
             </div>
           </div>
@@ -148,7 +150,7 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
           <section className="space-y-3 mb-10">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary)">
-                라이브 인터랙티브 프리뷰
+                {locale === 'en' ? 'Live Interactive Preview' : locale === 'ja' ? 'ライブプレビュー' : '라이브 인터랙티브 프리뷰'}
               </h2>
 
               {/* Viewport Resizer Controls */}
@@ -194,86 +196,11 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
             </div>
           </section>
 
-          {/* Lego Assembly Pipeline: Components & Tokens & Template */}
+          {/* Code Snippets Section (Right after Preview for Developer Ergonomics) */}
           <section className="space-y-3 mb-10">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary)">
-              레고 조립 구조 (Token → Component → Block → Template)
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              {/* 1. Tokens Used */}
-              <div className="p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between">
-                <div>
-                  <div className="font-semibold text-(--text-primary) mb-0.5">
-                    주입된 토큰 (Tokens)
-                  </div>
-                  <p className="text-[11px] text-(--text-secondary) mb-2.5">블록의 곡률, 간격, 컬러의 원천</p>
-                  <div className="flex flex-wrap gap-1">
-                    {block.tokensUsed.map((token) => (
-                      <span key={token} className="font-mono text-[11px] px-1.5 py-0.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-secondary)">
-                        {token}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. Components Used */}
-              <div className="p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between">
-                <div>
-                  <div className="font-semibold text-(--text-primary) mb-0.5">
-                    조합된 컴포넌트 (Components)
-                  </div>
-                  <p className="text-[11px] text-(--text-secondary) mb-2.5">블록을 구성하는 기초 레고 피스</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {block.componentsUsed.map((comp) => (
-                      <Link
-                        key={comp}
-                        href={`/components/${comp.toLowerCase()}`}
-                        className="font-mono text-xs font-medium text-(--text-primary) hover:underline"
-                      >
-                        .{comp}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Template Usage */}
-              <div className="p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between">
-                <div>
-                  <div className="font-semibold text-(--text-primary) mb-0.5">
-                    결합 템플릿 (Template)
-                  </div>
-                  <p className="text-[11px] text-(--text-secondary) mb-2.5">이 블록이 꽂히는 실제 화면</p>
-                  <div className="text-xs text-(--text-secondary) leading-relaxed">
-                    {block.templateUsage}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Features & Key Specs Section */}
-          <section className="space-y-3 mb-10">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary)">
-              핵심 설계 기능 및 접근성 (Features & A11y)
-            </h2>
-            <ul className="space-y-1.5 p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) text-xs text-(--text-secondary)">
-              {block.features.map((f, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="text-(--text-muted) select-none">•</span>
-                  <span className="leading-relaxed">{f}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Code Snippets Section */}
-          <section className="space-y-3 mb-12">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary)">
-                소스 코드 (Installation & Usage)
+                {locale === 'en' ? 'Source Code (Installation & Usage)' : locale === 'ja' ? 'ソースコード (Installation & Usage)' : '소스 코드 (Installation & Usage)'}
               </h2>
 
               <div className="flex items-center gap-2">
@@ -305,12 +232,12 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
                   {copiedCode ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
-                      <span className="text-(--atom-color-success) font-semibold">복사됨</span>
+                      <span className="text-(--atom-color-success) font-semibold">{locale === 'en' ? 'Copied' : locale === 'ja' ? 'コピー済' : '복사됨'}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-(--text-secondary)" />
-                      <span>코드 복사</span>
+                      <span>{locale === 'en' ? 'Copy Code' : locale === 'ja' ? 'コードコピー' : '코드 복사'}</span>
                     </>
                   )}
                 </Button>
@@ -328,6 +255,91 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
                 className="p-4 max-h-[460px]"
               />
             </div>
+          </section>
+
+          {/* Lego Assembly Pipeline: Components & Tokens & Template */}
+          <section className="space-y-3 mb-10">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary)">
+              {locale === 'en'
+                ? 'Lego Assembly (Token → Component → Block → Template)'
+                : locale === 'ja'
+                ? 'レゴ組み立て構造 (Token → Component → Block → Template)'
+                : '레고 조립 구조 (Token → Component → Block → Template)'}
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              {/* 1. Tokens Used */}
+              <div className="p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between">
+                <div>
+                  <div className="font-semibold text-(--text-primary) mb-0.5">
+                    {locale === 'en' ? 'Tokens Used' : locale === 'ja' ? '使用トークン (Tokens)' : '주입된 토큰 (Tokens)'}
+                  </div>
+                  <p className="text-[11px] text-(--text-secondary) mb-2.5">
+                    {locale === 'en' ? 'Source of radius, spacing, and color' : locale === 'ja' ? '角丸・余白・カラーのソース' : '블록의 곡률, 간격, 컬러의 원천'}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {block.tokensUsed.map((token) => (
+                      <span key={token} className="font-mono text-[11px] px-1.5 py-0.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-secondary)">
+                        {token}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Components Used */}
+              <div className="p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between">
+                <div>
+                  <div className="font-semibold text-(--text-primary) mb-0.5">
+                    {locale === 'en' ? 'Components Used' : locale === 'ja' ? '構成コンポーネント (Components)' : '조합된 컴포넌트 (Components)'}
+                  </div>
+                  <p className="text-[11px] text-(--text-secondary) mb-2.5">
+                    {locale === 'en' ? 'Atomic primitives inside this block' : locale === 'ja' ? 'ブロックを構成する基本コンポーネント' : '블록을 구성하는 기초 레고 피스'}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {block.componentsUsed.map((comp) => (
+                      <Link
+                        key={comp}
+                        href={`/components/${comp.toLowerCase()}`}
+                        className="font-mono text-xs font-medium text-(--text-primary) hover:underline"
+                      >
+                        .{comp}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Template Usage */}
+              <div className="p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between">
+                <div>
+                  <div className="font-semibold text-(--text-primary) mb-0.5">
+                    {locale === 'en' ? 'Template Usage' : locale === 'ja' ? '連携テンプレート (Template)' : '결합 템플릿 (Template)'}
+                  </div>
+                  <p className="text-[11px] text-(--text-secondary) mb-2.5">
+                    {locale === 'en' ? 'Target screen where this block fits' : locale === 'ja' ? 'このブロックが組み込まれる画面' : '이 블록이 꽂히는 실제 화면'}
+                  </p>
+                  <div className="text-xs text-(--text-secondary) leading-relaxed">
+                    {block.templateUsage}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Features & Key Specs Section */}
+          <section className="space-y-3 mb-12">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary)">
+              {locale === 'en' ? 'Features & Accessibility (A11y)' : locale === 'ja' ? '主要機能＆アクセシビリティ (Features & A11y)' : '핵심 설계 기능 및 접근성 (Features & A11y)'}
+            </h2>
+            <ul className="space-y-1.5 p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary) text-xs text-(--text-secondary)">
+              {block.features.map((f, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="text-(--text-muted) select-none">•</span>
+                  <span className="leading-relaxed">{f}</span>
+                </li>
+              ))}
+            </ul>
           </section>
         </main>
       </div>

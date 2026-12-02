@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useLocale } from 'next-intl';
 import { Card, Button, Badge } from '../ui';
 import {
   Folder,
@@ -82,6 +83,14 @@ const FILE_TREE: FileNode[] = [
 ];
 
 export function FileExplorerBlock() {
+  const rawLocale = useLocale();
+  const locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+  const t = {
+    ko: { copied: '복사됨', copyCode: '코드 복사' },
+    en: { copied: 'Copied', copyCode: 'Copy Code' },
+    ja: { copied: 'コピー済み', copyCode: 'コードをコピー' },
+  }[locale];
+
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({
     'f-tokens': true,
     'f-components': true,
@@ -194,7 +203,7 @@ export function FileExplorerBlock() {
             className="text-xs py-1 px-2.5 flex items-center gap-1"
           >
             {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-            <span>{copied ? '복사됨' : '코드 복사'}</span>
+            <span>{copied ? t.copied : t.copyCode}</span>
           </Button>
         </div>
 

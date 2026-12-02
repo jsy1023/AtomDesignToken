@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useLocale } from 'next-intl';
 import { Header } from '@/components/Header';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { ALL_ICON_NAMES, ICON_CATEGORIES, getLucideIcon } from '@/lib/data/icons';
@@ -21,6 +22,7 @@ import {
 const PAGE_SIZE = 120;
 
 export default function IconsCatalogPage() {
+  const locale = useLocale();
   const { theme, updateSelectedIcon, setIsOpen, setActiveTab } = useThemeEditor();
   const brandColor = theme?.color?.primary || 'var(--accent-primary)';
   const currentIcon = theme.selectedIcon || 'Sparkles';
@@ -78,13 +80,15 @@ export default function IconsCatalogPage() {
     setIsOpen(true);
   };
 
+  const iconLabel = locale === 'en' ? 'Icon' : locale === 'ja' ? 'アイコン' : '아이콘';
+
   const codeSnippet = `import { ${currentIcon} } from 'lucide-react';
 
 export function ExampleWidget() {
   return (
     <Button variant="outline" className="gap-2">
       <${currentIcon} className="w-4 h-4 text-(--accent-primary)" />
-      <span>${currentIcon} 아이콘</span>
+      <span>${currentIcon} ${iconLabel}</span>
     </Button>
   );
 }`;
@@ -102,10 +106,18 @@ export function ExampleWidget() {
               <span>3,875+ Free Open-Source Icons (Lucide System)</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-(--text-primary)">
-              시스템 아이콘(Icons) 카탈로그 & 테마 연동
+              {locale === 'en'
+                ? 'System Icons Catalog & Theme Integration'
+                : locale === 'ja'
+                ? 'システムアイコン (Icons) カタログ & テーマ連携'
+                : '시스템 아이콘(Icons) 카탈로그 & 테마 연동'}
             </h1>
             <p className="text-xs sm:text-sm text-(--text-secondary) max-w-2xl leading-relaxed">
-              모든 오픈소스 무료 아이콘 3,800여 개를 지원합니다. 원하는 아이콘을 선택하면 테마 에디터 및 컴포넌트 시스템에 즉시 바인딩됩니다.
+              {locale === 'en'
+                ? 'Supports over 3,800 free open-source icons. Select any icon to bind it immediately to the Theme Editor and component system.'
+                : locale === 'ja'
+                ? '3,800以上の無料オープンソースアイコンに対応しています。アイコンを選択するとテーマエディターとコンポーネントシステムに即時バインドされます。'
+                : '모든 오픈소스 무료 아이콘 3,800여 개를 지원합니다. 원하는 아이콘을 선택하면 테마 에디터 및 컴포넌트 시스템에 즉시 바인딩됩니다.'}
             </p>
           </div>
 
@@ -117,7 +129,13 @@ export function ExampleWidget() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold shrink-0"
             >
               <Sliders className="w-3.5 h-3.5" />
-              <span>테마 에디터에서 선택</span>
+              <span>
+                {locale === 'en'
+                  ? 'Select in Theme Editor'
+                  : locale === 'ja'
+                  ? 'テーマエディターで選択'
+                  : '테마 에디터에서 선택'}
+              </span>
             </Button>
           </div>
         </div>
@@ -130,13 +148,21 @@ export function ExampleWidget() {
             </div>
             <div className="space-y-1 min-w-0">
               <div className="text-[11px] font-mono text-(--text-muted) uppercase">
-                현재 선택된 시스템 아이콘
+                {locale === 'en'
+                  ? 'Selected System Icon'
+                  : locale === 'ja'
+                  ? '現在選択中のシステムアイコン'
+                  : '현재 선택된 시스템 아이콘'}
               </div>
               <div className="text-lg font-bold font-mono text-(--text-primary) truncate">
                 {currentIcon}
               </div>
               <div className="text-xs text-(--text-secondary)">
-                클릭하여 즉시 변경 가능하며 전역 테마에 자동 저장됩니다.
+                {locale === 'en'
+                  ? 'Click any icon to switch immediately and auto-save to the global theme.'
+                  : locale === 'ja'
+                  ? 'クリックで即時変更でき、グローバルテーマに自動保存されます。'
+                  : '클릭하여 즉시 변경 가능하며 전역 테마에 자동 저장됩니다.'}
               </div>
             </div>
           </div>
@@ -145,7 +171,13 @@ export function ExampleWidget() {
             <div className="px-3 py-1.5 bg-(--bg-secondary)/60 border-b border-(--border-subtle) flex items-center justify-between text-xs font-mono text-(--text-muted)">
               <div className="flex items-center gap-1.5">
                 <Code2 className="w-3.5 h-3.5 text-(--text-secondary)" />
-                <span>React Import 스니펫</span>
+                <span>
+                  {locale === 'en'
+                    ? 'React Import Snippet'
+                    : locale === 'ja'
+                    ? 'React Import スニペット'
+                    : 'React Import 스니펫'}
+                </span>
               </div>
               <Button
                 variant="ghost"
@@ -159,7 +191,19 @@ export function ExampleWidget() {
                 className="inline-flex items-center gap-1 text-[11px] h-6 px-1.5"
               >
                 {copiedSnippet ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedSnippet ? '복사됨' : '복사'}</span>
+                <span>
+                  {copiedSnippet
+                    ? locale === 'en'
+                      ? 'Copied'
+                      : locale === 'ja'
+                      ? 'コピー済み'
+                      : '복사됨'
+                    : locale === 'en'
+                    ? 'Copy'
+                    : locale === 'ja'
+                    ? 'コピー'
+                    : '복사'}
+                </span>
               </Button>
             </div>
             <CodeHighlight code={codeSnippet} language="tsx" className="p-3 text-[11px] max-h-28 overflow-y-auto" />
@@ -179,13 +223,31 @@ export function ExampleWidget() {
                   setSearchQuery(e.target.value);
                   setPage(1);
                 }}
-                placeholder="3,800+ 아이콘 영문명 검색 (e.g. check, user, star, arrow, heart)..."
+                placeholder={
+                  locale === 'en'
+                    ? 'Search 3,800+ icons by name (e.g. check, user, star, arrow, heart)...'
+                    : locale === 'ja'
+                    ? '3,800以上のアイコン名を検索 (例: check, user, star, arrow, heart)...'
+                    : '3,800+ 아이콘 영문명 검색 (e.g. check, user, star, arrow, heart)...'
+                }
                 className="w-full text-xs pl-8 pr-3 py-2"
               />
             </div>
 
             <div className="text-xs font-mono text-(--text-secondary) shrink-0">
-              총 <strong className="text-(--text-primary)">{filteredIcons.length.toLocaleString()}</strong>개 검색됨
+              {locale === 'en' ? (
+                <>
+                  <strong className="text-(--text-primary)">{filteredIcons.length.toLocaleString()}</strong> icons found
+                </>
+              ) : locale === 'ja' ? (
+                <>
+                  全 <strong className="text-(--text-primary)">{filteredIcons.length.toLocaleString()}</strong> 件が見つかりました
+                </>
+              ) : (
+                <>
+                  총 <strong className="text-(--text-primary)">{filteredIcons.length.toLocaleString()}</strong>개 검색됨
+                </>
+              )}
             </div>
           </div>
 
@@ -213,8 +275,20 @@ export function ExampleWidget() {
         {/* Icons Grid */}
         {paginatedIcons.length === 0 ? (
           <div className="py-20 text-center rounded-(--radius) border border-dashed border-(--border-subtle)">
-            <h3 className="text-sm font-semibold text-(--text-primary)">검색된 아이콘이 없습니다.</h3>
-            <p className="text-xs text-(--text-secondary) mt-1">다른 영문 키워드나 카테고리를 선택해 보세요.</p>
+            <h3 className="text-sm font-semibold text-(--text-primary)">
+              {locale === 'en'
+                ? 'No icons found.'
+                : locale === 'ja'
+                ? '一致するアイコンが見つかりません。'
+                : '검색된 아이콘이 없습니다.'}
+            </h3>
+            <p className="text-xs text-(--text-secondary) mt-1">
+              {locale === 'en'
+                ? 'Try another English keyword or category.'
+                : locale === 'ja'
+                ? '別の英語キーワードやカテゴリーをお試しください。'
+                : '다른 영문 키워드나 카테고리를 선택해 보세요.'}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
@@ -233,7 +307,13 @@ export function ExampleWidget() {
                       ? 'bg-(--accent-primary)/10 border-(--accent-primary) text-(--accent-primary)'
                       : 'bg-(--bg-primary) border-(--border-subtle) text-(--text-secondary) hover:text-(--text-primary) hover:border-(--border-strong) hover:bg-(--bg-secondary)/50'
                   }`}
-                  title={`${name} 클릭하여 선택`}
+                  title={
+                    locale === 'en'
+                      ? `Click to select ${name}`
+                      : locale === 'ja'
+                      ? `${name} をクリックして選択`
+                      : `${name} 클릭하여 선택`
+                  }
                 >
                   <IconComp className="w-5 h-5 shrink-0 transition-transform group-hover:scale-110" />
                   
@@ -248,7 +328,7 @@ export function ExampleWidget() {
                     isIconOnly
                     onClick={(e) => handleCopyName(name, e)}
                     className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 p-1 h-6 w-6 rounded bg-(--bg-secondary) hover:bg-(--border-subtle)"
-                    title="이름 복사"
+                    title={locale === 'en' ? 'Copy name' : locale === 'ja' ? '名前をコピー' : '이름 복사'}
                   >
                     {isCopied ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
                   </Button>
@@ -271,7 +351,11 @@ export function ExampleWidget() {
               onClick={() => setPage((prev) => prev + 1)}
               className="px-6 py-2 text-xs font-semibold"
             >
-              더 많은 아이콘 보기 ({paginatedIcons.length} / {filteredIcons.length})
+              {locale === 'en'
+                ? `Load more icons (${paginatedIcons.length} / ${filteredIcons.length})`
+                : locale === 'ja'
+                ? `さらにアイコンを表示 (${paginatedIcons.length} / ${filteredIcons.length})`
+                : `더 많은 아이콘 보기 (${paginatedIcons.length} / ${filteredIcons.length})`}
             </Button>
           </div>
         )}

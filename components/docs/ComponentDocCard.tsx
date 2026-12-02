@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useLocale } from 'next-intl';
 import { GalleryComponent } from '@/lib/data/components';
 import { CodeHighlight } from '@/components/common/CodeHighlight';
 import {
@@ -35,6 +36,7 @@ interface ComponentDocCardProps {
 }
 
 export function ComponentDocCard({ component, renderPreview }: ComponentDocCardProps) {
+  const locale = useLocale();
   const [snippetTab, setSnippetTab] = useState<'react' | 'html'>('react');
   const [copied, setCopied] = useState(false);
 
@@ -74,7 +76,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
               href={`/components/${component.id}`}
               className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-white bg-(--atom-color-primary,var(--accent-primary)) hover:opacity-90 active:scale-95 rounded-lg transition shadow-xs"
             >
-              <span>상세 가이드 & 케이스</span>
+              <span>{locale === 'en' ? 'Detailed Guide & Cases' : locale === 'ja' ? '詳細ガイド＆ケース' : '상세 가이드 & 케이스'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -113,7 +115,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
       {/* 3. Live Interactive Preview Canvas */}
       <div className="flex flex-col gap-2">
         <span className="text-xs font-bold text-(--text-secondary) uppercase tracking-wider flex items-center gap-1.5">
-          <span>인터랙티브 라이브 프리뷰</span>
+          <span>{locale === 'en' ? 'Interactive Live Preview' : locale === 'ja' ? 'インタラクティブライブプレビュー' : '인터랙티브 라이브 프리뷰'}</span>
         </span>
         <div className="w-full min-h-[140px] p-6 rounded-2xl bg-neutral-50  border border-(--border-subtle)/80  flex items-center justify-center shadow-inner overflow-hidden">
           {renderPreview()}
@@ -149,7 +151,11 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
             className="inline-flex items-center gap-1.5 text-xs text-(--text-muted) hover:text-white transition px-2.5 py-1 h-auto"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-(--atom-color-success)" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? '복사 완료!' : '코드 복사'}</span>
+            <span>
+              {copied
+                ? locale === 'en' ? 'Copied!' : locale === 'ja' ? 'コピー完了!' : '복사 완료!'
+                : locale === 'en' ? 'Copy Code' : locale === 'ja' ? 'コードをコピー' : '코드 복사'}
+            </span>
           </Button>
         </div>
 
@@ -164,7 +170,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
       {component.propsSpec && component.propsSpec.length > 0 && (
         <div className="flex flex-col gap-2 pt-2">
           <span className="text-xs font-bold text-(--text-secondary) uppercase tracking-wider">
-            API Props 규격 명세
+            {locale === 'en' ? 'API Props Specification' : locale === 'ja' ? 'API Props 仕様' : 'API Props 규격 명세'}
           </span>
           <Table>
             <TableHeader>
@@ -193,10 +199,18 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
       <div className="pt-2 border-t border-(--border-subtle) flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-(--bg-secondary)/40 p-4 rounded-(--radius) border border-(--border-subtle)">
         <div className="flex flex-col gap-0.5">
           <span className="text-xs font-bold text-(--text-primary)">
-            {component.name} 전용 가이드 & 사용 패턴
+            {locale === 'en'
+              ? `${component.name} Dedicated Guide & Usage Patterns`
+              : locale === 'ja'
+              ? `${component.name} 専用ガイド＆使用パターン`
+              : `${component.name} 전용 가이드 & 사용 패턴`}
           </span>
           <p className="text-[11px] text-(--text-secondary)">
-            실무 사용 케이스, 안티패턴 방지(Do's & Don'ts), React/Vue/HTML 코드 및 연관 UX 패턴 확인
+            {locale === 'en'
+              ? "Check real-world use cases, Do's & Don'ts, React/Vue/HTML code, and related UX patterns"
+              : locale === 'ja'
+              ? "実務ユースケース、アンチパターン防止(Do's & Don'ts)、React/Vue/HTMLコードおよび関連UXパターンを確認"
+              : "실무 사용 케이스, 안티패턴 방지(Do's & Don'ts), React/Vue/HTML 코드 및 연관 UX 패턴 확인"}
           </p>
         </div>
         <Link href={`/components/${component.id}`}>
@@ -205,7 +219,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
             size="sm"
             className="inline-flex items-center gap-1.5 shrink-0"
           >
-            <span>개별 상세 페이지 이동</span>
+            <span>{locale === 'en' ? 'View Component Details' : locale === 'ja' ? '個別詳細ページへ' : '개별 상세 페이지 이동'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Button>
         </Link>

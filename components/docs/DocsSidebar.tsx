@@ -99,7 +99,7 @@ export function DocsSidebar({
           </span>
         </div>
         <Badge variant="neutral" className="font-mono text-xs">
-          v1.2.4 (Latest)
+          v0.15.2
         </Badge>
       </div>
 
@@ -113,7 +113,7 @@ export function DocsSidebar({
         className="w-full text-xs"
       />
 
-      {/* 3. Foundational Essentials: Layout, Structure, Font, Color (맨 위에 배치) */}
+      {/* 3. Foundational Essentials: Layout, Structure, Font, Color (placed at top) */}
       <div className="flex flex-col gap-1 pb-2 border-b border-(--border-subtle)">
         <span className="text-xs font-semibold text-(--text-secondary) uppercase tracking-wider px-2">
           {t('sidebar.foundationsGroup', 'Foundations (기초 규격)')}

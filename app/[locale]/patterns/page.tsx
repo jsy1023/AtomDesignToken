@@ -2,13 +2,16 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import { Header } from '@/components/Header';
 import { PATTERNS_COLLECTION, PatternPlatform } from '@/lib/data/patterns';
 import { PatternDocsSidebar } from '@/components/patterns/PatternDocsSidebar';
 import { PatternDocsLayout } from '@/components/patterns/PatternDocsLayout';
+import { LocalOnlyGuard } from '@/components/common/LocalOnlyGuard';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 
 function PatternsDocsContent() {
+  const locale = useLocale();
   const { theme } = useThemeEditor();
   const brandColor = theme?.color?.primary || 'var(--accent-primary)';
 
@@ -70,14 +73,37 @@ function PatternsDocsContent() {
       <footer className="border-t border-[var(--border-subtle)] py-6 text-center text-xs text-(--text-secondary)">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
-            <span className="font-bold text-[var(--text-primary)]">AtomSystem</span> - 실무 검증 UX 인터랙션 패턴 가이드
+            <span className="font-bold text-[var(--text-primary)]">AtomSystem</span> -{' '}
+            {locale === 'en'
+              ? 'Production-Verified UX Interaction Pattern Guide'
+              : locale === 'ja'
+              ? '実務検証済み UX インタラクションパターンガイド'
+              : '실무 검증 UX 인터랙션 패턴 가이드'}
           </div>
           <div className="flex gap-4">
-            <span>총 {PATTERNS_COLLECTION.length}개 실무 패턴</span>
+            <span>
+              {locale === 'en'
+                ? `${PATTERNS_COLLECTION.length} Production Patterns`
+                : locale === 'ja'
+                ? `全 ${PATTERNS_COLLECTION.length} 件の実務パターン`
+                : `총 ${PATTERNS_COLLECTION.length}개 실무 패턴`}
+            </span>
             <span>•</span>
-            <span>디바이스 인터랙티브 뷰</span>
+            <span>
+              {locale === 'en'
+                ? 'Interactive Device View'
+                : locale === 'ja'
+                ? 'デバイスインタラクティブビュー'
+                : '디바이스 인터랙티브 뷰'}
+            </span>
             <span>•</span>
-            <span>체크리스트 & 안티패턴</span>
+            <span>
+              {locale === 'en'
+                ? 'Checklists & Anti-Patterns'
+                : locale === 'ja'
+                ? 'チェックリスト & アンチパターン'
+                : '체크리스트 & 안티패턴'}
+            </span>
           </div>
         </div>
       </footer>
@@ -86,15 +112,23 @@ function PatternsDocsContent() {
 }
 
 export default function PatternsPage() {
+  const locale = useLocale();
+
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] text-(--text-muted) text-xs">
-          UX 패턴 가이드 문서를 불러오는 중...
-        </div>
-      }
-    >
-      <PatternsDocsContent />
-    </Suspense>
+    <LocalOnlyGuard pageLabel="UX Patterns">
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] text-(--text-muted) text-xs">
+            {locale === 'en'
+              ? 'Loading UX Pattern Guide...'
+              : locale === 'ja'
+              ? 'UX パターンガイドを読み込み中...'
+              : 'UX 패턴 가이드 문서를 불러오는 중...'}
+          </div>
+        }
+      >
+        <PatternsDocsContent />
+      </Suspense>
+    </LocalOnlyGuard>
   );
 }
