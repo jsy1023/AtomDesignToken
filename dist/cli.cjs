@@ -22,7 +22,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-02T01:54:31.528Z",
+  updatedAt: "2026-12-02T01:56:08.404Z",
   palette: {
     color: {
       blue: {
@@ -13830,7 +13830,7 @@ function showVersion() {
     const pkg = JSON.parse(fs8__default.default.readFileSync(pkgPath, "utf-8"));
     console.log(`atomsystem v${pkg.version}`);
   } else {
-    console.log("atomsystem v0.15.3");
+    console.log("atomsystem v0.15.4");
   }
 }
 function handleAnalyze() {
