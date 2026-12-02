@@ -27,6 +27,9 @@ jobs:
       - name: Enforce Zero-Hardcoding Token Rule
         run: npm run refactor:check
 
+      - name: Enforce i18n Coverage (ko/en/ja)
+        run: npm run lint:i18n -- --strict
+
       - name: Type-check TypeScript
         run: npx tsc --noEmit
 
@@ -35,3 +38,15 @@ jobs:
 
       - name: Build Package & Standalone Studio SPA
         run: npm run build:lib
+
+      - name: Build Next.js Production App
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E Smoke Suite
+        env:
+          PLAYWRIGHT_PORT: "3100"
+          PLAYWRIGHT_PROD: "1"
+        run: npm run test:e2e:smoke
