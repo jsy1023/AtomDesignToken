@@ -14,55 +14,58 @@ export interface NavGroup {
 
 export const NAVIGATION_DEPTH: NavGroup[] = [
   {
-    id: 'foundations',
-    label: '파운데이션',
-    englishLabel: 'Foundations',
+    id: 'docs',
+    label: 'Docs',
+    englishLabel: 'Docs',
     items: [
       {
-        title: '원칙',
-        href: '/principles',
-        description: 'SSOT, 제로 런타임, 3계층 아키텍처 등 6대 핵심 설계 규격',
-      },
-      {
-        title: '디자인 토큰',
-        href: '/tokens',
-        description: '색상, 타이포, 곡률, 간격, 그림자 W3C DTCG 표준 명세',
-      },
-      {
-        title: '모션',
-        href: '/motion',
-        description: '지속 시간(Duration)과 이징(Easing) 타이밍 토큰 및 실시간 테스트',
+        title: 'Docs',
+        href: '/guide',
+        description: '3분 설치 가이드, CLI 레퍼런스, AI 에이전트 연동 및 활용법',
       },
     ],
   },
   {
-    id: 'library',
-    label: 'UI 라이브러리',
-    englishLabel: 'Library',
+    id: 'components',
+    label: '컴포넌트',
+    englishLabel: 'Components',
     items: [
-      {
-        title: '레이아웃 & 간격',
-        href: '/layout',
-        description: '컨테이너(Container), 스택(Stack), 그리드(Grid) 및 간격(Spacing) 표준 가이드',
-        badge: 'Core',
-      },
       {
         title: '컴포넌트',
         href: '/components/button',
         description: '버튼, 인풋, 모달 등 시맨틱 토큰과 결합된 프로덕션 UI',
       },
-      {
-        title: '아이콘',
-        href: '/icons',
-        description: '3,800+ 무료 오픈소스 아이콘 명세 및 테마 연동',
-        badge: 'New',
-      },
+    ],
+  },
+  {
+    id: 'blocks',
+    label: '블록',
+    englishLabel: 'Blocks',
+    items: [
       {
         title: '디자인 블록',
         href: '/blocks',
         description: '실시간차트, 챗, 카드리스트, 슬라이더, 가격 등 실무 완성형 모듈',
-        badge: 'New',
       },
+    ],
+  },
+  {
+    id: 'tokens',
+    label: '토큰',
+    englishLabel: 'Tokens',
+    items: [
+      {
+        title: '디자인 토큰',
+        href: '/tokens',
+        description: '색상, 타이포, 곡률, 간격, 그림자 W3C DTCG 표준 명세',
+      },
+    ],
+  },
+  {
+    id: 'patterns',
+    label: 'UX패턴',
+    englishLabel: 'Patterns',
+    items: [
       {
         title: 'UX패턴',
         href: '/patterns',
@@ -71,26 +74,44 @@ export const NAVIGATION_DEPTH: NavGroup[] = [
     ],
   },
   {
-    id: 'engineering',
-    label: '엔지니어링',
-    englishLabel: 'Engineering',
+    id: 'studio',
+    label: '스튜디오',
+    englishLabel: 'Studio',
     items: [
-      {
-        title: '디펜던시',
-        href: '/dependencies',
-        description: '0KB 런타임 아키텍처 및 프레임워크 크로스 호환성 매트릭스',
-      },
-      {
-        title: '가이드',
-        href: '/guide',
-        description: 'React, Vue, Vanilla HTML 어디서나 의존성 없는 연동 실전 지침',
-      },
       {
         title: '로컬 스튜디오',
         href: '/studio',
         description: 'npx atomsystem studio 실행 방법 및 토큰/컴포넌트 GUI 사용 가이드',
-        badge: 'Guide',
+        badge: 'CLI',
       },
     ],
+  },
+];
+
+export const DOCS_EXTRA_LINKS: SubNavItem[] = [
+  {
+    title: '원칙 (Principles)',
+    href: '/principles',
+    description: 'SSOT, 제로 런타임, 3계층 아키텍처 등 6대 핵심 설계 규격',
+  },
+  {
+    title: '레이아웃 & 간격',
+    href: '/layout',
+    description: '컨테이너, 스택, 그리드 및 간격(Spacing) 표준 가이드',
+  },
+  {
+    title: '모션 (Motion)',
+    href: '/motion',
+    description: '지속 시간(Duration)과 이징(Easing) 타이밍 토큰',
+  },
+  {
+    title: '아이콘 (Icons)',
+    href: '/icons',
+    description: '3,800+ 무료 오픈소스 아이콘 명세 및 테마 연동',
+  },
+  {
+    title: '디펜던시 (Dependencies)',
+    href: '/dependencies',
+    description: '0KB 런타임 아키텍처 및 프레임워크 호환성 매트릭스',
   },
 ];

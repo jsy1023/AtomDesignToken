@@ -81,7 +81,7 @@ export const NavbarNav = React.forwardRef<HTMLDivElement, NavbarNavProps>(
     return (
       <div
         ref={ref}
-        className={`hidden md:flex items-center gap-1 text-sm font-medium ${className}`}
+        className={`hidden lg:flex items-center gap-1 text-sm font-medium shrink-0 ${className}`}
         {...props}
       >
         {children}
@@ -144,7 +144,7 @@ export const NavbarToggle = React.forwardRef<HTMLButtonElement, NavbarToggleProp
         type="button"
         onClick={onToggle}
         aria-label="Toggle navigation menu"
-        className={`md:hidden p-2 rounded-(--radius-sm) text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`}
+        className={`lg:hidden p-2 rounded-(--radius-sm) text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`}
         {...props}
       >
         <svg
@@ -179,7 +179,7 @@ export const NavbarMobileMenu: React.FC<NavbarMobileMenuProps> = ({
   return (
     <div
       data-component="navbar-mobile-menu"
-      className={`md:hidden border-b border-(--border-subtle) bg-(--bg-primary) px-4 py-3 space-y-3 shadow-lg ${className}`}
+      className={`lg:hidden border-b border-(--border-subtle) bg-(--bg-primary) px-4 py-3 space-y-3 shadow-lg ${className}`}
       {...props}
     >
       {children}

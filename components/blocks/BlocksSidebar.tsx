@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
+import { useI18n } from '@/lib/i18n';
 import { BLOCKS_COLLECTION, BLOCK_CATEGORIES, BlockItem } from '@/lib/data/blocks';
 import { Input, SideMenu, SideMenuGroup, SideMenuItem } from '@/components/ui';
 import { Search, Layers, ChevronRight } from 'lucide-react';
@@ -12,6 +13,7 @@ interface BlocksSidebarProps {
 }
 
 export function BlocksSidebar({ activeId }: BlocksSidebarProps) {
+  const { locale } = useI18n();
   const { theme } = useThemeEditor();
   const brandColor = theme?.color?.primary || 'var(--accent-primary)';
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,7 +38,7 @@ export function BlocksSidebar({ activeId }: BlocksSidebarProps) {
             className="flex items-center gap-1.5 text-xs font-semibold text-(--text-primary) hover:text-(--accent-primary) transition-colors"
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>디자인 블록 카탈로그</span>
+            <span>{locale === 'en' ? 'Design Blocks' : locale === 'ja' ? 'デザインブロック' : '디자인 블록 카탈로그'}</span>
           </Link>
           <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-secondary) border border-(--border-subtle)">
             {BLOCKS_COLLECTION.length}
@@ -48,7 +50,7 @@ export function BlocksSidebar({ activeId }: BlocksSidebarProps) {
           leftIcon={<Search className="w-3.5 h-3.5 text-(--text-secondary)" />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="블록 검색..."
+          placeholder={locale === 'en' ? 'Search blocks...' : locale === 'ja' ? 'ブロック検索...' : '블록 검색...'}
           className="text-xs py-1.5 h-auto"
         />
       </div>

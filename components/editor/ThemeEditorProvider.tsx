@@ -186,7 +186,6 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
 
   // 테마 변경 시 로컬 스토리지 저장 및 DOM 주입
   const persistAndApply = useCallback((newTheme: ThemeConfig) => {
-    setTheme(newTheme);
     applyThemeToDOM(newTheme);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newTheme));
@@ -194,7 +193,6 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
       // ignore storage error
     }
   }, []);
-
 
   const updateColor = useCallback(
     (key: keyof ColorConfig, value: string) => {
@@ -204,9 +202,10 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
           color: {
             ...prev.color,
             [key]: value,
+            ...(key === 'primary' ? { primaryHover: value } : {}),
           },
         };
-        persistAndApply(next);
+        queueMicrotask(() => persistAndApply(next));
         return next;
       });
     },
@@ -261,7 +260,7 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
           ...prev,
           borderRadius: radius,
         };
-        persistAndApply(next);
+        queueMicrotask(() => persistAndApply(next));
         return next;
       });
     },

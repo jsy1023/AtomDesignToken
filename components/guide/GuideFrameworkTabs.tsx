@@ -6,6 +6,7 @@ import { FRAMEWORK_SNIPPETS, FrameworkSnippet } from '@/lib/data/libraryGuideDat
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { CodeHighlight } from '@/components/common/CodeHighlight';
 import { Button } from '@/components/ui/Button';
+import { useI18n } from '@/lib/i18n';
 
 const TAB_ICONS: Record<string, React.ReactNode> = {
   Atom: <Atom className="w-4 h-4" />,
@@ -15,6 +16,7 @@ const TAB_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function GuideFrameworkTabs() {
+  const { locale } = useI18n();
   const { theme } = useThemeEditor();
   const primaryColor = theme?.color?.primary || 'var(--accent-primary)';
 
@@ -39,10 +41,18 @@ export function GuideFrameworkTabs() {
             Implementation Guides
           </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-(--text-primary)  tracking-tight mb-3">
-            프레임워크별 실전 도입 가이드
+            {locale === 'en'
+              ? 'Framework Integration Guides'
+              : locale === 'ja'
+              ? 'フレームワーク別導入ガイド'
+              : '프레임워크별 실전 도입 가이드'}
           </h2>
           <p className="text-sm sm:text-base text-(--text-secondary) dark:text-(--text-muted)">
-            프로젝트 환경에 맞는 탭을 선택하고 복사해 즉시 사용하세요. CSS 한 줄이면 어떤 환경이든 동일한 고품질 UI가 렌더링됩니다.
+            {locale === 'en'
+              ? 'Pick your framework tab and copy the snippet. One CSS import renders identical token-driven UI anywhere.'
+              : locale === 'ja'
+              ? 'お使いのフレームワークを選択してコピーするだけ。CSS 1行でどの環境でも同じUIが描画されます。'
+              : '프로젝트 환경에 맞는 탭을 선택하고 복사해 즉시 사용하세요. CSS 한 줄이면 어떤 환경이든 동일한 고품질 UI가 렌더링됩니다.'}
           </p>
         </div>
 
@@ -98,12 +108,12 @@ export function GuideFrameworkTabs() {
                 {copiedSnippet ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
-                    <span className="text-(--atom-color-success)">복사 완료!</span>
+                    <span className="text-(--atom-color-success)">{locale === 'en' ? 'Copied!' : locale === 'ja' ? 'コピー済' : '복사 완료!'}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5 text-(--text-muted)" />
-                    <span>코드 복사</span>
+                    <span>{locale === 'en' ? 'Copy Code' : locale === 'ja' ? 'コピー' : '코드 복사'}</span>
                   </>
                 )}
               </Button>
@@ -123,10 +133,14 @@ export function GuideFrameworkTabs() {
             <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs">
               <div className="flex items-center gap-2 text-xs font-bold text-(--accent-primary) dark:text-(--accent-primary) uppercase tracking-wider mb-2">
                 <Info className="w-4 h-4" />
-                도입 핵심 팁
+                {locale === 'en' ? 'Key Integration Tips' : locale === 'ja' ? '導入の重要ポイント' : '도입 핵심 팁'}
               </div>
               <h4 className="text-base font-bold text-(--text-primary)  mb-4">
-                {activeSnippet.name} 사용 시 유의사항
+                {locale === 'en'
+                  ? `Notes for ${activeSnippet.name}`
+                  : locale === 'ja'
+                  ? `${activeSnippet.name} 利用時のポイント`
+                  : `${activeSnippet.name} 사용 시 유의사항`}
               </h4>
               <p className="text-xs text-(--text-secondary) dark:text-(--text-muted) leading-relaxed mb-4">
                 {activeSnippet.description}
@@ -150,10 +164,20 @@ export function GuideFrameworkTabs() {
             {/* Quick Box */}
             <div className="rounded-3xl p-5 border border-dashed border-(--border-strong)  bg-neutral-50/50 /30 text-xs">
               <span className="font-bold text-(--text-primary) block mb-1">
-                프레임워크가 바뀌어도 스타일은 그대로
+                {locale === 'en'
+                  ? 'Same styles across any framework'
+                  : locale === 'ja'
+                  ? 'フレームワークが変わってもスタイルはそのまま'
+                  : '프레임워크가 바뀌어도 스타일은 그대로'}
               </span>
               <p className="text-(--text-secondary) dark:text-(--text-muted) leading-relaxed">
-                컴포넌트의 HTML 마크업 구조와 클래스명(<code className="font-mono text-(--accent-primary) dark:text-(--accent-primary)">.atom-btn</code> 등)이 프레임워크에 구애받지 않으므로, React 코드를 Vue나 순수 HTML로 옮겨도 CSS 수정이 전혀 필요 없습니다.
+                {locale === 'en' ? (
+                  <>Because semantic classes (<code className="font-mono text-(--accent-primary)">.atom-btn</code>, etc.) are framework-agnostic CSS, moving between React, Vue, and HTML requires zero CSS rewrites.</>
+                ) : locale === 'ja' ? (
+                  <>セマンティッククラス（<code className="font-mono text-(--accent-primary)">.atom-btn</code>など）はフレームワーク非依存のため、React・Vue・HTML間で移行してもCSS修正は不要です。</>
+                ) : (
+                  <>컴포넌트의 HTML 마크업 구조와 클래스명(<code className="font-mono text-(--accent-primary) dark:text-(--accent-primary)">.atom-btn</code> 등)이 프레임워크에 구애받지 않으므로, React 코드를 Vue나 순수 HTML로 옮겨도 CSS 수정이 전혀 필요 없습니다.</>
+                )}
               </p>
             </div>
           </div>

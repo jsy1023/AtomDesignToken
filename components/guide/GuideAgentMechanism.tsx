@@ -19,6 +19,7 @@ import { AI_REFERENCE_PIPELINE, AgentReferenceStep } from '@/lib/data/libraryGui
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { CodeHighlight } from '@/components/common/CodeHighlight';
 import { Button } from '@/components/ui/Button';
+import { useI18n } from '@/lib/i18n';
 
 const STEP_ICONS: Record<string, React.ReactNode> = {
   FileSearch: <FileSearch className="w-5 h-5" />,
@@ -28,6 +29,7 @@ const STEP_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function GuideAgentMechanism() {
+  const { locale } = useI18n();
   const { theme } = useThemeEditor();
   const primaryColor = theme?.color?.primary || 'var(--accent-primary)';
 
@@ -51,10 +53,18 @@ export function GuideAgentMechanism() {
             AI Agent Reference Pipeline
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-            AI Agent 동작 메커니즘
+            {locale === 'en'
+              ? 'How AI Agents Use AtomSystem'
+              : locale === 'ja'
+              ? 'AIエージェント動作メカニズム'
+              : 'AI Agent 동작 메커니즘'}
           </h2>
           <p className="text-sm sm:text-base text-(--text-secondary) dark:text-(--text-muted) leading-relaxed">
-            {AI_REFERENCE_PIPELINE.description}
+            {locale === 'en'
+              ? 'AI assistants automatically read AGENTS.md, tokens/tokens.json, and skills to generate 100% token-compliant UI without hardcoded colors or raw tags.'
+              : locale === 'ja'
+              ? 'AIアシスタントが AGENTS.md・tokens/tokens.json・スキルを自動参照し、ハードコードのないトークン準拠UIを生成します。'
+              : AI_REFERENCE_PIPELINE.description}
           </p>
         </div>
 
@@ -73,8 +83,8 @@ export function GuideAgentMechanism() {
                 }}
                 className={`relative text-left p-5 h-auto rounded-2xl border transition-all cursor-pointer flex flex-col justify-between items-start font-normal ${
                   isSelected
-                    ? 'bg-[var(--bg-card)] border-(--accent-primary)/60 shadow-lg ring-2 ring-blue-500/20 text-(--text-primary)'
-                    : 'bg-[var(--bg-card)]/70 border-[var(--border-subtle)] text-(--text-secondary)'
+                    ? 'bg-(--bg-primary) border-(--accent-primary) shadow-md ring-2 ring-(--accent-primary)/20 text-(--text-primary)'
+                    : 'bg-(--bg-primary) border-(--border-subtle) text-(--text-secondary)'
                 }`}
               >
                 <div>
@@ -111,7 +121,7 @@ export function GuideAgentMechanism() {
                 <span className="text-[10px] uppercase font-bold tracking-wider text-(--accent-primary)">
                   {activeStep.badge} • {activeStep.stageName}
                 </span>
-                <h4 className="text-sm font-bold text-white">
+                <h4 className="text-sm font-bold text-(--text-primary)">
                   {activeStep.title}
                 </h4>
               </div>
@@ -126,25 +136,25 @@ export function GuideAgentMechanism() {
               {copiedCode ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
-                  <span className="text-(--atom-color-success)">복사 완료</span>
+                  <span className="text-(--atom-color-success)">{locale === 'en' ? 'Copied' : locale === 'ja' ? 'コピー済' : '복사 완료'}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5 text-(--text-muted)" />
-                  <span>스니펫 복사</span>
+                  <span>{locale === 'en' ? 'Copy Snippet' : locale === 'ja' ? 'コピー' : '스니펫 복사'}</span>
                 </>
               )}
             </Button>
           </div>
 
           {/* Grid Layout: Left Reasoning & References / Right Output Preview */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-800">
+          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-(--border-subtle)">
             {/* Left 5 Cols: Ingestion & AI Reasoning */}
             <div className="lg:col-span-5 p-6 space-y-5">
               {/* Referenced Files List */}
               <div>
                 <span className="text-[11px] font-bold text-(--text-muted) uppercase tracking-wider block mb-2.5">
-                  AI가 직접 스캔/참조하는 원천 파일 (SSOT)
+                  {locale === 'en' ? 'Source SSOT Files Referenced by AI' : locale === 'ja' ? 'AIが直接参照するSSOTソースファイル' : 'AI가 직접 스캔/참조하는 원천 파일 (SSOT)'}
                 </span>
                 <div className="space-y-2">
                   {activeStep.referencedFiles.map((f, i) => (
@@ -168,7 +178,7 @@ export function GuideAgentMechanism() {
               <div className="p-4 rounded-xl bg-(--accent-primary)/10 border border-(--accent-primary)/20 space-y-3">
                 <div>
                   <span className="text-[10px] font-bold text-(--accent-primary) uppercase block mb-1">
-                    인입 상황 (Trigger)
+                    {locale === 'en' ? 'Trigger Prompt' : locale === 'ja' ? '入力プロンプト (Trigger)' : '인입 상황 (Trigger)'}
                   </span>
                   <p className="text-xs text-(--text-primary) font-medium">
                     {activeStep.inputPrompt}
@@ -176,7 +186,7 @@ export function GuideAgentMechanism() {
                 </div>
                 <div className="pt-2 border-t border-(--accent-primary)/20">
                   <span className="text-[10px] font-bold text-(--atom-color-warning) uppercase block mb-1">
-                    AI 내부 추론 메커니즘
+                    {locale === 'en' ? 'AI Reasoning' : locale === 'ja' ? 'AI内部推論メカニズム' : 'AI 내부 추론 메커니즘'}
                   </span>
                   <p className="text-xs text-(--text-secondary) leading-relaxed">
                     {activeStep.aiThinking}
@@ -189,7 +199,13 @@ export function GuideAgentMechanism() {
             <div className="lg:col-span-7 p-6 flex flex-col justify-between bg-(--bg-primary)">
               <div>
                 <div className="flex items-center justify-between text-xs text-(--text-muted) mb-3 font-mono">
-                  <span>실제 합성/참조된 산출물 ({activeStep.outputLanguage})</span>
+                  <span>
+                    {locale === 'en'
+                      ? `Generated Output (${activeStep.outputLanguage})`
+                      : locale === 'ja'
+                      ? `生成された出力 (${activeStep.outputLanguage})`
+                      : `실제 합성/참조된 산출물 (${activeStep.outputLanguage})`}
+                  </span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-(--bg-secondary) text-(--text-secondary)">
                     Deterministic Output
                   </span>
@@ -203,8 +219,16 @@ export function GuideAgentMechanism() {
               </div>
 
               <div className="mt-4 pt-3 border-t border-(--border-subtle) text-[11px] text-(--text-muted) flex items-center justify-between">
-                <span>임의 헥스코드 하드코딩 0건 (100% 라이브러리 토큰 기반)</span>
-                <span className="text-(--text-secondary) font-mono">단계 {activeStep.step} / 04</span>
+                <span>
+                  {locale === 'en'
+                    ? '0 hardcoded hex values (100% token-based)'
+                    : locale === 'ja'
+                    ? 'ハードコードHEX 0件（100%トークン準拠）'
+                    : '임의 헥스코드 하드코딩 0건 (100% 라이브러리 토큰 기반)'}
+                </span>
+                <span className="text-(--text-secondary) font-mono">
+                  {locale === 'en' ? `Step ${activeStep.step} / 04` : locale === 'ja' ? `ステップ ${activeStep.step} / 04` : `단계 ${activeStep.step} / 04`}
+                </span>
               </div>
             </div>
           </div>

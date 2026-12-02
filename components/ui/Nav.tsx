@@ -102,6 +102,7 @@ export interface NavLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorEleme
   variant?: NavVariant;
   size?: NavSize;
   asButton?: boolean;
+  as?: 'a' | 'span';
   onClick?: (e: React.MouseEvent<any>) => void;
 }
 
@@ -115,6 +116,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
       variant: overrideVariant,
       size: overrideSize,
       asButton = false,
+      as = 'a',
       className = '',
       children,
       ...props
@@ -148,7 +150,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         : 'text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)/60';
     }
 
-    const baseClasses = `inline-flex items-center gap-1.5 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${
+    const baseClasses = `inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${
       disabled ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''
     } ${className}`;
 
@@ -167,6 +169,22 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
           <span>{children}</span>
           {badge && <span className="shrink-0 ml-1">{badge}</span>}
         </button>
+      );
+    }
+
+    if (as === 'span') {
+      return (
+        <span
+          ref={ref as any}
+          aria-current={active ? 'page' : undefined}
+          data-component="nav-link"
+          className={baseClasses}
+          {...(props as any)}
+        >
+          {icon && <span className="shrink-0">{icon}</span>}
+          <span>{children}</span>
+          {badge && <span className="shrink-0 ml-1">{badge}</span>}
+        </span>
       );
     }
 
