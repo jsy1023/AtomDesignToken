@@ -295,9 +295,30 @@ export function scanAndRefactorDirectory(
       let hasFileChanges = false;
 
       const lines = content.split('\n');
+      const ignoredLineIndices = new Set<number>();
+      let inIgnoreBlock = false;
+
+      lines.forEach((line, idx) => {
+        if (line.includes('atom-ignore-start')) {
+          inIgnoreBlock = true;
+        }
+        if (inIgnoreBlock || line.includes('atom-ignore')) {
+          ignoredLineIndices.add(idx);
+        }
+        if (line.includes('atom-ignore-next-line') && idx + 1 < lines.length) {
+          ignoredLineIndices.add(idx + 1);
+        }
+        if (line.includes('atom-ignore-end')) {
+          inIgnoreBlock = false;
+        }
+      });
+
+      const updatedLines = [...lines];
 
       TOKEN_REPLACEMENTS.forEach((rule) => {
-        lines.forEach((line, lineIndex) => {
+        updatedLines.forEach((line, lineIndex) => {
+          if (ignoredLineIndices.has(lineIndex)) return;
+
           if (rule.pattern.test(line)) {
             // Reset regex lastIndex if global
             rule.pattern.lastIndex = 0;
@@ -319,16 +340,20 @@ export function scanAndRefactorDirectory(
                 report.totalMatches++;
               });
             }
+
+            if (options.fix) {
+              rule.pattern.lastIndex = 0;
+              const replaced = line.replace(rule.pattern, rule.replacement as any);
+              if (replaced !== line) {
+                updatedLines[lineIndex] = replaced;
+                hasFileChanges = true;
+              }
+            }
           }
         });
-
-        // Apply replacement if fix option is true
-        if (options.fix && rule.pattern.test(modifiedContent)) {
-          rule.pattern.lastIndex = 0;
-          modifiedContent = modifiedContent.replace(rule.pattern, rule.replacement as any);
-          hasFileChanges = true;
-        }
       });
+
+      modifiedContent = updatedLines.join('\n');
 
       if (options.fix && hasFileChanges && modifiedContent !== content) {
         fs.writeFileSync(currentPath, modifiedContent, 'utf-8');

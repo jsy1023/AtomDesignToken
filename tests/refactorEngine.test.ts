@@ -79,4 +79,32 @@ describe('scanAndRefactorDirectory', () => {
     expect(report.scannedFiles).toBe(0);
     expect(report.totalMatches).toBe(0);
   });
+
+  it('respects atom-ignore, atom-ignore-next-line, and atom-ignore-start/end blocks', () => {
+    const tmp = makeTempDir();
+    const targetFile = path.join(tmp, 'DocsExample.tsx');
+    const originalContent = [
+      'const ignoredInline = "#3182f6"; // atom-ignore',
+      '// atom-ignore-next-line',
+      'const ignoredNextLine = "text-blue-500";',
+      '/* atom-ignore-start */',
+      'const blockSnippet = "bg-[#3182f6] p-[16px]";',
+      '/* atom-ignore-end */',
+      'const activeViolation = "p-[16px]";',
+    ].join('\n');
+
+    fs.writeFileSync(targetFile, originalContent, 'utf-8');
+
+    const report = scanAndRefactorDirectory(tmp, { fix: true });
+
+    expect(report.totalMatches).toBe(1);
+    expect(report.matches[0].original).toBe('p-[16px]');
+    expect(report.fixedFiles).toBe(1);
+
+    const updated = fs.readFileSync(targetFile, 'utf-8');
+    expect(updated).toContain('const ignoredInline = "#3182f6"; // atom-ignore');
+    expect(updated).toContain('const ignoredNextLine = "text-blue-500";');
+    expect(updated).toContain('const blockSnippet = "bg-[#3182f6] p-[16px]";');
+    expect(updated).toContain('const activeViolation = "p-(--space-4)";');
+  });
 });
