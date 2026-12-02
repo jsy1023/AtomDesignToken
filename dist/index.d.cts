@@ -1013,6 +1013,7 @@ interface NavLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
     variant?: NavVariant;
     size?: NavSize;
     asButton?: boolean;
+    as?: 'a' | 'span';
     onClick?: (e: React.MouseEvent<any>) => void;
 }
 declare const NavLink: React.ForwardRefExoticComponent<NavLinkProps & React.RefAttributes<HTMLAnchorElement & HTMLButtonElement>>;

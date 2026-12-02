@@ -1,6 +1,6 @@
-export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-G7M4X7IA.js';
-import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-NPYZNBUR.js';
-export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-NPYZNBUR.js';
+export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-PHU7ENT5.js';
+import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-NUSBOEUP.js';
+export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-NUSBOEUP.js';
 import React34, { useEffect, useState, useRef, useId, useCallback, useMemo } from 'react';
 import { X, Bell, AlertCircle, AlertTriangle, CheckCircle2, Info, ChevronDown, Search, Check, Sparkles, Palette, RotateCcw, Maximize2, Type, Moon, Sun, RefreshCw, Download, TrendingUp, TrendingDown, Filter, CreditCard, Activity, Users, DollarSign } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -3743,7 +3743,7 @@ var NavbarNav = React34.forwardRef(
       "div",
       {
         ref,
-        className: `hidden md:flex items-center gap-1 text-sm font-medium ${className}`,
+        className: `hidden lg:flex items-center gap-1 text-sm font-medium shrink-0 ${className}`,
         ...props
       },
       children
@@ -3788,7 +3788,7 @@ var NavbarToggle = React34.forwardRef(
         type: "button",
         onClick: onToggle,
         "aria-label": "Toggle navigation menu",
-        className: `md:hidden p-2 rounded-(--radius-sm) text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`,
+        className: `lg:hidden p-2 rounded-(--radius-sm) text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`,
         ...props
       },
       /* @__PURE__ */ React34.createElement(
@@ -3816,7 +3816,7 @@ var NavbarMobileMenu = ({
     "div",
     {
       "data-component": "navbar-mobile-menu",
-      className: `md:hidden border-b border-(--border-subtle) bg-(--bg-primary) px-4 py-3 space-y-3 shadow-lg ${className}`,
+      className: `lg:hidden border-b border-(--border-subtle) bg-(--bg-primary) px-4 py-3 space-y-3 shadow-lg ${className}`,
       ...props
     },
     children
@@ -4140,6 +4140,7 @@ var NavLink = React34.forwardRef(
     variant: overrideVariant,
     size: overrideSize,
     asButton = false,
+    as = "a",
     className = "",
     children,
     ...props
@@ -4156,7 +4157,7 @@ var NavLink = React34.forwardRef(
     } else {
       variantClasses = active ? "text-(--text-primary) font-semibold bg-(--bg-secondary)" : "text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)/60";
     }
-    const baseClasses = `inline-flex items-center gap-1.5 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${disabled ? "opacity-50 pointer-events-none cursor-not-allowed" : ""} ${className}`;
+    const baseClasses = `inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${disabled ? "opacity-50 pointer-events-none cursor-not-allowed" : ""} ${className}`;
     if (asButton) {
       return /* @__PURE__ */ React34.createElement(
         "button",
@@ -4164,6 +4165,21 @@ var NavLink = React34.forwardRef(
           ref,
           type: "button",
           disabled,
+          "aria-current": active ? "page" : void 0,
+          "data-component": "nav-link",
+          className: baseClasses,
+          ...props
+        },
+        icon && /* @__PURE__ */ React34.createElement("span", { className: "shrink-0" }, icon),
+        /* @__PURE__ */ React34.createElement("span", null, children),
+        badge && /* @__PURE__ */ React34.createElement("span", { className: "shrink-0 ml-1" }, badge)
+      );
+    }
+    if (as === "span") {
+      return /* @__PURE__ */ React34.createElement(
+        "span",
+        {
+          ref,
           "aria-current": active ? "page" : void 0,
           "data-component": "nav-link",
           className: baseClasses,

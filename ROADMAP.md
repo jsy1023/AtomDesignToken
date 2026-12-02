@@ -52,18 +52,18 @@ AtomSystem은 단순한 UI 컴포넌트 라이브러리가 아닙니다.
 - *모든 UseCase는 토큰 테마 변경 시 100% 실시간 반응 보장*
 
 ### Phase 3: AI Agent Skill 배포 및 원클릭 설치 생태계
-- [ ] **Skill 패키징 고도화 (`skills/atomsystem.skill.md`)**
+- [x] **Skill 패키징 고도화 (`skills/atomsystem.skill.md`)**
   - 디자이너 가이드 및 프론트엔드 코딩 규칙 통합
-- [ ] **원클릭 설치 CLI 지원**
+- [x] **원클릭 설치 CLI 지원**
   - `npx atomsystem skill install` (Cursor `.cursorrules`, Claude `CLAUDE.md`, Antigravity `.agents/skills` 자동 주입)
 - [ ] **Agent Marketplace 및 오픈소스 카탈로그 등록**
 
 ### Phase 4: 개발자 온보딩 및 오픈소스 공식 쇼케이스
-- [ ] **공식 `README.md` 전면 개편**
+- [x] **공식 `README.md` 전면 개편**
   - 비전 소개, 30초 빠른 시작, 인터랙티브 데모 및 토큰 철학 안내
-- [ ] **웹사이트 내 Library 카탈로그 강화**
+- [x] **웹사이트 내 Library 카탈로그 강화**
   - 각 컴포넌트/UseCase별 실시간 토큰 바인딩 상태 확인 및 원클릭 복사
-- [ ] **글로벌 다국어 지원 (KO / EN / JA) 완비**
+- [x] **글로벌 다국어 지원 (KO / EN / JA) 완비** (`lint:i18n --strict` 0건 통과)
 
 ### Phase 5: Figma ↔ Token 양방향 연동 플러그인 (Design & Code Bi-directional Sync)
 - [x] **스튜디오 `tokens/tokens.json` ➔ Figma Variables 자동 로더 플러그인 개발**

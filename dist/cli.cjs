@@ -22,7 +22,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-11-26T07:10:12.437Z",
+  updatedAt: "2026-12-02T01:54:31.528Z",
   palette: {
     color: {
       blue: {
@@ -13182,8 +13182,26 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
       let modifiedContent = content;
       let hasFileChanges = false;
       const lines = content.split("\n");
+      const ignoredLineIndices = /* @__PURE__ */ new Set();
+      let inIgnoreBlock = false;
+      lines.forEach((line, idx) => {
+        if (line.includes("atom-ignore-start")) {
+          inIgnoreBlock = true;
+        }
+        if (inIgnoreBlock || line.includes("atom-ignore")) {
+          ignoredLineIndices.add(idx);
+        }
+        if (line.includes("atom-ignore-next-line") && idx + 1 < lines.length) {
+          ignoredLineIndices.add(idx + 1);
+        }
+        if (line.includes("atom-ignore-end")) {
+          inIgnoreBlock = false;
+        }
+      });
+      const updatedLines = [...lines];
       TOKEN_REPLACEMENTS.forEach((rule) => {
-        lines.forEach((line, lineIndex) => {
+        updatedLines.forEach((line, lineIndex) => {
+          if (ignoredLineIndices.has(lineIndex)) return;
           if (rule.pattern.test(line)) {
             rule.pattern.lastIndex = 0;
             const matchResult = line.match(rule.pattern);
@@ -13200,14 +13218,18 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
                 report.totalMatches++;
               });
             }
+            if (options.fix) {
+              rule.pattern.lastIndex = 0;
+              const replaced = line.replace(rule.pattern, rule.replacement);
+              if (replaced !== line) {
+                updatedLines[lineIndex] = replaced;
+                hasFileChanges = true;
+              }
+            }
           }
         });
-        if (options.fix && rule.pattern.test(modifiedContent)) {
-          rule.pattern.lastIndex = 0;
-          modifiedContent = modifiedContent.replace(rule.pattern, rule.replacement);
-          hasFileChanges = true;
-        }
       });
+      modifiedContent = updatedLines.join("\n");
       if (options.fix && hasFileChanges && modifiedContent !== content) {
         fs8__default.default.writeFileSync(currentPath, modifiedContent, "utf-8");
         report.fixedFiles++;

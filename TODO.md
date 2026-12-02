@@ -137,8 +137,9 @@
 - [x] **토큰 Export / 다운로드 기능** (`tokens.json`, `atom-ui.css`, `tailwind.config.ts`)
 
 ### Phase 3: 테스트 및 안정화 (우선순위: 보통)
-- [ ] **E2E 테스트 검증 (`npm run test:e2e`)**
-- [ ] **프로덕션 빌드 체크 (`npm run build`)**
+- [x] **E2E 테스트 검증 (`npm run test:e2e:smoke`, `PLAYWRIGHT_PROD=1` Desktop/Mobile 16/16 통과)**
+- [x] **프로덕션 빌드 체크 (`npm run build` & `npm run build:lib`)**
+- [x] **CI 품질 게이트 고도화 (`lint:components`, `refactor:check`, `lint:i18n --strict`, `tsc`, `vitest`, `build`, `test:e2e:smoke`)**
 
 ### Phase 4: 배포 & 문서화 (우선순위: 추후)
 - [ ] `atomsystem` CLI 명령어 (`npx atomsystem init`) 동작 검증

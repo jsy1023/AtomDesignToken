@@ -19,7 +19,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-11-26T07:10:12.437Z",
+  updatedAt: "2026-12-02T01:54:31.528Z",
   palette: {
     color: {
       blue: {
@@ -15951,7 +15951,7 @@ var NavbarNav = React34__default.default.forwardRef(
       "div",
       {
         ref,
-        className: `hidden md:flex items-center gap-1 text-sm font-medium ${className}`,
+        className: `hidden lg:flex items-center gap-1 text-sm font-medium shrink-0 ${className}`,
         ...props
       },
       children
@@ -15996,7 +15996,7 @@ var NavbarToggle = React34__default.default.forwardRef(
         type: "button",
         onClick: onToggle,
         "aria-label": "Toggle navigation menu",
-        className: `md:hidden p-2 rounded-(--radius-sm) text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`,
+        className: `lg:hidden p-2 rounded-(--radius-sm) text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`,
         ...props
       },
       /* @__PURE__ */ React34__default.default.createElement(
@@ -16024,7 +16024,7 @@ var NavbarMobileMenu = ({
     "div",
     {
       "data-component": "navbar-mobile-menu",
-      className: `md:hidden border-b border-(--border-subtle) bg-(--bg-primary) px-4 py-3 space-y-3 shadow-lg ${className}`,
+      className: `lg:hidden border-b border-(--border-subtle) bg-(--bg-primary) px-4 py-3 space-y-3 shadow-lg ${className}`,
       ...props
     },
     children
@@ -16348,6 +16348,7 @@ var NavLink = React34__default.default.forwardRef(
     variant: overrideVariant,
     size: overrideSize,
     asButton = false,
+    as = "a",
     className = "",
     children,
     ...props
@@ -16364,7 +16365,7 @@ var NavLink = React34__default.default.forwardRef(
     } else {
       variantClasses = active ? "text-(--text-primary) font-semibold bg-(--bg-secondary)" : "text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)/60";
     }
-    const baseClasses = `inline-flex items-center gap-1.5 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${disabled ? "opacity-50 pointer-events-none cursor-not-allowed" : ""} ${className}`;
+    const baseClasses = `inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${disabled ? "opacity-50 pointer-events-none cursor-not-allowed" : ""} ${className}`;
     if (asButton) {
       return /* @__PURE__ */ React34__default.default.createElement(
         "button",
@@ -16372,6 +16373,21 @@ var NavLink = React34__default.default.forwardRef(
           ref,
           type: "button",
           disabled,
+          "aria-current": active ? "page" : void 0,
+          "data-component": "nav-link",
+          className: baseClasses,
+          ...props
+        },
+        icon && /* @__PURE__ */ React34__default.default.createElement("span", { className: "shrink-0" }, icon),
+        /* @__PURE__ */ React34__default.default.createElement("span", null, children),
+        badge && /* @__PURE__ */ React34__default.default.createElement("span", { className: "shrink-0 ml-1" }, badge)
+      );
+    }
+    if (as === "span") {
+      return /* @__PURE__ */ React34__default.default.createElement(
+        "span",
+        {
+          ref,
           "aria-current": active ? "page" : void 0,
           "data-component": "nav-link",
           className: baseClasses,
@@ -18916,8 +18932,26 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
       let modifiedContent = content;
       let hasFileChanges = false;
       const lines = content.split("\n");
+      const ignoredLineIndices = /* @__PURE__ */ new Set();
+      let inIgnoreBlock = false;
+      lines.forEach((line, idx) => {
+        if (line.includes("atom-ignore-start")) {
+          inIgnoreBlock = true;
+        }
+        if (inIgnoreBlock || line.includes("atom-ignore")) {
+          ignoredLineIndices.add(idx);
+        }
+        if (line.includes("atom-ignore-next-line") && idx + 1 < lines.length) {
+          ignoredLineIndices.add(idx + 1);
+        }
+        if (line.includes("atom-ignore-end")) {
+          inIgnoreBlock = false;
+        }
+      });
+      const updatedLines = [...lines];
       TOKEN_REPLACEMENTS.forEach((rule) => {
-        lines.forEach((line, lineIndex) => {
+        updatedLines.forEach((line, lineIndex) => {
+          if (ignoredLineIndices.has(lineIndex)) return;
           if (rule.pattern.test(line)) {
             rule.pattern.lastIndex = 0;
             const matchResult = line.match(rule.pattern);
@@ -18934,14 +18968,18 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
                 report.totalMatches++;
               });
             }
+            if (options.fix) {
+              rule.pattern.lastIndex = 0;
+              const replaced = line.replace(rule.pattern, rule.replacement);
+              if (replaced !== line) {
+                updatedLines[lineIndex] = replaced;
+                hasFileChanges = true;
+              }
+            }
           }
         });
-        if (options.fix && rule.pattern.test(modifiedContent)) {
-          rule.pattern.lastIndex = 0;
-          modifiedContent = modifiedContent.replace(rule.pattern, rule.replacement);
-          hasFileChanges = true;
-        }
       });
+      modifiedContent = updatedLines.join("\n");
       if (options.fix && hasFileChanges && modifiedContent !== content) {
         fs__default.default.writeFileSync(currentPath, modifiedContent, "utf-8");
         report.fixedFiles++;

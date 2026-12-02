@@ -1,4 +1,4 @@
-import { INITIAL_SEMANTIC_STATUS_TOKENS, UNIFIED_TOKENS_DOCUMENT, AtomTokenSystem } from './chunk-NPYZNBUR.js';
+import { INITIAL_SEMANTIC_STATUS_TOKENS, UNIFIED_TOKENS_DOCUMENT, AtomTokenSystem } from './chunk-NUSBOEUP.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -717,8 +717,26 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
       let modifiedContent = content;
       let hasFileChanges = false;
       const lines = content.split("\n");
+      const ignoredLineIndices = /* @__PURE__ */ new Set();
+      let inIgnoreBlock = false;
+      lines.forEach((line, idx) => {
+        if (line.includes("atom-ignore-start")) {
+          inIgnoreBlock = true;
+        }
+        if (inIgnoreBlock || line.includes("atom-ignore")) {
+          ignoredLineIndices.add(idx);
+        }
+        if (line.includes("atom-ignore-next-line") && idx + 1 < lines.length) {
+          ignoredLineIndices.add(idx + 1);
+        }
+        if (line.includes("atom-ignore-end")) {
+          inIgnoreBlock = false;
+        }
+      });
+      const updatedLines = [...lines];
       TOKEN_REPLACEMENTS.forEach((rule) => {
-        lines.forEach((line, lineIndex) => {
+        updatedLines.forEach((line, lineIndex) => {
+          if (ignoredLineIndices.has(lineIndex)) return;
           if (rule.pattern.test(line)) {
             rule.pattern.lastIndex = 0;
             const matchResult = line.match(rule.pattern);
@@ -735,14 +753,18 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
                 report.totalMatches++;
               });
             }
+            if (options.fix) {
+              rule.pattern.lastIndex = 0;
+              const replaced = line.replace(rule.pattern, rule.replacement);
+              if (replaced !== line) {
+                updatedLines[lineIndex] = replaced;
+                hasFileChanges = true;
+              }
+            }
           }
         });
-        if (options.fix && rule.pattern.test(modifiedContent)) {
-          rule.pattern.lastIndex = 0;
-          modifiedContent = modifiedContent.replace(rule.pattern, rule.replacement);
-          hasFileChanges = true;
-        }
       });
+      modifiedContent = updatedLines.join("\n");
       if (options.fix && hasFileChanges && modifiedContent !== content) {
         fs.writeFileSync(currentPath, modifiedContent, "utf-8");
         report.fixedFiles++;
@@ -754,5 +776,5 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
 }
 
 export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory };
-//# sourceMappingURL=chunk-G7M4X7IA.js.map
-//# sourceMappingURL=chunk-G7M4X7IA.js.map
+//# sourceMappingURL=chunk-PHU7ENT5.js.map
+//# sourceMappingURL=chunk-PHU7ENT5.js.map
