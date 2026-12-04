@@ -88,22 +88,55 @@ export function TextareaStudioPreview({ getPaletteValue, b }: StudioPreviewItemP
   );
 }
 
-export function SwitchStudioPreview({ variable, getPaletteValue, b }: StudioPreviewItemProps) {
+export function SwitchStudioPreview({
+  variable,
+  activeTypeId,
+  size = 'md',
+  getPaletteValue,
+  b,
+  statusWrapperStyle,
+  isDisabled,
+}: StudioPreviewItemProps) {
+  const activeBg = getPaletteValue(b.activeBackground || '--atom-palette-blue-500');
+  const thumbColor = getPaletteValue(b.thumbColor || '--atom-palette-white');
+  const isOutline = activeTypeId.includes('outline') || activeTypeId.includes('border');
+  const isSoft = activeTypeId.includes('soft') || activeTypeId.includes('subtle');
+  const isSquare = activeTypeId.includes('square') || activeTypeId.includes('box');
+
+  const trackRadius = isSquare
+    ? 'var(--atom-radius-sm, 4px)'
+    : getPaletteValue(b.borderRadius || '--atom-radius-full');
+
+  const trackDimensions =
+    size === 'sm' ? 'w-9 h-5' : size === 'lg' ? 'w-14 h-7' : 'w-12 h-6';
+  const thumbDimensions =
+    size === 'sm' ? 'w-4 h-4' : size === 'lg' ? 'w-6 h-6' : 'w-5 h-5';
+
   return (
-    <div className="flex items-center gap-3">
+    <div
+      className={`flex items-center gap-3 ${isDisabled ? 'opacity-50 pointer-events-none' : ''}`}
+      style={statusWrapperStyle}
+    >
       <div
         style={{
-          backgroundColor: getPaletteValue(b.activeBackground || ''),
-          borderRadius: getPaletteValue(b.borderRadius || ''),
+          backgroundColor: isOutline
+            ? 'transparent'
+            : isSoft
+            ? `color-mix(in srgb, ${activeBg} 18%, transparent)`
+            : activeBg,
+          borderColor: isOutline ? activeBg : 'transparent',
+          borderWidth: isOutline ? '2px' : '0px',
+          borderStyle: 'solid',
+          borderRadius: trackRadius,
         }}
-        className="w-12 h-6 p-0.5 flex items-center justify-end cursor-pointer shadow-xs transition-colors"
+        className={`${trackDimensions} p-0.5 flex items-center justify-end cursor-pointer shadow-xs transition-colors`}
       >
         <div
           style={{
-            backgroundColor: getPaletteValue(b.thumbColor || ''),
-            borderRadius: getPaletteValue(b.borderRadius || ''),
+            backgroundColor: isOutline || isSoft ? activeBg : thumbColor,
+            borderRadius: trackRadius,
           }}
-          className="w-5 h-5 shadow-xs"
+          className={`${thumbDimensions} shadow-xs`}
         />
       </div>
       <span className="text-xs font-semibold text-(--text-primary)">{variable?.name}</span>

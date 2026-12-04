@@ -322,28 +322,56 @@ export class ComponentCatalogService {
     });
   }
 
+  static resolveVariableForType(
+    variable: ComponentVariable,
+    typeId?: string
+  ): ComponentVariable {
+    if (!typeId) return variable;
+    const typeOverrides = variable.typeBindings?.[typeId];
+    if (!typeOverrides) return variable;
+    return {
+      ...variable,
+      tokenBindings: {
+        ...variable.tokenBindings,
+        ...typeOverrides,
+      },
+    };
+  }
+
   static updateTokenBinding(
     components: StudioComponentDefinition[],
     compId: string,
     varId: string,
     propertyKey: string,
-    paletteId: string
+    paletteId: string,
+    typeId?: string
   ): StudioComponentDefinition[] {
     return components.map((comp) => {
       if (comp.id !== compId) return comp;
       return {
         ...comp,
-        variables: comp.variables.map((v) =>
-          v.id === varId
-            ? {
-                ...v,
-                tokenBindings: {
-                  ...v.tokenBindings,
+        variables: comp.variables.map((v) => {
+          if (v.id !== varId) return v;
+          if (typeId) {
+            return {
+              ...v,
+              typeBindings: {
+                ...(v.typeBindings || {}),
+                [typeId]: {
+                  ...(v.typeBindings?.[typeId] || {}),
                   [propertyKey]: paletteId,
                 },
-              }
-            : v
-        ),
+              },
+            };
+          }
+          return {
+            ...v,
+            tokenBindings: {
+              ...v.tokenBindings,
+              [propertyKey]: paletteId,
+            },
+          };
+        }),
       };
     });
   }

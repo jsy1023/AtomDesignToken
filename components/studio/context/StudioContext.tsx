@@ -104,6 +104,10 @@ interface StudioContextValue {
   // Mutations
   getPaletteValue: (paletteId: string) => string;
   handleUpdateBinding: (propertyKey: string, newPaletteId: string) => void;
+  handleApplyVariableBindings: (
+    updatesByVarId: Record<string, Record<string, string>>,
+    typeId?: string
+  ) => void;
   handleCreateType: (draft: { id: string; name: string; description: string; whenToUse: string }) => void;
   handleDeleteType: (typeId: string) => void;
   handleCreateVariable: (draft: { id: string; name: string; description: string }) => void;
@@ -156,6 +160,8 @@ interface StudioContextValue {
   setIsSubmitComponentOpen: React.Dispatch<React.SetStateAction<boolean>>;
   isImportProjectOpen: boolean;
   setIsImportProjectOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  isTokenEditorOpen: boolean;
+  setIsTokenEditorOpen: React.Dispatch<React.SetStateAction<boolean>>;
   editingPalette: PaletteVariable | null;
   setEditingPalette: React.Dispatch<React.SetStateAction<PaletteVariable | null>>;
 }
@@ -255,6 +261,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [isPaletteGeneratorOpen, setIsPaletteGeneratorOpen] = useState(false);
   const [isSubmitComponentOpen, setIsSubmitComponentOpen] = useState(false);
   const [isImportProjectOpen, setIsImportProjectOpen] = useState(false);
+  const [isTokenEditorOpen, setIsTokenEditorOpen] = useState(false);
   const [editingPalette, setEditingPalette] = useState<PaletteVariable | null>(null);
 
   // Interactive Stage Controls
@@ -524,10 +531,34 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         currentComponent.id,
         currentVariable.id,
         propertyKey,
-        newPaletteId
+        newPaletteId,
+        currentType?.id
       )
     );
   };
+
+  const handleApplyVariableBindings = useCallback(
+    (updatesByVarId: Record<string, Record<string, string>>, typeId?: string) => {
+      const targetTypeId = typeId || currentType?.id;
+      setComponents((prev) => {
+        let next = prev;
+        for (const [varId, propUpdates] of Object.entries(updatesByVarId)) {
+          for (const [propertyKey, newPaletteId] of Object.entries(propUpdates)) {
+            next = ComponentCatalogService.updateTokenBinding(
+              next,
+              currentComponent.id,
+              varId,
+              propertyKey,
+              newPaletteId,
+              targetTypeId
+            );
+          }
+        }
+        return next;
+      });
+    },
+    [currentComponent.id, currentType?.id]
+  );
 
   const handleCreateType = (draft: {
     id: string;
@@ -830,6 +861,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     handleCopyCode,
     getPaletteValue,
     handleUpdateBinding,
+    handleApplyVariableBindings,
     handleCreateType,
     handleDeleteType,
     handleCreateVariable,
@@ -863,6 +895,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setIsSubmitComponentOpen,
     isImportProjectOpen,
     setIsImportProjectOpen,
+    isTokenEditorOpen,
+    setIsTokenEditorOpen,
     editingPalette,
     setEditingPalette,
   };

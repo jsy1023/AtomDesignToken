@@ -887,6 +887,7 @@ export interface ComponentVariable {
   variableRole?: SemanticVariableRole; // 2. Variable: 빨강=위험, 노랑=경고, primary=브랜드
   supportedStatuses?: ComponentInteractiveStatus[]; // 3. Status: 지원하는 상태 구조
   tokenBindings: Record<string, string>; // propertyKey -> paletteVariableId
+  typeBindings?: Record<string, Record<string, string>>; // typeId -> propertyKey -> paletteVariableId
 }
 
 export interface StudioComponentDefinition {

@@ -44,6 +44,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
     setCodeSnippetLang,
     copiedVarCode,
     handleCopyCode,
+    setIsTokenEditorOpen,
   } = useStudio();
 
   const isSelected = (selectedTypeId || currentTypes[0]?.id) === typeSpec.id;
@@ -51,6 +52,9 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
     stageVariables[typeSpec.id] || selectedVariableId || currentComponent.variables[0]?.id;
   const cardVariable =
     currentComponent.variables.find((v) => v.id === cardVarId) || currentVariable;
+  const resolvedCardVariable = cardVariable
+    ? ComponentCatalogService.resolveVariableForType(cardVariable, typeSpec.id)
+    : cardVariable;
   const cardSize = stageSizes[typeSpec.id] || 'md';
   const cardIconSlot = stageIconSlots[typeSpec.id] || 'none';
   const activeStatus = stageStatuses[typeSpec.id] || 'default';
@@ -102,16 +106,11 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
             onClick={(e) => {
               e.stopPropagation();
               setSelectedTypeId(typeSpec.id);
+              setIsTokenEditorOpen(true);
             }}
             className="text-xs py-1 px-2.5 h-auto font-medium"
           >
-            {isSelected
-              ? locale === 'ko'
-                ? '✓ 편집 중'
-                : '✓ Selected'
-              : locale === 'ko'
-              ? '토큰 편집'
-              : 'Inspect'}
+            {locale === 'ko' ? '토큰 편집' : 'Edit Tokens'}
           </Button>
           {currentTypes.length > 1 && (
             <Button
@@ -159,7 +158,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
         <StudioLivePreview
           componentId={currentComponent.id}
           type={typeSpec}
-          variable={cardVariable}
+          variable={resolvedCardVariable}
           size={cardSize}
           iconSlot={cardIconSlot}
           getPaletteValue={getPaletteValue}
