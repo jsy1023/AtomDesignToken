@@ -1,16 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Button, NativeSelect, ThemeSwitcher } from '@/components/ui';
+import { Button, ThemeSwitcher } from '@/components/ui';
 import { Check, FolderSearch, Moon, RotateCcw, Save, Sliders, Sun } from 'lucide-react';
-import { StudioTab, useStudio } from '@/components/studio/context/StudioContext';
+import { useStudio } from '@/components/studio/context/StudioContext';
 
 export function StudioTopBar() {
   const {
     locale,
     t,
-    activeTab,
-    handleSelectTab,
     themes,
     selectedThemeId,
     handleSelectTheme,
@@ -26,32 +24,13 @@ export function StudioTopBar() {
 
   return (
     <header className="shrink-0 w-full bg-(--bg-primary) border-b border-(--border-subtle) px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 z-20 shadow-xs">
-      {/* Left: Studio View Switcher Dropdown & Connection Status */}
+      {/* Left: Studio Title & Connection Status */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-2 px-2.5 py-1 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle) shadow-2xs">
           <Sliders className="w-3.5 h-3.5 text-(--accent-primary) shrink-0" />
-          <NativeSelect
-            value={activeTab}
-            onChange={(e) => handleSelectTab(e.target.value as StudioTab)}
-            className="text-xs sm:text-sm font-bold bg-transparent border-0 h-auto p-0 cursor-pointer text-(--text-primary) tracking-tight"
-            aria-label="스튜디오 메뉴 선택"
-          >
-            <option value="components">
-              {locale === 'ko' ? '🧩 컴포넌트 스튜디오' : '🧩 Component Studio'}
-            </option>
-            <option value="themes">
-              {locale === 'ko' ? '🎨 디자인 테마 스튜디오' : '🎨 Design Theme Studio'}
-            </option>
-            <option value="palette">
-              {locale === 'ko' ? '🎛️ 팔레트 토큰 관리자' : '🎛️ Palette Manager'}
-            </option>
-            <option value="preview">
-              {locale === 'ko' ? '📜 W3C JSON & CSS 내보내기' : '📜 W3C JSON & CSS Export'}
-            </option>
-            <option value="brand">
-              {locale === 'ko' ? '🏢 브랜드 셋팅' : '🏢 Brand Settings'}
-            </option>
-          </NativeSelect>
+          <span className="text-xs sm:text-sm font-bold text-(--text-primary) tracking-tight whitespace-nowrap">
+            AtomSystem Studio
+          </span>
         </div>
 
         <span

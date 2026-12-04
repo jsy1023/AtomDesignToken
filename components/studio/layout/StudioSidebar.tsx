@@ -16,6 +16,7 @@ import {
   Type,
 } from 'lucide-react';
 import { StudioTab, useStudio } from '@/components/studio/context/StudioContext';
+import { getComponentTypes } from '@/lib/data/studioData';
 import { formatLocaleText } from '@/lib/utils/localeFormat';
 
 const COMPONENT_CATEGORIES = ['all', 'Form', 'Layout', 'Navigation', 'Data', 'Feedback'] as const;
@@ -145,7 +146,10 @@ export function StudioSidebar() {
                 >
                   <span className="truncate text-left">{formatLocaleText(comp.name, locale)}</span>
                   <span className="text-[10px] font-mono opacity-60 ml-2 shrink-0">
-                    {comp.variables.length} vars
+                    {(() => {
+                      const count = getComponentTypes(comp.id, comp.types).length;
+                      return `${count} ${count === 1 ? 'type' : 'types'}`;
+                    })()}
                   </span>
                 </Button>
               );
