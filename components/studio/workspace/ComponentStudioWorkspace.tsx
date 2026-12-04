@@ -6,7 +6,6 @@ import { Sliders, Sparkles } from 'lucide-react';
 import { useStudio } from '@/components/studio/context/StudioContext';
 import { StudioStatusBanner } from '@/components/studio/layout/StudioShell';
 import { ComponentTypeStageCard } from './ComponentTypeStageCard';
-import { TokenBindingInspector } from './TokenBindingInspector';
 import { formatLocaleText } from '@/lib/utils/localeFormat';
 
 export function ComponentStudioWorkspace() {
@@ -15,10 +14,11 @@ export function ComponentStudioWorkspace() {
   return (
     <div className="flex-1 min-w-0 h-full flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
       {/* Central Live Stage Pane */}
-      <main className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto p-4 sm:p-6 studio-scrollbar flex flex-col gap-5">
-        <StudioStatusBanner />
+      <main className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto p-4 sm:p-8 studio-scrollbar">
+        <div className="w-full max-w-xl mx-auto flex flex-col gap-5">
+          <StudioStatusBanner />
 
-        <div className="flex flex-col gap-5 pb-10">
+          <div className="flex flex-col gap-5 pb-10">
           <div className="flex items-center justify-between gap-2 flex-wrap pb-1">
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-(--accent-primary)" />
@@ -64,10 +64,8 @@ export function ComponentStudioWorkspace() {
             </div>
           </div>
         </div>
+        </div>
       </main>
-
-      {/* Right Full-Height Inspector Pane */}
-      <TokenBindingInspector />
     </div>
   );
 }

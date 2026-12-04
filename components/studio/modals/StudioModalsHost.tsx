@@ -8,6 +8,7 @@ import { useStudio } from '@/components/studio/context/StudioContext';
 import { AddTypeModal } from './AddTypeModal';
 import { AddVariableModal } from './AddVariableModal';
 import { AddPaletteModal, EditPaletteModal } from './PaletteTokenModal';
+import { TokenBindingModal } from './TokenBindingModal';
 
 export function StudioModalsHost() {
   const {
@@ -29,6 +30,7 @@ export function StudioModalsHost() {
       <AddVariableModal />
       <AddPaletteModal />
       <EditPaletteModal />
+      <TokenBindingModal />
       <PaletteScaleGeneratorModal
         isOpen={isPaletteGeneratorOpen}
         onClose={() => setIsPaletteGeneratorOpen(false)}
