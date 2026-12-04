@@ -103,6 +103,7 @@ interface ComponentVariable {
     variableRole?: SemanticVariableRole;
     supportedStatuses?: ComponentInteractiveStatus$5[];
     tokenBindings: Record<string, string>;
+    typeBindings?: Record<string, Record<string, string>>;
 }
 interface StudioComponentDefinition {
     id: string;
@@ -657,6 +658,8 @@ interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
     title?: string;
+    size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+    className?: string;
     children: React.ReactNode;
 }
 declare const Modal: React.FC<ModalProps>;

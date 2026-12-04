@@ -19,7 +19,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-02T01:56:08.404Z",
+  updatedAt: "2026-12-04T09:00:28.141Z",
   palette: {
     color: {
       blue: {
@@ -15176,7 +15176,21 @@ var Badge = React34__default.default.forwardRef(
   }
 );
 Badge.displayName = "Badge";
-var Modal = ({ isOpen, onClose, title, children }) => {
+var MODAL_SIZE_MAP = {
+  sm: "max-w-sm",
+  md: "max-w-lg",
+  lg: "max-w-2xl",
+  xl: "max-w-4xl",
+  "2xl": "max-w-5xl"
+};
+var Modal = ({
+  isOpen,
+  onClose,
+  title,
+  size = "md",
+  className = "",
+  children
+}) => {
   React34.useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") onClose();
@@ -15202,7 +15216,7 @@ var Modal = ({ isOpen, onClose, title, children }) => {
     /* @__PURE__ */ React34__default.default.createElement(
       "div",
       {
-        className: "atom-card w-full max-w-lg p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150",
+        className: `atom-card w-full ${MODAL_SIZE_MAP[size]} p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 ${className}`.trim(),
         onClick: (e) => e.stopPropagation()
       },
       title && /* @__PURE__ */ React34__default.default.createElement("div", { className: "flex items-center justify-between pb-4 border-b border-[var(--atom-border-subtle)]" }, /* @__PURE__ */ React34__default.default.createElement("h3", { className: "text-lg font-bold text-[var(--atom-text-primary)]" }, title), /* @__PURE__ */ React34__default.default.createElement(

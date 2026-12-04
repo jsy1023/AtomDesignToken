@@ -1,6 +1,6 @@
-export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-NU32E4JY.js';
-import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-DFYN2QG3.js';
-export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-DFYN2QG3.js';
+export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-AKY7RMSQ.js';
+import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-GHN7GGRC.js';
+export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-GHN7GGRC.js';
 import React34, { useEffect, useState, useRef, useId, useCallback, useMemo } from 'react';
 import { X, Bell, AlertCircle, AlertTriangle, CheckCircle2, Info, ChevronDown, Search, Check, Sparkles, Palette, RotateCcw, Maximize2, Type, Moon, Sun, RefreshCw, Download, TrendingUp, TrendingDown, Filter, CreditCard, Activity, Users, DollarSign } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -2968,7 +2968,21 @@ var Badge = React34.forwardRef(
   }
 );
 Badge.displayName = "Badge";
-var Modal = ({ isOpen, onClose, title, children }) => {
+var MODAL_SIZE_MAP = {
+  sm: "max-w-sm",
+  md: "max-w-lg",
+  lg: "max-w-2xl",
+  xl: "max-w-4xl",
+  "2xl": "max-w-5xl"
+};
+var Modal = ({
+  isOpen,
+  onClose,
+  title,
+  size = "md",
+  className = "",
+  children
+}) => {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") onClose();
@@ -2994,7 +3008,7 @@ var Modal = ({ isOpen, onClose, title, children }) => {
     /* @__PURE__ */ React34.createElement(
       "div",
       {
-        className: "atom-card w-full max-w-lg p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150",
+        className: `atom-card w-full ${MODAL_SIZE_MAP[size]} p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 ${className}`.trim(),
         onClick: (e) => e.stopPropagation()
       },
       title && /* @__PURE__ */ React34.createElement("div", { className: "flex items-center justify-between pb-4 border-b border-[var(--atom-border-subtle)]" }, /* @__PURE__ */ React34.createElement("h3", { className: "text-lg font-bold text-[var(--atom-text-primary)]" }, title), /* @__PURE__ */ React34.createElement(

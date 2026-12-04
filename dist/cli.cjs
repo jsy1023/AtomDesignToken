@@ -22,7 +22,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-02T01:56:08.404Z",
+  updatedAt: "2026-12-04T09:00:28.141Z",
   palette: {
     color: {
       blue: {
@@ -11518,9 +11518,324 @@ function submitComponentSpec(cwd, rawSpec) {
     filesWritten: [...filesWritten, ...saveResult.filesWritten]
   };
 }
+var TOKEN_REPLACEMENTS = [
+  // A. Arbitrary Hex Colors in styles/classes
+  {
+    pattern: /#3182f6\b/gi,
+    replacement: "var(--accent-primary)",
+    type: "color"
+  },
+  {
+    pattern: /#1b64da\b/gi,
+    replacement: "var(--accent-primary-hover)",
+    type: "color"
+  },
+  {
+    pattern: /#111111\b/gi,
+    replacement: "var(--text-primary)",
+    type: "color"
+  },
+  {
+    pattern: /#666666\b/gi,
+    replacement: "var(--text-secondary)",
+    type: "color"
+  },
+  {
+    pattern: /#eaeaea\b/gi,
+    replacement: "var(--border-subtle)",
+    type: "color"
+  },
+  {
+    pattern: /#d4d4d8\b/gi,
+    replacement: "var(--border-strong)",
+    type: "color"
+  },
+  {
+    pattern: /#f9f9fb\b/gi,
+    replacement: "var(--bg-secondary)",
+    type: "color"
+  },
+  // A2. Direct Palette CSS Variable References -> Semantic Role Tokens
+  {
+    pattern: /var\(--atom-palette-white\)/g,
+    replacement: "var(--bg-primary)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-gray-(?:50|100)\)/g,
+    replacement: "var(--bg-secondary)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-gray-200\)/g,
+    replacement: "var(--border-subtle)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-gray-300\)/g,
+    replacement: "var(--border-strong)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-gray-900\)/g,
+    replacement: "var(--text-primary)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-gray-[67]00\)/g,
+    replacement: "var(--text-secondary)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-gray-[45]00\)/g,
+    replacement: "var(--text-muted)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-blue-500\)/g,
+    replacement: "var(--accent-primary)",
+    type: "color"
+  },
+  {
+    pattern: /var\(--atom-palette-blue-600\)/g,
+    replacement: "var(--accent-primary-hover)",
+    type: "color"
+  },
+  // B. Tailwind Standard Colors to Semantic Tokens
+  // Text Colors
+  {
+    pattern: /\btext-blue-[56]00\b/g,
+    replacement: "text-(--accent-primary)",
+    type: "tailwind-color"
+  },
+  {
+    pattern: /\btext-(gray|neutral|zinc)-900\b/g,
+    replacement: "text-(--text-primary)",
+    type: "tailwind-color"
+  },
+  {
+    pattern: /\btext-(gray|neutral|zinc)-[56]00\b/g,
+    replacement: "text-(--text-secondary)",
+    type: "tailwind-color"
+  },
+  {
+    pattern: /\btext-(gray|neutral|zinc)-400\b/g,
+    replacement: "text-(--text-muted)",
+    type: "tailwind-color"
+  },
+  // Background Colors
+  {
+    pattern: /\bbg-blue-[56]00\b/g,
+    replacement: "bg-(--accent-primary)",
+    type: "tailwind-color"
+  },
+  {
+    pattern: /\bbg-(gray|neutral|zinc)-[51]00\b/g,
+    replacement: "bg-(--bg-secondary)",
+    type: "tailwind-color"
+  },
+  {
+    pattern: /\bbg-(gray|neutral|zinc)-200\b/g,
+    replacement: "bg-(--bg-tertiary)",
+    type: "tailwind-color"
+  },
+  // Border Colors
+  {
+    pattern: /\bborder-(gray|neutral|zinc)-200\b/g,
+    replacement: "border-(--border-subtle)",
+    type: "tailwind-color"
+  },
+  {
+    pattern: /\bborder-(gray|neutral|zinc)-300\b/g,
+    replacement: "border-(--border-strong)",
+    type: "tailwind-color"
+  },
+  {
+    pattern: /\bborder-blue-[56]00\b/g,
+    replacement: "border-(--accent-primary)",
+    type: "tailwind-color"
+  },
+  // C. Arbitrary Inline Spacing
+  {
+    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[4px\]/g,
+    replacement: "$1-(--space-1)",
+    type: "spacing"
+  },
+  {
+    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[8px\]/g,
+    replacement: "$1-(--space-2)",
+    type: "spacing"
+  },
+  {
+    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[12px\]/g,
+    replacement: "$1-(--space-3)",
+    type: "spacing"
+  },
+  {
+    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[16px\]/g,
+    replacement: "$1-(--space-4)",
+    type: "spacing"
+  },
+  {
+    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[24px\]/g,
+    replacement: "$1-(--space-6)",
+    type: "spacing"
+  },
+  {
+    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[32px\]/g,
+    replacement: "$1-(--space-8)",
+    type: "spacing"
+  },
+  {
+    pattern: /\bgap-\[8px\]/g,
+    replacement: "gap-(--space-2)",
+    type: "spacing"
+  },
+  {
+    pattern: /\bgap-\[12px\]/g,
+    replacement: "gap-(--space-3)",
+    type: "spacing"
+  },
+  {
+    pattern: /\bgap-\[16px\]/g,
+    replacement: "gap-(--space-4)",
+    type: "spacing"
+  },
+  // D. Arbitrary Inline Radius
+  {
+    pattern: /\brounded-\[4px\]/g,
+    replacement: "rounded-(--radius-sm)",
+    type: "radius"
+  },
+  {
+    pattern: /\brounded-\[6px\]/g,
+    replacement: "rounded-(--radius)",
+    type: "radius"
+  },
+  {
+    pattern: /\brounded-\[8px\]/g,
+    replacement: "rounded-(--radius-lg)",
+    type: "radius"
+  },
+  {
+    pattern: /\brounded-\[12px\]/g,
+    replacement: "rounded-(--radius-xl)",
+    type: "radius"
+  },
+  {
+    pattern: /\brounded-\[16px\]/g,
+    replacement: "rounded-(--radius-2xl)",
+    type: "radius"
+  },
+  {
+    pattern: /\brounded-\[9999px\]/g,
+    replacement: "rounded-(--radius-full)",
+    type: "radius"
+  }
+];
+var SCAN_EXTENSIONS = /* @__PURE__ */ new Set([".tsx", ".jsx", ".ts", ".js", ".css", ".html"]);
+var IGNORE_DIRS = /* @__PURE__ */ new Set(["node_modules", ".next", ".git", "dist", "build", "coverage", ".gemini"]);
+var IGNORE_FILES = /* @__PURE__ */ new Set([
+  "globals.css",
+  "atom-ui.css",
+  "token.json",
+  "tokens.json",
+  "tokens.ts",
+  "awesomeThemes.ts",
+  "refactorEngine.ts",
+  "studioData.ts",
+  "paletteData.ts",
+  "themeData.ts",
+  "ThemeTokens.ts",
+  "StudioThemeManager.tsx",
+  "PaletteScaleGeneratorModal.tsx"
+]);
+function scanAndRefactorDirectory(rootDir, options = {}) {
+  const report = {
+    scannedFiles: 0,
+    totalMatches: 0,
+    fixedFiles: 0,
+    matches: []
+  };
+  function walk(currentPath) {
+    const stats = fs8__default.default.statSync(currentPath);
+    if (stats.isDirectory()) {
+      const dirName = path8__default.default.basename(currentPath);
+      if (IGNORE_DIRS.has(dirName)) return;
+      const entries = fs8__default.default.readdirSync(currentPath);
+      for (const entry of entries) {
+        walk(path8__default.default.join(currentPath, entry));
+      }
+    } else if (stats.isFile()) {
+      const fileName = path8__default.default.basename(currentPath);
+      if (IGNORE_FILES.has(fileName)) return;
+      const ext = path8__default.default.extname(currentPath);
+      if (!SCAN_EXTENSIONS.has(ext)) return;
+      report.scannedFiles++;
+      const content = fs8__default.default.readFileSync(currentPath, "utf-8");
+      let modifiedContent = content;
+      let hasFileChanges = false;
+      const lines = content.split("\n");
+      const ignoredLineIndices = /* @__PURE__ */ new Set();
+      let inIgnoreBlock = false;
+      lines.forEach((line, idx) => {
+        if (line.includes("atom-ignore-start")) {
+          inIgnoreBlock = true;
+        }
+        if (inIgnoreBlock || line.includes("atom-ignore")) {
+          ignoredLineIndices.add(idx);
+        }
+        if (line.includes("atom-ignore-next-line") && idx + 1 < lines.length) {
+          ignoredLineIndices.add(idx + 1);
+        }
+        if (line.includes("atom-ignore-end")) {
+          inIgnoreBlock = false;
+        }
+      });
+      const updatedLines = [...lines];
+      TOKEN_REPLACEMENTS.forEach((rule) => {
+        updatedLines.forEach((line, lineIndex) => {
+          if (ignoredLineIndices.has(lineIndex)) return;
+          if (rule.pattern.test(line)) {
+            rule.pattern.lastIndex = 0;
+            const matchResult = line.match(rule.pattern);
+            if (matchResult) {
+              matchResult.forEach((matchedStr) => {
+                const replacementStr = typeof rule.replacement === "function" ? rule.replacement(matchedStr) : rule.replacement;
+                report.matches.push({
+                  file: path8__default.default.relative(process.cwd(), currentPath),
+                  line: lineIndex + 1,
+                  original: matchedStr,
+                  replacement: replacementStr,
+                  type: rule.type
+                });
+                report.totalMatches++;
+              });
+            }
+            if (options.fix) {
+              rule.pattern.lastIndex = 0;
+              const replaced = line.replace(rule.pattern, rule.replacement);
+              if (replaced !== line) {
+                updatedLines[lineIndex] = replaced;
+                hasFileChanges = true;
+              }
+            }
+          }
+        });
+      });
+      modifiedContent = updatedLines.join("\n");
+      if (options.fix && hasFileChanges && modifiedContent !== content) {
+        fs8__default.default.writeFileSync(currentPath, modifiedContent, "utf-8");
+        report.fixedFiles++;
+      }
+    }
+  }
+  walk(rootDir);
+  return report;
+}
 
 // src/projectAnalyzer.ts
-var IGNORE_DIRS = /* @__PURE__ */ new Set([
+var IGNORE_DIRS2 = /* @__PURE__ */ new Set([
   "node_modules",
   ".next",
   "dist",
@@ -11574,7 +11889,7 @@ function collectSourceFiles(rootDir) {
       return;
     }
     for (const entry of entries) {
-      if (IGNORE_DIRS.has(entry.name)) continue;
+      if (IGNORE_DIRS2.has(entry.name)) continue;
       const fullPath = path8__default.default.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(fullPath);
@@ -11604,7 +11919,110 @@ function normalizeHex(hex) {
   }
   return lower;
 }
-function buildStandardSpec(id, displayName, category, description, detectedVariants, detectedStatuses) {
+function tokenizeComponentSource(content, customReplacements) {
+  const lines = content.split("\n");
+  const ignoredLineIndices = /* @__PURE__ */ new Set();
+  let inIgnoreBlock = false;
+  lines.forEach((line, idx) => {
+    if (line.includes("atom-ignore-start")) inIgnoreBlock = true;
+    if (inIgnoreBlock || line.includes("atom-ignore")) ignoredLineIndices.add(idx);
+    if (line.includes("atom-ignore-next-line") && idx + 1 < lines.length) {
+      ignoredLineIndices.add(idx + 1);
+    }
+    if (line.includes("atom-ignore-end")) inIgnoreBlock = false;
+  });
+  const mappings = [];
+  const updatedLines = [...lines];
+  if (customReplacements) {
+    const customEntries = Object.entries(customReplacements).filter(
+      ([orig, repl]) => orig.trim() && repl.trim() && orig !== repl
+    );
+    for (const [originalLiteral, replacementToken] of customEntries) {
+      const escaped = originalLiteral.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(escaped, "g");
+      updatedLines.forEach((line, lineIndex) => {
+        if (ignoredLineIndices.has(lineIndex)) return;
+        re.lastIndex = 0;
+        if (re.test(line)) {
+          re.lastIndex = 0;
+          const matches = line.match(re) || [];
+          matches.forEach((m) => {
+            mappings.push({
+              original: m,
+              replacement: replacementToken,
+              type: m.startsWith("#") ? "color" : "tailwind-color",
+              line: lineIndex + 1
+            });
+          });
+          re.lastIndex = 0;
+          updatedLines[lineIndex] = line.replace(re, replacementToken);
+        }
+      });
+    }
+  }
+  for (const rule of TOKEN_REPLACEMENTS) {
+    updatedLines.forEach((line, lineIndex) => {
+      if (ignoredLineIndices.has(lineIndex)) return;
+      rule.pattern.lastIndex = 0;
+      if (rule.pattern.test(line)) {
+        rule.pattern.lastIndex = 0;
+        const matchResult = line.match(rule.pattern);
+        if (matchResult) {
+          matchResult.forEach((matchedStr) => {
+            const replacementStr = typeof rule.replacement === "function" ? rule.replacement(matchedStr) : rule.replacement;
+            if (matchedStr !== replacementStr) {
+              mappings.push({
+                original: matchedStr,
+                replacement: replacementStr,
+                type: rule.type,
+                line: lineIndex + 1
+              });
+            }
+          });
+        }
+        rule.pattern.lastIndex = 0;
+        updatedLines[lineIndex] = line.replace(rule.pattern, rule.replacement);
+      }
+    });
+  }
+  return {
+    tokenizedCode: updatedLines.join("\n"),
+    appliedCount: mappings.length,
+    mappings
+  };
+}
+function inferPrimaryBindings(mappings) {
+  let background = "--atom-color-primary";
+  let textColor = "--atom-palette-white";
+  let borderColor = "--atom-color-primary";
+  let borderRadius = "--atom-radius-md";
+  let paddingX = "--atom-space-4";
+  let paddingY = "--atom-space-2";
+  for (const m of mappings) {
+    if (m.type === "radius") {
+      if (m.replacement.includes("--radius-lg")) borderRadius = "--atom-radius-lg";
+      else if (m.replacement.includes("--radius-sm")) borderRadius = "--atom-radius-sm";
+      else if (m.replacement.includes("--radius-full")) borderRadius = "--atom-radius-full";
+    } else if (m.replacement.includes("--bg-secondary")) {
+      background = "--atom-bg-secondary";
+    } else if (m.replacement.includes("--atom-color-success")) {
+      background = "--atom-color-success";
+      borderColor = "--atom-color-success";
+    } else if (m.replacement.includes("--atom-color-destructive")) {
+      background = "--atom-color-destructive";
+      borderColor = "--atom-color-destructive";
+    } else if (m.replacement.includes("--text-primary")) {
+      textColor = "--atom-text-primary";
+    } else if (m.replacement.includes("--border-strong")) {
+      borderColor = "--atom-border-strong";
+    } else if (m.type === "spacing") {
+      if (m.original.startsWith("px-")) paddingX = "--atom-space-4";
+      if (m.original.startsWith("py-")) paddingY = "--atom-space-2";
+    }
+  }
+  return { background, textColor, borderColor, borderRadius, paddingX, paddingY };
+}
+function buildStandardSpec(id, displayName, category, description, detectedVariants, detectedStatuses, mappings = []) {
   const types = (detectedVariants.length > 0 ? detectedVariants : ["solid", "outline"]).map((v) => ({
     id: toKebabCase(v) || "solid",
     name: `${v.charAt(0).toUpperCase() + v.slice(1)} Type`,
@@ -11621,6 +12039,7 @@ function buildStandardSpec(id, displayName, category, description, detectedVaria
   if (detectedStatuses.includes("loading") && !statuses.includes("loading")) {
     statuses.push("loading");
   }
+  const primaryBindings = inferPrimaryBindings(mappings);
   return {
     id,
     name: displayName,
@@ -11632,15 +12051,8 @@ function buildStandardSpec(id, displayName, category, description, detectedVaria
       {
         id: "primary",
         name: "Primary (\uBE0C\uB79C\uB4DC \uAC15\uC870)",
-        description: "\uCD94\uCD9C\uB41C \uD504\uB85C\uC81D\uD2B8 \uBE0C\uB79C\uB4DC \uD1A0\uD070 \uBC14\uC778\uB529",
-        tokenBindings: {
-          background: "--atom-color-primary",
-          textColor: "--atom-palette-white",
-          borderColor: "--atom-color-primary",
-          borderRadius: "--atom-radius-md",
-          paddingX: "--atom-space-4",
-          paddingY: "--atom-space-2"
-        }
+        description: "\uCEF4\uD3EC\uB10C\uD2B8 \uC2A4\uD0C0\uC77C \uBD84\uC11D\uC744 \uD1B5\uD574 \uB9E4\uD551\uB41C \uC2DC\uB9E8\uD2F1 \uD1A0\uD070 \uBC14\uC778\uB529",
+        tokenBindings: primaryBindings
       },
       {
         id: "secondary",
@@ -11650,7 +12062,7 @@ function buildStandardSpec(id, displayName, category, description, detectedVaria
           background: "--atom-bg-secondary",
           textColor: "--atom-text-primary",
           borderColor: "--atom-border-subtle",
-          borderRadius: "--atom-radius-md",
+          borderRadius: primaryBindings.borderRadius,
           paddingX: "--atom-space-4",
           paddingY: "--atom-space-2"
         }
@@ -11658,8 +12070,51 @@ function buildStandardSpec(id, displayName, category, description, detectedVaria
     ]
   };
 }
-function analyzeProject(cwd) {
-  const files = collectSourceFiles(cwd);
+function analyzeProject(cwd, options = {}) {
+  const virtualFiles = Array.isArray(options.files) && options.files.length > 0 ? options.files : null;
+  let scanRoot = cwd;
+  let diskFiles = [];
+  if (!virtualFiles) {
+    if (options.targetPath && options.targetPath.trim()) {
+      const resolved = path8__default.default.resolve(cwd, options.targetPath.trim());
+      if (!fs8__default.default.existsSync(resolved)) {
+        throw new Error(`Target path does not exist: ${options.targetPath}`);
+      }
+      const stat = fs8__default.default.statSync(resolved);
+      if (stat.isFile()) {
+        scanRoot = path8__default.default.dirname(resolved);
+        diskFiles = [resolved];
+      } else if (stat.isDirectory()) {
+        scanRoot = resolved;
+        diskFiles = collectSourceFiles(resolved);
+      } else {
+        throw new Error(`Unsupported target path type: ${options.targetPath}`);
+      }
+    } else {
+      diskFiles = collectSourceFiles(cwd);
+    }
+  }
+  const fileEntries = [];
+  if (virtualFiles) {
+    for (const vf of virtualFiles) {
+      const cleanName = (vf.name || "Component.tsx").replace(/\\/g, "/").replace(/^\/+/, "");
+      fileEntries.push({
+        relFile: cleanName,
+        content: vf.content || "",
+        isVirtual: true
+      });
+    }
+  } else {
+    for (const absFile of diskFiles) {
+      const relFile = path8__default.default.relative(scanRoot, absFile).split(path8__default.default.sep).join("/");
+      try {
+        const content = fs8__default.default.readFileSync(absFile, "utf-8");
+        fileEntries.push({ relFile, content, isVirtual: false });
+      } catch {
+        continue;
+      }
+    }
+  }
   const colorMap = /* @__PURE__ */ new Map();
   const radiusMap = /* @__PURE__ */ new Map();
   const rawPatternDefs = [
@@ -11705,19 +12160,14 @@ function analyzeProject(cwd) {
       count: 0,
       files: /* @__PURE__ */ new Set(),
       variants: /* @__PURE__ */ new Set(),
-      statuses: /* @__PURE__ */ new Set()
+      statuses: /* @__PURE__ */ new Set(),
+      mappings: []
     });
   }
   const candidates = [];
   const seenCandidateIds = /* @__PURE__ */ new Set();
-  for (const absFile of files) {
-    const relFile = path8__default.default.relative(cwd, absFile).split(path8__default.default.sep).join("/");
-    let content = "";
-    try {
-      content = fs8__default.default.readFileSync(absFile, "utf-8");
-    } catch {
-      continue;
-    }
+  const isSingleFileTarget = !virtualFiles && diskFiles.length === 1;
+  for (const { relFile, content, isVirtual } of fileEntries) {
     const hexMatches = content.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
     for (const rawHex of hexMatches) {
       if (rawHex.length !== 4 && rawHex.length !== 7) continue;
@@ -11741,7 +12191,11 @@ function analyzeProject(cwd) {
     for (const r of radiusMatches) {
       radiusMap.set(r, (radiusMap.get(r) || 0) + 1);
     }
-    if ((relFile.startsWith("components/") || relFile.includes("/components/")) && !relFile.includes("components/ui/") && (relFile.endsWith(".tsx") || relFile.endsWith(".jsx"))) {
+    const tokenResult = tokenizeComponentSource(content);
+    const isComponentExt = relFile.endsWith(".tsx") || relFile.endsWith(".jsx");
+    const isOutsideAtomUi = !relFile.includes("components/ui/");
+    const isInComponentsDir = relFile.startsWith("components/") || relFile.includes("/components/") || isVirtual || isSingleFileTarget;
+    if (isComponentExt && isOutsideAtomUi && isInComponentsDir) {
       const base = path8__default.default.basename(relFile, path8__default.default.extname(relFile));
       const kebab = toKebabCase(base);
       if (kebab && /^[a-z][a-z0-9-]{0,62}$/.test(kebab) && !seenCandidateIds.has(kebab)) {
@@ -11761,20 +12215,25 @@ function analyzeProject(cwd) {
         const statusList = Array.from(statuses);
         candidates.push({
           id: kebab,
-          name: `${base} (\uAE30\uC874 \uCEF4\uD3EC\uB10C\uD2B8)`,
+          name: isVirtual ? `${base} (\uBD88\uB7EC\uC628 \uCEF4\uD3EC\uB10C\uD2B8)` : `${base} (\uAE30\uC874 \uCEF4\uD3EC\uB10C\uD2B8)`,
           category,
-          sourceKind: "existing-component",
+          sourceKind: isVirtual ? "uploaded-snippet" : "existing-component",
           occurrences: 1,
           files: [relFile],
           detectedVariants: variantList,
           detectedStatuses: statusList,
+          hardcodedCount: tokenResult.appliedCount,
+          tokenMappings: tokenResult.mappings.slice(0, 30),
+          sourcePreview: content.slice(0, 4e3),
+          tokenizedPreview: tokenResult.tokenizedCode.slice(0, 4e3),
           spec: buildStandardSpec(
             kebab,
             `${base} (${kebab})`,
             category,
             `${relFile}\uC5D0\uC11C \uBD84\uC11D\uB41C \uAE30\uC874 \uD504\uB85C\uC81D\uD2B8 \uCEF4\uD3EC\uB10C\uD2B8`,
             variantList,
-            statusList
+            statusList,
+            tokenResult.mappings
           )
         });
       }
@@ -11783,7 +12242,9 @@ function analyzeProject(cwd) {
       def.regex.lastIndex = 0;
       let match;
       const stats = patternStats.get(def.id);
+      let foundInFile = false;
       while ((match = def.regex.exec(content)) !== null) {
+        foundInFile = true;
         stats.count += 1;
         stats.files.add(relFile);
         const attrs = match[1] || "";
@@ -11792,6 +12253,9 @@ function analyzeProject(cwd) {
         if (/\bbg-transparent\b/.test(attrs)) stats.variants.add("ghost");
         if (/\bhover:/.test(attrs)) stats.statuses.add("hover");
         if (/\bdisabled\b/.test(attrs)) stats.statuses.add("disabled");
+      }
+      if (foundInFile && stats.mappings.length < 20) {
+        stats.mappings.push(...tokenResult.mappings.slice(0, 20 - stats.mappings.length));
       }
     }
   }
@@ -11810,13 +12274,16 @@ function analyzeProject(cwd) {
         files: Array.from(stats.files).slice(0, 10),
         detectedVariants: variantList,
         detectedStatuses: statusList,
+        hardcodedCount: stats.mappings.length,
+        tokenMappings: stats.mappings,
         spec: buildStandardSpec(
           def.id,
           def.name,
           def.category,
           def.description,
           variantList,
-          statusList
+          statusList,
+          stats.mappings
         )
       });
     }
@@ -11830,8 +12297,8 @@ function analyzeProject(cwd) {
   const suggestedBrandColor = brandCandidate ? brandCandidate.value : "#3182f6";
   const extractedRadii = Array.from(radiusMap.entries()).map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count).slice(0, 8);
   return {
-    projectRoot: cwd,
-    scannedFiles: files.length,
+    projectRoot: virtualFiles ? "(uploaded-snippets)" : scanRoot,
+    scannedFiles: fileEntries.length,
     suggestedBrandColor,
     extractedColors,
     extractedRadii,
@@ -11841,15 +12308,66 @@ function analyzeProject(cwd) {
 }
 function importAnalyzedProject(cwd, options) {
   const importedComponents = [];
+  const appliedFiles = [];
+  const tokenizedSnippets = [];
   const errors = [];
   const filesWritten = /* @__PURE__ */ new Set();
-  for (const spec of options.specs || []) {
-    const res = submitComponentSpec(cwd, spec);
-    if (res.success && res.component) {
-      importedComponents.push(res.component.id);
-      (res.filesWritten || []).forEach((f) => filesWritten.add(f));
-    } else {
-      errors.push(...res.errors || [`Failed to import ${spec?.id || "component"}`]);
+  if (options.registerToStudio !== false) {
+    for (const spec of options.specs || []) {
+      const res = submitComponentSpec(cwd, spec);
+      if (res.success && res.component) {
+        importedComponents.push(res.component.id);
+        (res.filesWritten || []).forEach((f) => filesWritten.add(f));
+      } else {
+        errors.push(...res.errors || [`Failed to import ${spec?.id || "component"}`]);
+      }
+    }
+  }
+  if (options.applyToSourceFiles && Array.isArray(options.targetFiles) && options.targetFiles.length > 0) {
+    let baseRoot = cwd;
+    if (options.targetPath && options.targetPath.trim()) {
+      const resolvedTarget = path8__default.default.resolve(cwd, options.targetPath.trim());
+      if (fs8__default.default.existsSync(resolvedTarget)) {
+        baseRoot = fs8__default.default.statSync(resolvedTarget).isFile() ? path8__default.default.dirname(resolvedTarget) : resolvedTarget;
+      }
+    }
+    const normalizedBase = path8__default.default.resolve(baseRoot);
+    for (const relOrAbs of options.targetFiles) {
+      if (!relOrAbs || typeof relOrAbs !== "string") continue;
+      const resolvedFile = path8__default.default.resolve(normalizedBase, relOrAbs);
+      if (resolvedFile !== normalizedBase && !resolvedFile.startsWith(normalizedBase + path8__default.default.sep)) {
+        errors.push(`Blocked out-of-scope file write: ${relOrAbs}`);
+        continue;
+      }
+      if (!fs8__default.default.existsSync(resolvedFile) || !fs8__default.default.statSync(resolvedFile).isFile()) {
+        errors.push(`Target file not found: ${relOrAbs}`);
+        continue;
+      }
+      try {
+        const original = fs8__default.default.readFileSync(resolvedFile, "utf-8");
+        const tokenized = tokenizeComponentSource(original, options.customReplacements);
+        if (tokenized.appliedCount > 0 && tokenized.tokenizedCode !== original) {
+          fs8__default.default.writeFileSync(resolvedFile, tokenized.tokenizedCode, "utf-8");
+          const relWritten = path8__default.default.relative(cwd, resolvedFile).split(path8__default.default.sep).join("/");
+          filesWritten.add(relWritten);
+          appliedFiles.push({ file: relWritten, appliedCount: tokenized.appliedCount });
+        }
+      } catch (err) {
+        errors.push(
+          `Failed to tokenize ${relOrAbs}: ${err instanceof Error ? err.message : "Write error"}`
+        );
+      }
+    }
+  }
+  if (Array.isArray(options.sourceSnippets)) {
+    for (const snippet of options.sourceSnippets) {
+      if (!snippet || typeof snippet.content !== "string") continue;
+      const tokenized = tokenizeComponentSource(snippet.content, options.customReplacements);
+      tokenizedSnippets.push({
+        name: snippet.name || "Component.tsx",
+        tokenizedCode: tokenized.tokenizedCode,
+        appliedCount: tokenized.appliedCount
+      });
     }
   }
   const loaded = loadProjectRegistry(cwd);
@@ -11905,6 +12423,8 @@ function importAnalyzedProject(cwd, options) {
   return {
     success: errors.length === 0,
     importedComponents,
+    appliedFiles,
+    tokenizedSnippets,
     errors,
     filesWritten: Array.from(filesWritten),
     registry
@@ -12060,11 +12580,32 @@ function startLocalTokenStudio(options = {}) {
     }
     if (url.pathname === "/api/studio/analyze" && req.method === "POST") {
       try {
-        const report = analyzeProject(cwd);
+        const raw = await readRequestBody(req);
+        const body = raw.trim() ? JSON.parse(raw) : {};
+        const report = analyzeProject(cwd, {
+          targetPath: typeof body.targetPath === "string" ? body.targetPath : void 0,
+          files: Array.isArray(body.files) ? body.files : void 0
+        });
         sendJson(res, 200, { success: true, report });
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Analyze failed";
-        sendJson(res, 500, { success: false, error: msg });
+        sendJson(res, 400, { success: false, error: msg });
+      }
+      return;
+    }
+    if (url.pathname === "/api/studio/tokenize" && req.method === "POST") {
+      try {
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || "{}");
+        if (typeof body.content !== "string") {
+          sendJson(res, 400, { success: false, error: "Missing content string." });
+          return;
+        }
+        const result = tokenizeComponentSource(body.content, body.customReplacements);
+        sendJson(res, 200, { success: true, ...result });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Tokenize failed";
+        sendJson(res, 400, { success: false, error: msg });
       }
       return;
     }
@@ -12075,7 +12616,13 @@ function startLocalTokenStudio(options = {}) {
         const result = importAnalyzedProject(cwd, {
           themeName: body.themeName,
           brandColor: body.brandColor,
-          specs: Array.isArray(body.specs) ? body.specs : []
+          specs: Array.isArray(body.specs) ? body.specs : [],
+          targetPath: typeof body.targetPath === "string" ? body.targetPath : void 0,
+          registerToStudio: body.registerToStudio !== false,
+          applyToSourceFiles: Boolean(body.applyToSourceFiles),
+          targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles : void 0,
+          customReplacements: body.customReplacements && typeof body.customReplacements === "object" ? body.customReplacements : void 0,
+          sourceSnippets: Array.isArray(body.sourceSnippets) ? body.sourceSnippets : void 0
         });
         sendJson(res, result.success ? 200 : 400, result);
       } catch (err) {
@@ -12923,321 +13470,6 @@ Press Ctrl+C to stop the floating theme menu.
     }
   });
   return server;
-}
-var TOKEN_REPLACEMENTS = [
-  // A. Arbitrary Hex Colors in styles/classes
-  {
-    pattern: /#3182f6\b/gi,
-    replacement: "var(--accent-primary)",
-    type: "color"
-  },
-  {
-    pattern: /#1b64da\b/gi,
-    replacement: "var(--accent-primary-hover)",
-    type: "color"
-  },
-  {
-    pattern: /#111111\b/gi,
-    replacement: "var(--text-primary)",
-    type: "color"
-  },
-  {
-    pattern: /#666666\b/gi,
-    replacement: "var(--text-secondary)",
-    type: "color"
-  },
-  {
-    pattern: /#eaeaea\b/gi,
-    replacement: "var(--border-subtle)",
-    type: "color"
-  },
-  {
-    pattern: /#d4d4d8\b/gi,
-    replacement: "var(--border-strong)",
-    type: "color"
-  },
-  {
-    pattern: /#f9f9fb\b/gi,
-    replacement: "var(--bg-secondary)",
-    type: "color"
-  },
-  // A2. Direct Palette CSS Variable References -> Semantic Role Tokens
-  {
-    pattern: /var\(--atom-palette-white\)/g,
-    replacement: "var(--bg-primary)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-gray-(?:50|100)\)/g,
-    replacement: "var(--bg-secondary)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-gray-200\)/g,
-    replacement: "var(--border-subtle)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-gray-300\)/g,
-    replacement: "var(--border-strong)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-gray-900\)/g,
-    replacement: "var(--text-primary)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-gray-[67]00\)/g,
-    replacement: "var(--text-secondary)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-gray-[45]00\)/g,
-    replacement: "var(--text-muted)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-blue-500\)/g,
-    replacement: "var(--accent-primary)",
-    type: "color"
-  },
-  {
-    pattern: /var\(--atom-palette-blue-600\)/g,
-    replacement: "var(--accent-primary-hover)",
-    type: "color"
-  },
-  // B. Tailwind Standard Colors to Semantic Tokens
-  // Text Colors
-  {
-    pattern: /\btext-blue-[56]00\b/g,
-    replacement: "text-(--accent-primary)",
-    type: "tailwind-color"
-  },
-  {
-    pattern: /\btext-(gray|neutral|zinc)-900\b/g,
-    replacement: "text-(--text-primary)",
-    type: "tailwind-color"
-  },
-  {
-    pattern: /\btext-(gray|neutral|zinc)-[56]00\b/g,
-    replacement: "text-(--text-secondary)",
-    type: "tailwind-color"
-  },
-  {
-    pattern: /\btext-(gray|neutral|zinc)-400\b/g,
-    replacement: "text-(--text-muted)",
-    type: "tailwind-color"
-  },
-  // Background Colors
-  {
-    pattern: /\bbg-blue-[56]00\b/g,
-    replacement: "bg-(--accent-primary)",
-    type: "tailwind-color"
-  },
-  {
-    pattern: /\bbg-(gray|neutral|zinc)-[51]00\b/g,
-    replacement: "bg-(--bg-secondary)",
-    type: "tailwind-color"
-  },
-  {
-    pattern: /\bbg-(gray|neutral|zinc)-200\b/g,
-    replacement: "bg-(--bg-tertiary)",
-    type: "tailwind-color"
-  },
-  // Border Colors
-  {
-    pattern: /\bborder-(gray|neutral|zinc)-200\b/g,
-    replacement: "border-(--border-subtle)",
-    type: "tailwind-color"
-  },
-  {
-    pattern: /\bborder-(gray|neutral|zinc)-300\b/g,
-    replacement: "border-(--border-strong)",
-    type: "tailwind-color"
-  },
-  {
-    pattern: /\bborder-blue-[56]00\b/g,
-    replacement: "border-(--accent-primary)",
-    type: "tailwind-color"
-  },
-  // C. Arbitrary Inline Spacing
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[4px\]/g,
-    replacement: "$1-(--space-1)",
-    type: "spacing"
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[8px\]/g,
-    replacement: "$1-(--space-2)",
-    type: "spacing"
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[12px\]/g,
-    replacement: "$1-(--space-3)",
-    type: "spacing"
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[16px\]/g,
-    replacement: "$1-(--space-4)",
-    type: "spacing"
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[24px\]/g,
-    replacement: "$1-(--space-6)",
-    type: "spacing"
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[32px\]/g,
-    replacement: "$1-(--space-8)",
-    type: "spacing"
-  },
-  {
-    pattern: /\bgap-\[8px\]/g,
-    replacement: "gap-(--space-2)",
-    type: "spacing"
-  },
-  {
-    pattern: /\bgap-\[12px\]/g,
-    replacement: "gap-(--space-3)",
-    type: "spacing"
-  },
-  {
-    pattern: /\bgap-\[16px\]/g,
-    replacement: "gap-(--space-4)",
-    type: "spacing"
-  },
-  // D. Arbitrary Inline Radius
-  {
-    pattern: /\brounded-\[4px\]/g,
-    replacement: "rounded-(--radius-sm)",
-    type: "radius"
-  },
-  {
-    pattern: /\brounded-\[6px\]/g,
-    replacement: "rounded-(--radius)",
-    type: "radius"
-  },
-  {
-    pattern: /\brounded-\[8px\]/g,
-    replacement: "rounded-(--radius-lg)",
-    type: "radius"
-  },
-  {
-    pattern: /\brounded-\[12px\]/g,
-    replacement: "rounded-(--radius-xl)",
-    type: "radius"
-  },
-  {
-    pattern: /\brounded-\[16px\]/g,
-    replacement: "rounded-(--radius-2xl)",
-    type: "radius"
-  },
-  {
-    pattern: /\brounded-\[9999px\]/g,
-    replacement: "rounded-(--radius-full)",
-    type: "radius"
-  }
-];
-var SCAN_EXTENSIONS = /* @__PURE__ */ new Set([".tsx", ".jsx", ".ts", ".js", ".css", ".html"]);
-var IGNORE_DIRS2 = /* @__PURE__ */ new Set(["node_modules", ".next", ".git", "dist", "build", "coverage", ".gemini"]);
-var IGNORE_FILES = /* @__PURE__ */ new Set([
-  "globals.css",
-  "atom-ui.css",
-  "token.json",
-  "tokens.json",
-  "tokens.ts",
-  "awesomeThemes.ts",
-  "refactorEngine.ts",
-  "studioData.ts",
-  "paletteData.ts",
-  "themeData.ts",
-  "ThemeTokens.ts",
-  "StudioThemeManager.tsx",
-  "PaletteScaleGeneratorModal.tsx"
-]);
-function scanAndRefactorDirectory(rootDir, options = {}) {
-  const report = {
-    scannedFiles: 0,
-    totalMatches: 0,
-    fixedFiles: 0,
-    matches: []
-  };
-  function walk(currentPath) {
-    const stats = fs8__default.default.statSync(currentPath);
-    if (stats.isDirectory()) {
-      const dirName = path8__default.default.basename(currentPath);
-      if (IGNORE_DIRS2.has(dirName)) return;
-      const entries = fs8__default.default.readdirSync(currentPath);
-      for (const entry of entries) {
-        walk(path8__default.default.join(currentPath, entry));
-      }
-    } else if (stats.isFile()) {
-      const fileName = path8__default.default.basename(currentPath);
-      if (IGNORE_FILES.has(fileName)) return;
-      const ext = path8__default.default.extname(currentPath);
-      if (!SCAN_EXTENSIONS.has(ext)) return;
-      report.scannedFiles++;
-      const content = fs8__default.default.readFileSync(currentPath, "utf-8");
-      let modifiedContent = content;
-      let hasFileChanges = false;
-      const lines = content.split("\n");
-      const ignoredLineIndices = /* @__PURE__ */ new Set();
-      let inIgnoreBlock = false;
-      lines.forEach((line, idx) => {
-        if (line.includes("atom-ignore-start")) {
-          inIgnoreBlock = true;
-        }
-        if (inIgnoreBlock || line.includes("atom-ignore")) {
-          ignoredLineIndices.add(idx);
-        }
-        if (line.includes("atom-ignore-next-line") && idx + 1 < lines.length) {
-          ignoredLineIndices.add(idx + 1);
-        }
-        if (line.includes("atom-ignore-end")) {
-          inIgnoreBlock = false;
-        }
-      });
-      const updatedLines = [...lines];
-      TOKEN_REPLACEMENTS.forEach((rule) => {
-        updatedLines.forEach((line, lineIndex) => {
-          if (ignoredLineIndices.has(lineIndex)) return;
-          if (rule.pattern.test(line)) {
-            rule.pattern.lastIndex = 0;
-            const matchResult = line.match(rule.pattern);
-            if (matchResult) {
-              matchResult.forEach((matchedStr) => {
-                const replacementStr = typeof rule.replacement === "function" ? rule.replacement(matchedStr) : rule.replacement;
-                report.matches.push({
-                  file: path8__default.default.relative(process.cwd(), currentPath),
-                  line: lineIndex + 1,
-                  original: matchedStr,
-                  replacement: replacementStr,
-                  type: rule.type
-                });
-                report.totalMatches++;
-              });
-            }
-            if (options.fix) {
-              rule.pattern.lastIndex = 0;
-              const replaced = line.replace(rule.pattern, rule.replacement);
-              if (replaced !== line) {
-                updatedLines[lineIndex] = replaced;
-                hasFileChanges = true;
-              }
-            }
-          }
-        });
-      });
-      modifiedContent = updatedLines.join("\n");
-      if (options.fix && hasFileChanges && modifiedContent !== content) {
-        fs8__default.default.writeFileSync(currentPath, modifiedContent, "utf-8");
-        report.fixedFiles++;
-      }
-    }
-  }
-  walk(rootDir);
-  return report;
 }
 var GLOBAL_CSS_CANDIDATES = [
   "app/globals.css",
