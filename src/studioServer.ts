@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { compileTokensToCss } from './tokenCompiler';
-import { analyzeProject, importAnalyzedProject } from './projectAnalyzer';
+import { analyzeProject, importAnalyzedProject, tokenizeComponentSource } from './projectAnalyzer';
 import {
   AI_COMPONENT_SUBMISSION_TEMPLATE,
   buildAiComponentSubmissionPrompt,
@@ -201,11 +201,41 @@ export function startLocalTokenStudio(options: { port?: number; host?: string; c
     // 4.5. Analyze existing project code & import selected tokens/components into SSOT
     if (url.pathname === '/api/studio/analyze' && req.method === 'POST') {
       try {
-        const report = analyzeProject(cwd);
+        const raw = await readRequestBody(req);
+        const body = raw.trim()
+          ? (JSON.parse(raw) as {
+              targetPath?: string;
+              files?: Array<{ name: string; content: string }>;
+            })
+          : {};
+        const report = analyzeProject(cwd, {
+          targetPath: typeof body.targetPath === 'string' ? body.targetPath : undefined,
+          files: Array.isArray(body.files) ? body.files : undefined,
+        });
         sendJson(res, 200, { success: true, report });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Analyze failed';
-        sendJson(res, 500, { success: false, error: msg });
+        sendJson(res, 400, { success: false, error: msg });
+      }
+      return;
+    }
+
+    if (url.pathname === '/api/studio/tokenize' && req.method === 'POST') {
+      try {
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || '{}') as {
+          content?: string;
+          customReplacements?: Record<string, string>;
+        };
+        if (typeof body.content !== 'string') {
+          sendJson(res, 400, { success: false, error: 'Missing content string.' });
+          return;
+        }
+        const result = tokenizeComponentSource(body.content, body.customReplacements);
+        sendJson(res, 200, { success: true, ...result });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Tokenize failed';
+        sendJson(res, 400, { success: false, error: msg });
       }
       return;
     }
@@ -217,11 +247,26 @@ export function startLocalTokenStudio(options: { port?: number; host?: string; c
           themeName?: string;
           brandColor?: string;
           specs?: unknown[];
+          targetPath?: string;
+          registerToStudio?: boolean;
+          applyToSourceFiles?: boolean;
+          targetFiles?: string[];
+          customReplacements?: Record<string, string>;
+          sourceSnippets?: Array<{ name: string; content: string }>;
         };
         const result = importAnalyzedProject(cwd, {
           themeName: body.themeName,
           brandColor: body.brandColor,
           specs: Array.isArray(body.specs) ? (body.specs as any) : [],
+          targetPath: typeof body.targetPath === 'string' ? body.targetPath : undefined,
+          registerToStudio: body.registerToStudio !== false,
+          applyToSourceFiles: Boolean(body.applyToSourceFiles),
+          targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles : undefined,
+          customReplacements:
+            body.customReplacements && typeof body.customReplacements === 'object'
+              ? body.customReplacements
+              : undefined,
+          sourceSnippets: Array.isArray(body.sourceSnippets) ? body.sourceSnippets : undefined,
         });
         sendJson(res, result.success ? 200 : 400, result);
       } catch (err: unknown) {

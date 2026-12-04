@@ -8,6 +8,7 @@ import {
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
 import { toKebabCase } from '../lib/services/componentScaffold';
+import { TOKEN_REPLACEMENTS } from './refactorEngine';
 
 export interface ExtractedColorStat {
   value: string;
@@ -15,15 +16,26 @@ export interface ExtractedColorStat {
   sources: string[];
 }
 
+export interface TokenMappingItem {
+  original: string;
+  replacement: string;
+  type: 'color' | 'spacing' | 'radius' | 'tailwind-color';
+  line: number;
+}
+
 export interface DetectedComponentCandidate {
   id: string;
   name: string;
   category: 'Form' | 'Layout' | 'Feedback' | 'Navigation' | 'Data';
-  sourceKind: 'existing-component' | 'raw-html-pattern';
+  sourceKind: 'existing-component' | 'raw-html-pattern' | 'uploaded-snippet';
   occurrences: number;
   files: string[];
   detectedVariants: string[];
   detectedStatuses: string[];
+  hardcodedCount: number;
+  tokenMappings: TokenMappingItem[];
+  sourcePreview?: string;
+  tokenizedPreview?: string;
   spec: AtomComponentSubmissionSpec;
 }
 
@@ -35,6 +47,11 @@ export interface ProjectAnalysisReport {
   extractedRadii: Array<{ value: string; count: number }>;
   candidates: DetectedComponentCandidate[];
   analyzedAt: string;
+}
+
+export interface AnalyzeProjectOptions {
+  targetPath?: string;
+  files?: Array<{ name: string; content: string }>;
 }
 
 const IGNORE_DIRS = new Set([
@@ -133,13 +150,149 @@ function normalizeHex(hex: string): string {
   return lower;
 }
 
+/**
+ * Tokenizes a component source string by replacing hardcoded colors, spacing,
+ * radii, and Tailwind palette classes with AtomSystem semantic CSS variable tokens.
+ */
+export function tokenizeComponentSource(
+  content: string,
+  customReplacements?: Record<string, string>
+): {
+  tokenizedCode: string;
+  appliedCount: number;
+  mappings: TokenMappingItem[];
+} {
+  const lines = content.split('\n');
+  const ignoredLineIndices = new Set<number>();
+  let inIgnoreBlock = false;
+
+  lines.forEach((line, idx) => {
+    if (line.includes('atom-ignore-start')) inIgnoreBlock = true;
+    if (inIgnoreBlock || line.includes('atom-ignore')) ignoredLineIndices.add(idx);
+    if (line.includes('atom-ignore-next-line') && idx + 1 < lines.length) {
+      ignoredLineIndices.add(idx + 1);
+    }
+    if (line.includes('atom-ignore-end')) inIgnoreBlock = false;
+  });
+
+  const mappings: TokenMappingItem[] = [];
+  const updatedLines = [...lines];
+
+  // Apply user-customized overrides first
+  if (customReplacements) {
+    const customEntries = Object.entries(customReplacements).filter(
+      ([orig, repl]) => orig.trim() && repl.trim() && orig !== repl
+    );
+    for (const [originalLiteral, replacementToken] of customEntries) {
+      const escaped = originalLiteral.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(escaped, 'g');
+      updatedLines.forEach((line, lineIndex) => {
+        if (ignoredLineIndices.has(lineIndex)) return;
+        re.lastIndex = 0;
+        if (re.test(line)) {
+          re.lastIndex = 0;
+          const matches = line.match(re) || [];
+          matches.forEach((m) => {
+            mappings.push({
+              original: m,
+              replacement: replacementToken,
+              type: m.startsWith('#') ? 'color' : 'tailwind-color',
+              line: lineIndex + 1,
+            });
+          });
+          re.lastIndex = 0;
+          updatedLines[lineIndex] = line.replace(re, replacementToken);
+        }
+      });
+    }
+  }
+
+  // Apply standard AtomSystem semantic token rules
+  for (const rule of TOKEN_REPLACEMENTS) {
+    updatedLines.forEach((line, lineIndex) => {
+      if (ignoredLineIndices.has(lineIndex)) return;
+      rule.pattern.lastIndex = 0;
+      if (rule.pattern.test(line)) {
+        rule.pattern.lastIndex = 0;
+        const matchResult = line.match(rule.pattern);
+        if (matchResult) {
+          matchResult.forEach((matchedStr) => {
+            const replacementStr =
+              typeof rule.replacement === 'function'
+                ? (rule.replacement as (sub: string) => string)(matchedStr)
+                : rule.replacement;
+            if (matchedStr !== replacementStr) {
+              mappings.push({
+                original: matchedStr,
+                replacement: replacementStr,
+                type: rule.type,
+                line: lineIndex + 1,
+              });
+            }
+          });
+        }
+        rule.pattern.lastIndex = 0;
+        updatedLines[lineIndex] = line.replace(rule.pattern, rule.replacement as any);
+      }
+    });
+  }
+
+  return {
+    tokenizedCode: updatedLines.join('\n'),
+    appliedCount: mappings.length,
+    mappings,
+  };
+}
+
+function inferPrimaryBindings(mappings: TokenMappingItem[]): {
+  background: string;
+  textColor: string;
+  borderColor: string;
+  borderRadius: string;
+  paddingX: string;
+  paddingY: string;
+} {
+  let background = '--atom-color-primary';
+  let textColor = '--atom-palette-white';
+  let borderColor = '--atom-color-primary';
+  let borderRadius = '--atom-radius-md';
+  let paddingX = '--atom-space-4';
+  let paddingY = '--atom-space-2';
+
+  for (const m of mappings) {
+    if (m.type === 'radius') {
+      if (m.replacement.includes('--radius-lg')) borderRadius = '--atom-radius-lg';
+      else if (m.replacement.includes('--radius-sm')) borderRadius = '--atom-radius-sm';
+      else if (m.replacement.includes('--radius-full')) borderRadius = '--atom-radius-full';
+    } else if (m.replacement.includes('--bg-secondary')) {
+      background = '--atom-bg-secondary';
+    } else if (m.replacement.includes('--atom-color-success')) {
+      background = '--atom-color-success';
+      borderColor = '--atom-color-success';
+    } else if (m.replacement.includes('--atom-color-destructive')) {
+      background = '--atom-color-destructive';
+      borderColor = '--atom-color-destructive';
+    } else if (m.replacement.includes('--text-primary')) {
+      textColor = '--atom-text-primary';
+    } else if (m.replacement.includes('--border-strong')) {
+      borderColor = '--atom-border-strong';
+    } else if (m.type === 'spacing') {
+      if (m.original.startsWith('px-')) paddingX = '--atom-space-4';
+      if (m.original.startsWith('py-')) paddingY = '--atom-space-2';
+    }
+  }
+
+  return { background, textColor, borderColor, borderRadius, paddingX, paddingY };
+}
+
 function buildStandardSpec(
   id: string,
   displayName: string,
   category: 'Form' | 'Layout' | 'Feedback' | 'Navigation' | 'Data',
   description: string,
   detectedVariants: string[],
-  detectedStatuses: string[]
+  detectedStatuses: string[],
+  mappings: TokenMappingItem[] = []
 ): AtomComponentSubmissionSpec {
   const types = (detectedVariants.length > 0 ? detectedVariants : ['solid', 'outline']).map((v) => ({
     id: toKebabCase(v) || 'solid',
@@ -159,6 +312,8 @@ function buildStandardSpec(
     statuses.push('loading');
   }
 
+  const primaryBindings = inferPrimaryBindings(mappings);
+
   return {
     id,
     name: displayName,
@@ -170,15 +325,8 @@ function buildStandardSpec(
       {
         id: 'primary',
         name: 'Primary (브랜드 강조)',
-        description: '추출된 프로젝트 브랜드 토큰 바인딩',
-        tokenBindings: {
-          background: '--atom-color-primary',
-          textColor: '--atom-palette-white',
-          borderColor: '--atom-color-primary',
-          borderRadius: '--atom-radius-md',
-          paddingX: '--atom-space-4',
-          paddingY: '--atom-space-2',
-        },
+        description: '컴포넌트 스타일 분석을 통해 매핑된 시맨틱 토큰 바인딩',
+        tokenBindings: primaryBindings,
       },
       {
         id: 'secondary',
@@ -188,7 +336,7 @@ function buildStandardSpec(
           background: '--atom-bg-secondary',
           textColor: '--atom-text-primary',
           borderColor: '--atom-border-subtle',
-          borderRadius: '--atom-radius-md',
+          borderRadius: primaryBindings.borderRadius,
           paddingX: '--atom-space-4',
           paddingY: '--atom-space-2',
         },
@@ -198,11 +346,62 @@ function buildStandardSpec(
 }
 
 /**
- * Scans an existing project's source code to extract color/radius tokens,
- * raw HTML UI patterns, and existing custom components into AtomSystem drafts.
+ * Scans an existing project's source code (or uploaded snippets / targetPath)
+ * to extract color/radius tokens, tokenization mappings, raw HTML UI patterns,
+ * and existing custom components into AtomSystem drafts.
  */
-export function analyzeProject(cwd: string): ProjectAnalysisReport {
-  const files = collectSourceFiles(cwd);
+export function analyzeProject(
+  cwd: string,
+  options: AnalyzeProjectOptions = {}
+): ProjectAnalysisReport {
+  const virtualFiles = Array.isArray(options.files) && options.files.length > 0 ? options.files : null;
+
+  let scanRoot = cwd;
+  let diskFiles: string[] = [];
+
+  if (!virtualFiles) {
+    if (options.targetPath && options.targetPath.trim()) {
+      const resolved = path.resolve(cwd, options.targetPath.trim());
+      if (!fs.existsSync(resolved)) {
+        throw new Error(`Target path does not exist: ${options.targetPath}`);
+      }
+      const stat = fs.statSync(resolved);
+      if (stat.isFile()) {
+        scanRoot = path.dirname(resolved);
+        diskFiles = [resolved];
+      } else if (stat.isDirectory()) {
+        scanRoot = resolved;
+        diskFiles = collectSourceFiles(resolved);
+      } else {
+        throw new Error(`Unsupported target path type: ${options.targetPath}`);
+      }
+    } else {
+      diskFiles = collectSourceFiles(cwd);
+    }
+  }
+
+  const fileEntries: Array<{ relFile: string; content: string; isVirtual: boolean }> = [];
+  if (virtualFiles) {
+    for (const vf of virtualFiles) {
+      const cleanName = (vf.name || 'Component.tsx').replace(/\\/g, '/').replace(/^\/+/, '');
+      fileEntries.push({
+        relFile: cleanName,
+        content: vf.content || '',
+        isVirtual: true,
+      });
+    }
+  } else {
+    for (const absFile of diskFiles) {
+      const relFile = path.relative(scanRoot, absFile).split(path.sep).join('/');
+      try {
+        const content = fs.readFileSync(absFile, 'utf-8');
+        fileEntries.push({ relFile, content, isVirtual: false });
+      } catch {
+        continue;
+      }
+    }
+  }
+
   const colorMap = new Map<string, { count: number; sources: Set<string> }>();
   const radiusMap = new Map<string, number>();
 
@@ -252,7 +451,13 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
 
   const patternStats = new Map<
     string,
-    { count: number; files: Set<string>; variants: Set<string>; statuses: Set<string> }
+    {
+      count: number;
+      files: Set<string>;
+      variants: Set<string>;
+      statuses: Set<string>;
+      mappings: TokenMappingItem[];
+    }
   >();
   for (const def of rawPatternDefs) {
     patternStats.set(def.id, {
@@ -260,21 +465,15 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
       files: new Set(),
       variants: new Set(),
       statuses: new Set(),
+      mappings: [],
     });
   }
 
   const candidates: DetectedComponentCandidate[] = [];
   const seenCandidateIds = new Set<string>();
+  const isSingleFileTarget = !virtualFiles && diskFiles.length === 1;
 
-  for (const absFile of files) {
-    const relFile = path.relative(cwd, absFile).split(path.sep).join('/');
-    let content = '';
-    try {
-      content = fs.readFileSync(absFile, 'utf-8');
-    } catch {
-      continue;
-    }
-
+  for (const { relFile, content, isVirtual } of fileEntries) {
     // 1. Extract HEX colors
     const hexMatches = content.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
     for (const rawHex of hexMatches) {
@@ -304,12 +503,18 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
       radiusMap.set(r, (radiusMap.get(r) || 0) + 1);
     }
 
-    // 4. Detect existing TSX components outside components/ui/
-    if (
-      (relFile.startsWith('components/') || relFile.includes('/components/')) &&
-      !relFile.includes('components/ui/') &&
-      (relFile.endsWith('.tsx') || relFile.endsWith('.jsx'))
-    ) {
+    const tokenResult = tokenizeComponentSource(content);
+
+    // 4. Detect existing TSX/JSX components (outside components/ui/, or any uploaded/single-target component)
+    const isComponentExt = relFile.endsWith('.tsx') || relFile.endsWith('.jsx');
+    const isOutsideAtomUi = !relFile.includes('components/ui/');
+    const isInComponentsDir =
+      relFile.startsWith('components/') ||
+      relFile.includes('/components/') ||
+      isVirtual ||
+      isSingleFileTarget;
+
+    if (isComponentExt && isOutsideAtomUi && isInComponentsDir) {
       const base = path.basename(relFile, path.extname(relFile));
       const kebab = toKebabCase(base);
       if (kebab && /^[a-z][a-z0-9-]{0,62}$/.test(kebab) && !seenCandidateIds.has(kebab)) {
@@ -330,20 +535,25 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
         const statusList = Array.from(statuses);
         candidates.push({
           id: kebab,
-          name: `${base} (기존 컴포넌트)`,
+          name: isVirtual ? `${base} (불러온 컴포넌트)` : `${base} (기존 컴포넌트)`,
           category,
-          sourceKind: 'existing-component',
+          sourceKind: isVirtual ? 'uploaded-snippet' : 'existing-component',
           occurrences: 1,
           files: [relFile],
           detectedVariants: variantList,
           detectedStatuses: statusList,
+          hardcodedCount: tokenResult.appliedCount,
+          tokenMappings: tokenResult.mappings.slice(0, 30),
+          sourcePreview: content.slice(0, 4000),
+          tokenizedPreview: tokenResult.tokenizedCode.slice(0, 4000),
           spec: buildStandardSpec(
             kebab,
             `${base} (${kebab})`,
             category,
             `${relFile}에서 분석된 기존 프로젝트 컴포넌트`,
             variantList,
-            statusList
+            statusList,
+            tokenResult.mappings
           ),
         });
       }
@@ -354,7 +564,9 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
       def.regex.lastIndex = 0;
       let match: RegExpExecArray | null;
       const stats = patternStats.get(def.id)!;
+      let foundInFile = false;
       while ((match = def.regex.exec(content)) !== null) {
+        foundInFile = true;
         stats.count += 1;
         stats.files.add(relFile);
         const attrs = match[1] || '';
@@ -363,6 +575,9 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
         if (/\bbg-transparent\b/.test(attrs)) stats.variants.add('ghost');
         if (/\bhover:/.test(attrs)) stats.statuses.add('hover');
         if (/\bdisabled\b/.test(attrs)) stats.statuses.add('disabled');
+      }
+      if (foundInFile && stats.mappings.length < 20) {
+        stats.mappings.push(...tokenResult.mappings.slice(0, 20 - stats.mappings.length));
       }
     }
   }
@@ -382,13 +597,16 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
         files: Array.from(stats.files).slice(0, 10),
         detectedVariants: variantList,
         detectedStatuses: statusList,
+        hardcodedCount: stats.mappings.length,
+        tokenMappings: stats.mappings,
         spec: buildStandardSpec(
           def.id,
           def.name,
           def.category,
           def.description,
           variantList,
-          statusList
+          statusList,
+          stats.mappings
         ),
       });
     }
@@ -412,8 +630,8 @@ export function analyzeProject(cwd: string): ProjectAnalysisReport {
     .slice(0, 8);
 
   return {
-    projectRoot: cwd,
-    scannedFiles: files.length,
+    projectRoot: virtualFiles ? '(uploaded-snippets)' : scanRoot,
+    scannedFiles: fileEntries.length,
     suggestedBrandColor,
     extractedColors,
     extractedRadii,
@@ -426,11 +644,29 @@ export interface ImportProjectOptions {
   themeName?: string;
   brandColor?: string;
   specs?: AtomComponentSubmissionSpec[];
+  targetPath?: string;
+  registerToStudio?: boolean;
+  applyToSourceFiles?: boolean;
+  targetFiles?: string[];
+  customReplacements?: Record<string, string>;
+  sourceSnippets?: Array<{ name: string; content: string }>;
+}
+
+export interface AppliedFileSummary {
+  file: string;
+  appliedCount: number;
+}
+
+export interface TokenizedSnippetResult {
+  name: string;
+  tokenizedCode: string;
+  appliedCount: number;
 }
 
 /**
  * Applies selected analyzed theme tokens and component specs into the project's
- * SSOT (`tokens/tokens.json`, `css/atom-ui.css`, `components/ui/*.tsx`).
+ * SSOT (`tokens/tokens.json`, `css/atom-ui.css`, `components/ui/*.tsx`),
+ * and optionally rewrites target component source files with semantic tokens.
  */
 export function importAnalyzedProject(
   cwd: string,
@@ -438,26 +674,88 @@ export function importAnalyzedProject(
 ): {
   success: boolean;
   importedComponents: string[];
+  appliedFiles: AppliedFileSummary[];
+  tokenizedSnippets: TokenizedSnippetResult[];
   errors: string[];
   filesWritten: string[];
   registry: StudioRegistry;
 } {
   const importedComponents: string[] = [];
+  const appliedFiles: AppliedFileSummary[] = [];
+  const tokenizedSnippets: TokenizedSnippetResult[] = [];
   const errors: string[] = [];
   const filesWritten = new Set<string>();
 
-  // 1. Register selected component specs
-  for (const spec of options.specs || []) {
-    const res = submitComponentSpec(cwd, spec);
-    if (res.success && res.component) {
-      importedComponents.push(res.component.id);
-      (res.filesWritten || []).forEach((f) => filesWritten.add(f));
-    } else {
-      errors.push(...(res.errors || [`Failed to import ${spec?.id || 'component'}`]));
+  // 1. Register selected component specs into Studio SSOT
+  if (options.registerToStudio !== false) {
+    for (const spec of options.specs || []) {
+      const res = submitComponentSpec(cwd, spec);
+      if (res.success && res.component) {
+        importedComponents.push(res.component.id);
+        (res.filesWritten || []).forEach((f) => filesWritten.add(f));
+      } else {
+        errors.push(...(res.errors || [`Failed to import ${spec?.id || 'component'}`]));
+      }
     }
   }
 
-  // 2. Optionally create & activate an imported brand theme
+  // 2. Apply semantic token replacements directly to selected source files
+  if (options.applyToSourceFiles && Array.isArray(options.targetFiles) && options.targetFiles.length > 0) {
+    let baseRoot = cwd;
+    if (options.targetPath && options.targetPath.trim()) {
+      const resolvedTarget = path.resolve(cwd, options.targetPath.trim());
+      if (fs.existsSync(resolvedTarget)) {
+        baseRoot = fs.statSync(resolvedTarget).isFile() ? path.dirname(resolvedTarget) : resolvedTarget;
+      }
+    }
+
+    const normalizedBase = path.resolve(baseRoot);
+    for (const relOrAbs of options.targetFiles) {
+      if (!relOrAbs || typeof relOrAbs !== 'string') continue;
+      const resolvedFile = path.resolve(normalizedBase, relOrAbs);
+      // Security guard: ensure file stays within baseRoot
+      if (
+        resolvedFile !== normalizedBase &&
+        !resolvedFile.startsWith(normalizedBase + path.sep)
+      ) {
+        errors.push(`Blocked out-of-scope file write: ${relOrAbs}`);
+        continue;
+      }
+      if (!fs.existsSync(resolvedFile) || !fs.statSync(resolvedFile).isFile()) {
+        errors.push(`Target file not found: ${relOrAbs}`);
+        continue;
+      }
+      try {
+        const original = fs.readFileSync(resolvedFile, 'utf-8');
+        const tokenized = tokenizeComponentSource(original, options.customReplacements);
+        if (tokenized.appliedCount > 0 && tokenized.tokenizedCode !== original) {
+          fs.writeFileSync(resolvedFile, tokenized.tokenizedCode, 'utf-8');
+          const relWritten = path.relative(cwd, resolvedFile).split(path.sep).join('/');
+          filesWritten.add(relWritten);
+          appliedFiles.push({ file: relWritten, appliedCount: tokenized.appliedCount });
+        }
+      } catch (err: unknown) {
+        errors.push(
+          `Failed to tokenize ${relOrAbs}: ${err instanceof Error ? err.message : 'Write error'}`
+        );
+      }
+    }
+  }
+
+  // 3. Tokenize uploaded/pasted snippets for immediate copy/apply
+  if (Array.isArray(options.sourceSnippets)) {
+    for (const snippet of options.sourceSnippets) {
+      if (!snippet || typeof snippet.content !== 'string') continue;
+      const tokenized = tokenizeComponentSource(snippet.content, options.customReplacements);
+      tokenizedSnippets.push({
+        name: snippet.name || 'Component.tsx',
+        tokenizedCode: tokenized.tokenizedCode,
+        appliedCount: tokenized.appliedCount,
+      });
+    }
+  }
+
+  // 4. Optionally create & activate an imported brand theme
   const loaded = loadProjectRegistry(cwd);
   let registry = loaded.registry;
 
@@ -520,6 +818,8 @@ export function importAnalyzedProject(
   return {
     success: errors.length === 0,
     importedComponents,
+    appliedFiles,
+    tokenizedSnippets,
     errors,
     filesWritten: Array.from(filesWritten),
     registry,
