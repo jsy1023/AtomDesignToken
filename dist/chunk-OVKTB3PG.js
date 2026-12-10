@@ -3407,7 +3407,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-10T08:04:01.074Z",
+  updatedAt: "2026-12-10T08:28:57.079Z",
   palette: {
     color: {
       blue: {
@@ -12182,5 +12182,5 @@ function studioThemeToThemeConfig(st, palettes) {
 }
 
 export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver };
-//# sourceMappingURL=chunk-PO5OUBN2.js.map
-//# sourceMappingURL=chunk-PO5OUBN2.js.map
+//# sourceMappingURL=chunk-OVKTB3PG.js.map
+//# sourceMappingURL=chunk-OVKTB3PG.js.map
