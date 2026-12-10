@@ -110,16 +110,22 @@ function handleInit() {
     console.log('  ℹ No global CSS entry found (e.g. app/globals.css). Add @import "./css/atom-ui.css"; to your global CSS.');
   }
 
-  console.log('\n✨ AtomSystem initialization completed successfully!');
-  console.log('\n🎨 Local Token Studio Available:');
-  console.log('  Run "npx atomsystem studio" to launch the local web customizer GUI.');
-  console.log('  You can visually edit tokens and immediately recompile css/atom-ui.css.');
-  console.log('\n📌 How AI Coding Works Now:');
-  console.log('  Any AI assistant (Claude Code, Cursor, Copilot, Antigravity) will now');
-  console.log('  AUTOMATICALLY detect the design tokens, components, and UX patterns.');
-  console.log('\n📌 You can now ask your AI:');
-  console.log('  "대시보드 화면에 실시간 차트와 가격 정책 블록을 레고처럼 조립해줘."');
-  console.log('  "atom.design.md의 색상 토큰을 바탕으로 결제 확인 모달을 만들어줘."\n');
+  console.log('\n✨ AtomSystem base files initialized!');
+
+  const skipBrowser =
+    args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes');
+  const portArg = args.find((a) => a.startsWith('--port='));
+  const port = portArg ? parseInt(portArg.split('=')[1], 10) : 4000;
+
+  if (skipBrowser) {
+    console.log('\n🎨 Local Token Studio Available:');
+    console.log('  Run "npx atomsystem studio --onboarding" to launch the guided setup in your browser.\n');
+    return;
+  }
+
+  console.log('\n🌐 Opening AtomSystem Onboarding Wizard in your browser...');
+  console.log('   Step 1: Project Source → Step 2: Tokens → Step 3: Components → Step 4: Theme\n');
+  startLocalTokenStudio({ port, cwd, openBrowser: true, onboarding: true });
 }
 
 const COMPONENT_MAP: Record<string, string> = {
@@ -314,7 +320,9 @@ function handleBuildTokens() {
 function handleStudio() {
   const portArg = args.find((a) => a.startsWith('--port='));
   const port = portArg ? parseInt(portArg.split('=')[1], 10) : 4000;
-  startLocalTokenStudio({ port, cwd: process.cwd() });
+  const onboarding = args.includes('--onboarding');
+  const openBrowser = !args.includes('--no-browser');
+  startLocalTokenStudio({ port, cwd: process.cwd(), openBrowser, onboarding });
 }
 
 async function handleTheme(targetArg?: string) {

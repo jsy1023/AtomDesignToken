@@ -8,6 +8,7 @@ import { StudioRemoteGuard } from './StudioRemoteGuard';
 import { StudioTopBar } from './StudioTopBar';
 import { StudioSidebar } from './StudioSidebar';
 import { StudioModalsHost } from '@/components/studio/modals/StudioModalsHost';
+import { StudioOnboardingWizard } from '@/components/studio/onboarding/StudioOnboardingWizard';
 
 export function StudioStatusBanner() {
   const { statusMessage, saveSuccess } = useStudio();
@@ -28,7 +29,16 @@ export function StudioStatusBanner() {
 }
 
 export function StudioShell({ children }: { children: React.ReactNode }) {
-  const { isLocalHost } = useStudio();
+  const { isLocalHost, isOnboarding } = useStudio();
+
+  if (isOnboarding && isLocalHost !== false) {
+    return (
+      <>
+        <StudioOnboardingWizard />
+        <StudioModalsHost />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col h-screen overflow-hidden">

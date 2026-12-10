@@ -33,6 +33,8 @@ import { emitStudioRegistryUpdated } from '@/lib/hooks/useStudioRegistry';
 
 export type StudioTab = 'components' | 'themes' | 'palette' | 'preview' | 'brand';
 export type PaletteCategoryFilter = 'all' | 'status' | 'color' | 'size' | 'radius' | 'typography';
+export type OnboardingStep = 1 | 2 | 3 | 4;
+export type OnboardingProjectMode = 'existing' | 'new' | null;
 
 interface StudioContextValue {
   locale: string;
@@ -164,6 +166,16 @@ interface StudioContextValue {
   setIsTokenEditorOpen: React.Dispatch<React.SetStateAction<boolean>>;
   editingPalette: PaletteVariable | null;
   setEditingPalette: React.Dispatch<React.SetStateAction<PaletteVariable | null>>;
+
+  // Guided Onboarding Wizard
+  isOnboarding: boolean;
+  onboardingStep: OnboardingStep;
+  setOnboardingStep: React.Dispatch<React.SetStateAction<OnboardingStep>>;
+  onboardingMode: OnboardingProjectMode;
+  setOnboardingMode: React.Dispatch<React.SetStateAction<OnboardingProjectMode>>;
+  startOnboarding: () => void;
+  completeOnboarding: (brandOverride?: { name: string }) => Promise<void>;
+  exitOnboarding: () => void;
 }
 
 const StudioContext = createContext<StudioContextValue | null>(null);
@@ -283,6 +295,31 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [isLocalHost, setIsLocalHost] = useState<boolean | null>(null);
   const [hostname, setHostname] = useState('');
   const [copiedCli, setCopiedCli] = useState(false);
+
+  // Guided Onboarding Wizard
+  const [isOnboarding, setIsOnboarding] = useState<boolean>(() => searchParams.get('onboarding') === '1');
+  const [onboardingStep, setOnboardingStep] = useState<OnboardingStep>(1);
+  const [onboardingMode, setOnboardingMode] = useState<OnboardingProjectMode>(null);
+
+  useEffect(() => {
+    if (searchParams.get('onboarding') === '1') {
+      setIsOnboarding(true);
+    }
+  }, [searchParams]);
+
+  const startOnboarding = useCallback(() => {
+    setOnboardingStep(1);
+    setIsOnboarding(true);
+  }, []);
+
+  const exitOnboarding = useCallback(() => {
+    setIsOnboarding(false);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('onboarding');
+    const query = params.toString();
+    const targetPath = pathname && pathname !== '/' ? pathname : '/studio/components';
+    router.replace(query ? `${targetPath}?${query}` : targetPath);
+  }, [pathname, router, searchParams]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -774,6 +811,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     resetTheme();
   };
 
+  const completeOnboarding = async (brandOverride?: { name: string }) => {
+    await handleSaveToProject(brandOverride);
+    exitOnboarding();
+  };
+
   const filteredComponents = useMemo(
     () =>
       ComponentCatalogService.filterComponents(components, {
@@ -899,6 +941,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setIsTokenEditorOpen,
     editingPalette,
     setEditingPalette,
+    isOnboarding,
+    onboardingStep,
+    setOnboardingStep,
+    onboardingMode,
+    setOnboardingMode,
+    startOnboarding,
+    completeOnboarding,
+    exitOnboarding,
   };
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
