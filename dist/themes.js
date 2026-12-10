@@ -1,4 +1,4 @@
-export { COLOR_PRESETS, DEFAULT_BRAND_CONFIG, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_STUDIO_THEMES, resolveThemeColors, studioThemeToThemeConfig } from './chunk-OVKTB3PG.js';
+export { COLOR_PRESETS, DEFAULT_BRAND_CONFIG, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_STUDIO_THEMES, resolveThemeColors, studioThemeToThemeConfig } from './chunk-DAU53RED.js';
 
 // lib/data/awesomeThemes.ts
 var AWESOME_DESIGN_MD_THEMES = [

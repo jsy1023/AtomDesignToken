@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, STUDIO_CUSTOM_STYLES_START, STUDIO_CUSTOM_STYLES_END, TOKEN_REPLACEMENTS } from './chunk-4OIHAMRB.js';
-import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-OVKTB3PG.js';
+import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, STUDIO_CUSTOM_STYLES_START, STUDIO_CUSTOM_STYLES_END, TOKEN_REPLACEMENTS } from './chunk-D4CMH2HQ.js';
+import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-DAU53RED.js';
 import fs8 from 'fs';
 import path8 from 'path';
 import { fileURLToPath } from 'url';
