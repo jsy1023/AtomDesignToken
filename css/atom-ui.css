@@ -144,37 +144,37 @@
   --font-sans: var(--atom-font-sans);
   --font-mono: var(--atom-font-mono);
 
-  /* Active Theme Preset (dark-cyber) */
-  --atom-color-primary: var(--atom-palette-blue-400);
-  --atom-primary: var(--atom-palette-blue-400);
-  --accent-primary: var(--atom-palette-blue-400);
-  --atom-color-primary-hover: var(--atom-palette-blue-500);
-  --accent-primary-hover: var(--atom-palette-blue-500);
-  --atom-color-primary-subtle: var(--atom-palette-blue-900);
-  --atom-color-secondary: var(--atom-palette-gray-800);
-  --atom-color-secondary-hover: var(--atom-palette-gray-600);
-  --atom-color-secondary-subtle: var(--atom-palette-gray-800);
-  --atom-bg-primary: var(--atom-palette-gray-900);
-  --bg-primary: var(--atom-palette-gray-900);
-  --atom-bg-secondary: var(--atom-palette-gray-800);
-  --atom-bg-surface: var(--atom-palette-gray-800);
-  --atom-bg-muted: var(--atom-palette-gray-800);
-  --bg-secondary: var(--atom-palette-gray-800);
-  --atom-text-primary: var(--atom-palette-gray-50);
-  --text-primary: var(--atom-palette-gray-50);
-  --atom-text-secondary: var(--atom-palette-gray-400);
-  --text-secondary: var(--atom-palette-gray-400);
+  /* Active Theme Preset (ocean-blue) */
+  --atom-color-primary: var(--atom-palette-blue-500);
+  --atom-primary: var(--atom-palette-blue-500);
+  --accent-primary: var(--atom-palette-blue-500);
+  --atom-color-primary-hover: var(--atom-palette-blue-600);
+  --accent-primary-hover: var(--atom-palette-blue-600);
+  --atom-color-primary-subtle: var(--atom-palette-blue-50);
+  --atom-color-secondary: var(--atom-palette-gray-50);
+  --atom-color-secondary-hover: var(--atom-palette-gray-300);
+  --atom-color-secondary-subtle: var(--atom-palette-gray-50);
+  --atom-bg-primary: var(--atom-palette-white);
+  --bg-primary: var(--atom-palette-white);
+  --atom-bg-secondary: var(--atom-palette-gray-50);
+  --atom-bg-surface: var(--atom-palette-gray-50);
+  --atom-bg-muted: var(--atom-palette-gray-50);
+  --bg-secondary: var(--atom-palette-gray-50);
+  --atom-text-primary: var(--atom-palette-gray-900);
+  --text-primary: var(--atom-palette-gray-900);
+  --atom-text-secondary: var(--atom-palette-gray-700);
+  --text-secondary: var(--atom-palette-gray-700);
   --atom-text-muted: var(--atom-palette-gray-500);
   --text-muted: var(--atom-palette-gray-500);
-  --atom-border-subtle: var(--atom-palette-gray-700);
-  --border-subtle: var(--atom-palette-gray-700);
-  --atom-border-strong: var(--atom-palette-gray-600);
-  --border-strong: var(--atom-palette-gray-600);
-  --atom-color-success: var(--atom-palette-emerald-400);
-  --atom-color-destructive: var(--atom-palette-rose-400);
-  --atom-color-warning: var(--atom-palette-amber-400);
-  --radius: 10px;
-  color-scheme: dark;
+  --atom-border-subtle: var(--atom-palette-gray-200);
+  --border-subtle: var(--atom-palette-gray-200);
+  --atom-border-strong: var(--atom-palette-gray-300);
+  --border-strong: var(--atom-palette-gray-300);
+  --atom-color-success: var(--atom-palette-emerald-500);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-warning: var(--atom-palette-amber-500);
+  --radius: var(--atom-radius-md);
+  color-scheme: light;
 }
 
 /* Theme Presets (data-atom-theme) */

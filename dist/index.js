@@ -1,6 +1,6 @@
-export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-AKY7RMSQ.js';
-import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-GHN7GGRC.js';
-export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-GHN7GGRC.js';
+export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-XA5GUPQU.js';
+import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-PO5OUBN2.js';
+export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-PO5OUBN2.js';
 import React34, { useEffect, useState, useRef, useId, useCallback, useMemo } from 'react';
 import { X, Bell, AlertCircle, AlertTriangle, CheckCircle2, Info, ChevronDown, Search, Check, Sparkles, Palette, RotateCcw, Maximize2, Type, Moon, Sun, RefreshCw, Download, TrendingUp, TrendingDown, Filter, CreditCard, Activity, Users, DollarSign } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -3008,10 +3008,10 @@ var Modal = ({
     /* @__PURE__ */ React34.createElement(
       "div",
       {
-        className: `atom-card w-full ${MODAL_SIZE_MAP[size]} p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 ${className}`.trim(),
+        className: `atom-card w-full ${MODAL_SIZE_MAP[size]} max-h-[90vh] flex flex-col p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 ${className}`.trim(),
         onClick: (e) => e.stopPropagation()
       },
-      title && /* @__PURE__ */ React34.createElement("div", { className: "flex items-center justify-between pb-4 border-b border-[var(--atom-border-subtle)]" }, /* @__PURE__ */ React34.createElement("h3", { className: "text-lg font-bold text-[var(--atom-text-primary)]" }, title), /* @__PURE__ */ React34.createElement(
+      title && /* @__PURE__ */ React34.createElement("div", { className: "shrink-0 flex items-center justify-between pb-4 border-b border-[var(--atom-border-subtle)]" }, /* @__PURE__ */ React34.createElement("h3", { className: "text-lg font-bold text-[var(--atom-text-primary)]" }, title), /* @__PURE__ */ React34.createElement(
         Button,
         {
           variant: "ghost",
@@ -3023,7 +3023,7 @@ var Modal = ({
         },
         "\u2715"
       )),
-      /* @__PURE__ */ React34.createElement("div", { className: "py-4" }, children)
+      /* @__PURE__ */ React34.createElement("div", { className: "flex-1 min-h-0 overflow-y-auto py-4" }, children)
     )
   );
 };

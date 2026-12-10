@@ -5938,7 +5938,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-04T09:00:28.141Z",
+  updatedAt: "2026-12-10T08:04:01.074Z",
   palette: {
     color: {
       blue: {
@@ -6930,7 +6930,7 @@ var tokens_default = {
     }
   },
   theme: {
-    activeThemeId: "dark-cyber",
+    activeThemeId: "ocean-blue",
     semantic: {
       primary: {
         $value: "{palette.color.blue.500}",
@@ -9402,12 +9402,6 @@ var tokens_default = {
           name: "Standard (\uD45C\uC900 \uB514\uC790\uC778\uD615)",
           description: "\uAE30\uBCF8 \uC2DC\uC2A4\uD15C \uD1A0\uD070\uC5D0 \uAE30\uBC18\uD55C \uD45C\uC900 \uB514\uC790\uC778 \uC591\uC2DD",
           whenToUse: "\uC77C\uBC18\uC801\uC778 UI \uAD6C\uC131 \uBC0F \uAE30\uBCF8 \uB808\uC774\uC544\uC6C3 \uBC30\uCE58\uC5D0 \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
-        },
-        {
-          id: "outlined-type",
-          name: "Outlined (\uC678\uACFD\uC120\uD615)",
-          description: "\uD14C\uB450\uB9AC\uB97C \uC911\uC2EC\uC73C\uB85C \uAC00\uBCCD\uAC8C \uACBD\uACC4\uB97C \uD45C\uD604\uD558\uB294 \uBCF4\uC870 \uB514\uC790\uC778 \uC591\uC2DD",
-          whenToUse: "\uC8FC\uBCC0 \uCF58\uD150\uCE20\uC640\uC758 \uC2DC\uAC01\uC801 \uAC04\uC12D\uC744 \uC904\uC774\uACE0 \uC2F6\uC744 \uB54C \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
         }
       ],
       variables: {
@@ -9492,12 +9486,6 @@ var tokens_default = {
         }
       ],
       types: [
-        {
-          id: "default-type",
-          name: "Standard (\uD45C\uC900 \uB514\uC790\uC778\uD615)",
-          description: "\uAE30\uBCF8 \uC2DC\uC2A4\uD15C \uD1A0\uD070\uC5D0 \uAE30\uBC18\uD55C \uD45C\uC900 \uB514\uC790\uC778 \uC591\uC2DD",
-          whenToUse: "\uC77C\uBC18\uC801\uC778 UI \uAD6C\uC131 \uBC0F \uAE30\uBCF8 \uB808\uC774\uC544\uC6C3 \uBC30\uCE58\uC5D0 \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
-        },
         {
           id: "outlined-type",
           name: "Outlined (\uC678\uACFD\uC120\uD615)",
@@ -9823,12 +9811,6 @@ var tokens_default = {
           name: "Standard (\uD45C\uC900 \uB514\uC790\uC778\uD615)",
           description: "\uAE30\uBCF8 \uC2DC\uC2A4\uD15C \uD1A0\uD070\uC5D0 \uAE30\uBC18\uD55C \uD45C\uC900 \uB514\uC790\uC778 \uC591\uC2DD",
           whenToUse: "\uC77C\uBC18\uC801\uC778 UI \uAD6C\uC131 \uBC0F \uAE30\uBCF8 \uB808\uC774\uC544\uC6C3 \uBC30\uCE58\uC5D0 \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
-        },
-        {
-          id: "outlined-type",
-          name: "Outlined (\uC678\uACFD\uC120\uD615)",
-          description: "\uD14C\uB450\uB9AC\uB97C \uC911\uC2EC\uC73C\uB85C \uAC00\uBCCD\uAC8C \uACBD\uACC4\uB97C \uD45C\uD604\uD558\uB294 \uBCF4\uC870 \uB514\uC790\uC778 \uC591\uC2DD",
-          whenToUse: "\uC8FC\uBCC0 \uCF58\uD150\uCE20\uC640\uC758 \uC2DC\uAC01\uC801 \uAC04\uC12D\uC744 \uC904\uC774\uACE0 \uC2F6\uC744 \uB54C \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
         }
       ],
       variables: {
