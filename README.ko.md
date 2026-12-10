@@ -1,0 +1,86 @@
+# 🏛️ AtomSystem (`atomsystem`)
+
+> **"하드코딩 없는 순수 토큰 생태계: 사람이든 AI든 레고처럼 조립하고, 말로 완성하는 프론트엔드 표준"**  
+> **Universal Design Token & Agent-Driven UI System (Zero-Hardcoding Guarantee)**
+
+[English](README.md) | [한국어](README.ko.md) | [日本語](README.ja.md)
+
+[![npm version](https://img.shields.io/npm/v/atomsystem.svg)](https://www.npmjs.com/package/atomsystem)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Zero Hardcoding](https://img.shields.io/badge/Hardcoding-0%25-emerald.svg)](#-2-하드코딩-자동-탐지-및-치환-refactor-엔진)
+[![W3C DTCG](https://img.shields.io/badge/W3C_DTCG-Compliant-blue.svg)](https://design-tokens.github.io/community-group/format/)
+
+---
+
+## 💡 왜 AtomSystem인가?
+
+기존 UI 개발과 AI 코딩 어시스턴트는 종종 **임의 색상(`#3182f6`)과 불규칙한 여백(`p-[13px]`), 생 HTML 태그**를 양산하여 디자인 시스템을 파편화시킵니다.
+
+**AtomSystem은 토큰부터 템플릿까지 전체 계층의 일관성을 강제합니다:**
+1. **단일 진실 공급원(SSOT)**: 모든 스타일은 W3C DTCG 표준 토큰(`tokens/tokens.json`)과 시맨틱 CSS 변수(`css/atom-ui.css`)로 관리됩니다.
+2. **Zero-Hardcoding Guarantee**: `npx atomsystem refactor --fix`로 기존 코드의 임의 HEX/px/Tailwind 컬러를 시맨틱 토큰으로 일괄 변환합니다.
+3. **AI Agent 원클릭 동기화**: Cursor, Claude Code, Antigravity 어디서든 `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `SKILL.md`와 `atom.uxPattern.md`가 자동 장착됩니다.
+4. **코드 기반 로컬 스튜디오 & 프로젝트 Docs**: `.stories.tsx` 없이도 실제 프로젝트 컴포넌트(`.tsx`)를 라이브 렌더링하고, **Docs 탭**에서 토큰·컴포넌트·UX 규칙을 한눈에 확인합니다.
+
+---
+
+## 🏛️ 4단계 레고 조립 파이프라인
+
+```
+[1. W3C DTCG Tokens] ──> [2. UI Components] ──> [3. Content Blocks] ──> [4. UX Patterns]
+  tokens/tokens.json        components/ui/         components/blocks/      atom.uxPattern.md
+```
+
+---
+
+## ⚡ 빠른 시작 (Quick Start)
+
+### 1. 프로젝트 초기화 & 가이드 온보딩
+```bash
+npx atomsystem init
+```
+* AI 지침서(`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.agents/skills/atomsystem/SKILL.md`), 4단계 규격서(`atom.*.md`), W3C 토큰 및 `css/atom-ui.css`를 자동 생성합니다.
+* 브라우저에서 **4단계 온보딩 위저드**가 열려 **기존 프로젝트 스캔·토큰화 적용** 또는 **새 프로젝트 프리셋 구성**을 바로 완료할 수 있습니다. (`--no-browser`로 CLI 전용 실행 가능)
+
+### 2. 하드코딩 자동 탐지 및 치환 (`refactor` 엔진)
+```bash
+# 하드코딩 패턴 스캔 및 리포트
+npx atomsystem refactor
+
+# 표준 시맨틱 토큰으로 일괄 치환
+npx atomsystem refactor --fix
+```
+
+### 3. 로컬 토큰 스튜디오 & 프로젝트 Docs
+```bash
+npx atomsystem studio
+```
+* **코드 기반 라이브 프리뷰**: 프로젝트 내 실제 `.tsx` 컴포넌트를 즉석 번들링하여 스튜디오에서 바로 확인합니다.
+* **프로젝트 Docs 탭**: 내 프로젝트의 활성 테마, 시맨틱 토큰, 컴포넌트, UX 패턴 체크리스트를 한눈에 봅니다.
+
+### 4. 컴포넌트 & 블록 추가
+```bash
+npx atomsystem list
+npx atomsystem add button
+npx atomsystem add modal
+npx atomsystem add realtime-chart
+```
+
+---
+
+## 🛠️ CLI 명령어 요약
+
+| 명령어 | 설명 |
+| :--- | :--- |
+| `npx atomsystem init` | AI 지침서, 4단계 규격서, W3C 토큰, CSS 세팅 및 온보딩 위저드 실행 |
+| `npx atomsystem refactor` | 소스코드 내 하드코딩 탐색 및 리포트 (`--fix`로 자동 치환) |
+| `npx atomsystem studio` | 로컬 웹 스튜디오 · 코드 기반 프리뷰 · 프로젝트 Docs 실행 (`http://localhost:4000`) |
+| `npx atomsystem skill install` | Cursor, Claude Code, Antigravity용 Agent Skill 설치 |
+| `npx atomsystem build-tokens` | `tokens/tokens.json`을 `css/atom-ui.css`로 컴파일 |
+| `npx atomsystem add <name>` | 검증된 컴포넌트 또는 기능형 블록 소스 추가 |
+| `npx atomsystem list` | 사용 가능한 컴포넌트 및 블록 전체 목록 출력 |
+
+---
+
+## 📄 라이선스
+MIT License © 2026 [AtomGround](https://system.atomground.com)

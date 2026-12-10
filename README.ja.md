@@ -1,0 +1,81 @@
+# 🏛️ AtomSystem (`atomsystem`)
+
+> **AIによるUIハードコーディングを防ぐ、W3C DTCG準拠のデザインシステム基盤**  
+> **Zero-Hardcoding Design Token Engine, AI Coding Guardrails & Code-First Local Studio.**
+
+[English](README.md) | [한국어](README.ko.md) | [日本語](README.ja.md)
+
+[![npm version](https://img.shields.io/npm/v/atomsystem.svg)](https://www.npmjs.com/package/atomsystem)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Zero Hardcoding](https://img.shields.io/badge/Hardcoding-0%25-emerald.svg)](#-2-ハードコーディング自動検出置換-refactor)
+[![W3C DTCG](https://img.shields.io/badge/W3C_DTCG-Compliant-blue.svg)](https://design-tokens.github.io/community-group/format/)
+
+---
+
+## 💡 なぜ AtomSystem なのか？
+
+Cursor・Claude Code・Antigravity などのAIコーディングツールは高速にUIを生成できますが、ルールがないと `#3182f6` や `text-blue-500`、`p-[13px]`、生の `<button>` タグを各画面に散乱させ、デザインの一貫性を壊してしまいます。
+
+**AtomSystem はトークンからテンプレートまで全階層の統一性を強制します：**
+1. **Single Source of Truth (`tokens/tokens.json`)**: W3C DTCG 準拠のトークンをゼロランタイムの `css/atom-ui.css` へコンパイル。
+2. **Zero-Hardcoding Refactor エンジン**: 既存コード内のハードコードされた色・余白・角丸をセマンティックトークンへ一括変換（`npx atomsystem refactor --fix`）。
+3. **AI エージェント連携 (`init` / `skill install`)**: `AGENTS.md`・`CLAUDE.md`・`.cursorrules`・`SKILL.md`・`atom.uxPattern.md` を自動配置し、AIが設計ルールを遵守します。
+4. **コードベースのローカル Studio & Docs**: `.stories.tsx` 不要で実際の `.tsx` コンポーネントをライブ描画し、**Docs タブ**でトークン・コンポーネント・UXルールを一元管理します。
+
+---
+
+## 🏛️ 4段階アーキテクチャ
+
+```
+[1. W3C DTCG Tokens] ──> [2. UI Components] ──> [3. Content Blocks] ──> [4. UX Patterns]
+  tokens/tokens.json        components/ui/         components/blocks/      atom.uxPattern.md
+```
+
+---
+
+## ⚡ クイックスタート
+
+### 1. 初期化 & ガイド付きオンボーディング
+```bash
+npx atomsystem init
+```
+* AIルールファイル、`tokens/tokens.json`、`css/atom-ui.css` を生成し、ブラウザで **4ステップのオンボーディングウィザード** を起動します。（`--no-browser` でCLIのみ実行可能）
+
+### 2. ハードコーディング自動検出・置換 (`refactor`)
+```bash
+npx atomsystem refactor
+npx atomsystem refactor --fix
+```
+
+### 3. ローカル Studio & プロジェクト Docs
+```bash
+npx atomsystem studio
+```
+* プロジェクト内の実 `.tsx` コンポーネントを即時バンドルしてプレビュー表示し、**Docs タブ**でテーマ・トークン・コンポーネント・UXパターンを確認できます。
+
+### 4. コンポーネント・ブロック追加
+```bash
+npx atomsystem list
+npx atomsystem add button
+npx atomsystem add modal
+npx atomsystem add realtime-chart
+```
+
+---
+
+## 🛠️ CLI リファレンス
+
+| コマンド | 説明 |
+| :--- | :--- |
+| `npx atomsystem init` | AIルール、4段階仕様書、W3Cトークン、CSS初期化 & オンボーディング起動 |
+| `npx atomsystem refactor` | ハードコーディングの検出レポート（`--fix` で自動置換） |
+| `npx atomsystem studio` | ローカル Studio・コードプレビュー・Docs 起動（`http://localhost:4000`） |
+| `npx atomsystem skill install` | Cursor / Claude Code / Antigravity 用 Agent Skill インストール |
+| `npx atomsystem build-tokens` | `tokens/tokens.json` を `css/atom-ui.css` へコンパイル |
+| `npx atomsystem add <name>` | 検証済みコンポーネントやブロックをプロジェクトへ追加 |
+| `npx atomsystem list` | 利用可能なコンポーネント・ブロック一覧を表示 |
+
+---
+
+## 📄 ライセンス
+MIT License © 2026 [AtomGround](https://system.atomground.com)
