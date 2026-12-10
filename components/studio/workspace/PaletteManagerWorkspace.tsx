@@ -27,6 +27,18 @@ import {
   Type,
 } from 'lucide-react';
 
+function isLightHexColor(hex?: string): boolean {
+  if (!hex || !hex.startsWith('#')) return false;
+  const clean = hex.slice(1);
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (full.length !== 6) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  // Relative luminance heuristic for readable swatch foreground contrast
+  return (r * 299 + g * 587 + b * 114) / 1000 > 165;
+}
+
 export function PaletteManagerWorkspace() {
   const {
     locale,
@@ -136,7 +148,11 @@ export function PaletteManagerWorkspace() {
 
                         <div
                           style={{ backgroundColor: pal?.value || 'var(--accent-primary)' }}
-                          className="w-full h-12 rounded border border-black/10 shadow-xs flex items-center justify-center text-white font-mono text-xs font-bold"
+                          className={`w-full h-12 rounded border border-black/10 shadow-xs flex items-center justify-center font-mono text-xs font-bold ${
+                            isLightHexColor(pal?.value)
+                              ? 'text-(--atom-palette-gray-900)'
+                              : 'text-(--atom-palette-white)'
+                          }`}
                         >
                           {pal?.value}
                         </div>

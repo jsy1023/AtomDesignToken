@@ -699,6 +699,26 @@ export function importAnalyzedProject(
     }
   }
 
+  const effectiveCustomReplacements: Record<string, string> = {
+    ...(options.customReplacements || {}),
+  };
+  if (options.brandColor && /^#[0-9a-fA-F]{3,8}$/.test(options.brandColor.trim())) {
+    const hex = options.brandColor.trim();
+    const brandMap: Record<string, string> = {
+      [`bg-[${hex}]`]: 'bg-(--accent-primary)',
+      [`text-[${hex}]`]: 'text-(--accent-primary)',
+      [`border-[${hex}]`]: 'border-(--accent-primary)',
+      [`bg-[${hex.toLowerCase()}]`]: 'bg-(--accent-primary)',
+      [`text-[${hex.toLowerCase()}]`]: 'text-(--accent-primary)',
+      [`border-[${hex.toLowerCase()}]`]: 'border-(--accent-primary)',
+    };
+    for (const [k, v] of Object.entries(brandMap)) {
+      if (!(k in effectiveCustomReplacements)) {
+        effectiveCustomReplacements[k] = v;
+      }
+    }
+  }
+
   // 2. Apply semantic token replacements directly to selected source files
   if (options.applyToSourceFiles && Array.isArray(options.targetFiles) && options.targetFiles.length > 0) {
     let baseRoot = cwd;
@@ -727,7 +747,7 @@ export function importAnalyzedProject(
       }
       try {
         const original = fs.readFileSync(resolvedFile, 'utf-8');
-        const tokenized = tokenizeComponentSource(original, options.customReplacements);
+        const tokenized = tokenizeComponentSource(original, effectiveCustomReplacements);
         if (tokenized.appliedCount > 0 && tokenized.tokenizedCode !== original) {
           fs.writeFileSync(resolvedFile, tokenized.tokenizedCode, 'utf-8');
           const relWritten = path.relative(cwd, resolvedFile).split(path.sep).join('/');

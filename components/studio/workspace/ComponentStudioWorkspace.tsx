@@ -15,7 +15,7 @@ export function ComponentStudioWorkspace() {
     <div className="flex-1 min-w-0 h-full flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
       {/* Central Live Stage Pane */}
       <main className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto p-4 sm:p-8 studio-scrollbar">
-        <div className="w-full max-w-xl mx-auto flex flex-col gap-5">
+        <div className="w-full max-w-3xl mx-auto flex flex-col gap-5">
           <StudioStatusBanner />
 
           <div className="flex flex-col gap-5 pb-10">

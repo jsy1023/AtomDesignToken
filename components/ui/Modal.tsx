@@ -50,11 +50,11 @@ export const Modal: React.FC<ModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`atom-card w-full ${MODAL_SIZE_MAP[size]} p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 ${className}`.trim()}
+        className={`atom-card w-full ${MODAL_SIZE_MAP[size]} max-h-[90vh] flex flex-col p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 ${className}`.trim()}
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--atom-border-subtle)]">
+          <div className="shrink-0 flex items-center justify-between pb-4 border-b border-[var(--atom-border-subtle)]">
             <h3 className="text-lg font-bold text-[var(--atom-text-primary)]">{title}</h3>
             <Button
               variant="ghost"
@@ -68,7 +68,7 @@ export const Modal: React.FC<ModalProps> = ({
             </Button>
           </div>
         )}
-        <div className="py-4">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto py-4">{children}</div>
       </div>
     </div>
   );
