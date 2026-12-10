@@ -156,16 +156,18 @@ function generateUxPatternMd() {
   console.log('✅ Generated presets/uxPattern.md & atom.uxPattern.md');
 }
 
-// 4. Generate skills/atomsystem.skill.md
+// 4. Sync skills/atomsystem.skill.md -> .agents/skills/atomsystem/SKILL.md
 function syncSkillMd() {
   const skillsDir = path.join(ROOT_DIR, 'skills');
   ensureDir(skillsDir);
 
-  const sourceSkillPath = path.join(ROOT_DIR, '.agents', 'skills', 'tokens-skills', 'SKILL.md');
-  if (fs.existsSync(sourceSkillPath)) {
-    const content = fs.readFileSync(sourceSkillPath, 'utf-8');
-    fs.writeFileSync(path.join(skillsDir, 'atomsystem.skill.md'), content, 'utf-8');
-    console.log('✅ Synced skills/atomsystem.skill.md');
+  const canonicalSkillPath = path.join(skillsDir, 'atomsystem.skill.md');
+  const agentSkillDir = path.join(ROOT_DIR, '.agents', 'skills', 'atomsystem');
+  if (fs.existsSync(canonicalSkillPath)) {
+    const content = fs.readFileSync(canonicalSkillPath, 'utf-8');
+    ensureDir(agentSkillDir);
+    fs.writeFileSync(path.join(agentSkillDir, 'SKILL.md'), content, 'utf-8');
+    console.log('✅ Synced skills/atomsystem.skill.md -> .agents/skills/atomsystem/SKILL.md');
   }
 }
 
