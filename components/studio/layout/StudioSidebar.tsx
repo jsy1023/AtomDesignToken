@@ -3,6 +3,7 @@
 import React from 'react';
 import { Button, Input } from '@/components/ui';
 import {
+  BookOpen,
   Building2,
   Component,
   FileCode,
@@ -90,6 +91,12 @@ export function StudioSidebar() {
             icon: Building2,
             label: locale === 'ko' ? '브랜드' : 'Brand Settings',
             title: t('tabBrand'),
+          },
+          {
+            id: 'docs' as StudioTab,
+            icon: BookOpen,
+            label: 'Docs',
+            title: locale === 'ko' ? '프로젝트 디자인 문서' : 'Project Design Docs',
           },
         ].map((item) => {
           const Icon = item.icon;

@@ -9,6 +9,7 @@ import { ThemeManagerWorkspace } from '@/components/studio/workspace/ThemeManage
 import { PaletteManagerWorkspace } from '@/components/studio/workspace/PaletteManagerWorkspace';
 import { CodeExportWorkspace } from '@/components/studio/workspace/CodeExportWorkspace';
 import { BrandSettingsWorkspace } from '@/components/studio/workspace/BrandSettingsWorkspace';
+import { ProjectDocsWorkspace } from '@/components/studio/workspace/ProjectDocsWorkspace';
 
 function StudioRouterView() {
   const { activeTab } = useStudio();
@@ -22,6 +23,8 @@ function StudioRouterView() {
       return <CodeExportWorkspace />;
     case 'brand':
       return <BrandSettingsWorkspace />;
+    case 'docs':
+      return <ProjectDocsWorkspace />;
     case 'components':
     default:
       return <ComponentStudioWorkspace />;
