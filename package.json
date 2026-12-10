@@ -91,6 +91,7 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
+    "esbuild": "^0.25.2",
     "inquirer": "^12.4.2",
     "lucide-react": "^1.7.0",
     "tailwind-merge": "^3.5.0"

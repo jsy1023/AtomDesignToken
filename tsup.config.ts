@@ -14,5 +14,5 @@ export default defineConfig({
   outDir: 'dist',
   target: 'node18',
   tsconfig: 'tsconfig.build.json',
-  external: ['react', 'react-dom']
+  external: ['react', 'react-dom', 'esbuild']
 });

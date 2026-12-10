@@ -1,6 +1,7 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { compileTokensToCss } from './tokenCompiler';
 import { analyzeProject, importAnalyzedProject, tokenizeComponentSource } from './projectAnalyzer';
@@ -14,6 +15,10 @@ import {
   saveProjectRegistry,
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
+import {
+  buildComponentPreviewHtml,
+  resolveProjectComponentFile,
+} from './componentPreviewBundler';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10MB guard
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
@@ -83,7 +88,30 @@ function getStudioDistDir(): string {
   }
 }
 
-export function startLocalTokenStudio(options: { port?: number; host?: string; cwd?: string } = {}) {
+function openBrowserUrl(targetUrl: string) {
+  try {
+    const platform = process.platform;
+    let child;
+    if (platform === 'win32') {
+      child = spawn('cmd', ['/c', 'start', '', targetUrl], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+    } else if (platform === 'darwin') {
+      child = spawn('open', [targetUrl], { detached: true, stdio: 'ignore' });
+    } else {
+      child = spawn('xdg-open', [targetUrl], { detached: true, stdio: 'ignore' });
+    }
+    child.unref();
+  } catch {
+    // Non-fatal: user can still open the printed URL manually.
+  }
+}
+
+export function startLocalTokenStudio(
+  options: { port?: number; host?: string; cwd?: string; openBrowser?: boolean; onboarding?: boolean } = {}
+) {
   const port = options.port ?? 4000;
   const host = options.host || '127.0.0.1';
   const cwd = options.cwd || process.cwd();
@@ -276,6 +304,29 @@ export function startLocalTokenStudio(options: { port?: number; host?: string; c
       return;
     }
 
+    if (url.pathname === '/api/studio/component-preview-meta' && req.method === 'GET') {
+      const compId = url.searchParams.get('component') || '';
+      const resolved = resolveProjectComponentFile(cwd, compId);
+      sendJson(res, 200, {
+        available: Boolean(resolved),
+        relPath: resolved?.relPath || null,
+      });
+      return;
+    }
+
+    if (url.pathname === '/api/studio/preview-frame' && req.method === 'GET') {
+      const compId = url.searchParams.get('component') || '';
+      const preview = buildComponentPreviewHtml(cwd, compId);
+      if (!preview) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Component source file not found in project');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(preview.html);
+      return;
+    }
+
     // 5. Backward-Compatible Tokens API (GET / POST)
     if (url.pathname === '/api/tokens' && req.method === 'GET') {
       let data: Record<string, unknown> = {};
@@ -360,12 +411,22 @@ export function startLocalTokenStudio(options: { port?: number; host?: string; c
   });
 
   server.listen(port, host, () => {
+    const baseUrl = `http://localhost:${port}`;
+    const launchUrl = options.onboarding ? `${baseUrl}/?onboarding=1` : baseUrl;
+
     console.log(`\n🎨 AtomSystem Local SSOT Studio running at:`);
-    console.log(`   👉 http://localhost:${port} (bound to ${host})\n`);
+    console.log(`   👉 ${launchUrl} (bound to ${host})\n`);
     console.log(`   Registry SSOT : ${path.relative(cwd, registryPath)}`);
     console.log(`   Tokens file   : ${path.relative(cwd, tokenJsonPath)}`);
     console.log(`   Compiled CSS  : ${path.relative(cwd, cssPath)}`);
+    if (options.onboarding) {
+      console.log(`\n🧭 Guided Onboarding Wizard active — complete 4 steps in your browser.`);
+    }
     console.log(`\nPress Ctrl+C to stop the studio server.\n`);
+
+    if (options.openBrowser) {
+      openBrowserUrl(launchUrl);
+    }
   });
 
   return server;

@@ -1,0 +1,243 @@
+import fs from 'fs';
+import path from 'path';
+import { createRequire } from 'module';
+
+export interface ResolvedComponentFile {
+  filePath: string;
+  relPath: string;
+  exportName: string;
+}
+
+function toPascalCase(id: string): string {
+  return id
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+}
+
+export function resolveProjectComponentFile(
+  cwd: string,
+  componentId: string
+): ResolvedComponentFile | null {
+  const cleanId = componentId.trim();
+  if (!cleanId || cleanId.includes('..') || cleanId.includes('/') || cleanId.includes('\\')) {
+    return null;
+  }
+
+  const pascal = toPascalCase(cleanId);
+  const candidateDirs = [
+    path.join(cwd, 'src', 'components'),
+    path.join(cwd, 'src', 'components', 'ui'),
+    path.join(cwd, 'components', 'ui'),
+    path.join(cwd, 'components'),
+    path.join(cwd, 'app', 'components'),
+    path.join(cwd, 'src', 'app', 'components'),
+  ];
+
+  const targetNames = new Set([
+    `${pascal}.tsx`,
+    `${pascal}.jsx`,
+    `${cleanId}.tsx`,
+    `${cleanId}.jsx`,
+  ]);
+  const lowerTargets = new Set(Array.from(targetNames).map((n) => n.toLowerCase()));
+
+  for (const dir of candidateDirs) {
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+    const entries = fs.readdirSync(dir);
+    for (const entry of entries) {
+      if (targetNames.has(entry) || lowerTargets.has(entry.toLowerCase())) {
+        const full = path.join(dir, entry);
+        if (fs.statSync(full).isFile()) {
+          return {
+            filePath: full,
+            relPath: path.relative(cwd, full).split(path.sep).join('/'),
+            exportName: pascal,
+          };
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+function loadEsbuild(cwd: string): typeof import('esbuild') | null {
+  try {
+    const req = createRequire(import.meta.url);
+    return req('esbuild');
+  } catch {
+    try {
+      const cwdReq = createRequire(path.join(cwd, 'package.json'));
+      return cwdReq('esbuild');
+    } catch {
+      return null;
+    }
+  }
+}
+
+export function buildComponentPreviewHtml(
+  cwd: string,
+  componentId: string
+): { html: string; relPath: string } | null {
+  const resolved = resolveProjectComponentFile(cwd, componentId);
+  if (!resolved) return null;
+
+  const esbuild = loadEsbuild(cwd);
+  if (!esbuild) {
+    return {
+      relPath: resolved.relPath,
+      html: `<!doctype html><html><body style="font-family:sans-serif;padding:16px;color:#666;">esbuild unavailable for live code preview (${resolved.relPath})</body></html>`,
+    };
+  }
+
+  const pkgDir = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+  const nodePaths = [
+    path.join(cwd, 'node_modules'),
+    path.join(pkgDir, 'node_modules'),
+    path.join(process.cwd(), 'node_modules'),
+  ].filter((p) => fs.existsSync(p));
+
+  const importPath = resolved.filePath.split(path.sep).join('/');
+  const virtualEntry = `
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import * as Mod from ${JSON.stringify(importPath)};
+
+const Comp =
+  Mod[${JSON.stringify(resolved.exportName)}] ||
+  Mod.default ||
+  Object.values(Mod).find((v) => typeof v === 'function');
+
+class PreviewErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return React.createElement(
+        'div',
+        { style: { padding: 12, fontSize: 12, color: '#ef4444', fontFamily: 'monospace' } },
+        'Render Error: ' + String(this.state.error?.message || this.state.error)
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function PreviewHost() {
+  const [liveProps, setLiveProps] = React.useState({
+    children: ${JSON.stringify(resolved.exportName)},
+    label: ${JSON.stringify(resolved.exportName)},
+    title: ${JSON.stringify(resolved.exportName)},
+    selected: 'NVDA',
+    symbol: 'NVDA',
+    onSelect: () => {},
+    onChange: () => {},
+  });
+
+  React.useEffect(() => {
+    const onMsg = (ev) => {
+      const data = ev.data;
+      if (!data || data.type !== 'ATOM_PREVIEW_UPDATE') return;
+      if (data.cssVars && typeof data.cssVars === 'object') {
+        Object.entries(data.cssVars).forEach(([k, v]) => {
+          if (typeof v === 'string') {
+            document.documentElement.style.setProperty(k, v);
+          }
+        });
+      }
+      if (data.props && typeof data.props === 'object') {
+        setLiveProps((prev) => ({ ...prev, ...data.props }));
+      }
+    };
+    window.addEventListener('message', onMsg);
+    window.parent?.postMessage({ type: 'ATOM_PREVIEW_READY', componentId: ${JSON.stringify(componentId)} }, '*');
+    const reportHeight = () => {
+      const h = Math.max(document.body?.scrollHeight || 0, document.documentElement?.scrollHeight || 0);
+      if (h > 0) {
+        window.parent?.postMessage({ type: 'ATOM_PREVIEW_HEIGHT', componentId: ${JSON.stringify(componentId)}, height: h }, '*');
+      }
+    };
+    reportHeight();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(reportHeight) : null;
+    if (ro && document.body) ro.observe(document.body);
+    return () => {
+      window.removeEventListener('message', onMsg);
+      if (ro) ro.disconnect();
+    };
+  }, []);
+
+  if (!Comp) {
+    return React.createElement('div', { style: { padding: 12, fontSize: 12, color: '#666' } }, 'No component export found in ${resolved.relPath}');
+  }
+
+  return React.createElement(
+    PreviewErrorBoundary,
+    null,
+    React.createElement(Comp, liveProps)
+  );
+}
+
+const rootEl = document.getElementById('atom-preview-root');
+if (rootEl) {
+  createRoot(rootEl).render(React.createElement(PreviewHost));
+}
+`;
+
+  try {
+    const result = esbuild.buildSync({
+      stdin: {
+        contents: virtualEntry,
+        resolveDir: path.dirname(resolved.filePath),
+        loader: 'tsx',
+      },
+      bundle: true,
+      write: false,
+      format: 'iife',
+      jsx: 'automatic',
+      nodePaths,
+      alias: {
+        '@': cwd,
+      },
+      define: {
+        'process.env.NODE_ENV': '"production"',
+      },
+    });
+
+    const jsCode = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+    const cssPath = path.join(cwd, 'css', 'atom-ui.css');
+    const projectCss = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf-8') : '';
+
+    const html = `<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="/studio.css" />
+  <style id="atom-project-css">${projectCss}</style>
+  <style>
+    body { margin: 0; padding: 16px; background: transparent; color: var(--text-primary, #111111); }
+  </style>
+</head>
+<body>
+  <div id="atom-preview-root"></div>
+  <script>${jsCode}</script>
+</body>
+</html>`;
+
+    return { html, relPath: resolved.relPath };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      relPath: resolved.relPath,
+      html: `<!doctype html><html><body style="font-family:monospace;padding:12px;font-size:12px;color:#ef4444;white-space:pre-wrap;">Bundle Error (${resolved.relPath}):\n${msg.replace(/</g, '&lt;')}</body></html>`,
+    };
+  }
+}
