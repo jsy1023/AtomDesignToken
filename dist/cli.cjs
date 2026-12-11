@@ -23,7 +23,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-11T07:44:10.653Z",
+  updatedAt: "2026-12-11T08:03:59.969Z",
   palette: {
     color: {
       blue: {
@@ -21587,6 +21587,7 @@ var IGNORE_DIRS = /* @__PURE__ */ new Set(["node_modules", ".next", ".git", "dis
 var IGNORE_FILES = /* @__PURE__ */ new Set([
   "globals.css",
   "atom-ui.css",
+  "tokens.css",
   "token.json",
   "tokens.json",
   "tokens.ts",

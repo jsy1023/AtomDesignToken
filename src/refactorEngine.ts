@@ -249,6 +249,7 @@ const IGNORE_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', '
 const IGNORE_FILES = new Set([
   'globals.css',
   'atom-ui.css',
+  'tokens.css',
   'token.json',
   'tokens.json',
   'tokens.ts',

@@ -4,32 +4,13 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 
 :root {
-  --atom-font-sans: 'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-  --atom-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-sans: var(--atom-font-sans);
-  --font-mono: var(--atom-font-mono);
-  
-  /* Minimal Semantic Variables (Clean Swiss Mono, WCAG AA compliant) */
-  --bg-primary: #ffffff;
-  --bg-secondary: #f9f9fb;
-  --text-primary: #111111;
-  --text-secondary: #666666;
-  --text-muted: #888888;
-  --border-subtle: #eaeaea;
-  --border-strong: #d4d4d8;
-  
-  /* Brand Accent: Pure Monochrome */
-  --accent-primary: #111111;
-  --accent-hover: #222222;
-  --accent-light: #f4f4f5;
+  /* Non-conflicting convenience aliases referencing SSOT css/atom-ui.css */
+  --accent-hover: var(--accent-primary-hover);
+  --accent-light: var(--atom-color-primary-subtle);
+  --radius-sm: var(--atom-radius-sm, 4px);
+  --radius-lg: var(--atom-radius-lg, 8px);
+  --radius-full: var(--atom-radius-full, 9999px);
 
-  /* Refined, Crisp Border Radius (Sharp & Minimal) */
-  --radius: 6px;
-  --radius-sm: 4px;
-  --radius-lg: 8px;
-  --radius-full: 9999px;
-
-  /* Container & Layout Semantic Tokens (W3C DTCG Standard) */
   --atom-container-sm: 640px;
   --atom-container-md: 768px;
   --atom-container-lg: 1024px;
@@ -40,47 +21,6 @@
   --atom-layout-gutter: 16px;
   --atom-layout-gutter-lg: 24px;
   --atom-layout-gap: 32px;
-
-  /* Spacing Scale Tokens */
-  --atom-space-1: 4px;
-  --atom-space-2: 8px;
-  --atom-space-3: 12px;
-  --atom-space-4: 16px;
-  --atom-space-5: 20px;
-  --atom-space-6: 24px;
-  --atom-space-8: 32px;
-  --atom-space-12: 48px;
-  --atom-space-16: 64px;
-}
-
-.dark, [data-theme="dark"] {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #141414;
-  --text-primary: #ededed;
-  --text-secondary: #a0a0a0;
-  --text-muted: #707070;
-  --border-subtle: #222222;
-  --border-strong: #333333;
-  
-  --accent-primary: #ffffff;
-  --accent-hover: #eaeaea;
-  --accent-light: #1f1f1f;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-primary: #0a0a0a;
-    --bg-secondary: #141414;
-    --text-primary: #ededed;
-    --text-secondary: #a0a0a0;
-    --text-muted: #707070;
-    --border-subtle: #222222;
-    --border-strong: #333333;
-    
-    --accent-primary: #ffffff;
-    --accent-hover: #eaeaea;
-    --accent-light: #1f1f1f;
-  }
 }
 
 /* Hide scrollbars across browsers */

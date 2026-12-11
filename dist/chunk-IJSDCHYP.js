@@ -1,4 +1,4 @@
-import { INITIAL_SEMANTIC_STATUS_TOKENS, UNIFIED_TOKENS_DOCUMENT, AtomTokenSystem } from './chunk-UIPYVRNF.js';
+import { INITIAL_SEMANTIC_STATUS_TOKENS, UNIFIED_TOKENS_DOCUMENT, AtomTokenSystem } from './chunk-6QQNPGY5.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -765,6 +765,7 @@ var IGNORE_DIRS = /* @__PURE__ */ new Set(["node_modules", ".next", ".git", "dis
 var IGNORE_FILES = /* @__PURE__ */ new Set([
   "globals.css",
   "atom-ui.css",
+  "tokens.css",
   "token.json",
   "tokens.json",
   "tokens.ts",
@@ -862,5 +863,5 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
 }
 
 export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory };
-//# sourceMappingURL=chunk-YMWJCAIO.js.map
-//# sourceMappingURL=chunk-YMWJCAIO.js.map
+//# sourceMappingURL=chunk-IJSDCHYP.js.map
+//# sourceMappingURL=chunk-IJSDCHYP.js.map

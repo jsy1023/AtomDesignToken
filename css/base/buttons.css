@@ -39,7 +39,7 @@
 }
 .atom-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--atom-bg-primary, #ffffff), 0 0 0 4px var(--atom-primary, #3182f6);
+  box-shadow: 0 0 0 2px var(--atom-bg-primary), 0 0 0 4px var(--atom-primary);
 }
 .atom-btn:disabled, .atom-btn[aria-disabled="true"] {
   opacity: 0.48;
@@ -427,8 +427,8 @@
 .atom-button--info,
 .atom-btn[data-variable="info"],
 [data-component="button"][data-variable="info"] {
-  background-color: var(--atom-palette-blue-500);
+  background-color: var(--atom-color-info, var(--accent-primary));
   color: #ffffff;
-  border-color: var(--atom-palette-blue-500);
+  border-color: var(--atom-color-info, var(--accent-primary));
 }
 

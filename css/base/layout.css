@@ -46,7 +46,7 @@
 
 /* Browser Surface Polish */
 ::selection {
-  background-color: color-mix(in srgb, var(--atom-primary, #3182f6) 18%, transparent);
+  background-color: color-mix(in srgb, var(--atom-primary) 18%, transparent);
   color: var(--atom-text-primary);
 }
 .atom-tabular {

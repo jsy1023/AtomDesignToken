@@ -60,6 +60,7 @@ const ONBOARDING_STEPS: { step: OnboardingStep; labelKo: string; labelEn: string
 ];
 
 const NEW_PROJECT_PRESETS = [
+  // atom-ignore-next-line
   { id: 'ocean-blue', name: 'Ocean Blue', color: '#3182f6', descKo: '토스 스타일 깔끔한 블루', descEn: 'Clean modern blue' },
   { id: 'emerald-eco', name: 'Emerald Eco', color: '#10b981', descKo: '신뢰감 있는 그린/민트', descEn: 'Fresh emerald & mint' },
   { id: 'violet-tech', name: 'Modern Violet', color: '#7c3aed', descKo: '크리에이티브 바이올렛', descEn: 'Creative violet accent' },
@@ -112,6 +113,7 @@ export function StudioOnboardingWizard() {
       setAnalyzeSummary({
         projectRoot: data.report.projectRoot || '',
         scannedFiles: data.report.scannedFiles || 0,
+        // atom-ignore-next-line
         suggestedBrandColor: data.report.suggestedBrandColor || '#3182f6',
         candidateCount: Array.isArray(data.report.candidates) ? data.report.candidates.length : 0,
         extractedColorCount: Array.isArray(data.report.extractedColors) ? data.report.extractedColors.length : 0,
