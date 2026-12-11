@@ -118,10 +118,11 @@ interface StudioTheme {
     };
     borderRadius: string;
     fontFamily?: string;
+    componentTypes?: Record<string, string>;
     isCustom?: boolean;
 }
 /**
- * Unified SSOT themes loaded directly from `tokens/tokens.json` (`theme.presets` referencing `palette.*`).
+ * Unified SSOT themes loaded from `tokens/tokens.json` + curated DESIGN.md themes.
  */
 declare const INITIAL_STUDIO_THEMES: StudioTheme[];
 /**

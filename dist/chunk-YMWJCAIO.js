@@ -1,4 +1,4 @@
-import { INITIAL_SEMANTIC_STATUS_TOKENS, UNIFIED_TOKENS_DOCUMENT, AtomTokenSystem } from './chunk-DAU53RED.js';
+import { INITIAL_SEMANTIC_STATUS_TOKENS, UNIFIED_TOKENS_DOCUMENT, AtomTokenSystem } from './chunk-UIPYVRNF.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -36,7 +36,7 @@ function exportStudioToTokensJson(palette, components, statusTokens = INITIAL_SE
   return `${system.toJson(true)}
 `;
 }
-function exportStudioToCSS(palette, components, statusTokens = INITIAL_SEMANTIC_STATUS_TOKENS, basePalette = UNIFIED_TOKENS_DOCUMENT.palette) {
+function exportStudioToCSS(palette, components, statusTokens = INITIAL_SEMANTIC_STATUS_TOKENS, basePalette = UNIFIED_TOKENS_DOCUMENT.palette, activeTheme) {
   const cdnUrls = /* @__PURE__ */ new Set();
   palette.forEach((p) => {
     if (p.cdnUrl && p.cdnUrl.trim()) {
@@ -374,7 +374,7 @@ body {
       }
     });
   });
-  const customStyles = exportStudioCustomComponentStyles(components);
+  const customStyles = exportStudioCustomComponentStyles(components, activeTheme);
   if (customStyles) {
     css += `
 ${customStyles}
@@ -382,7 +382,7 @@ ${customStyles}
   }
   return css;
 }
-function exportStudioCustomComponentStyles(components) {
+function exportStudioCustomComponentStyles(components, activeTheme) {
   const blocks = [];
   components.forEach((comp) => {
     if (!BUILTIN_CSS_HANDLED_IDS.has(comp.id)) {
@@ -449,6 +449,92 @@ ${traitLines.join("\n")}
         );
       }
     });
+    (comp.variables || []).forEach((v, varIdx) => {
+      const tbMap = v.typeBindings || {};
+      Object.entries(tbMap).forEach(([typeId, bindings]) => {
+        if (!bindings || typeof bindings !== "object") return;
+        const propLines = [];
+        if (bindings.background) propLines.push(`  background-color: var(${bindings.background});`);
+        if (bindings.textColor) propLines.push(`  color: var(${bindings.textColor});`);
+        if (bindings.borderColor) propLines.push(`  border-color: var(${bindings.borderColor});`);
+        if (bindings.borderRadius) propLines.push(`  border-radius: var(${bindings.borderRadius});`);
+        if (propLines.length > 0) {
+          const selectors = [
+            `[data-component="${comp.id}"][data-variable="${v.id}"][data-type="${typeId}"]`,
+            `.atom-${comp.id}--${v.id}.atom-${comp.id}--type-${typeId}`
+          ];
+          if (varIdx === 0) {
+            selectors.push(`[data-component="${comp.id}"][data-type="${typeId}"]`);
+            selectors.push(`.atom-${comp.id}--type-${typeId}`);
+          }
+          blocks.push(`${selectors.join(",\n")} {
+${propLines.join("\n")}
+}`);
+        }
+        if (bindings.activeBackground || bindings.activeText) {
+          const activeLines = [];
+          if (bindings.activeBackground) activeLines.push(`  background-color: var(${bindings.activeBackground});`);
+          if (bindings.activeText) activeLines.push(`  color: var(${bindings.activeText});`);
+          blocks.push(
+            `[data-component="${comp.id}"][data-type="${typeId}"] [aria-current="page"],
+.atom-${comp.id}--type-${typeId} [aria-current="page"] {
+${activeLines.join("\n")}
+}`
+          );
+        }
+      });
+    });
+    const themeDefaultTypeId = activeTheme?.componentTypes?.[comp.id];
+    if (themeDefaultTypeId) {
+      const matchedType = (comp.types || []).find((tp) => tp.id === themeDefaultTypeId);
+      const defaultVar = comp.variables?.[0];
+      const defaultBindings = defaultVar?.typeBindings?.[themeDefaultTypeId];
+      const defaultLines = [];
+      if (matchedType?.visualTraits) {
+        if (matchedType.visualTraits.hasBackground === false) defaultLines.push(`  background-color: transparent;`);
+        if (matchedType.visualTraits.hasBorder === false) defaultLines.push(`  border-color: transparent;`);
+        else if (matchedType.visualTraits.hasBorder === true) defaultLines.push(`  border-style: solid; border-width: 1px;`);
+        if (matchedType.visualTraits.borderRadius) defaultLines.push(`  border-radius: ${matchedType.visualTraits.borderRadius};`);
+        if (matchedType.visualTraits.shadow) defaultLines.push(`  box-shadow: ${matchedType.visualTraits.shadow};`);
+      }
+      if (defaultBindings) {
+        if (defaultBindings.background) {
+          defaultLines.push(`  background-color: var(${defaultBindings.background});`);
+          defaultLines.push(`  --bg-primary: var(${defaultBindings.background});`);
+          defaultLines.push(`  --bg-secondary: var(${defaultBindings.background});`);
+        }
+        if (defaultBindings.textColor) {
+          defaultLines.push(`  color: var(${defaultBindings.textColor});`);
+          defaultLines.push(`  --text-primary: var(${defaultBindings.textColor});`);
+          defaultLines.push(
+            `  --text-secondary: color-mix(in srgb, var(${defaultBindings.textColor}) 75%, transparent);`
+          );
+        }
+        if (defaultBindings.borderColor) {
+          defaultLines.push(`  border-color: var(${defaultBindings.borderColor});`);
+          defaultLines.push(`  --border-subtle: var(${defaultBindings.borderColor});`);
+        }
+        if (defaultBindings.borderRadius) defaultLines.push(`  border-radius: var(${defaultBindings.borderRadius});`);
+      }
+      if (defaultLines.length > 0) {
+        blocks.push(
+          `/* Theme Default Type: ${comp.id} -> ${themeDefaultTypeId} */
+[data-component="${comp.id}"]:not([data-type]) {
+${defaultLines.join("\n")}
+}`
+        );
+      }
+      if (defaultBindings && (defaultBindings.activeBackground || defaultBindings.activeText)) {
+        const activeLines = [];
+        if (defaultBindings.activeBackground) activeLines.push(`  background-color: var(${defaultBindings.activeBackground});`);
+        if (defaultBindings.activeText) activeLines.push(`  color: var(${defaultBindings.activeText});`);
+        blocks.push(
+          `[data-component="${comp.id}"]:not([data-type]) [aria-current="page"] {
+${activeLines.join("\n")}
+}`
+        );
+      }
+    }
     if (comp.customCss && comp.customCss.trim()) {
       blocks.push(`/* Custom CSS: ${comp.id} */
 ${comp.customCss.trim()}`);
@@ -776,5 +862,5 @@ function scanAndRefactorDirectory(rootDir, options = {}) {
 }
 
 export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory };
-//# sourceMappingURL=chunk-D4CMH2HQ.js.map
-//# sourceMappingURL=chunk-D4CMH2HQ.js.map
+//# sourceMappingURL=chunk-YMWJCAIO.js.map
+//# sourceMappingURL=chunk-YMWJCAIO.js.map

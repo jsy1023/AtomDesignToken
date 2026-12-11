@@ -1,6 +1,6 @@
-export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-D4CMH2HQ.js';
-import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-DAU53RED.js';
-export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-DAU53RED.js';
+export { STUDIO_CUSTOM_STYLES_END, STUDIO_CUSTOM_STYLES_START, TOKEN_REPLACEMENTS, exportStudioCustomComponentStyles, exportStudioToCSS, exportStudioToTokensJson, scanAndRefactorDirectory } from './chunk-YMWJCAIO.js';
+import { atomTokens, INITIAL_STUDIO_THEMES, INITIAL_PALETTE_VARIABLES } from './chunk-UIPYVRNF.js';
+export { AI_COMPONENT_SUBMISSION_TEMPLATE, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver } from './chunk-UIPYVRNF.js';
 import React34, { useEffect, useState, useRef, useId, useCallback, useMemo } from 'react';
 import { X, Bell, AlertCircle, AlertTriangle, CheckCircle2, Info, ChevronDown, Search, Check, Sparkles, Palette, RotateCcw, Maximize2, Type, Moon, Sun, RefreshCw, Download, TrendingUp, TrendingDown, Filter, CreditCard, Activity, Users, DollarSign } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -3842,6 +3842,7 @@ var Sidebar = React34.forwardRef(
     collapsed = false,
     variable = "default",
     variant,
+    componentType,
     size = "md",
     width = "260px",
     collapsedWidth = "72px",
@@ -3852,15 +3853,17 @@ var Sidebar = React34.forwardRef(
   }, ref) => {
     const currentWidth = collapsed ? collapsedWidth : width;
     const activeVar = variant || variable;
+    const typeClass = componentType ? `atom-sidebar--type-${componentType}` : "";
     return /* @__PURE__ */ React34.createElement(
       "aside",
       {
         ref,
         "data-component": "sidebar",
         "data-variable": activeVar,
+        "data-type": componentType,
         "data-collapsed": collapsed,
         style: { width: currentWidth, ...style },
-        className: `atom-sidebar atom-sidebar--${activeVar} shrink-0 bg-(--bg-secondary)/40 border-r border-(--border-subtle) flex flex-col h-full transition-[width] duration-200 select-none ${className}`,
+        className: `atom-sidebar atom-sidebar--${activeVar} ${typeClass} shrink-0 ${componentType ? "" : "bg-(--bg-secondary)/40"} border-r border-(--border-subtle) flex flex-col h-full transition-[width] duration-200 select-none ${className}`,
         ...props
       },
       children

@@ -5938,7 +5938,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-10T08:39:56.910Z",
+  updatedAt: "2026-12-11T07:44:10.653Z",
   palette: {
     color: {
       blue: {
@@ -6488,7 +6488,7 @@ var tokens_default = {
       "4": {
         $value: "16px",
         $type: "dimension",
-        $description: "\uD45C\uC900 \uCEF4\uD3EC\uB10C\uD2B8 \uB0B4\uBD80 \uD328\uB529",
+        $description: "\uD45C\uC900 \uCEF4\uD3EC\uB10C\uD2B8 \uB0B4\uBD80 \uFFFD\uFFFD\uB529",
         name: "Space 4 (16px)",
         variable: "--atom-space-4",
         px: 16
@@ -7098,7 +7098,7 @@ var tokens_default = {
         mode: "light",
         category: "fintech",
         brandColor: "{palette.color.blue.500}",
-        borderRadius: "{palette.radius.md}",
+        borderRadius: "{palette.radius.sm}",
         tokens: {
           primary: {
             $value: "{palette.color.blue.500}",
@@ -7592,6 +7592,3780 @@ var tokens_default = {
           statusWarning: {
             $value: "{palette.color.amber.500}",
             targetVariable: "--atom-palette-amber-500"
+          }
+        }
+      },
+      "1win": {
+        id: "1win",
+        name: "1win Analysis",
+        description: "An analysis of 1win's design language \u2014 a near-black crypto casino and sportsbook built on Inter at heavy weights, where a vivid green action color and an electric blue secondary carry every CTA across dense, full-bleed game-tile rails, pro",
+        mode: "dark",
+        category: "fintech",
+        brandColor: "#00b24b",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Inter",
+        tokens: {
+          primary: {
+            $value: "#00b24b"
+          },
+          primaryHover: {
+            $value: "#00b24b"
+          },
+          primaryLight: {
+            $value: "#00b24b26"
+          },
+          bgPrimary: {
+            $value: "#141415"
+          },
+          bgSecondary: {
+            $value: "#2e3035"
+          },
+          textPrimary: {
+            $value: "#f0f2f5"
+          },
+          textSecondary: {
+            $value: "#9aa1b1"
+          },
+          textMuted: {
+            $value: "#53575f"
+          },
+          borderSubtle: {
+            $value: "#2d2f33"
+          },
+          borderStrong: {
+            $value: "#3d414a"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      airbnb: {
+        id: "airbnb",
+        name: "Airbnb",
+        description: "A warm, generous consumer marketplace anchored on a clean white canvas and Airbnb Rausch (#ff385c), the single brand voltage that carries every primary CTA, search-button orb, and rating dot. Type runs Airbnb Cereal VF at modest weights \u2014 d",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#ff385c",
+        borderRadius: "14px",
+        fontFamily: "'Airbnb Cereal VF', Circular, -apple-system, system-ui, Roboto, 'Helvetica Neue', sans-serif",
+        tokens: {
+          primary: {
+            $value: "#ff385c"
+          },
+          primaryHover: {
+            $value: "#ff385c"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#222222"
+          },
+          textSecondary: {
+            $value: "#6a6a6a"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#dddddd"
+          },
+          borderStrong: {
+            $value: "#c1c1c1"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      airtable: {
+        id: "airtable",
+        name: "Airtable",
+        description: "A sober, editorial workflow-software interface anchored on white canvas and dark-ink type, where brand voltage comes from full-bleed signature cards in coral, dark green, peach, and dark navy that punctuate long-scroll explainer pages. Prim",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#181d26",
+        borderRadius: "10px",
+        fontFamily: "Haas Groot Disp, Haas, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#181d26"
+          },
+          primaryHover: {
+            $value: "#181d26"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#181d26"
+          },
+          textSecondary: {
+            $value: "#41454d"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#dddddd"
+          },
+          borderStrong: {
+            $value: "#9297a0"
+          },
+          statusSuccess: {
+            $value: "#006400"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      aljazeera: {
+        id: "aljazeera",
+        name: "Al Jazeera Analysis",
+        description: "An analysis of Al Jazeera's design language \u2014 a hard-news editorial system built on flat white paper and dense Roboto headline stacks, signed by one saturated orange used as logo block and section-eyebrow bar, punctuated by a live-red that ",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#fa9000",
+        borderRadius: "10px",
+        fontFamily: "Roboto",
+        tokens: {
+          primary: {
+            $value: "#fa9000"
+          },
+          primaryHover: {
+            $value: "#fa9000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#d8d8d8"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      apple: {
+        id: "apple",
+        name: "Apple",
+        description: "A photography-first interface that turns marketing into a museum gallery. Edge-to-edge product tiles alternate light and dark canvases, framed by SF Pro Display headlines with negative letter-spacing and a single Action Blue (#0066cc) inter",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#0066cc",
+        borderRadius: "11px",
+        fontFamily: "SF Pro Display, system-ui, -apple-system, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#0066cc"
+          },
+          primaryHover: {
+            $value: "#0071e3"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#1d1d1f"
+          },
+          textSecondary: {
+            $value: "#cccccc"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e0e0e0"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      binance: {
+        id: "binance",
+        name: "Binance",
+        description: "A confident financial-platform interface anchored on a deep near-black canvas, where Binance's iconic yellow (#FCD535) carries every primary CTA, brand accent, and value-claim moment. Type runs Binance's custom BinanceNova / BinancePlex sta",
+        mode: "light",
+        category: "fintech",
+        brandColor: "#fcd535",
+        borderRadius: "6px",
+        fontFamily: "BinanceNova, -apple-system, BlinkMacSystemFont, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#fcd535"
+          },
+          primaryHover: {
+            $value: "#fcd535"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#181a20"
+          },
+          textSecondary: {
+            $value: "#707a8a"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#cdd1d6"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      bmw: {
+        id: "bmw",
+        name: "BMW",
+        description: "BMW's corporate site \u2014 distinct from BMW M's motorsport-bombastic variant, this is a measured and settled corporate-automotive interface. On a light (cream-tinted white) canvas, BMW corporate blue (#1c69d4) carries every primary CTA; dark n",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#1c69d4",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "'BMW Type Next Latin', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#1c69d4"
+          },
+          primaryHover: {
+            $value: "#1c69d4"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#fafafa"
+          },
+          textPrimary: {
+            $value: "#262626"
+          },
+          textSecondary: {
+            $value: "#6b6b6b"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e6e6e6"
+          },
+          borderStrong: {
+            $value: "#cccccc"
+          },
+          statusSuccess: {
+            $value: "#22c55e"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      "bmw-m": {
+        id: "bmw-m",
+        name: "BMW-M",
+        description: "A motorsport-engineering interface anchored on a near-black canvas with white BMW Type Next Latin display headlines in confident UPPERCASE. The brand carries no decorative voltage \u2014 its energy comes from full-bleed automotive photography (c",
+        mode: "dark",
+        category: "dark",
+        brandColor: "#ffffff",
+        borderRadius: "6px",
+        fontFamily: "BMWTypeNextLatin, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#ffffff"
+          },
+          primaryHover: {
+            $value: "#ffffff"
+          },
+          primaryLight: {
+            $value: "#ffffff26"
+          },
+          bgPrimary: {
+            $value: "#000000"
+          },
+          bgSecondary: {
+            $value: "#1a1a1a"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#7e7e7e"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#3c3c3c"
+          },
+          borderStrong: {
+            $value: "#262626"
+          },
+          statusSuccess: {
+            $value: "#0fa336"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f4b400"
+          }
+        }
+      },
+      bugatti: {
+        id: "bugatti",
+        name: "Bugatti",
+        description: "An austere luxury-automotive interface that uses near-pure black canvas, white uppercase letterspaced display, and full-bleed automotive photography as the only voltage. The system runs three custom Bugatti typefaces \u2014 Bugatti Display, Buga",
+        mode: "dark",
+        category: "dark",
+        brandColor: "#ffffff",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "Bugatti Display, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#ffffff"
+          },
+          primaryHover: {
+            $value: "#ffffff"
+          },
+          primaryLight: {
+            $value: "#ffffff26"
+          },
+          bgPrimary: {
+            $value: "#000000"
+          },
+          bgSecondary: {
+            $value: "#141414"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#999999"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#262626"
+          },
+          borderStrong: {
+            $value: "#3a3a3a"
+          },
+          statusSuccess: {
+            $value: "#5fa657"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#d4a017"
+          }
+        }
+      },
+      cal: {
+        id: "cal",
+        name: "Cal.com",
+        description: "A clean, calendar-software-first interface anchored on white canvas with black primary CTAs and custom Cal Sans display typography. The system reads as friendly modern SaaS \u2014 generous whitespace, soft-rounded cards (~12px), product UI fragm",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#111111",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Cal Sans, Inter, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#111111"
+          },
+          primaryHover: {
+            $value: "#111111"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f5f5f5"
+          },
+          textPrimary: {
+            $value: "#111111"
+          },
+          textSecondary: {
+            $value: "#6b7280"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e7eb"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      claude: {
+        id: "claude",
+        name: "Claude",
+        description: "A warm-canvas editorial interface for Anthropic's Claude product. The system anchors on a tinted cream canvas with serif display headlines, warm coral CTAs, and dark navy product surfaces (code editor mockups, model showcase cards). Brand v",
+        mode: "light",
+        category: "developer",
+        brandColor: "#cc785c",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Copernicus, Tiempos Headline, serif",
+        tokens: {
+          primary: {
+            $value: "#cc785c"
+          },
+          primaryHover: {
+            $value: "#cc785c"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#faf9f5"
+          },
+          bgSecondary: {
+            $value: "#efe9de"
+          },
+          textPrimary: {
+            $value: "#141413"
+          },
+          textSecondary: {
+            $value: "#6c6a64"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e6dfd8"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#5db872"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#d4a017"
+          }
+        }
+      },
+      clay: {
+        id: "clay",
+        name: "Clay",
+        description: "A vibrant claymation-meets-data interface for Clay.com (GTM data-orchestration platform). Anchors on white canvas with dark-navy primary CTAs, custom rounded display type, and saturated single-color feature cards \u2014 hot pink, deep teal, lave",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#0a0a0a",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "Plain Black, Inter, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#0a0a0a"
+          },
+          primaryHover: {
+            $value: "#0a0a0a"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#fffaf0"
+          },
+          bgSecondary: {
+            $value: "#f5f0e0"
+          },
+          textPrimary: {
+            $value: "#0a0a0a"
+          },
+          textSecondary: {
+            $value: "#6a6a6a"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e5e5"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#22c55e"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      clickhouse: {
+        id: "clickhouse",
+        name: "ClickHouse",
+        description: "A high-performance database interface anchored on near-pure black canvas with electric yellow as the brand voltage. White typography in confident sans, yellow CTAs, and yellow-text stat numbers carry the brand voice across every page. Code ",
+        mode: "dark",
+        category: "dark",
+        brandColor: "#faff69",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Inter, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#faff69"
+          },
+          primaryHover: {
+            $value: "#faff69"
+          },
+          primaryLight: {
+            $value: "#faff6926"
+          },
+          bgPrimary: {
+            $value: "#0a0a0a"
+          },
+          bgSecondary: {
+            $value: "#1a1a1a"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#888888"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#2a2a2a"
+          },
+          borderStrong: {
+            $value: "#3a3a3a"
+          },
+          statusSuccess: {
+            $value: "#22c55e"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      cohere: {
+        id: "cohere",
+        name: "Cohere",
+        description: "Cohere's 2026 web system is a controlled enterprise AI interface built from stark white editorial space, deep green-black product bands, soft mineral surfaces, rounded media cards, and a distinctive type split between monospaced-feeling dis",
+        mode: "light",
+        category: "developer",
+        brandColor: "#17171c",
+        borderRadius: "{palette.radius.xl}",
+        fontFamily: "CohereText",
+        tokens: {
+          primary: {
+            $value: "#17171c"
+          },
+          primaryHover: {
+            $value: "#17171c"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#212121"
+          },
+          textSecondary: {
+            $value: "#616161"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#d9d9dd"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      coinbase: {
+        id: "coinbase",
+        name: "Coinbase",
+        description: "An institutional-grade crypto exchange whose marketing surfaces read like a quietly-confident financial-services brand. The base canvas is pure white; Coinbase Blue (`#0052ff`) is the single brand voltage, used scarcely on primary CTAs, sig",
+        mode: "light",
+        category: "fintech",
+        brandColor: "#0052ff",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "'Coinbase Display', sans-serif",
+        tokens: {
+          primary: {
+            $value: "#0052ff"
+          },
+          primaryHover: {
+            $value: "#0052ff"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#0a0b0d"
+          },
+          textSecondary: {
+            $value: "#7c828a"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#dee1e6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      composio: {
+        id: "composio",
+        name: "Composio",
+        description: "A developer-tools brand for AI-agent tool integration whose marketing surfaces lean into a dark, technical aesthetic with a single deep-electric-blue voltage (`#0007cd`). The page floor is near-black (`#0f0f0f`); cards float above on subtle",
+        mode: "dark",
+        category: "dark",
+        brandColor: "#0007cd",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "'abcDiatype', ui-sans-serif, system-ui, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#0007cd"
+          },
+          primaryHover: {
+            $value: "#0007cd"
+          },
+          primaryLight: {
+            $value: "#0007cd26"
+          },
+          bgPrimary: {
+            $value: "#0f0f0f"
+          },
+          bgSecondary: {
+            $value: "#181818"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#888888"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#222222"
+          },
+          borderStrong: {
+            $value: "#333333"
+          },
+          statusSuccess: {
+            $value: "#33d17a"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      cursor: {
+        id: "cursor",
+        name: "Cursor",
+        description: "An AI-first code editor whose marketing site reads like a quietly-confident developer-tools brand with a warm-cream editorial canvas (`#f7f7f4`) instead of the typical dark IDE atmosphere. Near-black warm ink (`#26251e`) carries body and di",
+        mode: "light",
+        category: "developer",
+        brandColor: "#f54e00",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "'CursorGothic', sans-serif",
+        tokens: {
+          primary: {
+            $value: "#f54e00"
+          },
+          primaryHover: {
+            $value: "#f54e00"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#f7f7f4"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#26251e"
+          },
+          textSecondary: {
+            $value: "#807d72"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e6e5e0"
+          },
+          borderStrong: {
+            $value: "#cfcdc4"
+          },
+          statusSuccess: {
+            $value: "#1f8a65"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      "dell-1996": {
+        id: "dell-1996",
+        name: "Dell 1996 Inspired",
+        description: `An inspired interpretation of Dell.com's 1996 design language \u2014 a catalog-era enterprise web design built around a literal black page frame, vivid flat color-block \\"ribbon cards\\" tinted in sage, salmon, periwinkle, sky, peach and lime, ch`,
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#e91d2a",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "Times New Roman",
+        tokens: {
+          primary: {
+            $value: "#e91d2a"
+          },
+          primaryHover: {
+            $value: "#e91d2a"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      dji: {
+        id: "dji",
+        name: "DJI Analysis",
+        description: "An analysis of DJI's design language \u2014 a product-photography showroom for drones and cameras, where full-bleed studio renders sit in square, gutter-separated tiles on a white canvas, every action is a rounded pill in a single engineering bl",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: '#0070d5"          # DJI Blue \u2014 Store pill, Buy Now pills, active selector, announcement link',
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Open Sans",
+        tokens: {
+          primary: {
+            $value: '#0070d5"          # DJI Blue \u2014 Store pill, Buy Now pills, active selector, announcement link'
+          },
+          primaryHover: {
+            $value: '#0070d5"          # DJI Blue \u2014 Store pill, Buy Now pills, active selector, announcement link'
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: '#ffffff"           # page canvas, cards, nav, purchase bar'
+          },
+          bgSecondary: {
+            $value: '#f7f9fa"      # feature-link band, store panels, In the Box tiles, store footer'
+          },
+          textPrimary: {
+            $value: '#262626"              # headings and body (black at 85%)'
+          },
+          textSecondary: {
+            $value: '#595959"    # secondary text, inactive tabs (black at 65%)'
+          },
+          textMuted: {
+            $value: '#8c8c8c"     # tile eyebrows (black at 45%)'
+          },
+          borderSubtle: {
+            $value: '#f0f0f0"         # tab track rule'
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      elevenlabs: {
+        id: "elevenlabs",
+        name: "ElevenLabs",
+        description: "A voice-AI brand whose marketing surfaces read like a quietly editorial print magazine. The base canvas is off-white (`#f5f5f5`) holding warm near-black ink (`#292524`); the brand voltage is photographic, not chromatic \u2014 soft pastel atmosph",
+        mode: "light",
+        category: "developer",
+        brandColor: "#292524",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "'Waldenburg', serif",
+        tokens: {
+          primary: {
+            $value: "#292524"
+          },
+          primaryHover: {
+            $value: "#292524"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#f5f5f5"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#0c0a09"
+          },
+          textSecondary: {
+            $value: "#777169"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e7e5e4"
+          },
+          borderStrong: {
+            $value: "#d6d3d1"
+          },
+          statusSuccess: {
+            $value: "#16a34a"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      expo: {
+        id: "expo",
+        name: "Expo",
+        description: "A React Native developer-platform whose marketing site reads like a quietly-confident infrastructure brand. The base canvas is pure white with a soft sky-blue gradient atmospheric wash behind the hero; near-black ink (`#171717`) carries bod",
+        mode: "light",
+        category: "developer",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "'Inter', sans-serif",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#171717"
+          },
+          textSecondary: {
+            $value: "#999999"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f0f0f3"
+          },
+          borderStrong: {
+            $value: "#dcdee0"
+          },
+          statusSuccess: {
+            $value: "#16a34a"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      ferrari: {
+        id: "ferrari",
+        name: "Ferrari",
+        description: "A luxury-automotive brand whose marketing surfaces read as cinematic editorial. The base canvas is **near-black** (`#181818`) holding pure white display type; white-canvas bands appear only inside specific editorial contexts (preowned listi",
+        mode: "dark",
+        category: "dark",
+        brandColor: "#da291c",
+        borderRadius: "6px",
+        fontFamily: "'FerrariSans', sans-serif",
+        tokens: {
+          primary: {
+            $value: "#da291c"
+          },
+          primaryHover: {
+            $value: "#9d2211"
+          },
+          primaryLight: {
+            $value: "#da291c26"
+          },
+          bgPrimary: {
+            $value: "#181818"
+          },
+          bgSecondary: {
+            $value: "#303030"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#666666"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#303030"
+          },
+          borderStrong: {
+            $value: "#3d414a"
+          },
+          statusSuccess: {
+            $value: "#03904a"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f13a2c"
+          }
+        }
+      },
+      figma: {
+        id: "figma",
+        name: "Figma",
+        description: "A confident black-and-white editorial frame interrupted by oversized, hand-cut pastel color blocks. The marketing canvas is rigorously monochrome \u2014 figmaSans variable type, pure white surfaces, pure black ink, pill-shaped CTAs \u2014 while each ",
+        mode: "light",
+        category: "developer",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "figmaSans",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e6e6e6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#1ea64a"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      framer: {
+        id: "framer",
+        name: "Framer",
+        description: "A confident dark-canvas builder marketing site that treats the page like a working artboard \u2014 pure black surfaces, white display type set in GT Walsheim Medium with aggressive negative tracking, and a single confident blue (#0099ff) reserve",
+        mode: "dark",
+        category: "developer",
+        brandColor: "#ffffff",
+        borderRadius: "10px",
+        fontFamily: "GT Walsheim Medium",
+        tokens: {
+          primary: {
+            $value: "#ffffff"
+          },
+          primaryHover: {
+            $value: "#ffffff"
+          },
+          primaryLight: {
+            $value: "#ffffff26"
+          },
+          bgPrimary: {
+            $value: "#090909"
+          },
+          bgSecondary: {
+            $value: "#141414"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#999999"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#262626"
+          },
+          borderStrong: {
+            $value: "#3d414a"
+          },
+          statusSuccess: {
+            $value: "#22c55e"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      hashicorp: {
+        id: "hashicorp",
+        name: "HashiCorp",
+        description: "An enterprise-infrastructure marketing canvas built around a near-black ground (#000000) and a system of per-product accent colors \u2014 Terraform purple, Vault yellow, Consul pink, Waypoint cyan, Vagrant blue \u2014 that act as identity tokens rath",
+        mode: "dark",
+        category: "dark",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "hashicorpSans",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#00000026"
+          },
+          bgPrimary: {
+            $value: "#000000"
+          },
+          bgSecondary: {
+            $value: "#15181e"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#b2b6bd"
+          },
+          textMuted: {
+            $value: "#656a76"
+          },
+          borderSubtle: {
+            $value: "#3b3d45"
+          },
+          borderStrong: {
+            $value: "#3d414a"
+          },
+          statusSuccess: {
+            $value: "#00ca8e"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#ffcf25"
+          }
+        }
+      },
+      hp: {
+        id: "hp",
+        name: "HP",
+        description: "An inspired interpretation of HP's design language \u2014 a white-paper enterprise-consumer system anchored by HP Electric Blue (`#024ad8`) as the lone signal CTA, near-black ink (`#1a1a1a`) for headlines, geometric Forma-DJR sans throughout, an",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#024ad8",
+        borderRadius: "{palette.radius.sm}",
+        fontFamily: "Forma DJR Micro",
+        tokens: {
+          primary: {
+            $value: "#024ad8"
+          },
+          primaryHover: {
+            $value: "#0e3191"
+          },
+          primaryLight: {
+            $value: "#c9e0fc"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#1a1a1a"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e8e8e8"
+          },
+          borderStrong: {
+            $value: "#c2c2c2"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      ibm: {
+        id: "ibm",
+        name: "IBM",
+        description: "An enterprise-marketing canvas faithful to Carbon Design System: white surfaces, charcoal type, IBM Blue (#0f62fe) as the single confident accent, and a deliberately flat-square aesthetic where corners stay at 0\u20134px. Type runs IBM Plex Sans",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#0f62fe",
+        borderRadius: "6px",
+        fontFamily: "IBM Plex Sans",
+        tokens: {
+          primary: {
+            $value: "#0f62fe"
+          },
+          primaryHover: {
+            $value: "#0f62fe"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f4f4f4"
+          },
+          textPrimary: {
+            $value: "#161616"
+          },
+          textSecondary: {
+            $value: "#525252"
+          },
+          textMuted: {
+            $value: "#8c8c8c"
+          },
+          borderSubtle: {
+            $value: "#e0e0e0"
+          },
+          borderStrong: {
+            $value: "#161616"
+          },
+          statusSuccess: {
+            $value: "#24a148"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f1c21b"
+          }
+        }
+      },
+      intercom: {
+        id: "intercom",
+        name: "Intercom",
+        description: "An editorial customer-service marketing canvas built around a soft cream-white ground, charcoal type set in Saans (Intercom's proprietary geometric sans), and a single confident Fin Orange (#ff5600) reserved for the Fin AI brand. Cards live",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#111111",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Saans",
+        tokens: {
+          primary: {
+            $value: "#111111"
+          },
+          primaryHover: {
+            $value: "#111111"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#f5f1ec"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#111111"
+          },
+          textSecondary: {
+            $value: "#626260"
+          },
+          textMuted: {
+            $value: "#7b7b78"
+          },
+          borderSubtle: {
+            $value: "#d3cec6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#0bdf50"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      jobright: {
+        id: "jobright",
+        name: "Jobright Analysis",
+        description: "An analysis of Jobright's design language \u2014 an AI job-hunting platform built on an energetic spring-mint green against black and white, with pale-mint section bands carrying the page rhythm. Bold condensed Titillium Web display headings pai",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#00f0a0",
+        borderRadius: "{palette.radius.xl}",
+        fontFamily: "Inter",
+        tokens: {
+          primary: {
+            $value: "#00f0a0"
+          },
+          primaryHover: {
+            $value: "#00f0a0"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#86909c"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e7eb"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      "linear.app": {
+        id: "linear.app",
+        name: "Linear",
+        description: "A near-black product-focused marketing canvas built around #010102 (the deepest dark surface of any tool in this collection), light gray text (#f7f8f8), and the signature Linear lavender-blue (#5e6ad2) used as the single chromatic accent. T",
+        mode: "dark",
+        category: "developer",
+        brandColor: "#5e6ad2",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Linear Display",
+        tokens: {
+          primary: {
+            $value: "#5e6ad2"
+          },
+          primaryHover: {
+            $value: "#828fff"
+          },
+          primaryLight: {
+            $value: "#5e6ad226"
+          },
+          bgPrimary: {
+            $value: "#010102"
+          },
+          bgSecondary: {
+            $value: "#0f1011"
+          },
+          textPrimary: {
+            $value: "#f7f8f8"
+          },
+          textSecondary: {
+            $value: "#d0d6e0"
+          },
+          textMuted: {
+            $value: "#8a8f98"
+          },
+          borderSubtle: {
+            $value: "#23252a"
+          },
+          borderStrong: {
+            $value: "#34343a"
+          },
+          statusSuccess: {
+            $value: "#27a644"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      mercury: {
+        id: "mercury",
+        name: "Mercury Analysis",
+        description: "An analysis of Mercury's design language \u2014 a fintech system that moves between a deep ink-violet night world on the homepage and a pale, near-white light world on its product and pricing pages, held together by one confident indigo action p",
+        mode: "light",
+        category: "fintech",
+        brandColor: "#5266eb",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "arcadia",
+        tokens: {
+          primary: {
+            $value: "#5266eb"
+          },
+          primaryHover: {
+            $value: "#5266eb"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#fbfcfd"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#28253b"
+          },
+          textSecondary: {
+            $value: "#554e7b"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      meta: {
+        id: "meta",
+        name: "Meta",
+        description: "Meta's design system spans hardware commerce (Quest VR, Ray-Ban Meta AI glasses) and brand surfaces with a confident product-merchandising voice. The system pairs a stark white canvas with full-bleed photographic product cards, a confident ",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#0064e0",
+        borderRadius: "6px",
+        fontFamily: "Optimistic VF",
+        tokens: {
+          primary: {
+            $value: "#0064e0"
+          },
+          primaryHover: {
+            $value: "#0457cb"
+          },
+          primaryLight: {
+            $value: "#0091ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#1c1e21"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#ced0d4"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#31a24c"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f7b928"
+          }
+        }
+      },
+      minimax: {
+        id: "minimax",
+        name: "MiniMax",
+        description: "MiniMax presents itself as a premium AI infrastructure brand through a striking duality \u2014 bold black-pill CTAs and stark white canvas for marketing, paired with vibrant gradient product cards (orange-red, magenta-pink, purple, blue) that tu",
+        mode: "light",
+        category: "developer",
+        brandColor: "#0a0a0a",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "DM Sans",
+        tokens: {
+          primary: {
+            $value: "#0a0a0a"
+          },
+          primaryHover: {
+            $value: "#0a0a0a"
+          },
+          primaryLight: {
+            $value: "#181e25"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f7f8fa"
+          },
+          textPrimary: {
+            $value: "#0a0a0a"
+          },
+          textSecondary: {
+            $value: "#a8aab2"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e7eb"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      mintlify: {
+        id: "mintlify",
+        name: "Mintlify",
+        description: "Mintlify presents documentation infrastructure with a dual-mode aesthetic \u2014 atmospheric sky-gradient marketing heroes (cloud illustration backdrops, soft cream-to-blue washes) paired with dense developer-grade documentation surfaces. The sy",
+        mode: "light",
+        category: "developer",
+        brandColor: "#0a0a0a",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Inter",
+        tokens: {
+          primary: {
+            $value: "#0a0a0a"
+          },
+          primaryHover: {
+            $value: "#0a0a0a"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f7f7f7"
+          },
+          textPrimary: {
+            $value: "#0a0a0a"
+          },
+          textSecondary: {
+            $value: "#a8a8aa"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e5e5"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      miro: {
+        id: "miro",
+        name: "Miro",
+        description: "Miro presents itself as the AI-powered visual workspace through a confident, almost playful brand voice \u2014 anchored by its signature canary yellow ({colors.brand-yellow}) wordmark over white canvas, broken open by colorful pastel feature tin",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#1c1c1e",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Roobert PRO",
+        tokens: {
+          primary: {
+            $value: "#1c1c1e"
+          },
+          primaryHover: {
+            $value: "#1c1c1e"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f7f8fa"
+          },
+          textPrimary: {
+            $value: "#1c1c1e"
+          },
+          textSecondary: {
+            $value: "#a5a8b5"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e0e2e8"
+          },
+          borderStrong: {
+            $value: "#c7cad5"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      "mistral.ai": {
+        id: "mistral.ai",
+        name: "Mistral-AI",
+        description: 'Mistral AI brands itself with a singular signature \u2014 atmospheric sunset gradients (mustard, orange, deep red) layered over photography of mountains, plus a horizontal \\"sunset stripe\\" bar that closes every page. The system pairs warm cream',
+        mode: "light",
+        category: "developer",
+        brandColor: "#fa520f",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "PP Editorial Old",
+        tokens: {
+          primary: {
+            $value: "#fa520f"
+          },
+          primaryHover: {
+            $value: "#cc3a05"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#fafafa"
+          },
+          textPrimary: {
+            $value: "#1f1f1f"
+          },
+          textSecondary: {
+            $value: "#a8a8a8"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e5e5"
+          },
+          borderStrong: {
+            $value: "#c7c7c7"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      mongodb: {
+        id: "mongodb",
+        name: "MongoDB",
+        description: "MongoDB carries a strong dual-mode visual identity \u2014 dark deep-teal hero bands with bright MongoDB green ({colors.brand-green}) CTAs paired with stark white documentation surfaces. The signature green pill button is unmistakable across prod",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#00ed64",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Euclid Circular A",
+        tokens: {
+          primary: {
+            $value: "#00ed64"
+          },
+          primaryHover: {
+            $value: "#00b545"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f9fbfa"
+          },
+          textPrimary: {
+            $value: "#001e2b"
+          },
+          textSecondary: {
+            $value: "#a8b3bc"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e1e5e8"
+          },
+          borderStrong: {
+            $value: "#c1ccd6"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      mydealz: {
+        id: "mydealz",
+        name: "mydealz Analysis",
+        description: "An analysis of mydealz's design language \u2014 a high-density German deals-community system built on a confident brand green, where a stacked white-card feed carries thousands of deals and every card wears the signature hot/cold temperature con",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#30a83c",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Averta CY",
+        tokens: {
+          primary: {
+            $value: "#30a83c"
+          },
+          primaryHover: {
+            $value: "#30a83c"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#f3f5f7"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#a7a9ac"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#dfe1e4"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      nerdwallet: {
+        id: "nerdwallet",
+        name: "NerdWallet Analysis",
+        description: "An analysis of NerdWallet's design language \u2014 a personal-finance comparison platform built almost entirely from one deep green and a ladder of mints beneath it. Editorial pages open on a green gradient band, then drop to near-white where de",
+        mode: "light",
+        category: "fintech",
+        brandColor: "#008254",
+        borderRadius: "6px",
+        fontFamily: "Gotham",
+        tokens: {
+          primary: {
+            $value: "#008254"
+          },
+          primaryHover: {
+            $value: "#006642"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f7f7f7"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#64666a"
+          },
+          textMuted: {
+            $value: "#b1b3b5"
+          },
+          borderSubtle: {
+            $value: "#ebebec"
+          },
+          borderStrong: {
+            $value: "#d8d9da"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      nike: {
+        id: "nike",
+        name: "Nike",
+        description: "|",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#111111",
+        borderRadius: "{palette.radius.2xl}",
+        fontFamily: '"Pretendard Variable", Pretendard, system-ui, sans-serif',
+        tokens: {
+          primary: {
+            $value: "#111111"
+          },
+          primaryHover: {
+            $value: "#111111"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#111111"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#cacacb"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#007d48"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      "nintendo-2001": {
+        id: "nintendo-2001",
+        name: "Nintendo.com (2001) Analysis",
+        description: `An analysis of Nintendo.com's 2001 design language \u2014 a brushed-periwinkle \\"console chrome\\" interface where every panel is a beveled metal plate, navigation glows amber over a halftone-dotted carbon bar, and bold outlined display type sits`,
+        mode: "light",
+        category: "lifestyle",
+        brandColor: '#e60012"          # Nintendo Red \u2014 racetrack logo, alert',
+        borderRadius: "6px",
+        fontFamily: "Arial",
+        tokens: {
+          primary: {
+            $value: '#e60012"          # Nintendo Red \u2014 racetrack logo, alert'
+          },
+          primaryHover: {
+            $value: '#e60012"          # Nintendo Red \u2014 racetrack logo, alert'
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: '#7a8aba"           # Periwinkle metallic \u2014 primary interface body'
+          },
+          bgSecondary: {
+            $value: '#ffffff"          # White \u2014 content cards, list-row highlight'
+          },
+          textPrimary: {
+            $value: '#21242e"              # primary text on light'
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: '#5a5f8c"         # blended bevel divider'
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      notion: {
+        id: "notion",
+        name: "Notion",
+        description: "Notion presents itself as the all-in-one workspace through a confident, illustration-rich brand voice \u2014 anchored by a deep navy hero band ({colors.brand-navy}) decorated with brand-colored sticky-note dots and mesh wire illustrations, a sig",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#5645d4",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Notion Sans",
+        tokens: {
+          primary: {
+            $value: "#5645d4"
+          },
+          primaryHover: {
+            $value: "#3a2a99"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f6f5f4"
+          },
+          textPrimary: {
+            $value: "#1a1a1a"
+          },
+          textSecondary: {
+            $value: "#bbb8b1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e3df"
+          },
+          borderStrong: {
+            $value: "#c8c4be"
+          },
+          statusSuccess: {
+            $value: "#1aae39"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#dd5b00"
+          }
+        }
+      },
+      nvidia: {
+        id: "nvidia",
+        name: "NVIDIA",
+        description: "|",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#76b900",
+        borderRadius: "{palette.radius.xs}",
+        fontFamily: "NVIDIA-EMEA",
+        tokens: {
+          primary: {
+            $value: "#76b900"
+          },
+          primaryHover: {
+            $value: "#76b900"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#cccccc"
+          },
+          borderStrong: {
+            $value: "#5e5e5e"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#df6500"
+          }
+        }
+      },
+      ollama: {
+        id: "ollama",
+        name: "Ollama",
+        description: "|",
+        mode: "light",
+        category: "developer",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "SF Pro Rounded",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e5e5e5"
+          },
+          borderStrong: {
+            $value: "#d4d4d4"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      "opencode.ai": {
+        id: "opencode.ai",
+        name: "OpenCode",
+        description: "|",
+        mode: "light",
+        category: "developer",
+        brandColor: "#201d1d",
+        borderRadius: "{palette.radius.sm}",
+        fontFamily: "Berkeley Mono",
+        tokens: {
+          primary: {
+            $value: "#201d1d"
+          },
+          primaryHover: {
+            $value: "#201d1d"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#fdfcfc"
+          },
+          bgSecondary: {
+            $value: "#f1eeee"
+          },
+          textPrimary: {
+            $value: "#201d1d"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "rgba(15,0,0,0.12)"
+          },
+          borderStrong: {
+            $value: "#646262"
+          },
+          statusSuccess: {
+            $value: "#30d158"
+          },
+          statusDanger: {
+            $value: "#ff3b30"
+          },
+          statusWarning: {
+            $value: "#ff9f0a"
+          }
+        }
+      },
+      oracle: {
+        id: "oracle",
+        name: "Oracle Analysis",
+        description: "An analysis of Oracle's design language \u2014 an enterprise system built on a warm neutral ladder rather than a colour palette. Six numbered greys carry almost every surface, a single dark charcoal carries every action, and the famous red is he",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#312d2a",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Oracle Sans",
+        tokens: {
+          primary: {
+            $value: "#312d2a"
+          },
+          primaryHover: {
+            $value: "#312d2a"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#fbf9f8"
+          },
+          textPrimary: {
+            $value: "#161513"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e4e1dd"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      oura: {
+        id: "oura",
+        name: "Oura Analysis",
+        description: "An analysis of Oura's design language \u2014 a warm-paper wellness system that pairs a high-contrast Editorial serif with a quiet grotesque sans, wraps every surface in a cream-and-earth palette drawn from mustard, clay and olive, and drives con",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#2a72de",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "AkkuratLL",
+        tokens: {
+          primary: {
+            $value: "#2a72de"
+          },
+          primaryHover: {
+            $value: "#2a72de"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#f7f1e8"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#1c1b1a"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e1dcd3"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      pinterest: {
+        id: "pinterest",
+        name: "Pinterest",
+        description: "|",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#e60023",
+        borderRadius: "{palette.radius.xl}",
+        fontFamily: "Pin Sans",
+        tokens: {
+          primary: {
+            $value: "#e60023"
+          },
+          primaryHover: {
+            $value: "#e60023"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f6f6f3"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#dadad3"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      playstation: {
+        id: "playstation",
+        name: "PlayStation",
+        description: "|",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#0070d1",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "PlayStation SST",
+        tokens: {
+          primary: {
+            $value: "#0070d1"
+          },
+          primaryHover: {
+            $value: "#0070d1"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f5f7fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#c81b3a"
+          }
+        }
+      },
+      posthog: {
+        id: "posthog",
+        name: "PostHog",
+        description: "|",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#f7a501",
+        borderRadius: "6px",
+        fontFamily: "IBM Plex Sans Variable",
+        tokens: {
+          primary: {
+            $value: "#f7a501"
+          },
+          primaryHover: {
+            $value: "#f7a501"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#eeefe9"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#23251d"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#bfc1b7"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      raycast: {
+        id: "raycast",
+        name: "Raycast",
+        description: "|",
+        mode: "dark",
+        category: "developer",
+        brandColor: "#ffffff",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Inter",
+        tokens: {
+          primary: {
+            $value: "#ffffff"
+          },
+          primaryHover: {
+            $value: "#ffffff"
+          },
+          primaryLight: {
+            $value: "#ffffff26"
+          },
+          bgPrimary: {
+            $value: "#07080a"
+          },
+          bgSecondary: {
+            $value: "#0d0d0d"
+          },
+          textPrimary: {
+            $value: "#f4f4f6"
+          },
+          textSecondary: {
+            $value: "#9aa1b1"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#242728"
+          },
+          borderStrong: {
+            $value: "rgba(255,255,255,0.16)"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      renault: {
+        id: "renault",
+        name: "Renault",
+        description: "|",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#ffed00",
+        borderRadius: "{palette.radius.sm}",
+        fontFamily: "NouvelR",
+        tokens: {
+          primary: {
+            $value: "#ffed00"
+          },
+          primaryHover: {
+            $value: "#e6d200"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f2f2"
+          },
+          borderStrong: {
+            $value: "#000000"
+          },
+          statusSuccess: {
+            $value: "#8dc572"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f0ad4e"
+          }
+        }
+      },
+      replicate: {
+        id: "replicate",
+        name: "Replicate",
+        description: "|",
+        mode: "light",
+        category: "developer",
+        brandColor: "#ea2804",
+        borderRadius: "10px",
+        fontFamily: "rb-freigeist-neue",
+        tokens: {
+          primary: {
+            $value: "#ea2804"
+          },
+          primaryHover: {
+            $value: "#c01f00"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#f9f7f3"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#202020"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "rgba(32,32,32,0.12)"
+          },
+          borderStrong: {
+            $value: "#202020"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      resend: {
+        id: "resend",
+        name: "Resend",
+        description: "|",
+        mode: "dark",
+        category: "dark",
+        brandColor: "#fcfdff",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Domaine Display",
+        tokens: {
+          primary: {
+            $value: "#fcfdff"
+          },
+          primaryHover: {
+            $value: "#fcfdff"
+          },
+          primaryLight: {
+            $value: "#fcfdff26"
+          },
+          bgPrimary: {
+            $value: "#000000"
+          },
+          bgSecondary: {
+            $value: "#0a0a0c"
+          },
+          textPrimary: {
+            $value: "#fcfdff"
+          },
+          textSecondary: {
+            $value: "#9aa1b1"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "rgba(255,255,255,0.06)"
+          },
+          borderStrong: {
+            $value: "rgba(255,255,255,0.14)"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      revolut: {
+        id: "revolut",
+        name: "Revolut",
+        description: "|",
+        mode: "light",
+        category: "fintech",
+        brandColor: "#494fdf",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "Aeonik Pro",
+        tokens: {
+          primary: {
+            $value: "#494fdf"
+          },
+          primaryHover: {
+            $value: "#3a40c4"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#ffffff"
+          },
+          textPrimary: {
+            $value: "#191c1f"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#c9c9cd"
+          },
+          borderSubtle: {
+            $value: "rgba(255,255,255,0.06)"
+          },
+          borderStrong: {
+            $value: "#191c1f"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      sap: {
+        id: "sap",
+        name: "SAP Analysis",
+        description: "An analysis of SAP's design language \u2014 an enterprise system that keeps almost everything on white and spends its structure on two greys and one blue. The chrome is deliberately quiet, a 60px light-grey bar over a product tab rail, so the pa",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#0057d2",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "72 Brand Variable",
+        tokens: {
+          primary: {
+            $value: "#0057d2"
+          },
+          primaryHover: {
+            $value: "#0040b0"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#475e75"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      sentry: {
+        id: "sentry",
+        name: "Sentri",
+        description: "An inspired interpretation of Sentri's design language \u2014 a developer-tools brand built on a deep purple-violet midnight canvas, electric lime accents, and a slightly subversive illustrated personality. The system pairs a custom display sans",
+        mode: "light",
+        category: "developer",
+        brandColor: "#150f23",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Rubik, -apple-system, system-ui, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#150f23"
+          },
+          primaryHover: {
+            $value: "#150f23"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#1f1633"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      shopify: {
+        id: "shopify",
+        name: "Shopifi",
+        description: "An inspired interpretation of Shopifi's design language \u2014 a cinematic commerce platform that runs two parallel design tracks. The marketing-hero and product-narrative pages live on near-black canvases with full-bleed photography of merchant",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "NeueHaasGrotesk Display, Helvetica, Arial, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      slack: {
+        id: "slack",
+        name: "Slacc",
+        description: "An inspired interpretation of Slacc's design language \u2014 a workplace messaging brand built on a deep aubergine primary, with cream-lavender hero gradients, blue inline links, and pill CTAs. The system pairs a proprietary humanist sans for di",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#4a154b",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Salesforce-Avant-Garde, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#4a154b"
+          },
+          primaryHover: {
+            $value: "#481a54"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#1d1d1d"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e6e6e6"
+          },
+          borderStrong: {
+            $value: "#000000"
+          },
+          statusSuccess: {
+            $value: "#007a5a"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      spacex: {
+        id: "spacex",
+        name: "Spacex",
+        description: "An inspired interpretation of Spasex's design language \u2014 a mission-oriented aerospace brand built on pure black canvas, full-bleed photographic and video heroes of rockets and Mars landscapes, and uppercase D-DIN display type set in tight v",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.xl}",
+        fontFamily: "D-DIN-Bold, Arial Narrow, Arial, Verdana, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      stripe: {
+        id: "stripe",
+        name: "Stripi",
+        description: "An inspired interpretation of Stripi's design language \u2014 a financial-infrastructure brand built on a deep navy ink, an electric indigo primary, and a recurring atmospheric gradient mesh that occupies the upper third of nearly every marketin",
+        mode: "light",
+        category: "fintech",
+        brandColor: "#533afd",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "sohne-var, 'SF Pro Display', system-ui, -apple-system, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#533afd"
+          },
+          primaryHover: {
+            $value: "#4434d4"
+          },
+          primaryLight: {
+            $value: "#665efd"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f6f9fc"
+          },
+          textPrimary: {
+            $value: "#0d253d"
+          },
+          textSecondary: {
+            $value: "#273951"
+          },
+          textMuted: {
+            $value: "#61718a"
+          },
+          borderSubtle: {
+            $value: "#e3e8ee"
+          },
+          borderStrong: {
+            $value: "#a8c3de"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#ea2261"
+          },
+          statusWarning: {
+            $value: "#9b6829"
+          }
+        }
+      },
+      supabase: {
+        id: "supabase",
+        name: "Supabaze",
+        description: "An inspired interpretation of Supabaze's design language \u2014 an open-source database platform built on a clean white-and-near-black system with a single signature emerald-green CTA, a custom humanist sans display tier, and dense product UI mo",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#3ecf8e",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Circular, 'Helvetica Neue', Helvetica, Arial, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#3ecf8e"
+          },
+          primaryHover: {
+            $value: "#24b47e"
+          },
+          primaryLight: {
+            $value: "#4ade80"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#fafafa"
+          },
+          textPrimary: {
+            $value: "#171717"
+          },
+          textSecondary: {
+            $value: "#212121"
+          },
+          textMuted: {
+            $value: "#9a9a9a"
+          },
+          borderSubtle: {
+            $value: "#dfdfdf"
+          },
+          borderStrong: {
+            $value: "#c7c7c7"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      superhuman: {
+        id: "superhuman",
+        name: "Superhumon",
+        description: "An inspired interpretation of Superhumon's design language \u2014 a fast-email productivity brand split between an editorial dark hero (deep indigo navy with violet-sky atmospheric backdrop and a portrait subject) and a quiet white content body ",
+        mode: "light",
+        category: "developer",
+        brandColor: "#1b1938",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "'Super Sans VF', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#1b1938"
+          },
+          primaryHover: {
+            $value: "#0e0c1f"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#fafaf8"
+          },
+          textPrimary: {
+            $value: "#292827"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e8e4dd"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      "together.ai": {
+        id: "together.ai",
+        name: "Together-AI",
+        description: "An inspired interpretation of Together AI's design language \u2014 an AI infrastructure platform whose surface alternates between near-black hero bands (with a three-color orange-magenta-periwinkle gradient as the single piece of brand chrome) a",
+        mode: "light",
+        category: "developer",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "The Future, Inter, Helvetica Neue, Arial, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#959494"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      uber: {
+        id: "uber",
+        name: "Uber",
+        description: "An inspired interpretation of Uber's design language \u2014 a transportation-and-delivery super-app brand whose web surface is a black-and-white duet, framed by a custom geometric display sans, accented by a single signature pill shape (radius 9",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "UberMove, UberMoveText, system-ui, Helvetica Neue, Arial, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#efefef"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      vercel: {
+        id: "vercel",
+        name: "Vercel",
+        description: "An inspired interpretation of Vercel's design language \u2014 a developer-platform brand whose surface is a stark black-and-ink duet on near-white canvas, broken at hero scale by a multi-color mesh gradient (cyan / blue / magenta / amber) that a",
+        mode: "light",
+        category: "developer",
+        brandColor: "#171717",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Geist, Inter, system-ui, -apple-system, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#171717"
+          },
+          primaryHover: {
+            $value: "#171717"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#fafafa"
+          },
+          textPrimary: {
+            $value: "#171717"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#ebebeb"
+          },
+          borderStrong: {
+            $value: "#a1a1a1"
+          },
+          statusSuccess: {
+            $value: "#0070f3"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f5a623"
+          }
+        }
+      },
+      vodafone: {
+        id: "vodafone",
+        name: "Vodafone",
+        description: "An inspired interpretation of Vodafone's design language \u2014 a telecom super-brand whose web surface alternates between editorial photography hero bands with massive uppercase display headlines and clean white content bands, anchored by the c",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#e60000",
+        borderRadius: "6px",
+        fontFamily: "Vodafone, Vodafone Rg, Helvetica Neue, Arial, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#e60000"
+          },
+          primaryHover: {
+            $value: "#e60000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f2f2f2"
+          },
+          textPrimary: {
+            $value: "#25282b"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      voltagent: {
+        id: "voltagent",
+        name: "Voltagent",
+        description: "An inspired interpretation of Voltagent's design language \u2014 a developer-focused AI agent engineering platform whose surface is an unrelenting near-black canvas broken only by a single electric-green brand accent, code-editor mockups inside ",
+        mode: "dark",
+        category: "developer",
+        brandColor: "#00d992",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#00d992"
+          },
+          primaryHover: {
+            $value: "#10b981"
+          },
+          primaryLight: {
+            $value: "#2fd6a1"
+          },
+          bgPrimary: {
+            $value: "#101010"
+          },
+          bgSecondary: {
+            $value: "#1a1a1a"
+          },
+          textPrimary: {
+            $value: "#f2f2f2"
+          },
+          textSecondary: {
+            $value: "#9aa1b1"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#3d3a39"
+          },
+          borderStrong: {
+            $value: "#3d414a"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      warp: {
+        id: "warp",
+        name: "Warp",
+        description: "An inspired interpretation of Warp's design language \u2014 an agentic terminal-and-development-environment brand whose surface is a warm near-charcoal canvas (a tint warmer than pure black), broken only by clean Inter typography, the occasional",
+        mode: "dark",
+        category: "developer",
+        brandColor: "#f7f5f0",
+        borderRadius: "{palette.radius.sm}",
+        fontFamily: "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#f7f5f0"
+          },
+          primaryHover: {
+            $value: "#f7f5f0"
+          },
+          primaryLight: {
+            $value: "#f7f5f026"
+          },
+          bgPrimary: {
+            $value: "#2b2622"
+          },
+          bgSecondary: {
+            $value: "#383330"
+          },
+          textPrimary: {
+            $value: "#f7f5f0"
+          },
+          textSecondary: {
+            $value: "#9aa1b1"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#3f3a36"
+          },
+          borderStrong: {
+            $value: "#3d414a"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      webflow: {
+        id: "webflow",
+        name: "Webflow",
+        description: "An inspired interpretation of Webflow's design language \u2014 a visual web development platform whose surface contrasts a deep near-black `#080808` primary against a generous white canvas, broken by a five-stop chromatic accent system (purple /",
+        mode: "light",
+        category: "developer",
+        brandColor: "#080808",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "WF Visual Sans Variable, Inter, system-ui, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#080808"
+          },
+          primaryHover: {
+            $value: "#080808"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f8f9fa"
+          },
+          textPrimary: {
+            $value: "#080808"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#d8d8d8"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      wired: {
+        id: "wired",
+        name: "Wired",
+        description: "An inspired interpretation of Wired's design language \u2014 a flagship technology-magazine brand whose surface is a strict editorial duet of stark black wordmark on white canvas, anchored by a tall narrow custom display serif for hero headlines",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#000000",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: 'WiredDisplay, "Times New Roman", Georgia, serif',
+        tokens: {
+          primary: {
+            $value: "#000000"
+          },
+          primaryHover: {
+            $value: "#000000"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#f5f5f5"
+          },
+          textPrimary: {
+            $value: "#000000"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#e0e0e0"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      wise: {
+        id: "wise",
+        name: "Wise",
+        description: "An inspired interpretation of Wise's design language \u2014 a global money-transfer brand whose surface combines an unusually heavy near-black display sans (weight 900 at 64\u2013126 px) with a vivid lime-green brand accent, sage-tinted surface neutr",
+        mode: "light",
+        category: "fintech",
+        brandColor: "#9fe870",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "Wise Sans, Inter, system-ui, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#9fe870"
+          },
+          primaryHover: {
+            $value: "#9fe870"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#ffffff"
+          },
+          bgSecondary: {
+            $value: "#e8ebe6"
+          },
+          textPrimary: {
+            $value: "#0e0f0c"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#ffd11a"
+          }
+        }
+      },
+      "x.ai": {
+        id: "x.ai",
+        name: "xAI",
+        description: "An inspired interpretation of xAI's design language \u2014 Elon Musk's frontier-AI company whose web surface is a strict near-black canvas broken only by white pill outlines, occasional warm sunset / dusk gradient accents, a custom geometric san",
+        mode: "dark",
+        category: "developer",
+        brandColor: "#ffffff",
+        borderRadius: "{palette.radius.md}",
+        fontFamily: "universalSans, Inter, system-ui, -apple-system, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#ffffff"
+          },
+          primaryHover: {
+            $value: "#ffffff"
+          },
+          primaryLight: {
+            $value: "#ffffff26"
+          },
+          bgPrimary: {
+            $value: "#0a0a0a"
+          },
+          bgSecondary: {
+            $value: "#1a1c20"
+          },
+          textPrimary: {
+            $value: "#ffffff"
+          },
+          textSecondary: {
+            $value: "#9aa1b1"
+          },
+          textMuted: {
+            $value: "#5c6470"
+          },
+          borderSubtle: {
+            $value: "#212327"
+          },
+          borderStrong: {
+            $value: "#3d414a"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
+          }
+        }
+      },
+      zapier: {
+        id: "zapier",
+        name: "Zapier",
+        description: "An inspired interpretation of Zapier's design language \u2014 a workflow-automation platform whose surface combines warm-cream neutrals (`#fffefb` canvas, `#f8f4f0` soft cream) with deep coffee ink (`#201515`) and a single saturated orange CTA a",
+        mode: "light",
+        category: "lifestyle",
+        brandColor: "#ff4f00",
+        borderRadius: "{palette.radius.lg}",
+        fontFamily: "Degular Display, Inter, system-ui, -apple-system, sans-serif",
+        tokens: {
+          primary: {
+            $value: "#ff4f00"
+          },
+          primaryHover: {
+            $value: "#ff4f00"
+          },
+          primaryLight: {
+            $value: "#e8f3ff"
+          },
+          bgPrimary: {
+            $value: "#fffefb"
+          },
+          bgSecondary: {
+            $value: "#f8f4f0"
+          },
+          textPrimary: {
+            $value: "#201515"
+          },
+          textSecondary: {
+            $value: "#8b95a1"
+          },
+          textMuted: {
+            $value: "#b0b8c1"
+          },
+          borderSubtle: {
+            $value: "#f2f4f6"
+          },
+          borderStrong: {
+            $value: "#e5e8eb"
+          },
+          statusSuccess: {
+            $value: "#10b981"
+          },
+          statusDanger: {
+            $value: "#f43f5e"
+          },
+          statusWarning: {
+            $value: "#f59e0b"
           }
         }
       }
@@ -9642,7 +13416,7 @@ var tokens_default = {
           id: "outlined-type",
           name: "Outlined (\uC678\uACFD\uC120\uD615)",
           description: "\uD14C\uB450\uB9AC\uB97C \uC911\uC2EC\uC73C\uB85C \uAC00\uBCCD\uAC8C \uACBD\uACC4\uB97C \uD45C\uD604\uD558\uB294 \uBCF4\uC870 \uB514\uC790\uC778 \uC591\uC2DD",
-          whenToUse: "\uC8FC\uBCC0 \uCF58\uD150\uCE20\uC640\uC758 \uC2DC\uAC01\uC801 \uAC04\uC12D\uC744 \uC904\uC774\uACE0 \uC2F6\uC744 \uB54C \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
+          whenToUse: "\uC8FC\uBCC0 \uCF58\uD150\uCE20\uC640\uC758 \uC2DC\uAC01\uC801 \uAC04\uC12D\uC744 \uC904\uC774\uACE0 \uC2F6\uC744 \uB54C \uC0AC\uFFFD\uFFFD\uFFFD\uD569\uB2C8\uB2E4."
         }
       ],
       variables: {
@@ -9811,6 +13585,18 @@ var tokens_default = {
           name: "Standard (\uD45C\uC900 \uB514\uC790\uC778\uD615)",
           description: "\uAE30\uBCF8 \uC2DC\uC2A4\uD15C \uD1A0\uD070\uC5D0 \uAE30\uBC18\uD55C \uD45C\uC900 \uB514\uC790\uC778 \uC591\uC2DD",
           whenToUse: "\uC77C\uBC18\uC801\uC778 UI \uAD6C\uC131 \uBC0F \uAE30\uBCF8 \uB808\uC774\uC544\uC6C3 \uBC30\uCE58\uC5D0 \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
+        },
+        {
+          id: "dark-side",
+          name: "dark",
+          description: "dark-side design",
+          whenToUse: "\uD14C\uB9C8 \uBCC0\uACBD"
+        },
+        {
+          id: "dark-sidebar",
+          name: "dark",
+          description: "dark \uB514\uC790\uC778 \uC591\uC2DD",
+          whenToUse: "dark \uB514\uC790\uC778 \uD615\uD0DC\uAC00 \uD544\uC694\uD55C \uC0C1\uD669\uC5D0 \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
         }
       ],
       variables: {
@@ -16131,7 +19917,46 @@ var FONT_FAMILY_PRESETS = [
 ];
 
 // lib/data/themeData.ts
-var INITIAL_STUDIO_THEMES = atomTokens.theme.toStudioThemes();
+function isDarkHex(hex) {
+  if (!hex || !hex.startsWith("#")) return false;
+  const clean = hex.slice(1);
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.slice(0, 6);
+  if (full.length !== 6) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1e3 < 128;
+}
+function mapAwesomeCategory(cat, isDark) {
+  const c = cat.toLowerCase();
+  if (c.includes("fintech") || c.includes("web3")) return "fintech";
+  if (c.includes("dev") || c.includes("ai") || c.includes("saas")) return "developer";
+  if (c.includes("minimal") || c.includes("design")) return "minimal";
+  if (isDark) return "dark";
+  return "lifestyle";
+}
+var CORE_STUDIO_THEMES = atomTokens.theme.toStudioThemes();
+var CORE_THEME_IDS = new Set(CORE_STUDIO_THEMES.map((t) => t.id));
+var CURATED_AWESOME_THEMES = AWESOME_DESIGN_MD_THEMES.filter(
+  (item) => !CORE_THEME_IDS.has(item.id)
+).map((item) => {
+  const dark = isDarkHex(item.color.bgPrimary);
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    mode: dark ? "dark" : "light",
+    category: mapAwesomeCategory(item.category, dark),
+    brandColor: item.color.primary,
+    colors: { ...item.color },
+    borderRadius: item.borderRadius || "8px",
+    fontFamily: item.typography?.fontFamily
+  };
+});
+var INITIAL_STUDIO_THEMES = [
+  ...CORE_STUDIO_THEMES,
+  ...CURATED_AWESOME_THEMES
+];
 function resolveThemeColors(theme, paletteVariables) {
   if (!paletteVariables || !theme.paletteBindings) {
     return theme.colors;

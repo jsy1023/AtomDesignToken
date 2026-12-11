@@ -1,5 +1,5 @@
-import { S as StudioTheme, a as ThemeCategory, b as ThemePaletteBindings, T as ThemeConfig } from './themeData-BCFGJB3g.js';
-export { B as BrandConfig, e as ButtonSpacingConfig, h as COLOR_PRESETS, C as ColorConfig, f as ColorPreset, D as DEFAULT_BRAND_CONFIG, g as DEFAULT_THEME_CONFIG, i as FONT_FAMILY_PRESETS, F as FontFamilyPreset, I as INITIAL_STUDIO_THEMES, d as TypographyConfig, c as TypographyLevelConfig, r as resolveThemeColors, s as studioThemeToThemeConfig } from './themeData-BCFGJB3g.js';
+import { S as StudioTheme, a as ThemeCategory, b as ThemePaletteBindings, T as ThemeConfig } from './themeData-DfGtLh-r.js';
+export { B as BrandConfig, e as ButtonSpacingConfig, h as COLOR_PRESETS, C as ColorConfig, f as ColorPreset, D as DEFAULT_BRAND_CONFIG, g as DEFAULT_THEME_CONFIG, i as FONT_FAMILY_PRESETS, F as FontFamilyPreset, I as INITIAL_STUDIO_THEMES, d as TypographyConfig, c as TypographyLevelConfig, r as resolveThemeColors, s as studioThemeToThemeConfig } from './themeData-DfGtLh-r.js';
 import React, { ElementType } from 'react';
 import { ClassValue } from 'clsx';
 
@@ -924,6 +924,7 @@ interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
     collapsed?: boolean;
     variable?: string;
     variant?: SidebarVariant | string;
+    componentType?: string;
     size?: SidebarSize;
     width?: string;
     collapsedWidth?: string;
@@ -1238,12 +1239,12 @@ declare function exportStudioToTokensJson(palette: PaletteVariable[], components
     baseDocument?: UnifiedTokensDocument;
     version?: string;
 }): string;
-declare function exportStudioToCSS(palette: PaletteVariable[], components: StudioComponentDefinition[], statusTokens?: SemanticStatusToken[], basePalette?: PaletteTokenTree): string;
+declare function exportStudioToCSS(palette: PaletteVariable[], components: StudioComponentDefinition[], statusTokens?: SemanticStatusToken[], basePalette?: PaletteTokenTree, activeTheme?: StudioTheme): string;
 /**
  * Generates delimited dynamic CSS rules for custom components submitted via Studio/AI
  * and any visualTraits declared on component Types so they work identically across the project.
  */
-declare function exportStudioCustomComponentStyles(components: StudioComponentDefinition[]): string;
+declare function exportStudioCustomComponentStyles(components: StudioComponentDefinition[], activeTheme?: StudioTheme): string;
 
 /**
  * Combines multiple class names using clsx and merges Tailwind classes
