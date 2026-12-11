@@ -38,6 +38,9 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
     setStageStatuses,
     handleSelectVariable,
     handleDeleteType,
+    handleSetThemeComponentType,
+    themes,
+    selectedThemeId,
     handleSelectInspectorStatus,
     getPaletteValue,
     codeSnippetLang,
@@ -48,6 +51,8 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
   } = useStudio();
 
   const isSelected = (selectedTypeId || currentTypes[0]?.id) === typeSpec.id;
+  const activeThemeObj = themes.find((th) => th.id === selectedThemeId);
+  const isThemeDefaultType = activeThemeObj?.componentTypes?.[currentComponent.id] === typeSpec.id;
   const cardVarId =
     stageVariables[typeSpec.id] || selectedVariableId || currentComponent.variables[0]?.id;
   const cardVariable =
@@ -101,6 +106,29 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
 
         <div className="flex items-center gap-2">
           <Button
+            variant={isThemeDefaultType ? 'success' : 'outline'}
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleSetThemeComponentType(currentComponent.id, typeSpec.id);
+            }}
+            className="text-xs py-1 px-2.5 h-auto font-medium"
+            title={
+              locale === 'ko'
+                ? '현재 활성 테마에서 이 컴포넌트의 기본 Type으로 지정합니다'
+                : 'Set as default Type for this component in active theme'
+            }
+          >
+            {isThemeDefaultType ? (
+              <>
+                <Check className="w-3 h-3 mr-1" />
+                <span>{locale === 'ko' ? '테마 적용 중' : 'Applied'}</span>
+              </>
+            ) : (
+              <span>{locale === 'ko' ? '테마에 적용' : 'Apply to Theme'}</span>
+            )}
+          </Button>
+          <Button
             variant={isSelected ? 'primary' : 'secondary'}
             size="sm"
             onClick={(e) => {
@@ -131,7 +159,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
       </div>
 
       {/* Type Architecture Badge & Guidance */}
-      <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-(--radius-sm) bg-(--bg-secondary)/60 border border-(--border-subtle) text-xs">
+      <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-(--border-subtle) text-xs">
         <div
           className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-semibold border border-(--accent-primary)/20 shrink-0"
           title={typeSpec.whenToUse}
@@ -154,7 +182,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
       </div>
 
       {/* Dynamic Component Live Preview */}
-      <div className="p-8 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) flex items-center justify-center min-h-[170px] transition-all relative shadow-2xs">
+      <div className="py-8 px-4 rounded-(--radius-sm) bg-(--bg-secondary)/30 flex items-center justify-center min-h-[160px] transition-all relative">
         <StudioLivePreview
           componentId={currentComponent.id}
           type={typeSpec}
@@ -167,7 +195,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
       </div>
 
       {/* Variable & Status Controls */}
-      <div className="p-4 rounded-(--radius-sm) bg-(--bg-secondary)/40 border border-(--border-subtle) flex flex-col gap-3.5">
+      <div className="pt-4 border-t border-(--border-subtle) flex flex-col gap-3.5">
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">

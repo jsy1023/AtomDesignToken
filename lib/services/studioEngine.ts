@@ -67,7 +67,8 @@ export function exportStudioToCSS(
   palette: PaletteVariable[],
   components: StudioComponentDefinition[],
   statusTokens: SemanticStatusToken[] = INITIAL_SEMANTIC_STATUS_TOKENS,
-  basePalette = UNIFIED_TOKENS_DOCUMENT.palette
+  basePalette = UNIFIED_TOKENS_DOCUMENT.palette,
+  activeTheme?: StudioTheme
 ): string {
   // Collect unique Webfont CDN URLs before :root (CSS @import rules must precede style rules)
   const cdnUrls = new Set<string>();
@@ -269,7 +270,7 @@ export function exportStudioToCSS(
     });
   });
 
-  const customStyles = exportStudioCustomComponentStyles(components);
+  const customStyles = exportStudioCustomComponentStyles(components, activeTheme);
   if (customStyles) {
     css += `\n${customStyles}\n`;
   }
@@ -282,7 +283,8 @@ export function exportStudioToCSS(
  * and any visualTraits declared on component Types so they work identically across the project.
  */
 export function exportStudioCustomComponentStyles(
-  components: StudioComponentDefinition[]
+  components: StudioComponentDefinition[],
+  activeTheme?: StudioTheme
 ): string {
   const blocks: string[] = [];
 
@@ -343,6 +345,88 @@ export function exportStudioCustomComponentStyles(
         );
       }
     });
+
+    // Emit Type-scoped tokenBindings (e.g. Sidebar componentType="dark-side")
+    (comp.variables || []).forEach((v, varIdx) => {
+      const tbMap = v.typeBindings || {};
+      Object.entries(tbMap).forEach(([typeId, bindings]) => {
+        if (!bindings || typeof bindings !== 'object') return;
+        const propLines: string[] = [];
+        if (bindings.background) propLines.push(`  background-color: var(${bindings.background});`);
+        if (bindings.textColor) propLines.push(`  color: var(${bindings.textColor});`);
+        if (bindings.borderColor) propLines.push(`  border-color: var(${bindings.borderColor});`);
+        if (bindings.borderRadius) propLines.push(`  border-radius: var(${bindings.borderRadius});`);
+        if (propLines.length > 0) {
+          const selectors = [
+            `[data-component="${comp.id}"][data-variable="${v.id}"][data-type="${typeId}"]`,
+            `.atom-${comp.id}--${v.id}.atom-${comp.id}--type-${typeId}`,
+          ];
+          if (varIdx === 0) {
+            selectors.push(`[data-component="${comp.id}"][data-type="${typeId}"]`);
+            selectors.push(`.atom-${comp.id}--type-${typeId}`);
+          }
+          blocks.push(`${selectors.join(',\n')} {\n${propLines.join('\n')}\n}`);
+        }
+        if (bindings.activeBackground || bindings.activeText) {
+          const activeLines: string[] = [];
+          if (bindings.activeBackground) activeLines.push(`  background-color: var(${bindings.activeBackground});`);
+          if (bindings.activeText) activeLines.push(`  color: var(${bindings.activeText});`);
+          blocks.push(
+            `[data-component="${comp.id}"][data-type="${typeId}"] [aria-current="page"],\n.atom-${comp.id}--type-${typeId} [aria-current="page"] {\n${activeLines.join('\n')}\n}`
+          );
+        }
+      });
+    });
+
+    // Apply Theme-level default Type (e.g. activeTheme.componentTypes.sidebar = 'dark-side')
+    const themeDefaultTypeId = activeTheme?.componentTypes?.[comp.id];
+    if (themeDefaultTypeId) {
+      const matchedType = (comp.types || []).find((tp) => tp.id === themeDefaultTypeId);
+      const defaultVar = comp.variables?.[0];
+      const defaultBindings = defaultVar?.typeBindings?.[themeDefaultTypeId];
+      const defaultLines: string[] = [];
+
+      if (matchedType?.visualTraits) {
+        if (matchedType.visualTraits.hasBackground === false) defaultLines.push(`  background-color: transparent;`);
+        if (matchedType.visualTraits.hasBorder === false) defaultLines.push(`  border-color: transparent;`);
+        else if (matchedType.visualTraits.hasBorder === true) defaultLines.push(`  border-style: solid; border-width: 1px;`);
+        if (matchedType.visualTraits.borderRadius) defaultLines.push(`  border-radius: ${matchedType.visualTraits.borderRadius};`);
+        if (matchedType.visualTraits.shadow) defaultLines.push(`  box-shadow: ${matchedType.visualTraits.shadow};`);
+      }
+      if (defaultBindings) {
+        if (defaultBindings.background) {
+          defaultLines.push(`  background-color: var(${defaultBindings.background});`);
+          defaultLines.push(`  --bg-primary: var(${defaultBindings.background});`);
+          defaultLines.push(`  --bg-secondary: var(${defaultBindings.background});`);
+        }
+        if (defaultBindings.textColor) {
+          defaultLines.push(`  color: var(${defaultBindings.textColor});`);
+          defaultLines.push(`  --text-primary: var(${defaultBindings.textColor});`);
+          defaultLines.push(
+            `  --text-secondary: color-mix(in srgb, var(${defaultBindings.textColor}) 75%, transparent);`
+          );
+        }
+        if (defaultBindings.borderColor) {
+          defaultLines.push(`  border-color: var(${defaultBindings.borderColor});`);
+          defaultLines.push(`  --border-subtle: var(${defaultBindings.borderColor});`);
+        }
+        if (defaultBindings.borderRadius) defaultLines.push(`  border-radius: var(${defaultBindings.borderRadius});`);
+      }
+
+      if (defaultLines.length > 0) {
+        blocks.push(
+          `/* Theme Default Type: ${comp.id} -> ${themeDefaultTypeId} */\n[data-component="${comp.id}"]:not([data-type]) {\n${defaultLines.join('\n')}\n}`
+        );
+      }
+      if (defaultBindings && (defaultBindings.activeBackground || defaultBindings.activeText)) {
+        const activeLines: string[] = [];
+        if (defaultBindings.activeBackground) activeLines.push(`  background-color: var(${defaultBindings.activeBackground});`);
+        if (defaultBindings.activeText) activeLines.push(`  color: var(${defaultBindings.activeText});`);
+        blocks.push(
+          `[data-component="${comp.id}"]:not([data-type]) [aria-current="page"] {\n${activeLines.join('\n')}\n}`
+        );
+      }
+    }
 
     if (comp.customCss && comp.customCss.trim()) {
       blocks.push(`/* Custom CSS: ${comp.id} */\n${comp.customCss.trim()}`);

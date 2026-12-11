@@ -109,6 +109,7 @@ export function StudioLivePreview({
         cssVars,
         props: {
           variant: variable?.id || activeTypeId || 'primary',
+          componentType: type?.id || activeTypeId || undefined,
           size,
           disabled: isDisabled,
         },
@@ -161,9 +162,9 @@ export function StudioLivePreview({
   }
 
   return (
-    <div className="w-full flex flex-col gap-2">
+    <div className="w-full flex flex-col items-center gap-2">
       {codePreviewPath && isBuiltInPreview && (
-        <div className="flex justify-end">
+        <div className="w-full flex justify-end">
           <Button
             variant="ghost"
             size="sm"

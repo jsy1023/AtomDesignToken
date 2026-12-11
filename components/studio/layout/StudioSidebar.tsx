@@ -57,7 +57,10 @@ export function StudioSidebar() {
   };
 
   return (
-    <aside className="w-full md:w-64 lg:w-72 shrink-0 border-r border-(--border-subtle) bg-(--bg-secondary)/30 flex flex-col h-full min-h-0 overflow-y-auto studio-scrollbar">
+    <aside
+      data-component="sidebar"
+      className="atom-sidebar w-full md:w-64 lg:w-72 shrink-0 border-r border-(--border-subtle) bg-(--bg-secondary)/30 flex flex-col h-full min-h-0 overflow-y-auto studio-scrollbar"
+    >
       {/* 1. Compact Segmented Studio Mode Menu */}
       <div className="shrink-0 flex flex-col gap-1 p-2 border-b border-(--border-subtle)/60 bg-(--bg-primary)">
         {[

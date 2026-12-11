@@ -7,6 +7,7 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
   collapsed?: boolean;
   variable?: string;
   variant?: SidebarVariant | string;
+  componentType?: string;
   size?: SidebarSize;
   width?: string;
   collapsedWidth?: string;
@@ -18,6 +19,7 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
       collapsed = false,
       variable = 'default',
       variant,
+      componentType,
       size = 'md',
       width = '260px',
       collapsedWidth = '72px',
@@ -30,15 +32,19 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
   ) => {
     const currentWidth = collapsed ? collapsedWidth : width;
     const activeVar = variant || variable;
+    const typeClass = componentType ? `atom-sidebar--type-${componentType}` : '';
 
     return (
       <aside
         ref={ref}
         data-component="sidebar"
         data-variable={activeVar}
+        data-type={componentType}
         data-collapsed={collapsed}
         style={{ width: currentWidth, ...style }}
-        className={`atom-sidebar atom-sidebar--${activeVar} shrink-0 bg-(--bg-secondary)/40 border-r border-(--border-subtle) flex flex-col h-full transition-[width] duration-200 select-none ${className}`}
+        className={`atom-sidebar atom-sidebar--${activeVar} ${typeClass} shrink-0 ${
+          componentType ? '' : 'bg-(--bg-secondary)/40'
+        } border-r border-(--border-subtle) flex flex-col h-full transition-[width] duration-200 select-none ${className}`}
         {...props}
       >
         {children}

@@ -22,7 +22,11 @@ import {
 } from '@/lib/data/studioData';
 import { INITIAL_STUDIO_THEMES, StudioTheme, studioThemeToThemeConfig } from '@/lib/data/themeData';
 import { applyThemeToDOM, injectWebfontLink } from '@/lib/services/themeEngine';
-import { exportStudioToCSS, exportStudioToTokensJson } from '@/lib/services/studioEngine';
+import {
+  exportStudioCustomComponentStyles,
+  exportStudioToCSS,
+  exportStudioToTokensJson,
+} from '@/lib/services/studioEngine';
 import {
   ComponentCatalogService,
   PaletteColorFamilyItem,
@@ -112,6 +116,7 @@ interface StudioContextValue {
   ) => void;
   handleCreateType: (draft: { id: string; name: string; description: string; whenToUse: string }) => void;
   handleDeleteType: (typeId: string) => void;
+  handleSetThemeComponentType: (componentId: string, typeId: string) => void;
   handleCreateVariable: (draft: { id: string; name: string; description: string }) => void;
   handleCreatePalette: (draft: {
     id: string;
@@ -211,6 +216,14 @@ const TAB_TO_ROUTE: Record<StudioTab, string> = {
   preview: '/studio/code',
   brand: '/studio/brand',
 };
+
+function mergeWithCuratedThemes(incoming: StudioTheme[]): StudioTheme[] {
+  const seen = new Set(incoming.map((t) => t.id));
+  return [
+    ...incoming,
+    ...INITIAL_STUDIO_THEMES.filter((t) => !seen.has(t.id)),
+  ];
+}
 
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
@@ -369,7 +382,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       if (cancelled || !data?.registry) return;
       const reg = data.registry;
       if (Array.isArray(reg.themes) && reg.themes.length > 0) {
-        setThemes(reg.themes);
+        setThemes(mergeWithCuratedThemes(reg.themes));
       }
       if (Array.isArray(reg.statusTokens) && reg.statusTokens.length > 0) {
         setStatusTokens(reg.statusTokens);
@@ -625,6 +638,39 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Inject live Theme Default Component Types CSS into DOM immediately
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const activeThemeObj = themes.find((th) => th.id === selectedThemeId);
+    const liveTypeCss = exportStudioCustomComponentStyles(components, activeThemeObj);
+    let styleEl = document.getElementById('atom-studio-live-types') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'atom-studio-live-types';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = liveTypeCss;
+  }, [components, selectedThemeId, themes]);
+
+  const handleSetThemeComponentType = useCallback(
+    (componentId: string, typeId: string) => {
+      setThemes((prev) =>
+        prev.map((th) =>
+          th.id === selectedThemeId
+            ? {
+                ...th,
+                componentTypes: {
+                  ...(th.componentTypes || {}),
+                  [componentId]: typeId,
+                },
+              }
+            : th
+        )
+      );
+    },
+    [selectedThemeId]
+  );
+
   const handleCreateVariable = (draft: {
     id: string;
     name: string;
@@ -732,7 +778,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setComponents(registry.components);
     }
     if (Array.isArray(registry.themes) && registry.themes.length > 0) {
-      setThemes(registry.themes);
+      setThemes(mergeWithCuratedThemes(registry.themes));
     }
     if (registry.activeThemeId) {
       setSelectedThemeId(registry.activeThemeId);
@@ -773,7 +819,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         themes,
         ...(brandOverride ? { brand: brandOverride } : {}),
       });
-      const cssString = exportStudioToCSS(paletteVariables, components, statusTokens);
+      const activeThemeObj = themes.find((th) => th.id === selectedThemeId);
+      const cssString = exportStudioToCSS(
+        paletteVariables,
+        components,
+        statusTokens,
+        undefined,
+        activeThemeObj
+      );
       const registryPayload: StudioRegistry = {
         version: '0.14.2',
         updatedAt: new Date().toISOString(),
@@ -906,6 +959,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     handleApplyVariableBindings,
     handleCreateType,
     handleDeleteType,
+    handleSetThemeComponentType,
     handleCreateVariable,
     handleCreatePalette,
     handleSaveEditPalette,

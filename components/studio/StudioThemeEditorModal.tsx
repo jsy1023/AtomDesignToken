@@ -3,7 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Input, NativeSelect, TokenSelect } from '@/components/ui';
 import { StudioTheme } from '@/lib/data/themeData';
-import { PaletteVariable } from '@/lib/data/studioData';
+import { getComponentTypes, PaletteVariable } from '@/lib/data/studioData';
+import { useStudio } from '@/components/studio/context/StudioContext';
+import { formatLocaleText } from '@/lib/utils/localeFormat';
 import { Layers, Link2, Save, Shield, Sliders, Sparkles } from 'lucide-react';
 
 export interface StudioThemeEditorModalProps {
@@ -29,7 +31,9 @@ export function StudioThemeEditorModal({
   onCreateTheme,
   onUpdateTheme,
 }: StudioThemeEditorModalProps) {
+  const { components } = useStudio();
   const isEditing = mode === 'edit' && !!baseTheme;
+  const [formComponentTypes, setFormComponentTypes] = useState<Record<string, string>>({});
 
   const findPaletteById = (id?: string) => colorPalettes.find((p) => p.id === id);
   const findPaletteByValue = (val?: string) =>
@@ -75,6 +79,7 @@ export function StudioThemeEditorModal({
       );
       setFormMode(baseTheme.mode);
       setFormBorderRadius(baseTheme.borderRadius);
+      setFormComponentTypes(baseTheme.componentTypes || {});
 
       setFormPrimaryPalId(pb.primary || findPaletteByValue(baseTheme.colors.primary)?.id || '--atom-palette-blue-500');
       setFormPrimaryHoverPalId(pb.primaryHover || findPaletteByValue(baseTheme.colors.primaryHover)?.id || '--atom-palette-blue-600');
@@ -98,6 +103,7 @@ export function StudioThemeEditorModal({
       setFormDesc('');
       setFormMode('light');
       setFormBorderRadius('8px');
+      setFormComponentTypes({});
       setFormPrimaryPalId('--atom-palette-blue-500');
       setFormPrimaryHoverPalId('--atom-palette-blue-600');
       setFormPrimaryLightPalId('--atom-palette-blue-50');
@@ -161,6 +167,7 @@ export function StudioThemeEditorModal({
       category: isEditing && baseTheme ? (themes.find((t) => t.id === baseTheme.id)?.category || 'custom') : 'custom',
       brandColor: formPrimary,
       borderRadius: formBorderRadius,
+      componentTypes: formComponentTypes,
       isCustom: true,
       paletteBindings: {
         primary: formPrimaryPalId,
@@ -448,6 +455,49 @@ export function StudioThemeEditorModal({
                   <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-3">
+            <span className="font-bold text-xs text-(--text-primary) flex items-center gap-1.5 uppercase tracking-wider">
+              <Layers className="w-3.5 h-3.5 text-(--accent-primary)" />
+              {locale === 'ko' ? '컴포넌트별 기본 Type 지정' : 'Default Component Types'}
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {components
+                .filter((c) => ['sidebar', 'button', 'card', 'navbar', 'input', 'badge', 'tabs', 'modal'].includes(c.id))
+                .map((comp) => {
+                  const types = getComponentTypes(comp.id, comp.types);
+                  if (types.length === 0) return null;
+                  const val = formComponentTypes[comp.id] || '';
+                  return (
+                    <div key={comp.id} className="space-y-1">
+                      <label className="text-[11px] text-(--text-secondary) font-medium block truncate">
+                        {formatLocaleText(comp.name, locale)}
+                      </label>
+                      <NativeSelect
+                        value={val}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setFormComponentTypes((prev) => {
+                            const copy = { ...prev };
+                            if (nextVal) copy[comp.id] = nextVal;
+                            else delete copy[comp.id];
+                            return copy;
+                          });
+                        }}
+                        className="w-full text-xs"
+                      >
+                        <option value="">{locale === 'ko' ? '기본값 유지' : 'Default'}</option>
+                        {types.map((tp) => (
+                          <option key={tp.id} value={tp.id}>
+                            {formatLocaleText(tp.name, locale)} ({tp.id})
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </div>
+                  );
+                })}
             </div>
           </div>
 
