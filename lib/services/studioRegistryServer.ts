@@ -39,7 +39,7 @@ import {
 export const TOKENS_SSOT_REL_PATH = path.join('tokens', 'tokens.json');
 export const REGISTRY_REL_PATH = TOKENS_SSOT_REL_PATH;
 const LEGACY_REGISTRY_REL_PATH = path.join('tokens', 'studio.registry.json');
-const UNIVERSAL_MARKER = '/* === Universal Component Classes === */';
+import { writeBundledCssAssets } from './cssBundleWriter';
 
 function readProjectVersion(cwd: string): string {
   try {
@@ -375,13 +375,7 @@ export function saveProjectRegistry(
   fs.writeFileSync(tokensJsonPath, formattedTokensJson, 'utf-8');
   filesWritten.push('tokens/tokens.json');
 
-  // 2. Compile css/atom-ui.css safely preserving Universal Component Classes
-  const cssDir = path.join(cwd, 'css');
-  if (!fs.existsSync(cssDir)) {
-    fs.mkdirSync(cssDir, { recursive: true });
-  }
-  const cssPath = path.join(cssDir, 'atom-ui.css');
-
+  // 2. Compile css/tokens.css & bundled css/atom-ui.css
   let generatedBase: string;
   try {
     generatedBase = compileTokensToCss(JSON.parse(formattedTokensJson));
@@ -397,26 +391,14 @@ export function saveProjectRegistry(
           );
   }
 
-  const customStylesBlock = exportStudioCustomComponentStyles(normalizedRegistry.components);
-  const baseWithoutCustom = stripDelimitedCustomStyles(generatedBase).trimEnd();
-
-  let fullCss = baseWithoutCustom;
-  if (fs.existsSync(cssPath) && !baseWithoutCustom.includes(UNIVERSAL_MARKER)) {
-    const existingCss = fs.readFileSync(cssPath, 'utf-8');
-    const splitIdx = existingCss.indexOf(UNIVERSAL_MARKER);
-    if (splitIdx !== -1) {
-      const preservedUniversal = stripDelimitedCustomStyles(existingCss.slice(splitIdx)).trimEnd();
-      fullCss = `${baseWithoutCustom}\n\n${preservedUniversal}`;
-    }
-  }
-
-  if (customStylesBlock) {
-    fullCss = `${fullCss.trimEnd()}\n\n${customStylesBlock}\n`;
-  } else {
-    fullCss = `${fullCss.trimEnd()}\n`;
-  }
-
-  fs.writeFileSync(cssPath, fullCss, 'utf-8');
+  const activeTheme = normalizedRegistry.themes?.find(
+    (t) => t.id === normalizedRegistry.activeThemeId
+  );
+  const customStylesBlock = exportStudioCustomComponentStyles(
+    normalizedRegistry.components,
+    activeTheme
+  );
+  writeBundledCssAssets(cwd, generatedBase, { customStylesBlock });
   filesWritten.push('css/atom-ui.css');
 
   return { filesWritten, registry: normalizedRegistry };

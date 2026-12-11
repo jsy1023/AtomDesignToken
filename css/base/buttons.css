@@ -1,0 +1,434 @@
+/* Buttons */
+.atom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  padding: var(--atom-btn-py, 0.55rem) var(--atom-btn-px, 1rem);
+  border-radius: var(--atom-radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms ease;
+  text-decoration: none;
+  user-select: none;
+}
+.atom-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(0.5px) scale(0.985);
+}
+.atom-btn--left,
+.atom-btn.justify-start,
+.atom-btn.\!justify-start {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+.atom-btn--between,
+.atom-btn.justify-between,
+.atom-btn.\!justify-between {
+  justify-content: space-between !important;
+  width: 100%;
+}
+.atom-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--atom-bg-primary, #ffffff), 0 0 0 4px var(--atom-primary, #3182f6);
+}
+.atom-btn:disabled, .atom-btn[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.atom-btn-primary {
+  background-color: var(--atom-color-primary, var(--atom-primary));
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 88%, #000000);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.atom-btn-primary:hover:not(:disabled) {
+  background-color: var(--atom-color-primary-hover, var(--atom-primary-hover));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -2px color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 34%, transparent);
+}
+
+.atom-btn-secondary {
+  background-color: var(--atom-bg-surface, var(--bg-primary));
+  color: var(--atom-text-primary, var(--text-primary));
+  border-color: var(--atom-border-subtle, var(--border-subtle));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.atom-btn-secondary:hover:not(:disabled) {
+  background-color: var(--atom-bg-secondary, var(--bg-secondary));
+  border-color: var(--atom-border-strong, var(--border-strong));
+}
+
+.atom-btn-outline {
+  background-color: transparent;
+  color: var(--atom-text-primary, var(--text-primary));
+  border-color: var(--atom-border-subtle, var(--border-subtle));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+}
+.atom-btn-outline:hover:not(:disabled) {
+  background-color: var(--atom-bg-secondary, var(--bg-secondary));
+  border-color: var(--atom-border-strong, var(--border-strong));
+}
+
+.atom-btn-ghost {
+  background-color: transparent;
+  color: var(--atom-text-secondary, var(--text-secondary));
+  border-color: transparent;
+}
+.atom-btn-ghost:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--atom-bg-secondary, var(--bg-secondary)) 85%, transparent);
+  color: var(--atom-text-primary, var(--text-primary));
+}
+
+.atom-btn-destructive, .atom-btn-danger {
+  background-color: var(--atom-color-danger, var(--atom-destructive));
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 88%, #000000);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.atom-btn-destructive:hover:not(:disabled), .atom-btn-danger:hover:not(:disabled) {
+  background-color: var(--atom-color-danger-hover, var(--atom-destructive-hover));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px -2px color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 32%, transparent);
+}
+
+.atom-btn-success {
+  background-color: var(--atom-color-success, var(--atom-success));
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 88%, #000000);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.atom-btn-success:hover:not(:disabled) {
+  background-color: var(--atom-color-success-hover, #059669);
+}
+
+.atom-btn-warning {
+  background-color: var(--atom-color-warning, var(--atom-warning));
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 88%, #000000);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.atom-btn-warning:hover:not(:disabled) {
+  background-color: var(--atom-color-warning-hover, #d97706);
+}
+.atom-btn-info {
+  background-color: var(--atom-palette-blue-500, var(--atom-color-primary));
+  color: #ffffff;
+  border-color: var(--atom-palette-blue-500, var(--atom-color-primary));
+}
+.atom-btn-info:hover:not(:disabled) {
+  background-color: var(--atom-palette-blue-600, var(--atom-color-primary-hover));
+}
+
+.atom-btn-icon {
+  padding: 0.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--atom-radius-md);
+}
+.atom-btn-icon.atom-btn-sm {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.25rem;
+}
+.atom-btn-icon.atom-btn-lg {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.75rem;
+}
+
+.atom-btn-sm {
+  font-size: 0.75rem;
+  padding: var(--atom-btn-py-sm, 4px) var(--atom-btn-px-sm, 10px);
+  border-radius: var(--atom-radius-sm);
+}
+.atom-btn-lg {
+  font-size: 1rem;
+  padding: var(--atom-btn-py-lg, 12px) var(--atom-btn-px-lg, 24px);
+  border-radius: var(--atom-radius-lg);
+}
+
+/* === Button Type System (Solid, Outline, Ghost, Soft, Pill, Elevated) === */
+.atom-btn[data-type="solid"],
+.atom-btn--type-solid {
+  /* Default solid fill */
+}
+
+.atom-btn[data-type="pill"],
+.atom-btn--type-pill {
+  border-radius: var(--atom-radius-full, 9999px) !important;
+}
+
+.atom-btn[data-type="outline"],
+.atom-btn--type-outline {
+  background-color: transparent !important;
+  border-width: 1.5px !important;
+}
+.atom-btn[data-type="outline"].atom-btn-primary,
+.atom-btn--type-outline.atom-btn-primary {
+  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  border-color: var(--atom-color-primary, var(--atom-primary)) !important;
+}
+.atom-btn[data-type="outline"].atom-btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent) !important;
+}
+.atom-btn[data-type="outline"].atom-btn-secondary,
+.atom-btn--type-outline.atom-btn-secondary {
+  color: var(--atom-text-primary, var(--text-primary)) !important;
+  border-color: var(--atom-border-strong, var(--border-strong)) !important;
+}
+.atom-btn[data-type="outline"].atom-btn-destructive,
+.atom-btn--type-outline.atom-btn-destructive {
+  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  border-color: var(--atom-color-danger, var(--atom-destructive)) !important;
+}
+.atom-btn[data-type="outline"].atom-btn-destructive:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 12%, transparent) !important;
+}
+.atom-btn[data-type="outline"].atom-btn-success,
+.atom-btn--type-outline.atom-btn-success {
+  color: var(--atom-color-success, var(--atom-success)) !important;
+  border-color: var(--atom-color-success, var(--atom-success)) !important;
+}
+.atom-btn[data-type="outline"].atom-btn-warning,
+.atom-btn--type-outline.atom-btn-warning {
+  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  border-color: var(--atom-color-warning, var(--atom-warning)) !important;
+}
+.atom-btn[data-type="outline"].atom-btn-info,
+.atom-btn--type-outline.atom-btn-info {
+  color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
+  border-color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
+}
+
+.atom-btn[data-type="ghost"],
+.atom-btn--type-ghost {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.atom-btn[data-type="ghost"].atom-btn-primary,
+.atom-btn--type-ghost.atom-btn-primary {
+  color: var(--atom-color-primary, var(--atom-primary)) !important;
+}
+.atom-btn[data-type="ghost"].atom-btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent) !important;
+}
+.atom-btn[data-type="ghost"].atom-btn-secondary,
+.atom-btn--type-ghost.atom-btn-secondary {
+  color: var(--atom-text-primary, var(--text-primary)) !important;
+}
+.atom-btn[data-type="ghost"].atom-btn-secondary:hover:not(:disabled) {
+  background-color: var(--atom-bg-secondary, var(--bg-secondary)) !important;
+}
+
+.atom-btn[data-type="soft"],
+.atom-btn--type-soft {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.atom-btn[data-type="soft"].atom-btn-primary,
+.atom-btn--type-soft.atom-btn-primary {
+  background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent) !important;
+  color: var(--atom-color-primary, var(--atom-primary)) !important;
+}
+.atom-btn[data-type="soft"].atom-btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 22%, transparent) !important;
+}
+.atom-btn[data-type="soft"].atom-btn-secondary,
+.atom-btn--type-soft.atom-btn-secondary {
+  background-color: var(--atom-bg-secondary, var(--bg-secondary)) !important;
+  color: var(--atom-text-primary, var(--text-primary)) !important;
+}
+.atom-btn[data-type="soft"].atom-btn-destructive,
+.atom-btn--type-soft.atom-btn-destructive {
+  background-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 12%, transparent) !important;
+  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+}
+.atom-btn[data-type="soft"].atom-btn-success,
+.atom-btn--type-soft.atom-btn-success {
+  background-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 12%, transparent) !important;
+  color: var(--atom-color-success, var(--atom-success)) !important;
+}
+.atom-btn[data-type="soft"].atom-btn-warning,
+.atom-btn--type-soft.atom-btn-warning {
+  background-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 12%, transparent) !important;
+  color: var(--atom-color-warning, var(--atom-warning)) !important;
+}
+.atom-btn[data-type="soft"].atom-btn-info,
+.atom-btn--type-soft.atom-btn-info {
+  background-color: color-mix(in srgb, var(--atom-palette-blue-500, var(--atom-color-primary)) 12%, transparent) !important;
+  color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
+}
+
+.atom-btn[data-type="ghost"].atom-btn-destructive,
+.atom-btn--type-ghost.atom-btn-destructive {
+  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+}
+.atom-btn[data-type="ghost"].atom-btn-success,
+.atom-btn--type-ghost.atom-btn-success {
+  color: var(--atom-color-success, var(--atom-success)) !important;
+}
+.atom-btn[data-type="ghost"].atom-btn-warning,
+.atom-btn--type-ghost.atom-btn-warning {
+  color: var(--atom-color-warning, var(--atom-warning)) !important;
+}
+.atom-btn[data-type="ghost"].atom-btn-info,
+.atom-btn--type-ghost.atom-btn-info {
+  color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
+}
+
+.atom-btn[data-type="elevated"],
+.atom-btn--type-elevated {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1) !important;
+}
+.atom-btn[data-type="elevated"]:hover:not(:disabled) {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1) !important;
+  transform: translateY(-1px);
+}
+
+.atom-btn[data-type="glassmorphic"],
+.atom-btn--type-glassmorphic {
+  background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 18%, rgba(255, 255, 255, 0.25)) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  border: 1px solid color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 32%, transparent) !important;
+  box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.12) !important;
+}
+.atom-btn[data-type="glassmorphic"].atom-btn-secondary,
+.atom-btn--type-glassmorphic.atom-btn-secondary {
+  background-color: color-mix(in srgb, var(--atom-color-secondary, #cbd5e1) 28%, rgba(255, 255, 255, 0.35)) !important;
+  color: var(--atom-text-primary, var(--text-primary)) !important;
+  border-color: color-mix(in srgb, var(--atom-border-strong, #cbd5e1) 60%, transparent) !important;
+}
+.atom-btn[data-type="glassmorphic"].atom-btn-destructive,
+.atom-btn--type-glassmorphic.atom-btn-destructive {
+  background-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 18%, rgba(255, 255, 255, 0.22)) !important;
+  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  border-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 32%, transparent) !important;
+}
+.atom-btn[data-type="glassmorphic"].atom-btn-success,
+.atom-btn--type-glassmorphic.atom-btn-success {
+  background-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 18%, rgba(255, 255, 255, 0.22)) !important;
+  color: var(--atom-color-success, var(--atom-success)) !important;
+  border-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 32%, transparent) !important;
+}
+.atom-btn[data-type="glassmorphic"].atom-btn-warning,
+.atom-btn--type-glassmorphic.atom-btn-warning {
+  background-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 18%, rgba(255, 255, 255, 0.22)) !important;
+  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  border-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 32%, transparent) !important;
+}
+
+.atom-btn[data-type="link"],
+.atom-btn--type-link {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 4px;
+  color: var(--atom-color-primary, var(--atom-primary)) !important;
+}
+.atom-btn[data-type="link"].atom-btn-secondary,
+.atom-btn--type-link.atom-btn-secondary {
+  color: var(--atom-text-primary, var(--text-primary)) !important;
+}
+.atom-btn[data-type="link"].atom-btn-destructive,
+.atom-btn--type-link.atom-btn-destructive {
+  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+}
+.atom-btn[data-type="link"].atom-btn-success,
+.atom-btn--type-link.atom-btn-success {
+  color: var(--atom-color-success, var(--atom-success)) !important;
+}
+.atom-btn[data-type="link"].atom-btn-warning,
+.atom-btn--type-link.atom-btn-warning {
+  color: var(--atom-color-warning, var(--atom-warning)) !important;
+}
+
+.atom-btn[data-type="neumorphic"],
+.atom-btn--type-neumorphic {
+  background-color: var(--atom-bg-surface, var(--bg-secondary)) !important;
+  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  border-color: transparent !important;
+  box-shadow: 5px 5px 12px rgba(0, 0, 0, 0.08), -5px -5px 12px rgba(255, 255, 255, 0.8) !important;
+}
+.atom-btn[data-type="neumorphic"]:active:not(:disabled),
+.atom-btn[data-type="neumorphic"].atom-status--active,
+.atom-btn--type-neumorphic:active:not(:disabled),
+.atom-btn--type-neumorphic.atom-status--active {
+  box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.14), inset -3px -3px 6px rgba(255, 255, 255, 0.7) !important;
+}
+.atom-btn[data-type="neumorphic"].atom-btn-destructive,
+.atom-btn--type-neumorphic.atom-btn-destructive {
+  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+}
+.atom-btn[data-type="neumorphic"].atom-btn-success,
+.atom-btn--type-neumorphic.atom-btn-success {
+  color: var(--atom-color-success, var(--atom-success)) !important;
+}
+.atom-btn[data-type="neumorphic"].atom-btn-warning,
+.atom-btn--type-neumorphic.atom-btn-warning {
+  color: var(--atom-color-warning, var(--atom-warning)) !important;
+}
+
+.atom-btn[data-type="floating-action"],
+.atom-btn--type-floating-action {
+  border-radius: var(--atom-radius-full, 9999px) !important;
+  box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+}
+.atom-btn[data-type="floating-action"]:hover:not(:disabled),
+.atom-btn--type-floating-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px -4px rgba(0, 0, 0, 0.24), 0 6px 10px -2px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* === Button Variable Scopes === */
+.atom-button--secondary,
+.atom-btn[data-variable="secondary"],
+[data-component="button"][data-variable="secondary"] {
+  background-color: var(--atom-color-secondary, var(--bg-secondary));
+  color: var(--atom-text-primary, var(--text-primary));
+  border-color: var(--atom-border-subtle, var(--border-subtle));
+}
+.atom-button--destructive,
+.atom-btn[data-variable="destructive"],
+[data-component="button"][data-variable="destructive"] {
+  background-color: var(--atom-color-danger, var(--atom-destructive));
+  color: #ffffff;
+  border-color: var(--atom-color-danger, var(--atom-destructive));
+}
+.atom-button--warning,
+.atom-btn[data-variable="warning"],
+[data-component="button"][data-variable="warning"] {
+  background-color: var(--atom-color-warning, var(--atom-warning));
+  color: #ffffff;
+  border-color: var(--atom-color-warning, var(--atom-warning));
+}
+.atom-button--success,
+.atom-btn[data-variable="success"],
+[data-component="button"][data-variable="success"] {
+  background-color: var(--atom-color-success, var(--atom-success));
+  color: #ffffff;
+  border-color: var(--atom-color-success, var(--atom-success));
+}
+.atom-button--info,
+.atom-btn[data-variable="info"],
+[data-component="button"][data-variable="info"] {
+  background-color: var(--atom-palette-blue-500);
+  color: #ffffff;
+  border-color: var(--atom-palette-blue-500);
+}
+

@@ -1,0 +1,168 @@
+/* Inputs */
+.atom-input {
+  display: block;
+  width: 100%;
+  min-height: 2.375rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--atom-radius-md);
+  border: 1px solid var(--atom-border-subtle);
+  background-color: var(--atom-bg-surface);
+  color: var(--atom-text-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.atom-input:hover:not(:disabled):not(:focus) {
+  border-color: var(--atom-border-strong);
+}
+.atom-input:focus {
+  border-color: var(--atom-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-primary) 16%, transparent);
+}
+.atom-input-error {
+  border-color: var(--atom-destructive);
+}
+.atom-input-error:focus {
+  border-color: var(--atom-destructive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
+}
+.atom-input::placeholder {
+  color: var(--atom-text-muted);
+}
+
+
+/* Custom Select */
+.atom-select {
+  position: relative;
+  width: 100%;
+}
+.atom-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--atom-radius-md);
+  border: 1px solid var(--atom-border-strong);
+  background-color: var(--atom-bg-surface);
+  color: var(--atom-text-primary);
+  font-size: 0.875rem;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.15s ease;
+}
+.atom-select-trigger:focus {
+  border-color: var(--atom-primary);
+  box-shadow: 0 0 0 3px var(--atom-primary-light);
+}
+.atom-select-arrow {
+  font-size: 0.65rem;
+  color: var(--atom-text-muted);
+  transition: transform 0.2s ease;
+}
+.atom-select-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background-color: var(--atom-bg-surface);
+  border: 1px solid var(--atom-border-subtle);
+  border-radius: var(--atom-radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.atom-select-option {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--atom-radius-sm);
+  font-size: 0.875rem;
+  color: var(--atom-text-primary);
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+.atom-select-option:hover {
+  background-color: var(--atom-bg-secondary);
+}
+
+
+/* Radio Group & Cards */
+.atom-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.atom-radio-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--atom-text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+.atom-radio {
+  appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  border: 2px solid var(--atom-border-strong);
+  background-color: var(--atom-bg-surface);
+  cursor: pointer;
+  outline: none;
+  transition: all 0.15s ease;
+  position: relative;
+}
+.atom-radio:checked {
+  border-color: var(--atom-primary);
+  background-color: var(--atom-primary);
+  box-shadow: inset 0 0 0 3px var(--atom-bg-surface);
+}
+
+/* Slider */
+.atom-slider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+.atom-slider-input {
+  width: 100%;
+  accent-color: var(--atom-primary);
+  cursor: pointer;
+}
+
+
+/* Textarea */
+.atom-textarea-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+.atom-textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--atom-radius-md);
+  border: 1px solid var(--atom-border-strong);
+  background-color: var(--atom-bg-surface);
+  color: var(--atom-text-primary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.atom-textarea:focus {
+  border-color: var(--atom-primary);
+  box-shadow: 0 0 0 3px var(--atom-primary-light);
+}
+.atom-textarea-counter {
+  align-self: flex-end;
+  font-size: 0.75rem;
+  color: var(--atom-text-muted);
+}
+

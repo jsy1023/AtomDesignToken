@@ -3,6 +3,7 @@ import path from 'path';
 import http from 'http';
 import { exec } from 'child_process';
 import { compileTokensToCss } from './tokenCompiler';
+import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 
 export interface FloatingThemeServerOptions {
   port?: number;
@@ -91,16 +92,8 @@ export function applyThemeById(cwd: string, themeId: string): { name: string; mo
   doc.updatedAt = new Date().toISOString();
   fs.writeFileSync(tokenJsonPath, `${JSON.stringify(doc, null, 2)}\n`, 'utf-8');
 
-  let css = compileTokensToCss(doc);
-  const cssDir = path.dirname(cssPath);
-  if (!fs.existsSync(cssDir)) fs.mkdirSync(cssDir, { recursive: true });
-  const marker = '/* === Universal Component Classes === */';
-  if (fs.existsSync(cssPath)) {
-    const existing = fs.readFileSync(cssPath, 'utf-8');
-    const idx = existing.indexOf(marker);
-    if (idx !== -1) css = `${css.trimEnd()}\n\n${existing.slice(idx)}`;
-  }
-  fs.writeFileSync(cssPath, css, 'utf-8');
+  const css = compileTokensToCss(doc);
+  writeBundledCssAssets(cwd, css);
 
   return { name: selectedPreset.name || themeId, mode: selectedPreset.mode || 'light' };
 }

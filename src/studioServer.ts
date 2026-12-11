@@ -19,6 +19,7 @@ import {
   buildComponentPreviewHtml,
   resolveProjectComponentFile,
 } from './componentPreviewBundler';
+import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10MB guard
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
@@ -351,18 +352,7 @@ export function startLocalTokenStudio(
         fs.writeFileSync(tokenJsonPath, JSON.stringify(newTokens, null, 2), 'utf-8');
 
         const compiledCss = compileTokensToCss(newTokens);
-        const cssDir = path.dirname(cssPath);
-        if (!fs.existsSync(cssDir)) fs.mkdirSync(cssDir, { recursive: true });
-
-        let fullCss = compiledCss;
-        if (fs.existsSync(cssPath)) {
-          const existingCss = fs.readFileSync(cssPath, 'utf-8');
-          const splitIndex = existingCss.indexOf('/* === Universal Component Classes === */');
-          if (splitIndex !== -1) {
-            fullCss = `${compiledCss.trimEnd()}\n\n${existingCss.slice(splitIndex)}`;
-          }
-        }
-        fs.writeFileSync(cssPath, fullCss, 'utf-8');
+        writeBundledCssAssets(cwd, compiledCss);
 
         sendJson(res, 200, {
           success: true,

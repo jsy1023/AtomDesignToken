@@ -6,6 +6,7 @@ import inquirer from 'inquirer';
 import { startLocalTokenStudio } from './studioServer';
 import { applyThemeById, startFloatingThemeServer } from './themeFloatingServer';
 import { compileTokensToCss } from './tokenCompiler';
+import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import { scanAndRefactorDirectory } from './refactorEngine';
 import { ensureLocalCssLinked } from './cssLinker';
 import { analyzeProject, importAnalyzedProject } from './projectAnalyzer';
@@ -301,16 +302,8 @@ function handleBuildTokens() {
 
   try {
     const tokens = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
-    let css = compileTokensToCss(tokens);
-    const cssDir = path.dirname(cssPath);
-    if (!fs.existsSync(cssDir)) fs.mkdirSync(cssDir, { recursive: true });
-    const marker = '/* === Universal Component Classes === */';
-    if (fs.existsSync(cssPath)) {
-      const existing = fs.readFileSync(cssPath, 'utf-8');
-      const idx = existing.indexOf(marker);
-      if (idx !== -1) css = `${css.trimEnd()}\n\n${existing.slice(idx)}`;
-    }
-    fs.writeFileSync(cssPath, css, 'utf-8');
+    const css = compileTokensToCss(tokens);
+    writeBundledCssAssets(cwd, css);
     console.log(`\n✨ Successfully compiled tokens to ${path.relative(cwd, cssPath)}!\n`);
   } catch (err: any) {
     console.error(`\n❌ Failed to compile tokens: ${err.message}\n`);

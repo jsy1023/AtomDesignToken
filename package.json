@@ -37,6 +37,8 @@
     "./components/*": "./components/ui/*.tsx",
     "./blocks/*": "./components/blocks/*.tsx",
     "./css/atom-ui.css": "./css/atom-ui.css",
+    "./css/tokens.css": "./css/tokens.css",
+    "./css/base/*": "./css/base/*.css",
     "./package.json": "./package.json"
   },
   "files": [

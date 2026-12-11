@@ -1,0 +1,106 @@
+/* Container & Layout */
+.atom-container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--atom-layout-gutter);
+  padding-right: var(--atom-layout-gutter);
+}
+@media (min-width: 768px) {
+  .atom-container {
+    padding-left: var(--atom-layout-gutter-lg);
+    padding-right: var(--atom-layout-gutter-lg);
+  }
+}
+.atom-container-sm { max-width: var(--atom-container-sm); }
+.atom-container-md { max-width: var(--atom-container-md); }
+.atom-container-lg { max-width: var(--atom-container-lg); }
+.atom-container-xl { max-width: var(--atom-container-xl); }
+.atom-container-2xl { max-width: var(--atom-container-2xl); }
+.atom-container-full { max-width: 100%; }
+
+.atom-layout-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--atom-bg-primary);
+  color: var(--atom-text-primary);
+}
+
+.atom-stack-v {
+  display: flex;
+  flex-direction: column;
+}
+.atom-stack-h {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.atom-gap-1 { gap: var(--atom-space-1); }
+.atom-gap-2 { gap: var(--atom-space-2); }
+.atom-gap-3 { gap: var(--atom-space-3); }
+.atom-gap-4 { gap: var(--atom-space-4); }
+.atom-gap-6 { gap: var(--atom-space-6); }
+.atom-gap-8 { gap: var(--atom-space-8); }
+
+
+/* Browser Surface Polish */
+::selection {
+  background-color: color-mix(in srgb, var(--atom-primary, #3182f6) 18%, transparent);
+  color: var(--atom-text-primary);
+}
+.atom-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Typography & Heading Scale */
+.atom-h1, .atom-title-1 {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--atom-text-primary);
+}
+.atom-h2, .atom-title-2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--atom-text-primary);
+}
+.atom-h3, .atom-title-3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--atom-text-primary);
+}
+.atom-h4 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--atom-text-primary);
+}
+.atom-h5 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--atom-text-primary);
+}
+.atom-h6 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--atom-text-secondary);
+}
+.atom-body-1 {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--atom-text-primary);
+}
+.atom-body-2 {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--atom-text-secondary);
+}
+
