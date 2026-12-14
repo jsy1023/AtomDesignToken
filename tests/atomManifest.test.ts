@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   buildAtomManifest,
   checkManifestDrift,
+  readAtomManifest,
+  resolveManifestPaths,
   validateTemplate,
+  verifyAtomManifestChecksum,
   writeAtomManifest,
 } from '../lib/services/atomManifest';
 import { loadProjectRegistry, saveProjectRegistry } from '../lib/services/studioRegistryServer';
@@ -136,6 +139,93 @@ describe('atom.manifest.json contract', () => {
     expect(errors.join('\n')).toContain('unknown prop "madeUpProp"');
     expect(errors.join('\n')).toContain('unknown variant "neon"');
     expect(errors.join('\n')).toContain('unknown token "--atom-color-nope"');
+  });
+
+  it('rejects a hand-edited manifest whose contentHash was left unchanged', () => {
+    const proj = createGeneralProject();
+    const { registry } = loadProjectRegistry(proj);
+    writeAtomManifest(proj, registry);
+    expect(checkManifestDrift(proj, registry).ok).toBe(true);
+
+    const manifestPath = path.join(proj, 'atom.manifest.json');
+    const tampered = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+    tampered.ssot.tokens = 'tokens/elsewhere.json';
+    fs.writeFileSync(manifestPath, `${JSON.stringify(tampered, null, 2)}\n`, 'utf-8');
+
+    expect(verifyAtomManifestChecksum(tampered)).toBe(false);
+    expect(readAtomManifest(proj)).toBeNull();
+    // The studio must not follow the tampered path.
+    expect(resolveManifestPaths(proj).tokensRelPath).toBe('tokens/tokens.json');
+    const drift = checkManifestDrift(proj, registry);
+    expect(drift.ok).toBe(false);
+    expect(drift.manifestExists).toBe(true);
+    expect(drift.changedPaths).toContain('atom.manifest.json');
+  });
+
+  it('honors the persisted studio port by default and lets an explicit port win', async () => {
+    const proj = createGeneralProject();
+    const { registry } = loadProjectRegistry(proj);
+    writeAtomManifest(proj, registry, { port: 47831 });
+    expect(resolveManifestPaths(proj).studioPort).toBe(47831);
+
+    const closeStudio = async (studio: ReturnType<typeof startLocalTokenStudio>) => {
+      studio.closeAllConnections?.();
+      await new Promise<void>((resolve) => studio.close(() => resolve()));
+    };
+    const waitListening = async (studio: ReturnType<typeof startLocalTokenStudio>) => {
+      await new Promise<void>((resolve) => {
+        if (studio.listening) resolve();
+        else studio.once('listening', () => resolve());
+      });
+      return (studio.address() as AddressInfo).port;
+    };
+
+    const persisted = startLocalTokenStudio({ cwd: proj });
+    try {
+      expect(await waitListening(persisted)).toBe(47831);
+    } finally {
+      await closeStudio(persisted);
+    }
+
+    const explicit = startLocalTokenStudio({ cwd: proj, port: 0 });
+    try {
+      expect(await waitListening(explicit)).not.toBe(47831);
+    } finally {
+      await closeStudio(explicit);
+    }
+  });
+
+  it('rejects malformed token references without a CSS-variable prefix', () => {
+    const proj = createGeneralProject();
+    const { registry } = loadProjectRegistry(proj);
+    const { manifest } = buildAtomManifest(proj, registry);
+
+    const errors = validateTemplate(
+      {
+        id: 'typos',
+        name: 'Typos',
+        layout: { gapToken: 'space-4', direction: 'column' },
+        tokenRefs: ['atom-space-4'],
+        root: {
+          component: 'button',
+          props: { variant: 'primary', children: 'Save' },
+          layout: { paddingToken: 16 },
+          tokenRefs: ['--atom-space-4'],
+        },
+      },
+      manifest.components,
+      manifest.tokens.ids,
+      'templates/typos.template.json'
+    );
+
+    const joined = errors.join('\n');
+    expect(joined).toContain('malformed token reference "space-4"');
+    expect(joined).toContain('malformed token reference "atom-space-4"');
+    expect(joined).toContain('malformed token reference 16');
+    // Legitimate non-token values are not flagged.
+    expect(joined).not.toContain('column');
+    expect(joined).not.toContain('Save');
+    expect(joined).not.toContain('unknown token');
   });
 
   it('regenerates the manifest on studio registry save', () => {

@@ -131,14 +131,17 @@ function handleInit() {
     copyFileSafe(srcTemplate, destTemplate, 'Example Template (templates/dashboard.template.json)');
   }
   const initPortArg = args.find((a) => a.startsWith('--port='));
-  refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : 4000);
+  // No explicit --port: keep the port already persisted in the manifest
+  // (or the 4000 default on first init) instead of overwriting it.
+  refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined);
 
   console.log('\n✨ AtomSystem base files initialized!');
 
   const skipBrowser =
     args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes');
   const portArg = args.find((a) => a.startsWith('--port='));
-  const port = portArg ? parseInt(portArg.split('=')[1], 10) : 4000;
+  // Undefined lets the studio honor the manifest-persisted port.
+  const port = portArg ? parseInt(portArg.split('=')[1], 10) : undefined;
 
   if (skipBrowser) {
     console.log('\n🎨 Local Token Studio Available:');
@@ -337,7 +340,9 @@ function handleBuildTokens() {
 
 function handleStudio() {
   const portArg = args.find((a) => a.startsWith('--port='));
-  const port = portArg ? parseInt(portArg.split('=')[1], 10) : 4000;
+  // Explicit --port wins; otherwise the studio uses the manifest port
+  // (falling back to 4000 when no manifest exists yet).
+  const port = portArg ? parseInt(portArg.split('=')[1], 10) : undefined;
   const onboarding = args.includes('--onboarding');
   const openBrowser = !args.includes('--no-browser');
   startLocalTokenStudio({ port, cwd: process.cwd(), openBrowser, onboarding });

@@ -238,19 +238,31 @@ export function validateTemplate(
   const byId = new Map(components.map((c) => [c.id, c]));
   const knownTokens = new Set(tokenIds);
 
-  const checkToken = (ref: unknown, where: string) => {
-    if (typeof ref === 'string' && ref.startsWith('--') && !knownTokens.has(ref)) {
+  // Token-reference fields (tokenRefs, layout *Token) must hold CSS variable
+  // ids; anything else there is a typo, not a free-form value, so reject it
+  // instead of skipping validation. Prop values stay lenient: only strings
+  // that look like variable ids are checked, other strings are plain props.
+  const checkToken = (ref: unknown, where: string, strict = false) => {
+    if (typeof ref !== 'string' || !ref.startsWith('--')) {
+      if (strict) {
+        errors.push(
+          `${relPath}: ${where} has malformed token reference ${JSON.stringify(ref)} (expected a CSS variable id like "--atom-space-4")`
+        );
+      }
+      return;
+    }
+    if (!knownTokens.has(ref)) {
       errors.push(`${relPath}: ${where} references unknown token "${ref}"`);
     }
   };
   const checkLayout = (layout: Record<string, unknown> | undefined, where: string) => {
     for (const [key, value] of Object.entries(layout || {})) {
-      if (key.endsWith('Token')) checkToken(value, `${where}.layout.${key}`);
+      if (key.endsWith('Token')) checkToken(value, `${where}.layout.${key}`, true);
     }
   };
 
   checkLayout(template.layout, template.id);
-  (template.tokenRefs || []).forEach((ref) => checkToken(ref, `${template.id}.tokenRefs`));
+  (template.tokenRefs || []).forEach((ref) => checkToken(ref, `${template.id}.tokenRefs`, true));
 
   const visit = (node: TemplateNode, where: string) => {
     if (!node || typeof node.component !== 'string') {
@@ -292,7 +304,7 @@ export function validateTemplate(
       }
     }
     checkLayout(node.layout, where);
-    (node.tokenRefs || []).forEach((ref) => checkToken(ref, `${where}.tokenRefs`));
+    (node.tokenRefs || []).forEach((ref) => checkToken(ref, `${where}.tokenRefs`, true));
     (node.children || []).forEach((child, i) => visit(child, `${where}.children[${i}]`));
     for (const [slot, slotNodes] of Object.entries(node.slots || {})) {
       (slotNodes || []).forEach((child, i) => visit(child, `${where}.slots.${slot}[${i}]`));
@@ -434,6 +446,17 @@ export function writeAtomManifest(
   return { manifest, relPath: ATOM_MANIFEST_REL_PATH, templateErrors };
 }
 
+/**
+ * Recomputes the manifest checksum from its actual contents. A hand-edited
+ * manifest that keeps a stale `contentHash` fails this, so the studio never
+ * silently accepts paths/ports that were not generated from the SSOT.
+ */
+export function verifyAtomManifestChecksum(manifest: AtomManifest): boolean {
+  if (!manifest || typeof manifest.contentHash !== 'string') return false;
+  const { contentHash, ...withoutHash } = manifest;
+  return sha256(canonicalStringify(withoutHash)) === contentHash;
+}
+
 export function readAtomManifest(cwd: string): AtomManifest | null {
   const manifestPath = path.join(cwd, ATOM_MANIFEST_REL_PATH);
   if (!fs.existsSync(manifestPath)) return null;
@@ -442,6 +465,7 @@ export function readAtomManifest(cwd: string): AtomManifest | null {
     if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== ATOM_MANIFEST_SCHEMA_VERSION) {
       return null;
     }
+    if (!verifyAtomManifestChecksum(parsed as AtomManifest)) return null;
     return parsed as AtomManifest;
   } catch {
     return null;
@@ -461,11 +485,14 @@ export function checkManifestDrift(
   const { manifest: expected, templateErrors } = buildAtomManifest(cwd, registry, options);
   const actual = readAtomManifest(cwd);
   if (!actual) {
+    // Distinguish "no manifest yet" from "manifest on disk but not accepted"
+    // (malformed, wrong schema, or checksum mismatch from a hand edit).
+    const existsOnDisk = fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH));
     return {
       ok: false,
-      manifestExists: false,
-      changedPaths: [],
-      missingPaths: [ATOM_MANIFEST_REL_PATH],
+      manifestExists: existsOnDisk,
+      changedPaths: existsOnDisk ? [ATOM_MANIFEST_REL_PATH] : [],
+      missingPaths: existsOnDisk ? [] : [ATOM_MANIFEST_REL_PATH],
       templateErrors,
       expectedContentHash: expected.contentHash,
       actualContentHash: null,
@@ -479,8 +506,13 @@ export function checkManifestDrift(
     if (!(relPath in expected.hashes)) missingPaths.push(relPath);
     else if (actual.hashes?.[relPath] !== expected.hashes[relPath]) changedPaths.push(relPath);
   }
-  if (changedPaths.length === 0 && missingPaths.length === 0 && actual.contentHash !== expected.contentHash) {
-    changedPaths.push(ATOM_MANIFEST_REL_PATH);
+  // Compare full contents, not just the stored hash: a manifest whose fields
+  // were edited (even with a recomputed checksum) must not read as clean
+  // when it no longer matches what generation from the SSOT produces.
+  if (canonicalStringify(actual) !== canonicalStringify(expected)) {
+    if (!changedPaths.includes(ATOM_MANIFEST_REL_PATH)) {
+      changedPaths.push(ATOM_MANIFEST_REL_PATH);
+    }
   }
 
   return {
