@@ -312,6 +312,10 @@
     const known = new Set(manifest.tokens?.ids ?? []);
     return [...new Set(stampedTokenIds.filter((id) => id && !known.has(id)))].sort();
   }
+  function variantNameMatches(existingName, sceneName, figmaName) {
+    if (!sceneName) return false;
+    return existingName === sceneName || existingName === `${figmaName} (${sceneName})`;
+  }
 
   // src/code.ts
   figma.showUI(__html__, { width: 500, height: 740, themeColors: true });
@@ -879,7 +883,9 @@
     let updatedVariants = 0;
     for (const vScene of variantScenes) {
       const match = existingVariants.find(
-        (variant) => variant.name === vScene.name && !matchedIds.has(variant.id)
+        (variant) => !matchedIds.has(variant.id) && (variantNameMatches(variant.name, vScene.name, entry.figmaName) || // A lone existing single component is this component's only
+        // variant, whatever its scene was called last time.
+        !isSet && variantScenes.length === 1)
       );
       if (match) {
         matchedIds.add(match.id);

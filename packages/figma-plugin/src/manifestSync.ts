@@ -400,3 +400,19 @@ export function planRemovedVariables(
   const known = new Set(manifest.tokens?.ids ?? []);
   return [...new Set(stampedTokenIds.filter((id) => id && !known.has(id)))].sort();
 }
+
+/**
+ * Whether an existing Figma variant/single component corresponds to a
+ * captured scene. Single components are named
+ * `AtomSystem / <Component> (<scene name>)`, so the wrapped form must match
+ * the scene's unwrapped name or a changed capture would never be copied
+ * into the existing node.
+ */
+export function variantNameMatches(
+  existingName: string,
+  sceneName: string | undefined,
+  figmaName: string
+): boolean {
+  if (!sceneName) return false;
+  return existingName === sceneName || existingName === `${figmaName} (${sceneName})`;
+}

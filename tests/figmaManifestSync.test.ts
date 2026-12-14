@@ -10,6 +10,7 @@ import {
   planRemovedVariables,
   sha256Hex,
   validateAtomManifest,
+  variantNameMatches,
   type AtomManifestLike,
   type ExistingFigmaComponent,
   type ManifestComponentLike,
@@ -199,6 +200,17 @@ describe('figma manifest sync core', () => {
     const manifest = manifestWith([button(), { id: 'badge', figma: { componentSetName: 'Badge' } }]);
     const plan = planManifestSync(manifest, [], ['button']);
     expect(plan.entries.map((e) => e.componentId)).toEqual(['button']);
+  });
+
+  it('matches wrapped single-component names to unwrapped scene names', () => {
+    expect(
+      variantNameMatches('AtomSystem / Button (Type=solid)', 'Type=solid', 'AtomSystem / Button')
+    ).toBe(true);
+    expect(variantNameMatches('Type=solid', 'Type=solid', 'AtomSystem / Button')).toBe(true);
+    expect(
+      variantNameMatches('AtomSystem / Button (Type=outline)', 'Type=solid', 'AtomSystem / Button')
+    ).toBe(false);
+    expect(variantNameMatches('AtomSystem / Button', undefined, 'AtomSystem / Button')).toBe(false);
   });
 
   it('reports stamped variables whose token left the manifest', () => {

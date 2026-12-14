@@ -12,6 +12,7 @@ import {
   planRemovedVariables,
   sha256Hex,
   validateAtomManifest,
+  variantNameMatches,
   type AtomManifestLike,
   type ExistingFigmaComponent,
   type ManifestSyncPlanEntry,
@@ -729,7 +730,12 @@ function updateExistingComponentNode(
 
   for (const vScene of variantScenes) {
     const match = existingVariants.find(
-      (variant) => variant.name === vScene.name && !matchedIds.has(variant.id)
+      (variant) =>
+        !matchedIds.has(variant.id) &&
+        (variantNameMatches(variant.name, vScene.name, entry.figmaName) ||
+          // A lone existing single component is this component's only
+          // variant, whatever its scene was called last time.
+          (!isSet && variantScenes.length === 1))
     );
     if (match) {
       matchedIds.add(match.id);
