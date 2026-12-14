@@ -2538,7 +2538,7 @@ function buildAiComponentSubmissionPrompt(componentRequest = "\uC0C8 UI \uCEF4\u
 \`\`\`json
 ${JSON.stringify(AI_COMPONENT_SUBMISSION_TEMPLATE, null, 2)}
 \`\`\`
-\uC704 JSON\uC744 \uC644\uC131\uD55C \uB4A4 AtomSystem \uB85C\uCEEC \uC2A4\uD29C\uB514\uC624(+ AI \uC81C\uCD9C) \uB610\uB294 'npx atomsystem submit <file.atom.json>'\uC73C\uB85C \uB4F1\uB85D\uD558\uBA74 components/ui/, tokens/studio.registry.json, tokens/token.json, css/atom-ui.css\uC5D0 \uC790\uB3D9 \uBC18\uC601\uB429\uB2C8\uB2E4.`;
+\uC704 JSON\uC744 \uC644\uC131\uD55C \uB4A4 AtomSystem \uB85C\uCEEC \uC2A4\uD29C\uB514\uC624(+ AI \uC81C\uCD9C) \uB610\uB294 'npx atomsystem submit <file.atom.json>'\uC73C\uB85C \uB4F1\uB85D\uD558\uBA74 components/ui/, tokens/tokens.json, css/atom-ui.css, atom.manifest.json\uC5D0 \uC790\uB3D9 \uBC18\uC601\uB429\uB2C8\uB2E4.`;
 }
 
 // lib/tokens/ComponentTokens.ts
@@ -3407,7 +3407,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-14T06:00:16.287Z",
+  updatedAt: "2026-12-14T09:18:45.476Z",
   palette: {
     color: {
       blue: {
@@ -21939,5 +21939,5 @@ function studioThemeToThemeConfig(st, palettes) {
 }
 
 export { AI_COMPONENT_SUBMISSION_TEMPLATE, AWESOME_CATEGORIES, AWESOME_DESIGN_MD_THEMES, AtomTokenSystem, COLOR_PRESETS, COMPONENT_STATUS_PRESETS, ComponentTokenLayer, DEFAULT_BRAND_CONFIG, DEFAULT_COMPONENT_TYPES, DEFAULT_THEME_CONFIG, FONT_FAMILY_PRESETS, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, INITIAL_STUDIO_COMPONENTS, INITIAL_STUDIO_THEMES, PaletteTokenLayer, SEMANTIC_VARIABLE_DICTIONARY, ThemeTokenLayer, TokenReferenceResolver, UNIFIED_TOKENS_DOCUMENT, atomTokens, buildAiComponentSubmissionPrompt, componentTokens, getComponentStatusProperties, getComponentTypes, isUnifiedTokensDocument, paletteTokens, resolveStudioComponentId, resolveThemeColors, resolveTypeSpec, resolveVariableRole, studioThemeToThemeConfig, themeTokens, tokenResolver };
-//# sourceMappingURL=chunk-O3EOVU4X.js.map
-//# sourceMappingURL=chunk-O3EOVU4X.js.map
+//# sourceMappingURL=chunk-PKFZDZ62.js.map
+//# sourceMappingURL=chunk-PKFZDZ62.js.map

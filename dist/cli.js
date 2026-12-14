@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, TOKEN_REPLACEMENTS } from './chunk-BJYQF3NC.js';
-import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-O3EOVU4X.js';
-import fs9 from 'fs';
-import path9 from 'path';
+import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, TOKEN_REPLACEMENTS } from './chunk-IE47F5IO.js';
+import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-PKFZDZ62.js';
+import fs10 from 'fs';
+import path10 from 'path';
 import { fileURLToPath } from 'url';
 import inquirer from 'inquirer';
 import http from 'http';
 import { exec, spawn } from 'child_process';
+import crypto from 'crypto';
 import { createRequire } from 'module';
 
 // src/tokenCompiler.ts
@@ -469,22 +470,22 @@ ${pascalName}.displayName = '${pascalName}';
 `;
 }
 function ensureUiBarrelExport(uiDir, pascalName) {
-  const indexPath = path9.join(uiDir, "index.ts");
+  const indexPath = path10.join(uiDir, "index.ts");
   const exportLine = `export * from './${pascalName}';`;
-  if (!fs9.existsSync(indexPath)) {
-    fs9.mkdirSync(uiDir, { recursive: true });
-    fs9.writeFileSync(indexPath, `${exportLine}
+  if (!fs10.existsSync(indexPath)) {
+    fs10.mkdirSync(uiDir, { recursive: true });
+    fs10.writeFileSync(indexPath, `${exportLine}
 `, "utf-8");
     return true;
   }
-  const content = fs9.readFileSync(indexPath, "utf-8");
+  const content = fs10.readFileSync(indexPath, "utf-8");
   const pattern = new RegExp(`export\\s+\\*\\s+from\\s+['"]\\./${pascalName}['"]`);
   if (pattern.test(content)) {
     return false;
   }
   const eol = content.includes("\r\n") ? "\r\n" : "\n";
   const trimmed = content.replace(/\s+$/, "");
-  fs9.writeFileSync(indexPath, `${trimmed}${eol}${exportLine}${eol}`, "utf-8");
+  fs10.writeFileSync(indexPath, `${trimmed}${eol}${exportLine}${eol}`, "utf-8");
   return true;
 }
 var UNIVERSAL_COMPONENT_MARKER = "/* === Universal Component Classes === */";
@@ -501,15 +502,15 @@ function stripStudioDelimitedStyles(css) {
   return [before, after].filter(Boolean).join("\n\n");
 }
 function readModularBaseCss(cwd) {
-  const baseDir = path9.join(cwd, "css", "base");
-  if (!fs9.existsSync(baseDir) || !fs9.statSync(baseDir).isDirectory()) {
+  const baseDir = path10.join(cwd, "css", "base");
+  if (!fs10.existsSync(baseDir) || !fs10.statSync(baseDir).isDirectory()) {
     return null;
   }
   const parts = [];
   for (const file of BASE_CSS_MODULES) {
-    const filePath = path9.join(baseDir, file);
-    if (fs9.existsSync(filePath) && fs9.statSync(filePath).isFile()) {
-      const content = fs9.readFileSync(filePath, "utf-8").trim();
+    const filePath = path10.join(baseDir, file);
+    if (fs10.existsSync(filePath) && fs10.statSync(filePath).isFile()) {
+      const content = fs10.readFileSync(filePath, "utf-8").trim();
       if (content) parts.push(content);
     }
   }
@@ -519,18 +520,18 @@ function readModularBaseCss(cwd) {
 ${parts.join("\n\n")}`;
 }
 function writeBundledCssAssets(cwd, compiledTokenCss, options) {
-  const cssDir = path9.join(cwd, "css");
-  if (!fs9.existsSync(cssDir)) {
-    fs9.mkdirSync(cssDir, { recursive: true });
+  const cssDir = path10.join(cwd, "css");
+  if (!fs10.existsSync(cssDir)) {
+    fs10.mkdirSync(cssDir, { recursive: true });
   }
-  const tokensCssPath = path9.join(cssDir, "tokens.css");
-  const cssPath = path9.join(cssDir, "atom-ui.css");
+  const tokensCssPath = path10.join(cssDir, "tokens.css");
+  const cssPath = path10.join(cssDir, "atom-ui.css");
   const cleanTokens = stripStudioDelimitedStyles(compiledTokenCss).trimEnd();
-  fs9.writeFileSync(tokensCssPath, `${cleanTokens}
+  fs10.writeFileSync(tokensCssPath, `${cleanTokens}
 `, "utf-8");
   let universalSection = readModularBaseCss(cwd);
-  if (!universalSection && !cleanTokens.includes(UNIVERSAL_COMPONENT_MARKER) && fs9.existsSync(cssPath)) {
-    const existingCss = fs9.readFileSync(cssPath, "utf-8");
+  if (!universalSection && !cleanTokens.includes(UNIVERSAL_COMPONENT_MARKER) && fs10.existsSync(cssPath)) {
+    const existingCss = fs10.readFileSync(cssPath, "utf-8");
     const splitIdx = existingCss.indexOf(UNIVERSAL_COMPONENT_MARKER);
     if (splitIdx !== -1) {
       universalSection = stripStudioDelimitedStyles(existingCss.slice(splitIdx)).trimEnd();
@@ -549,18 +550,366 @@ ${customBlock}
     fullCss = `${fullCss.trimEnd()}
 `;
   }
-  fs9.writeFileSync(cssPath, fullCss, "utf-8");
+  fs10.writeFileSync(cssPath, fullCss, "utf-8");
   return { cssPath, tokensCssPath, fullCss };
+}
+var ATOM_MANIFEST_REL_PATH = "atom.manifest.json";
+var ATOM_TEMPLATES_REL_DIR = "templates";
+var ATOM_MANIFEST_SCHEMA_VERSION = 1;
+var COMMON_COMPONENT_PROPS = [
+  "variant",
+  "variable",
+  "componentType",
+  "type",
+  "size",
+  "status",
+  "children",
+  "className"
+];
+function sha256(content) {
+  return crypto.createHash("sha256").update(content).digest("hex");
+}
+function hashFileIfExists(absPath) {
+  try {
+    if (!fs10.existsSync(absPath) || !fs10.statSync(absPath).isFile()) return null;
+    return sha256(fs10.readFileSync(absPath));
+  } catch {
+    return null;
+  }
+}
+function canonicalStringify(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(",")}]`;
+  const entries = Object.entries(value).filter(([, v]) => v !== void 0).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalStringify(v)}`).join(",")}}`;
+}
+function toPosix(relPath) {
+  return relPath.split(path10.sep).join("/");
+}
+function pascalCase(id) {
+  return id.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("");
+}
+function collectTokenIdsFromDocument(node, into) {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    node.forEach((item) => collectTokenIdsFromDocument(item, into));
+    return;
+  }
+  const record = node;
+  if (typeof record.variable === "string" && record.variable.startsWith("--")) {
+    into.add(record.variable);
+  }
+  Object.values(record).forEach((value) => collectTokenIdsFromDocument(value, into));
+}
+function collectTokenIds(cwd, registry) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const variable of registry.paletteVariables || []) {
+    if (variable.id) ids.add(variable.id);
+  }
+  for (const token of registry.statusTokens || []) {
+    [token.id, token.paletteId, token.hoverPaletteId, token.subtlePaletteId].forEach(
+      (id) => id && ids.add(id)
+    );
+  }
+  const tokensPath = path10.join(cwd, "tokens", "tokens.json");
+  if (fs10.existsSync(tokensPath)) {
+    try {
+      collectTokenIdsFromDocument(JSON.parse(fs10.readFileSync(tokensPath, "utf-8")), ids);
+    } catch {
+    }
+  }
+  return [...ids].sort();
+}
+function listTemplateFiles(cwd) {
+  const dir = path10.join(cwd, ATOM_TEMPLATES_REL_DIR);
+  if (!fs10.existsSync(dir) || !fs10.statSync(dir).isDirectory()) return [];
+  return fs10.readdirSync(dir).filter((name) => name.endsWith(".template.json")).sort().map((name) => `${ATOM_TEMPLATES_REL_DIR}/${name}`);
+}
+function readTemplateFile(cwd, relPath) {
+  try {
+    const parsed = JSON.parse(fs10.readFileSync(path10.join(cwd, relPath), "utf-8"));
+    if (!parsed || typeof parsed !== "object" || typeof parsed.id !== "string" || !parsed.root) {
+      return { template: null, error: `${relPath}: template must have string "id" and a "root" node` };
+    }
+    return { template: parsed };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "parse error";
+    return { template: null, error: `${relPath}: ${msg}` };
+  }
+}
+function collectTemplateRefs(node, componentRefs, tokenRefs) {
+  if (!node || typeof node !== "object") return;
+  if (typeof node.component === "string") componentRefs.add(node.component);
+  (node.tokenRefs || []).forEach((ref) => tokenRefs.add(ref));
+  for (const [key, value] of Object.entries(node.layout || {})) {
+    if (key.endsWith("Token") && typeof value === "string") tokenRefs.add(value);
+  }
+  for (const value of Object.values(node.props || {})) {
+    if (typeof value === "string" && value.startsWith("--")) tokenRefs.add(value);
+  }
+  (node.children || []).forEach((child) => collectTemplateRefs(child, componentRefs, tokenRefs));
+  Object.values(node.slots || {}).forEach(
+    (slotNodes) => (slotNodes || []).forEach((child) => collectTemplateRefs(child, componentRefs, tokenRefs))
+  );
+}
+function validateTemplate(template, components, tokenIds, relPath = `templates/${template.id}.template.json`) {
+  const errors = [];
+  const byId = new Map(components.map((c) => [c.id, c]));
+  const knownTokens = new Set(tokenIds);
+  const checkToken = (ref, where, strict = false) => {
+    if (typeof ref !== "string" || !ref.startsWith("--")) {
+      if (strict) {
+        errors.push(
+          `${relPath}: ${where} has malformed token reference ${JSON.stringify(ref)} (expected a CSS variable id like "--atom-space-4")`
+        );
+      }
+      return;
+    }
+    if (!knownTokens.has(ref)) {
+      errors.push(`${relPath}: ${where} references unknown token "${ref}"`);
+    }
+  };
+  const checkLayout = (layout, where) => {
+    for (const [key, value] of Object.entries(layout || {})) {
+      if (key.endsWith("Token")) checkToken(value, `${where}.layout.${key}`, true);
+    }
+  };
+  checkLayout(template.layout, template.id);
+  (template.tokenRefs || []).forEach((ref) => checkToken(ref, `${template.id}.tokenRefs`, true));
+  const visit = (node, where) => {
+    if (!node || typeof node.component !== "string") {
+      errors.push(`${relPath}: ${where} is missing a "component" id`);
+      return;
+    }
+    const component = byId.get(node.component);
+    if (!component) {
+      errors.push(`${relPath}: ${where} references unknown component "${node.component}"`);
+    } else {
+      const allowedProps = /* @__PURE__ */ new Set([...component.props, ...COMMON_COMPONENT_PROPS]);
+      for (const [key, value] of Object.entries(node.props || {})) {
+        if (!allowedProps.has(key)) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) uses unknown prop "${key}"`
+          );
+        }
+        checkToken(value, `${where}.props.${key}`);
+        if ((key === "variant" || key === "variable") && typeof value === "string" && component.variants.length > 0 && !component.variants.includes(value)) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}" (known: ${component.variants.join(", ")})`
+          );
+        }
+        if ((key === "componentType" || key === "type") && typeof value === "string" && component.types.length > 0 && !component.types.includes(value)) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) uses unknown type "${value}" (known: ${component.types.join(", ")})`
+          );
+        }
+      }
+    }
+    checkLayout(node.layout, where);
+    (node.tokenRefs || []).forEach((ref) => checkToken(ref, `${where}.tokenRefs`, true));
+    (node.children || []).forEach((child, i) => visit(child, `${where}.children[${i}]`));
+    for (const [slot, slotNodes] of Object.entries(node.slots || {})) {
+      (slotNodes || []).forEach((child, i) => visit(child, `${where}.slots.${slot}[${i}]`));
+    }
+  };
+  visit(template.root, `${template.id}.root`);
+  return errors;
+}
+function buildAtomManifest(cwd, registry, options) {
+  const tokenIds = collectTokenIds(cwd, registry);
+  const components = [...registry.components || []].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map((comp) => {
+    const sourcePath = comp.sourceFile ? toPosix(comp.sourceFile) : null;
+    const tokenBindings = {};
+    const tokenRefs = /* @__PURE__ */ new Set();
+    for (const variable of comp.variables || []) {
+      const bindings = {};
+      for (const key of Object.keys(variable.tokenBindings || {}).sort()) {
+        bindings[key] = variable.tokenBindings[key];
+        tokenRefs.add(variable.tokenBindings[key]);
+      }
+      tokenBindings[variable.id] = bindings;
+    }
+    const props = [];
+    for (const spec of comp.docs?.propsSpec || []) {
+      if (spec.name && !props.includes(spec.name)) props.push(spec.name);
+    }
+    for (const prop of COMMON_COMPONENT_PROPS) {
+      if (!props.includes(prop)) props.push(prop);
+    }
+    const variants = (comp.variables || []).map((v) => v.id);
+    const types = (comp.types || []).map((t) => t.id);
+    const figmaName = sourcePath ? path10.basename(sourcePath).replace(/\.tsx?$/i, "") : pascalCase(comp.id);
+    return {
+      id: comp.id,
+      name: comp.name,
+      category: comp.category,
+      sourcePath,
+      installed: sourcePath ? fs10.existsSync(path10.join(cwd, sourcePath)) : false,
+      sourceHash: sourcePath ? hashFileIfExists(path10.join(cwd, sourcePath)) : null,
+      props,
+      variants,
+      types,
+      statuses: comp.supportedStatuses || [],
+      tokenBindings,
+      tokenRefs: [...tokenRefs].sort(),
+      figma: {
+        componentSetName: figmaName,
+        variantProperties: { variant: variants, type: types }
+      }
+    };
+  });
+  const templates = [];
+  const templateErrors = [];
+  for (const relPath of listTemplateFiles(cwd)) {
+    const { template, error } = readTemplateFile(cwd, relPath);
+    if (!template) {
+      if (error) templateErrors.push(error);
+      continue;
+    }
+    templateErrors.push(...validateTemplate(template, components, tokenIds, relPath));
+    const componentRefs = /* @__PURE__ */ new Set();
+    const tokenRefs = new Set(template.tokenRefs || []);
+    for (const [key, value] of Object.entries(template.layout || {})) {
+      if (key.endsWith("Token") && typeof value === "string") tokenRefs.add(value);
+    }
+    collectTemplateRefs(template.root, componentRefs, tokenRefs);
+    templates.push({
+      id: template.id,
+      name: template.name || template.id,
+      path: relPath,
+      hash: hashFileIfExists(path10.join(cwd, relPath)) || "",
+      componentRefs: [...componentRefs].sort(),
+      tokenRefs: [...tokenRefs].sort()
+    });
+  }
+  templates.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const trackedPaths = [
+    "tokens/tokens.json",
+    "css/tokens.css",
+    "css/atom-ui.css",
+    ...components.map((c) => c.sourcePath).filter((p) => Boolean(p)),
+    ...templates.map((t) => t.path)
+  ];
+  const hashes = {};
+  for (const relPath of [...new Set(trackedPaths)].sort()) {
+    const hash = hashFileIfExists(path10.join(cwd, relPath));
+    if (hash) hashes[relPath] = hash;
+  }
+  const withoutHash = {
+    $schema: "https://system.atomground.com/schemas/atom-manifest.schema.json",
+    schemaVersion: ATOM_MANIFEST_SCHEMA_VERSION,
+    name: "atomsystem",
+    version: registry.version || "0.0.0",
+    generatedBy: "atomsystem manifest",
+    studio: { port: options?.port ?? readAtomManifest(cwd)?.studio.port ?? 4e3 },
+    ssot: { tokens: "tokens/tokens.json" },
+    outputs: {
+      css: ["css/tokens.css", "css/atom-ui.css"],
+      componentsDir: "components/ui",
+      templatesDir: ATOM_TEMPLATES_REL_DIR
+    },
+    tokens: { ids: tokenIds },
+    components,
+    templates,
+    hashes
+  };
+  return {
+    manifest: { ...withoutHash, contentHash: sha256(canonicalStringify(withoutHash)) },
+    templateErrors
+  };
+}
+function writeAtomManifest(cwd, registry, options) {
+  const { manifest, templateErrors } = buildAtomManifest(cwd, registry, options);
+  fs10.writeFileSync(
+    path10.join(cwd, ATOM_MANIFEST_REL_PATH),
+    `${JSON.stringify(manifest, null, 2)}
+`,
+    "utf-8"
+  );
+  return { manifest, relPath: ATOM_MANIFEST_REL_PATH, templateErrors };
+}
+function verifyAtomManifestChecksum(manifest) {
+  if (!manifest || typeof manifest.contentHash !== "string") return false;
+  const { contentHash, ...withoutHash } = manifest;
+  return sha256(canonicalStringify(withoutHash)) === contentHash;
+}
+function readAtomManifest(cwd) {
+  const manifestPath = path10.join(cwd, ATOM_MANIFEST_REL_PATH);
+  if (!fs10.existsSync(manifestPath)) return null;
+  try {
+    const parsed = JSON.parse(fs10.readFileSync(manifestPath, "utf-8"));
+    if (!parsed || typeof parsed !== "object" || parsed.schemaVersion !== ATOM_MANIFEST_SCHEMA_VERSION) {
+      return null;
+    }
+    if (!verifyAtomManifestChecksum(parsed)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+function checkManifestDrift(cwd, registry, options) {
+  const { manifest: expected, templateErrors } = buildAtomManifest(cwd, registry, options);
+  const actual = readAtomManifest(cwd);
+  if (!actual) {
+    const existsOnDisk = fs10.existsSync(path10.join(cwd, ATOM_MANIFEST_REL_PATH));
+    return {
+      ok: false,
+      manifestExists: existsOnDisk,
+      changedPaths: existsOnDisk ? [ATOM_MANIFEST_REL_PATH] : [],
+      missingPaths: existsOnDisk ? [] : [ATOM_MANIFEST_REL_PATH],
+      templateErrors,
+      expectedContentHash: expected.contentHash,
+      actualContentHash: null
+    };
+  }
+  const changedPaths = [];
+  const missingPaths = [];
+  const allPaths = /* @__PURE__ */ new Set([...Object.keys(expected.hashes), ...Object.keys(actual.hashes || {})]);
+  for (const relPath of [...allPaths].sort()) {
+    if (!(relPath in expected.hashes)) missingPaths.push(relPath);
+    else if (actual.hashes?.[relPath] !== expected.hashes[relPath]) changedPaths.push(relPath);
+  }
+  if (canonicalStringify(actual) !== canonicalStringify(expected)) {
+    if (!changedPaths.includes(ATOM_MANIFEST_REL_PATH)) {
+      changedPaths.push(ATOM_MANIFEST_REL_PATH);
+    }
+  }
+  return {
+    ok: changedPaths.length === 0 && missingPaths.length === 0 && templateErrors.length === 0,
+    manifestExists: true,
+    changedPaths,
+    missingPaths,
+    templateErrors,
+    expectedContentHash: expected.contentHash,
+    actualContentHash: actual.contentHash || null
+  };
+}
+function resolveManifestPaths(cwd) {
+  const manifest = readAtomManifest(cwd);
+  const safeRel = (candidate, fallback) => {
+    if (typeof candidate !== "string" || !candidate) return fallback;
+    const resolved = path10.resolve(cwd, candidate);
+    const root = path10.resolve(cwd);
+    if (resolved !== root && !resolved.startsWith(`${root}${path10.sep}`)) return fallback;
+    return toPosix(path10.relative(root, resolved)) || fallback;
+  };
+  return {
+    manifest,
+    tokensRelPath: safeRel(manifest?.ssot?.tokens, "tokens/tokens.json"),
+    cssRelPath: safeRel(manifest?.outputs?.css?.[manifest.outputs.css.length - 1], "css/atom-ui.css"),
+    templatesRelDir: safeRel(manifest?.outputs?.templatesDir, ATOM_TEMPLATES_REL_DIR),
+    studioPort: typeof manifest?.studio?.port === "number" && manifest.studio.port > 0 ? manifest.studio.port : 4e3
+  };
 }
 
 // lib/services/studioRegistryServer.ts
-var TOKENS_SSOT_REL_PATH = path9.join("tokens", "tokens.json");
-var LEGACY_REGISTRY_REL_PATH = path9.join("tokens", "studio.registry.json");
+var TOKENS_SSOT_REL_PATH = path10.join("tokens", "tokens.json");
+var LEGACY_REGISTRY_REL_PATH = path10.join("tokens", "studio.registry.json");
 function readProjectVersion(cwd) {
   try {
-    const pkgPath = path9.join(cwd, "package.json");
-    if (fs9.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs9.readFileSync(pkgPath, "utf-8"));
+    const pkgPath = path10.join(cwd, "package.json");
+    if (fs10.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs10.readFileSync(pkgPath, "utf-8"));
       if (pkg?.version) return String(pkg.version);
     }
   } catch {
@@ -636,10 +985,10 @@ function buildBaselineRegistry(cwd) {
   };
 }
 function readExistingBaseDocument(cwd) {
-  const ssotPath = path9.join(cwd, TOKENS_SSOT_REL_PATH);
-  if (fs9.existsSync(ssotPath)) {
+  const ssotPath = path10.join(cwd, TOKENS_SSOT_REL_PATH);
+  if (fs10.existsSync(ssotPath)) {
     try {
-      const raw = fs9.readFileSync(ssotPath, "utf-8");
+      const raw = fs10.readFileSync(ssotPath, "utf-8");
       if (raw && raw.trim()) {
         const parsed = JSON.parse(raw);
         if (isUnifiedTokensDocument(parsed)) {
@@ -652,13 +1001,13 @@ function readExistingBaseDocument(cwd) {
   return UNIFIED_TOKENS_DOCUMENT;
 }
 function loadProjectRegistry(cwd) {
-  const ssotPath = path9.join(cwd, TOKENS_SSOT_REL_PATH);
-  const legacyPath = path9.join(cwd, LEGACY_REGISTRY_REL_PATH);
+  const ssotPath = path10.join(cwd, TOKENS_SSOT_REL_PATH);
+  const legacyPath = path10.join(cwd, LEGACY_REGISTRY_REL_PATH);
   let existsOnDisk = false;
   let registry = buildBaselineRegistry(cwd);
-  if (fs9.existsSync(ssotPath)) {
+  if (fs10.existsSync(ssotPath)) {
     try {
-      const raw = fs9.readFileSync(ssotPath, "utf-8");
+      const raw = fs10.readFileSync(ssotPath, "utf-8");
       if (raw && raw.trim()) {
         const parsed = JSON.parse(raw);
         if (isUnifiedTokensDocument(parsed)) {
@@ -669,9 +1018,9 @@ function loadProjectRegistry(cwd) {
     } catch {
     }
   }
-  if (!existsOnDisk && fs9.existsSync(legacyPath)) {
+  if (!existsOnDisk && fs10.existsSync(legacyPath)) {
     try {
-      const raw = fs9.readFileSync(legacyPath, "utf-8");
+      const raw = fs10.readFileSync(legacyPath, "utf-8");
       if (raw && raw.trim()) {
         const parsed = JSON.parse(raw);
         existsOnDisk = true;
@@ -688,15 +1037,15 @@ function loadProjectRegistry(cwd) {
     } catch {
     }
   }
-  const uiDir = path9.join(cwd, "components", "ui");
+  const uiDir = path10.join(cwd, "components", "ui");
   const discoveredFiles = [];
-  if (fs9.existsSync(uiDir)) {
-    const entries = fs9.readdirSync(uiDir, { withFileTypes: true });
+  if (fs10.existsSync(uiDir)) {
+    const entries = fs10.readdirSync(uiDir, { withFileTypes: true });
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.endsWith(".atom.json")) continue;
-      const specPath = path9.join(uiDir, entry.name);
+      const specPath = path10.join(uiDir, entry.name);
       try {
-        const rawSpec = JSON.parse(fs9.readFileSync(specPath, "utf-8"));
+        const rawSpec = JSON.parse(fs10.readFileSync(specPath, "utf-8"));
         const validation = validateSubmissionSpec(rawSpec);
         if (validation.valid) {
           const pascal = toPascalCase(validation.spec.id);
@@ -786,9 +1135,9 @@ function saveProjectRegistry(cwd, registry, options) {
     ...registry.themes && registry.themes.length > 0 ? { themes: registry.themes } : {}
   };
   const filesWritten = [];
-  const tokensDir = path9.join(cwd, "tokens");
-  if (!fs9.existsSync(tokensDir)) {
-    fs9.mkdirSync(tokensDir, { recursive: true });
+  const tokensDir = path10.join(cwd, "tokens");
+  if (!fs10.existsSync(tokensDir)) {
+    fs10.mkdirSync(tokensDir, { recursive: true });
   }
   const formattedTokensJson = options?.tokensJson && options.tokensJson.trim() ? options.tokensJson : exportStudioToTokensJson(
     normalizedRegistry.paletteVariables,
@@ -802,8 +1151,8 @@ function saveProjectRegistry(cwd, registry, options) {
       version: normalizedRegistry.version
     }
   );
-  const tokensJsonPath = path9.join(cwd, TOKENS_SSOT_REL_PATH);
-  fs9.writeFileSync(tokensJsonPath, formattedTokensJson, "utf-8");
+  const tokensJsonPath = path10.join(cwd, TOKENS_SSOT_REL_PATH);
+  fs10.writeFileSync(tokensJsonPath, formattedTokensJson, "utf-8");
   filesWritten.push("tokens/tokens.json");
   let generatedBase;
   try {
@@ -824,8 +1173,14 @@ function saveProjectRegistry(cwd, registry, options) {
     activeTheme
   );
   writeBundledCssAssets(cwd, generatedBase, { customStylesBlock });
-  filesWritten.push("css/atom-ui.css");
-  return { filesWritten, registry: normalizedRegistry };
+  filesWritten.push("css/tokens.css", "css/atom-ui.css");
+  const manifestResult = writeAtomManifest(cwd, normalizedRegistry);
+  filesWritten.push(manifestResult.relPath);
+  return {
+    filesWritten,
+    registry: normalizedRegistry,
+    templateErrors: manifestResult.templateErrors
+  };
 }
 function submitComponentSpec(cwd, rawSpec) {
   const validation = validateSubmissionSpec(rawSpec);
@@ -834,17 +1189,17 @@ function submitComponentSpec(cwd, rawSpec) {
   }
   const spec = validation.spec;
   const pascalName = toPascalCase(spec.id);
-  const uiDir = path9.join(cwd, "components", "ui");
-  if (!fs9.existsSync(uiDir)) {
-    fs9.mkdirSync(uiDir, { recursive: true });
+  const uiDir = path10.join(cwd, "components", "ui");
+  if (!fs10.existsSync(uiDir)) {
+    fs10.mkdirSync(uiDir, { recursive: true });
   }
   const filesWritten = [];
   const componentRelPath = `components/ui/${pascalName}.tsx`;
-  const componentAbsPath = path9.join(uiDir, `${pascalName}.tsx`);
-  if (!fs9.existsSync(componentAbsPath) || spec.componentCode || spec.overwriteCode) {
+  const componentAbsPath = path10.join(uiDir, `${pascalName}.tsx`);
+  if (!fs10.existsSync(componentAbsPath) || spec.componentCode || spec.overwriteCode) {
     const tsxCode = spec.componentCode ? `${spec.componentCode.trimEnd()}
 ` : generateComponentTsx(spec);
-    fs9.writeFileSync(componentAbsPath, tsxCode, "utf-8");
+    fs10.writeFileSync(componentAbsPath, tsxCode, "utf-8");
     filesWritten.push(componentRelPath);
   }
   if (ensureUiBarrelExport(uiDir, pascalName)) {
@@ -912,22 +1267,22 @@ var NEUTRAL_HEX = /* @__PURE__ */ new Set([
 ]);
 function collectSourceFiles(rootDir) {
   const results = [];
-  const candidateRoots = ["src", "app", "components", "pages", "styles"].map((d) => path9.join(rootDir, d)).filter((d) => fs9.existsSync(d) && fs9.statSync(d).isDirectory());
+  const candidateRoots = ["src", "app", "components", "pages", "styles"].map((d) => path10.join(rootDir, d)).filter((d) => fs10.existsSync(d) && fs10.statSync(d).isDirectory());
   const scanTargets = candidateRoots.length > 0 ? candidateRoots : [rootDir];
   function walk(dir) {
     let entries;
     try {
-      entries = fs9.readdirSync(dir, { withFileTypes: true });
+      entries = fs10.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const entry of entries) {
       if (IGNORE_DIRS.has(entry.name)) continue;
-      const fullPath = path9.join(dir, entry.name);
+      const fullPath = path10.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(fullPath);
-      } else if (entry.isFile() && SOURCE_EXTENSIONS.has(path9.extname(entry.name).toLowerCase())) {
-        const rel = path9.relative(rootDir, fullPath).split(path9.sep).join("/");
+      } else if (entry.isFile() && SOURCE_EXTENSIONS.has(path10.extname(entry.name).toLowerCase())) {
+        const rel = path10.relative(rootDir, fullPath).split(path10.sep).join("/");
         if (rel === "css/atom-ui.css" || rel === "tokens/tokens.json") continue;
         results.push(fullPath);
       }
@@ -1109,13 +1464,13 @@ function analyzeProject(cwd, options = {}) {
   let diskFiles = [];
   if (!virtualFiles) {
     if (options.targetPath && options.targetPath.trim()) {
-      const resolved = path9.resolve(cwd, options.targetPath.trim());
-      if (!fs9.existsSync(resolved)) {
+      const resolved = path10.resolve(cwd, options.targetPath.trim());
+      if (!fs10.existsSync(resolved)) {
         throw new Error(`Target path does not exist: ${options.targetPath}`);
       }
-      const stat = fs9.statSync(resolved);
+      const stat = fs10.statSync(resolved);
       if (stat.isFile()) {
-        scanRoot = path9.dirname(resolved);
+        scanRoot = path10.dirname(resolved);
         diskFiles = [resolved];
       } else if (stat.isDirectory()) {
         scanRoot = resolved;
@@ -1139,9 +1494,9 @@ function analyzeProject(cwd, options = {}) {
     }
   } else {
     for (const absFile of diskFiles) {
-      const relFile = path9.relative(scanRoot, absFile).split(path9.sep).join("/");
+      const relFile = path10.relative(scanRoot, absFile).split(path10.sep).join("/");
       try {
-        const content = fs9.readFileSync(absFile, "utf-8");
+        const content = fs10.readFileSync(absFile, "utf-8");
         fileEntries.push({ relFile, content, isVirtual: false });
       } catch {
         continue;
@@ -1229,7 +1584,7 @@ function analyzeProject(cwd, options = {}) {
     const isOutsideAtomUi = !relFile.includes("components/ui/");
     const isInComponentsDir = relFile.startsWith("components/") || relFile.includes("/components/") || isVirtual || isSingleFileTarget;
     if (isComponentExt && isOutsideAtomUi && isInComponentsDir) {
-      const base = path9.basename(relFile, path9.extname(relFile));
+      const base = path10.basename(relFile, path10.extname(relFile));
       const kebab = toKebabCase(base);
       if (kebab && /^[a-z][a-z0-9-]{0,62}$/.test(kebab) && !seenCandidateIds.has(kebab)) {
         seenCandidateIds.add(kebab);
@@ -1378,29 +1733,29 @@ function importAnalyzedProject(cwd, options) {
   if (options.applyToSourceFiles && Array.isArray(options.targetFiles) && options.targetFiles.length > 0) {
     let baseRoot = cwd;
     if (options.targetPath && options.targetPath.trim()) {
-      const resolvedTarget = path9.resolve(cwd, options.targetPath.trim());
-      if (fs9.existsSync(resolvedTarget)) {
-        baseRoot = fs9.statSync(resolvedTarget).isFile() ? path9.dirname(resolvedTarget) : resolvedTarget;
+      const resolvedTarget = path10.resolve(cwd, options.targetPath.trim());
+      if (fs10.existsSync(resolvedTarget)) {
+        baseRoot = fs10.statSync(resolvedTarget).isFile() ? path10.dirname(resolvedTarget) : resolvedTarget;
       }
     }
-    const normalizedBase = path9.resolve(baseRoot);
+    const normalizedBase = path10.resolve(baseRoot);
     for (const relOrAbs of options.targetFiles) {
       if (!relOrAbs || typeof relOrAbs !== "string") continue;
-      const resolvedFile = path9.resolve(normalizedBase, relOrAbs);
-      if (resolvedFile !== normalizedBase && !resolvedFile.startsWith(normalizedBase + path9.sep)) {
+      const resolvedFile = path10.resolve(normalizedBase, relOrAbs);
+      if (resolvedFile !== normalizedBase && !resolvedFile.startsWith(normalizedBase + path10.sep)) {
         errors.push(`Blocked out-of-scope file write: ${relOrAbs}`);
         continue;
       }
-      if (!fs9.existsSync(resolvedFile) || !fs9.statSync(resolvedFile).isFile()) {
+      if (!fs10.existsSync(resolvedFile) || !fs10.statSync(resolvedFile).isFile()) {
         errors.push(`Target file not found: ${relOrAbs}`);
         continue;
       }
       try {
-        const original = fs9.readFileSync(resolvedFile, "utf-8");
+        const original = fs10.readFileSync(resolvedFile, "utf-8");
         const tokenized = tokenizeComponentSource(original, effectiveCustomReplacements);
         if (tokenized.appliedCount > 0 && tokenized.tokenizedCode !== original) {
-          fs9.writeFileSync(resolvedFile, tokenized.tokenizedCode, "utf-8");
-          const relWritten = path9.relative(cwd, resolvedFile).split(path9.sep).join("/");
+          fs10.writeFileSync(resolvedFile, tokenized.tokenizedCode, "utf-8");
+          const relWritten = path10.relative(cwd, resolvedFile).split(path10.sep).join("/");
           filesWritten.add(relWritten);
           appliedFiles.push({ file: relWritten, appliedCount: tokenized.appliedCount });
         }
@@ -1492,12 +1847,12 @@ function resolveProjectComponentFile(cwd, componentId) {
   }
   const pascal = toPascalCase2(cleanId);
   const candidateDirs = [
-    path9.join(cwd, "src", "components"),
-    path9.join(cwd, "src", "components", "ui"),
-    path9.join(cwd, "components", "ui"),
-    path9.join(cwd, "components"),
-    path9.join(cwd, "app", "components"),
-    path9.join(cwd, "src", "app", "components")
+    path10.join(cwd, "src", "components"),
+    path10.join(cwd, "src", "components", "ui"),
+    path10.join(cwd, "components", "ui"),
+    path10.join(cwd, "components"),
+    path10.join(cwd, "app", "components"),
+    path10.join(cwd, "src", "app", "components")
   ];
   const targetNames = /* @__PURE__ */ new Set([
     `${pascal}.tsx`,
@@ -1507,15 +1862,15 @@ function resolveProjectComponentFile(cwd, componentId) {
   ]);
   const lowerTargets = new Set(Array.from(targetNames).map((n) => n.toLowerCase()));
   for (const dir of candidateDirs) {
-    if (!fs9.existsSync(dir) || !fs9.statSync(dir).isDirectory()) continue;
-    const entries = fs9.readdirSync(dir);
+    if (!fs10.existsSync(dir) || !fs10.statSync(dir).isDirectory()) continue;
+    const entries = fs10.readdirSync(dir);
     for (const entry of entries) {
       if (targetNames.has(entry) || lowerTargets.has(entry.toLowerCase())) {
-        const full = path9.join(dir, entry);
-        if (fs9.statSync(full).isFile()) {
+        const full = path10.join(dir, entry);
+        if (fs10.statSync(full).isFile()) {
           return {
             filePath: full,
-            relPath: path9.relative(cwd, full).split(path9.sep).join("/"),
+            relPath: path10.relative(cwd, full).split(path10.sep).join("/"),
             exportName: pascal
           };
         }
@@ -1530,7 +1885,7 @@ function loadEsbuild(cwd) {
     return req("esbuild");
   } catch {
     try {
-      const cwdReq = createRequire(path9.join(cwd, "package.json"));
+      const cwdReq = createRequire(path10.join(cwd, "package.json"));
       return cwdReq("esbuild");
     } catch {
       return null;
@@ -1547,13 +1902,13 @@ function buildComponentPreviewHtml(cwd, componentId) {
       html: `<!doctype html><html><body style="font-family:sans-serif;padding:16px;color:#666;">esbuild unavailable for live code preview (${resolved.relPath})</body></html>`
     };
   }
-  const pkgDir = path9.resolve(path9.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+  const pkgDir = path10.resolve(path10.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
   const nodePaths = [
-    path9.join(cwd, "node_modules"),
-    path9.join(pkgDir, "node_modules"),
-    path9.join(process.cwd(), "node_modules")
-  ].filter((p) => fs9.existsSync(p));
-  const importPath = resolved.filePath.split(path9.sep).join("/");
+    path10.join(cwd, "node_modules"),
+    path10.join(pkgDir, "node_modules"),
+    path10.join(process.cwd(), "node_modules")
+  ].filter((p) => fs10.existsSync(p));
+  const importPath = resolved.filePath.split(path10.sep).join("/");
   const virtualEntry = `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -1647,7 +2002,7 @@ if (rootEl) {
     const result = esbuild.buildSync({
       stdin: {
         contents: virtualEntry,
-        resolveDir: path9.dirname(resolved.filePath),
+        resolveDir: path10.dirname(resolved.filePath),
         loader: "tsx"
       },
       bundle: true,
@@ -1663,8 +2018,8 @@ if (rootEl) {
       }
     });
     const jsCode = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
-    const cssPath = path9.join(cwd, "css", "atom-ui.css");
-    const projectCss = fs9.existsSync(cssPath) ? fs9.readFileSync(cssPath, "utf-8") : "";
+    const cssPath = path10.join(cwd, "css", "atom-ui.css");
+    const projectCss = fs10.existsSync(cssPath) ? fs10.readFileSync(cssPath, "utf-8") : "";
     const html = `<!doctype html>
 <html lang="ko">
 <head>
@@ -1741,12 +2096,12 @@ function sendJson(res, statusCode, data) {
 function getStudioDistDir() {
   try {
     if (typeof __dirname !== "undefined") {
-      return path9.resolve(__dirname, "studio");
+      return path10.resolve(__dirname, "studio");
     }
     const currentFile = fileURLToPath(import.meta.url);
-    return path9.resolve(path9.dirname(currentFile), "studio");
+    return path10.resolve(path10.dirname(currentFile), "studio");
   } catch {
-    return path9.resolve(process.cwd(), "dist", "studio");
+    return path10.resolve(process.cwd(), "dist", "studio");
   }
 }
 function openBrowserUrl(targetUrl) {
@@ -1769,12 +2124,13 @@ function openBrowserUrl(targetUrl) {
   }
 }
 function startLocalTokenStudio(options = {}) {
-  const port = options.port ?? 4e3;
   const host = options.host || "127.0.0.1";
   const cwd = options.cwd || process.cwd();
-  const tokenJsonPath = path9.join(cwd, "tokens", "tokens.json");
-  const cssPath = path9.join(cwd, "css", "atom-ui.css");
-  const registryPath = path9.join(cwd, "tokens", "tokens.json");
+  const manifestPaths = resolveManifestPaths(cwd);
+  const port = options.port ?? manifestPaths.studioPort;
+  const tokenJsonPath = path10.join(cwd, manifestPaths.tokensRelPath);
+  const cssPath = path10.join(cwd, manifestPaths.cssRelPath);
+  const registryPath = tokenJsonPath;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", `http://localhost:${port}`);
     const isCodeWriteEndpoint = url.pathname === "/api/studio/components" || url.pathname === "/api/studio/import";
@@ -1789,6 +2145,18 @@ function startLocalTokenStudio(options = {}) {
     if (req.method === "OPTIONS") {
       res.writeHead(204);
       res.end();
+      return;
+    }
+    if (url.pathname === "/api/studio/manifest" && req.method === "GET") {
+      try {
+        const { registry } = loadProjectRegistry(cwd);
+        const drift = checkManifestDrift(cwd, registry);
+        const { manifest } = buildAtomManifest(cwd, registry);
+        sendJson(res, 200, { success: true, manifest, drift });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Unknown error";
+        sendJson(res, 500, { success: false, error: msg });
+      }
       return;
     }
     if (url.pathname === "/api/studio/registry" && req.method === "GET") {
@@ -1817,7 +2185,8 @@ function startLocalTokenStudio(options = {}) {
           sendJson(res, 200, {
             success: true,
             filesWritten: result.filesWritten,
-            registry: result.registry
+            registry: result.registry,
+            templateErrors: result.templateErrors
           });
           return;
         }
@@ -1850,7 +2219,8 @@ function startLocalTokenStudio(options = {}) {
           componentCount: saved.registry.components.length,
           discoveredFiles: loaded.discoveredFiles,
           filesWritten: saved.filesWritten,
-          registry: saved.registry
+          registry: saved.registry,
+          templateErrors: saved.templateErrors
         });
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Sync failed";
@@ -1934,9 +2304,9 @@ function startLocalTokenStudio(options = {}) {
     }
     if (url.pathname === "/api/tokens" && req.method === "GET") {
       let data = {};
-      if (fs9.existsSync(tokenJsonPath)) {
+      if (fs10.existsSync(tokenJsonPath)) {
         try {
-          data = JSON.parse(fs9.readFileSync(tokenJsonPath, "utf-8"));
+          data = JSON.parse(fs10.readFileSync(tokenJsonPath, "utf-8"));
         } catch {
           data = { error: "Failed to parse tokens/tokens.json" };
         }
@@ -1948,14 +2318,18 @@ function startLocalTokenStudio(options = {}) {
       try {
         const raw = await readRequestBody(req);
         const newTokens = JSON.parse(raw);
-        const tokensDir = path9.dirname(tokenJsonPath);
-        if (!fs9.existsSync(tokensDir)) fs9.mkdirSync(tokensDir, { recursive: true });
-        fs9.writeFileSync(tokenJsonPath, JSON.stringify(newTokens, null, 2), "utf-8");
+        const tokensDir = path10.dirname(tokenJsonPath);
+        if (!fs10.existsSync(tokensDir)) fs10.mkdirSync(tokensDir, { recursive: true });
+        fs10.writeFileSync(tokenJsonPath, JSON.stringify(newTokens, null, 2), "utf-8");
         const compiledCss = compileTokensToCss(newTokens);
         writeBundledCssAssets(cwd, compiledCss);
+        const { registry } = loadProjectRegistry(cwd);
+        const manifestResult = writeAtomManifest(cwd, registry);
         sendJson(res, 200, {
           success: true,
-          message: "Tokens and CSS compiled successfully (universal classes preserved)!"
+          message: "Tokens and CSS compiled successfully (universal classes preserved)!",
+          filesWritten: [manifestPaths.tokensRelPath, "css/tokens.css", manifestPaths.cssRelPath, manifestResult.relPath],
+          templateErrors: manifestResult.templateErrors
         });
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Invalid token JSON";
@@ -1965,19 +2339,19 @@ function startLocalTokenStudio(options = {}) {
     }
     const studioDistDir = getStudioDistDir();
     if (url.pathname === "/studio.js" || url.pathname === "/studio.css") {
-      const assetPath = path9.join(studioDistDir, url.pathname.slice(1));
-      if (fs9.existsSync(assetPath)) {
+      const assetPath = path10.join(studioDistDir, url.pathname.slice(1));
+      if (fs10.existsSync(assetPath)) {
         const contentType = url.pathname.endsWith(".js") ? "application/javascript; charset=utf-8" : "text/css; charset=utf-8";
         res.writeHead(200, { "Content-Type": contentType, "Cache-Control": "no-cache" });
-        res.end(fs9.readFileSync(assetPath));
+        res.end(fs10.readFileSync(assetPath));
         return;
       }
     }
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/studio" || url.pathname.startsWith("/studio/"))) {
-      const indexPath = path9.join(studioDistDir, "index.html");
+      const indexPath = path10.join(studioDistDir, "index.html");
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
-      if (fs9.existsSync(indexPath)) {
-        res.end(fs9.readFileSync(indexPath, "utf-8"));
+      if (fs10.existsSync(indexPath)) {
+        res.end(fs10.readFileSync(indexPath, "utf-8"));
       } else {
         res.end(getStudioHtml());
       }
@@ -1993,9 +2367,10 @@ function startLocalTokenStudio(options = {}) {
 \u{1F3A8} AtomSystem Local SSOT Studio running at:`);
     console.log(`   \u{1F449} ${launchUrl} (bound to ${host})
 `);
-    console.log(`   Registry SSOT : ${path9.relative(cwd, registryPath)}`);
-    console.log(`   Tokens file   : ${path9.relative(cwd, tokenJsonPath)}`);
-    console.log(`   Compiled CSS  : ${path9.relative(cwd, cssPath)}`);
+    console.log(`   Registry SSOT : ${path10.relative(cwd, registryPath)}`);
+    console.log(`   Manifest      : ${ATOM_MANIFEST_REL_PATH} (GET /api/studio/manifest)`);
+    console.log(`   Tokens file   : ${path10.relative(cwd, tokenJsonPath)}`);
+    console.log(`   Compiled CSS  : ${path10.relative(cwd, cssPath)}`);
     if (options.onboarding) {
       console.log(`
 \u{1F9ED} Guided Onboarding Wizard active \u2014 complete 4 steps in your browser.`);
@@ -2404,7 +2779,7 @@ function resolveColorValue(doc, rawValue) {
   return typeof cur?.$value === "string" ? cur.$value : rawValue;
 }
 function readThemesFromTokens(tokenJsonPath) {
-  const doc = JSON.parse(fs9.readFileSync(tokenJsonPath, "utf-8"));
+  const doc = JSON.parse(fs10.readFileSync(tokenJsonPath, "utf-8"));
   const presets = doc?.theme?.presets || {};
   const activeThemeId = doc?.theme?.activeThemeId || Object.keys(presets)[0] || "ocean-blue";
   const themes = Object.entries(presets).map(([id, preset]) => {
@@ -2422,9 +2797,9 @@ function readThemesFromTokens(tokenJsonPath) {
   return { activeThemeId, themes };
 }
 function applyThemeById(cwd, themeId) {
-  const tokenJsonPath = path9.join(cwd, "tokens", "tokens.json");
-  path9.join(cwd, "css", "atom-ui.css");
-  const doc = JSON.parse(fs9.readFileSync(tokenJsonPath, "utf-8"));
+  const tokenJsonPath = path10.join(cwd, "tokens", "tokens.json");
+  path10.join(cwd, "css", "atom-ui.css");
+  const doc = JSON.parse(fs10.readFileSync(tokenJsonPath, "utf-8"));
   const presets = doc?.theme?.presets || {};
   const selectedPreset = presets[themeId];
   if (!selectedPreset) {
@@ -2433,7 +2808,7 @@ function applyThemeById(cwd, themeId) {
   doc.theme = doc.theme || {};
   doc.theme.activeThemeId = themeId;
   doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-  fs9.writeFileSync(tokenJsonPath, `${JSON.stringify(doc, null, 2)}
+  fs10.writeFileSync(tokenJsonPath, `${JSON.stringify(doc, null, 2)}
 `, "utf-8");
   const css = compileTokensToCss(doc);
   writeBundledCssAssets(cwd, css);
@@ -2674,7 +3049,7 @@ function startFloatingThemeServer(options = {}) {
   const port = options.port ?? 4010;
   const host = options.host ?? "127.0.0.1";
   const cwd = options.cwd ?? process.cwd();
-  const tokenJsonPath = path9.join(cwd, "tokens", "tokens.json");
+  const tokenJsonPath = path10.join(cwd, "tokens", "tokens.json");
   const server = http.createServer((req, res) => {
     const origin = req.headers.origin;
     const secFetchSite = req.headers["sec-fetch-site"];
@@ -2748,7 +3123,7 @@ function startFloatingThemeServer(options = {}) {
 \u{1F3A8} AtomSystem Floating Theme Menu running at:`);
     console.log(`   \u{1F449} ${url} (bound to ${host})
 `);
-    console.log(`   Tokens file : ${path9.relative(cwd, tokenJsonPath)}`);
+    console.log(`   Tokens file : ${path10.relative(cwd, tokenJsonPath)}`);
     console.log(`   Target CSS  : css/atom-ui.css`);
     console.log(`
 Press Ctrl+C to stop the floating theme menu.
@@ -2772,29 +3147,29 @@ var GLOBAL_CSS_CANDIDATES = [
   "app/layout.css"
 ];
 function toPosixRelativeImport(fromFile, targetFile) {
-  const rel = path9.relative(path9.dirname(fromFile), targetFile).split(path9.sep).join("/");
+  const rel = path10.relative(path10.dirname(fromFile), targetFile).split(path10.sep).join("/");
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 function ensureLocalCssLinked(cwd) {
-  const localAtomCss = path9.join(cwd, "css", "atom-ui.css");
+  const localAtomCss = path10.join(cwd, "css", "atom-ui.css");
   const updatedFiles = [];
   const alreadyLinkedFiles = [];
   const foundCssFiles = [];
-  if (!fs9.existsSync(localAtomCss)) {
+  if (!fs10.existsSync(localAtomCss)) {
     return { updatedFiles, alreadyLinkedFiles, foundCssFiles };
   }
   for (const relCandidate of GLOBAL_CSS_CANDIDATES) {
-    const absCssFile = path9.join(cwd, relCandidate);
-    if (!fs9.existsSync(absCssFile)) continue;
+    const absCssFile = path10.join(cwd, relCandidate);
+    if (!fs10.existsSync(absCssFile)) continue;
     foundCssFiles.push(relCandidate);
-    const content = fs9.readFileSync(absCssFile, "utf-8");
+    const content = fs10.readFileSync(absCssFile, "utf-8");
     const relImportPath = toPosixRelativeImport(absCssFile, localAtomCss);
     const importStatement = `@import "${relImportPath}";`;
     const pkgImportRegex = /(@import\s+['"])atomsystem\/css\/atom-ui\.css(['"]\s*;?)/g;
     if (pkgImportRegex.test(content)) {
       const nextContent2 = content.replace(pkgImportRegex, `$1${relImportPath}$2`);
       if (nextContent2 !== content) {
-        fs9.writeFileSync(absCssFile, nextContent2, "utf-8");
+        fs10.writeFileSync(absCssFile, nextContent2, "utf-8");
         updatedFiles.push(relCandidate);
         continue;
       }
@@ -2823,7 +3198,7 @@ ${content.slice(insertPos)}`;
 ${content}`;
       }
     }
-    fs9.writeFileSync(absCssFile, nextContent, "utf-8");
+    fs10.writeFileSync(absCssFile, nextContent, "utf-8");
     updatedFiles.push(relCandidate);
   }
   return { updatedFiles, alreadyLinkedFiles, foundCssFiles };
@@ -2833,10 +3208,10 @@ ${content}`;
 function getPkgRoot() {
   try {
     if (typeof __dirname !== "undefined") {
-      return path9.resolve(__dirname, "..");
+      return path10.resolve(__dirname, "..");
     }
     const currentFile = fileURLToPath(import.meta.url);
-    return path9.resolve(path9.dirname(currentFile), "..");
+    return path10.resolve(path10.dirname(currentFile), "..");
   } catch {
     return process.cwd();
   }
@@ -2846,48 +3221,55 @@ var args = process.argv.slice(2);
 var command = args[0] || "help";
 var targetName = args[1];
 function copyFileSafe(src, dest, label) {
-  const targetDir = path9.dirname(dest);
-  if (!fs9.existsSync(targetDir)) {
-    fs9.mkdirSync(targetDir, { recursive: true });
+  const targetDir = path10.dirname(dest);
+  if (!fs10.existsSync(targetDir)) {
+    fs10.mkdirSync(targetDir, { recursive: true });
   }
-  fs9.copyFileSync(src, dest);
-  console.log(`  \u2713 ${label} -> ${path9.relative(process.cwd(), dest)}`);
+  fs10.copyFileSync(src, dest);
+  console.log(`  \u2713 ${label} -> ${path10.relative(process.cwd(), dest)}`);
+}
+function refreshManifest(cwd, port) {
+  const { registry } = loadProjectRegistry(cwd);
+  const result = writeAtomManifest(cwd, registry, port ? { port } : void 0);
+  console.log(`  \u2713 Manifest (atom.manifest.json) -> ${result.relPath}`);
+  result.templateErrors.forEach((err) => console.log(`  \u26A0 Template: ${err}`));
+  return result.templateErrors;
 }
 function handleInit() {
   const cwd = process.cwd();
   console.log("\n\u{1F680} Initializing AtomSystem Universal Design System...\n");
-  const srcAgentGuide = path9.join(PKG_ROOT, "presets", "agents.guide.md");
-  if (fs9.existsSync(srcAgentGuide)) {
-    copyFileSafe(srcAgentGuide, path9.join(cwd, "AGENTS.md"), "Universal AI Guide (AGENTS.md)");
-    copyFileSafe(srcAgentGuide, path9.join(cwd, "CLAUDE.md"), "Claude Code Guidelines (CLAUDE.md)");
-    copyFileSafe(srcAgentGuide, path9.join(cwd, ".cursorrules"), "Cursor Rules (.cursorrules)");
+  const srcAgentGuide = path10.join(PKG_ROOT, "presets", "agents.guide.md");
+  if (fs10.existsSync(srcAgentGuide)) {
+    copyFileSafe(srcAgentGuide, path10.join(cwd, "AGENTS.md"), "Universal AI Guide (AGENTS.md)");
+    copyFileSafe(srcAgentGuide, path10.join(cwd, "CLAUDE.md"), "Claude Code Guidelines (CLAUDE.md)");
+    copyFileSafe(srcAgentGuide, path10.join(cwd, ".cursorrules"), "Cursor Rules (.cursorrules)");
   }
-  const srcSkill = path9.join(PKG_ROOT, "skills", "atomsystem.skill.md");
-  if (fs9.existsSync(srcSkill)) {
-    copyFileSafe(srcSkill, path9.join(cwd, ".agents", "skills", "atomsystem", "SKILL.md"), "Agent Skill (.agents/skills/atomsystem/SKILL.md)");
+  const srcSkill = path10.join(PKG_ROOT, "skills", "atomsystem.skill.md");
+  if (fs10.existsSync(srcSkill)) {
+    copyFileSafe(srcSkill, path10.join(cwd, ".agents", "skills", "atomsystem", "SKILL.md"), "Agent Skill (.agents/skills/atomsystem/SKILL.md)");
   }
   const specs = [
-    { src: path9.join(PKG_ROOT, "presets", "default.design.md"), dest: path9.join(cwd, "atom.design.md"), label: "Design Tokens (atom.design.md)" },
-    { src: path9.join(PKG_ROOT, "presets", "components.md"), dest: path9.join(cwd, "atom.components.md"), label: "Components Spec (atom.components.md)" },
-    { src: path9.join(PKG_ROOT, "presets", "blocks.md"), dest: path9.join(cwd, "atom.blocks.md"), label: "Design Blocks Spec (atom.blocks.md)" },
-    { src: path9.join(PKG_ROOT, "presets", "uxPattern.md"), dest: path9.join(cwd, "atom.uxPattern.md"), label: "UX Patterns (atom.uxPattern.md)" }
+    { src: path10.join(PKG_ROOT, "presets", "default.design.md"), dest: path10.join(cwd, "atom.design.md"), label: "Design Tokens (atom.design.md)" },
+    { src: path10.join(PKG_ROOT, "presets", "components.md"), dest: path10.join(cwd, "atom.components.md"), label: "Components Spec (atom.components.md)" },
+    { src: path10.join(PKG_ROOT, "presets", "blocks.md"), dest: path10.join(cwd, "atom.blocks.md"), label: "Design Blocks Spec (atom.blocks.md)" },
+    { src: path10.join(PKG_ROOT, "presets", "uxPattern.md"), dest: path10.join(cwd, "atom.uxPattern.md"), label: "UX Patterns (atom.uxPattern.md)" }
   ];
   specs.forEach((s) => {
-    if (fs9.existsSync(s.src)) {
+    if (fs10.existsSync(s.src)) {
       copyFileSafe(s.src, s.dest, s.label);
     }
   });
-  const srcToken = path9.join(PKG_ROOT, "tokens", "tokens.json");
-  if (fs9.existsSync(srcToken)) {
-    copyFileSafe(srcToken, path9.join(cwd, "tokens", "tokens.json"), "Unified Token SSOT (tokens/tokens.json)");
+  const srcToken = path10.join(PKG_ROOT, "tokens", "tokens.json");
+  if (fs10.existsSync(srcToken)) {
+    copyFileSafe(srcToken, path10.join(cwd, "tokens", "tokens.json"), "Unified Token SSOT (tokens/tokens.json)");
   } else {
     const { registry } = loadProjectRegistry(cwd);
     saveProjectRegistry(cwd, registry);
     console.log("  \u2713 Unified Token SSOT -> tokens/tokens.json");
   }
-  const srcCss = path9.join(PKG_ROOT, "css", "atom-ui.css");
-  if (fs9.existsSync(srcCss)) {
-    copyFileSafe(srcCss, path9.join(cwd, "css", "atom-ui.css"), "Zero-Runtime Semantic CSS (css/atom-ui.css)");
+  const srcCss = path10.join(PKG_ROOT, "css", "atom-ui.css");
+  if (fs10.existsSync(srcCss)) {
+    copyFileSafe(srcCss, path10.join(cwd, "css", "atom-ui.css"), "Zero-Runtime Semantic CSS (css/atom-ui.css)");
   }
   const linkResult = ensureLocalCssLinked(cwd);
   if (linkResult.updatedFiles.length > 0) {
@@ -2901,10 +3283,17 @@ function handleInit() {
   } else {
     console.log('  \u2139 No global CSS entry found (e.g. app/globals.css). Add @import "./css/atom-ui.css"; to your global CSS.');
   }
+  const srcTemplate = path10.join(PKG_ROOT, "templates", "dashboard.template.json");
+  const destTemplate = path10.join(cwd, "templates", "dashboard.template.json");
+  if (fs10.existsSync(srcTemplate) && !fs10.existsSync(destTemplate)) {
+    copyFileSafe(srcTemplate, destTemplate, "Example Template (templates/dashboard.template.json)");
+  }
+  const initPortArg = args.find((a) => a.startsWith("--port="));
+  refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split("=")[1], 10) : void 0);
   console.log("\n\u2728 AtomSystem base files initialized!");
   const skipBrowser = args.includes("--no-browser") || args.includes("--no-ui") || args.includes("--yes");
   const portArg = args.find((a) => a.startsWith("--port="));
-  const port = portArg ? parseInt(portArg.split("=")[1], 10) : 4e3;
+  const port = portArg ? parseInt(portArg.split("=")[1], 10) : void 0;
   if (skipBrowser) {
     console.log("\n\u{1F3A8} Local Token Studio Available:");
     console.log('  Run "npx atomsystem studio --onboarding" to launch the guided setup in your browser.\n');
@@ -2973,24 +3362,24 @@ function installUiComponent(cwd, compKey, visited = /* @__PURE__ */ new Set()) {
   for (const dep of COMPONENT_DEPS[compKey] || []) {
     installUiComponent(cwd, dep, visited);
   }
-  const src = path9.join(PKG_ROOT, "components", "ui", fileName);
-  const uiDir = path9.join(cwd, "components", "ui");
-  const dest = path9.join(uiDir, fileName);
-  if (!fs9.existsSync(src)) {
+  const src = path10.join(PKG_ROOT, "components", "ui", fileName);
+  const uiDir = path10.join(cwd, "components", "ui");
+  const dest = path10.join(uiDir, fileName);
+  if (!fs10.existsSync(src)) {
     console.error(`
 \u274C Source component file not found: ${src}
 `);
     return false;
   }
-  if (!fs9.existsSync(uiDir)) {
-    fs9.mkdirSync(uiDir, { recursive: true });
+  if (!fs10.existsSync(uiDir)) {
+    fs10.mkdirSync(uiDir, { recursive: true });
   }
-  let code = fs9.readFileSync(src, "utf-8");
-  if (path9.resolve(cwd) !== path9.resolve(PKG_ROOT)) {
+  let code = fs10.readFileSync(src, "utf-8");
+  if (path10.resolve(cwd) !== path10.resolve(PKG_ROOT)) {
     code = code.replace(/from\s+['"]\.\.\/\.\.\/lib\/[^'"]+['"]/g, "from 'atomsystem'");
   }
-  fs9.writeFileSync(dest, code, "utf-8");
-  console.log(`  \u2713 Component (${fileName}) -> ${path9.relative(cwd, dest)}`);
+  fs10.writeFileSync(dest, code, "utf-8");
+  console.log(`  \u2713 Component (${fileName}) -> ${path10.relative(cwd, dest)}`);
   const pascalName = fileName.replace(/\.tsx$/i, "");
   ensureUiBarrelExport(uiDir, pascalName);
   return true;
@@ -3006,6 +3395,7 @@ function handleAdd(name) {
   if (COMPONENT_MAP[normalized]) {
     const fileName = COMPONENT_MAP[normalized];
     if (installUiComponent(cwd, normalized)) {
+      refreshManifest(cwd);
       console.log(`
 \u2705 Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)
 `);
@@ -3020,10 +3410,11 @@ function handleAdd(name) {
     deps.forEach((dep) => {
       installUiComponent(cwd, dep);
     });
-    const srcBlock = path9.join(PKG_ROOT, "components", "blocks", file);
-    const destBlock = path9.join(cwd, "components", "blocks", file);
-    if (fs9.existsSync(srcBlock)) {
+    const srcBlock = path10.join(PKG_ROOT, "components", "blocks", file);
+    const destBlock = path10.join(cwd, "components", "blocks", file);
+    if (fs10.existsSync(srcBlock)) {
       copyFileSafe(srcBlock, destBlock, `Block (${file})`);
+      refreshManifest(cwd);
       console.log(`
 \u2705 Block "${normalized}" successfully added to components/blocks/${file}
 `);
@@ -3063,20 +3454,21 @@ Install any item:
 }
 function handleBuildTokens() {
   const cwd = process.cwd();
-  const tokenJsonPath = path9.join(cwd, "tokens", "tokens.json");
-  const cssPath = path9.join(cwd, "css", "atom-ui.css");
-  if (!fs9.existsSync(tokenJsonPath)) {
+  const tokenJsonPath = path10.join(cwd, "tokens", "tokens.json");
+  const cssPath = path10.join(cwd, "css", "atom-ui.css");
+  if (!fs10.existsSync(tokenJsonPath)) {
     console.error(`
 \u274C tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.
 `);
     return;
   }
   try {
-    const tokens = JSON.parse(fs9.readFileSync(tokenJsonPath, "utf-8"));
+    const tokens = JSON.parse(fs10.readFileSync(tokenJsonPath, "utf-8"));
     const css = compileTokensToCss(tokens);
     writeBundledCssAssets(cwd, css);
+    refreshManifest(cwd);
     console.log(`
-\u2728 Successfully compiled tokens to ${path9.relative(cwd, cssPath)}!
+\u2728 Successfully compiled tokens to ${path10.relative(cwd, cssPath)}!
 `);
   } catch (err) {
     console.error(`
@@ -3086,16 +3478,16 @@ function handleBuildTokens() {
 }
 function handleStudio() {
   const portArg = args.find((a) => a.startsWith("--port="));
-  const port = portArg ? parseInt(portArg.split("=")[1], 10) : 4e3;
+  const port = portArg ? parseInt(portArg.split("=")[1], 10) : void 0;
   const onboarding = args.includes("--onboarding");
   const openBrowser = !args.includes("--no-browser");
   startLocalTokenStudio({ port, cwd: process.cwd(), openBrowser, onboarding });
 }
 async function handleTheme(targetArg) {
   const cwd = process.cwd();
-  const tokenJsonPath = path9.join(cwd, "tokens", "tokens.json");
-  const cssPath = path9.join(cwd, "css", "atom-ui.css");
-  if (!fs9.existsSync(tokenJsonPath)) {
+  const tokenJsonPath = path10.join(cwd, "tokens", "tokens.json");
+  const cssPath = path10.join(cwd, "css", "atom-ui.css");
+  if (!fs10.existsSync(tokenJsonPath)) {
     console.error(`
 \u274C tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.
 `);
@@ -3103,7 +3495,7 @@ async function handleTheme(targetArg) {
   }
   let doc;
   try {
-    doc = JSON.parse(fs9.readFileSync(tokenJsonPath, "utf-8"));
+    doc = JSON.parse(fs10.readFileSync(tokenJsonPath, "utf-8"));
   } catch (err) {
     console.error(`
 \u274C Failed to parse tokens/tokens.json: ${err.message}
@@ -3133,8 +3525,8 @@ async function handleTheme(targetArg) {
       const applied = applyThemeById(cwd, directId);
       console.log(`
 \u{1F3A8} Theme applied: ${applied.name} (${directId}, ${applied.mode})`);
-      console.log(`   \u2713 Updated ${path9.relative(cwd, tokenJsonPath)}`);
-      console.log(`   \u2713 Recompiled ${path9.relative(cwd, cssPath)}
+      console.log(`   \u2713 Updated ${path10.relative(cwd, tokenJsonPath)}`);
+      console.log(`   \u2713 Recompiled ${path10.relative(cwd, cssPath)}
 `);
     } catch (err) {
       console.error(`
@@ -3171,8 +3563,8 @@ async function handleTheme(targetArg) {
     const applied = applyThemeById(cwd, answer.themeId);
     console.log(`
 \u{1F3A8} Theme applied: ${applied.name} (${answer.themeId}, ${applied.mode})`);
-    console.log(`   \u2713 Updated ${path9.relative(cwd, tokenJsonPath)}`);
-    console.log(`   \u2713 Recompiled ${path9.relative(cwd, cssPath)}
+    console.log(`   \u2713 Updated ${path10.relative(cwd, tokenJsonPath)}`);
+    console.log(`   \u2713 Recompiled ${path10.relative(cwd, cssPath)}
 `);
   } catch (err) {
     console.error(`
@@ -3183,15 +3575,15 @@ async function handleTheme(targetArg) {
 function handleSkillInstall() {
   const cwd = process.cwd();
   console.log("\n\u{1F916} Installing AtomSystem Agent Skill & Universal Guidelines...\n");
-  const srcAgentGuide = path9.join(PKG_ROOT, "presets", "agents.guide.md");
-  if (fs9.existsSync(srcAgentGuide)) {
-    copyFileSafe(srcAgentGuide, path9.join(cwd, "AGENTS.md"), "Universal AI Guide (AGENTS.md)");
-    copyFileSafe(srcAgentGuide, path9.join(cwd, "CLAUDE.md"), "Claude Code Guidelines (CLAUDE.md)");
-    copyFileSafe(srcAgentGuide, path9.join(cwd, ".cursorrules"), "Cursor Rules (.cursorrules)");
+  const srcAgentGuide = path10.join(PKG_ROOT, "presets", "agents.guide.md");
+  if (fs10.existsSync(srcAgentGuide)) {
+    copyFileSafe(srcAgentGuide, path10.join(cwd, "AGENTS.md"), "Universal AI Guide (AGENTS.md)");
+    copyFileSafe(srcAgentGuide, path10.join(cwd, "CLAUDE.md"), "Claude Code Guidelines (CLAUDE.md)");
+    copyFileSafe(srcAgentGuide, path10.join(cwd, ".cursorrules"), "Cursor Rules (.cursorrules)");
   }
-  const srcSkill = path9.join(PKG_ROOT, "skills", "atomsystem.skill.md");
-  if (fs9.existsSync(srcSkill)) {
-    copyFileSafe(srcSkill, path9.join(cwd, ".agents", "skills", "atomsystem", "SKILL.md"), "Agent Skill (.agents/skills/atomsystem/SKILL.md)");
+  const srcSkill = path10.join(PKG_ROOT, "skills", "atomsystem.skill.md");
+  if (fs10.existsSync(srcSkill)) {
+    copyFileSafe(srcSkill, path10.join(cwd, ".agents", "skills", "atomsystem", "SKILL.md"), "Agent Skill (.agents/skills/atomsystem/SKILL.md)");
   }
   console.log("\n\u2728 Agent Skill installed successfully!");
   console.log("\u{1F4CC} Supported AI Assistants:");
@@ -3214,8 +3606,8 @@ function handleRefactor() {
   let grandMatches = 0;
   let grandFixed = 0;
   scanDirs.forEach((dirName) => {
-    const fullDir = path9.resolve(cwd, dirName);
-    if (!fs9.existsSync(fullDir)) return;
+    const fullDir = path10.resolve(cwd, dirName);
+    if (!fs10.existsSync(fullDir)) return;
     const report = scanAndRefactorDirectory(fullDir, { fix: shouldFix });
     grandScanned += report.scannedFiles;
     grandMatches += report.totalMatches;
@@ -3259,8 +3651,8 @@ function handleSubmit(filePathArg) {
     return;
   }
   const cwd = process.cwd();
-  const absPath = path9.resolve(cwd, filePathArg);
-  if (!fs9.existsSync(absPath)) {
+  const absPath = path10.resolve(cwd, filePathArg);
+  if (!fs10.existsSync(absPath)) {
     console.error(`
 \u274C Spec file not found: ${absPath}
 `);
@@ -3268,7 +3660,7 @@ function handleSubmit(filePathArg) {
     return;
   }
   try {
-    const raw = JSON.parse(fs9.readFileSync(absPath, "utf-8"));
+    const raw = JSON.parse(fs10.readFileSync(absPath, "utf-8"));
     const spec = raw?.spec && typeof raw.spec === "object" ? raw.spec : raw;
     const result = submitComponentSpec(cwd, spec);
     if (!result.success) {
@@ -3299,6 +3691,37 @@ function handleSync() {
   console.log(`  - Components Managed : ${saved.registry.components.length}`);
   console.log(`  - Scanned UI Files   : ${loaded.discoveredFiles.length}`);
   saved.filesWritten.forEach((f) => console.log(`  \u2713 Recompiled ${f}`));
+  saved.templateErrors.forEach((err) => console.log(`  \u26A0 Template: ${err}`));
+  if (saved.templateErrors.length > 0) process.exitCode = 1;
+  console.log("");
+}
+function handleManifest() {
+  const cwd = process.cwd();
+  const { registry } = loadProjectRegistry(cwd);
+  if (args.includes("--check")) {
+    const drift = checkManifestDrift(cwd, registry);
+    if (drift.ok) {
+      console.log("\n\u2705 atom.manifest.json is in sync with the project (no drift, templates valid).\n");
+      return;
+    }
+    console.error("\n\u274C atom.manifest.json drift detected:");
+    if (!drift.manifestExists) console.error("  - atom.manifest.json is missing");
+    drift.changedPaths.forEach((f) => console.error(`  - changed: ${f}`));
+    drift.missingPaths.forEach((f) => console.error(`  - missing: ${f}`));
+    drift.templateErrors.forEach((err) => console.error(`  - template: ${err}`));
+    console.error('\nRun "npx atomsystem manifest" (or "sync") to refresh it.\n');
+    process.exitCode = 1;
+    return;
+  }
+  const result = writeAtomManifest(cwd, registry);
+  console.log(`
+\u{1F9ED} Wrote ${result.relPath}`);
+  console.log(`  - Components : ${result.manifest.components.length}`);
+  console.log(`  - Templates  : ${result.manifest.templates.length}`);
+  console.log(`  - Tokens     : ${result.manifest.tokens.ids.length}`);
+  console.log(`  - ContentHash: ${result.manifest.contentHash}`);
+  result.templateErrors.forEach((err) => console.log(`  \u26A0 Template: ${err}`));
+  if (result.templateErrors.length > 0) process.exitCode = 1;
   console.log("");
 }
 function handleSchema() {
@@ -3320,7 +3743,8 @@ Commands:
   studio          Launch Local SSOT Web Studio GUI (Component Registry + AI Submit + Tokens)
   theme [id]      Switch active theme preset (--list, --set=<id>, --cli, or floating picker)
   submit <file>   Register & scaffold an AI component spec JSON into the project SSOT
-  sync            Auto-discover components/ui/*.tsx & *.atom.json and recompile SSOT CSS/JSON
+  sync            Auto-discover components/ui/*.tsx & *.atom.json and recompile SSOT CSS/JSON + manifest
+  manifest        Generate atom.manifest.json contract (--check verifies drift & template refs)
   schema          Print standardized AI Component Submission JSON template (--prompt for AI prompt)
   build:tokens    Compile tokens/tokens.json into zero-runtime css/atom-ui.css
   refactor        Scan & replace hardcoded HEX/px/Tailwind colors with tokens (--fix)
@@ -3339,12 +3763,12 @@ Options for studio:
 `);
 }
 function showVersion() {
-  const pkgPath = path9.join(PKG_ROOT, "package.json");
-  if (fs9.existsSync(pkgPath)) {
-    const pkg = JSON.parse(fs9.readFileSync(pkgPath, "utf-8"));
+  const pkgPath = path10.join(PKG_ROOT, "package.json");
+  if (fs10.existsSync(pkgPath)) {
+    const pkg = JSON.parse(fs10.readFileSync(pkgPath, "utf-8"));
     console.log(`atomsystem v${pkg.version}`);
   } else {
-    console.log("atomsystem v0.16.0");
+    console.log("atomsystem v0.17.0");
   }
 }
 function handleAnalyze() {
@@ -3406,21 +3830,21 @@ function handlePostinstall() {
   try {
     const targetCwd = process.env.INIT_CWD;
     if (!targetCwd) return;
-    if (path9.resolve(targetCwd) === path9.resolve(PKG_ROOT)) return;
-    if (!fs9.existsSync(path9.join(targetCwd, "package.json"))) return;
-    const targetTokenPath = path9.join(targetCwd, "tokens", "tokens.json");
-    const targetCssPath = path9.join(targetCwd, "css", "atom-ui.css");
-    const srcToken = path9.join(PKG_ROOT, "tokens", "tokens.json");
-    const srcCss = path9.join(PKG_ROOT, "css", "atom-ui.css");
+    if (path10.resolve(targetCwd) === path10.resolve(PKG_ROOT)) return;
+    if (!fs10.existsSync(path10.join(targetCwd, "package.json"))) return;
+    const targetTokenPath = path10.join(targetCwd, "tokens", "tokens.json");
+    const targetCssPath = path10.join(targetCwd, "css", "atom-ui.css");
+    const srcToken = path10.join(PKG_ROOT, "tokens", "tokens.json");
+    const srcCss = path10.join(PKG_ROOT, "css", "atom-ui.css");
     let copiedAny = false;
-    if (!fs9.existsSync(targetTokenPath) && fs9.existsSync(srcToken)) {
-      fs9.mkdirSync(path9.dirname(targetTokenPath), { recursive: true });
-      fs9.copyFileSync(srcToken, targetTokenPath);
+    if (!fs10.existsSync(targetTokenPath) && fs10.existsSync(srcToken)) {
+      fs10.mkdirSync(path10.dirname(targetTokenPath), { recursive: true });
+      fs10.copyFileSync(srcToken, targetTokenPath);
       copiedAny = true;
     }
-    if (!fs9.existsSync(targetCssPath) && fs9.existsSync(srcCss)) {
-      fs9.mkdirSync(path9.dirname(targetCssPath), { recursive: true });
-      fs9.copyFileSync(srcCss, targetCssPath);
+    if (!fs10.existsSync(targetCssPath) && fs10.existsSync(srcCss)) {
+      fs10.mkdirSync(path10.dirname(targetCssPath), { recursive: true });
+      fs10.copyFileSync(srcCss, targetCssPath);
       copiedAny = true;
     }
     const linkResult = ensureLocalCssLinked(targetCwd);
@@ -3466,6 +3890,9 @@ switch (command) {
     break;
   case "sync":
     handleSync();
+    break;
+  case "manifest":
+    handleManifest();
     break;
   case "schema":
     handleSchema();
