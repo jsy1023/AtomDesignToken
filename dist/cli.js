@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, TOKEN_REPLACEMENTS } from './chunk-IE47F5IO.js';
-import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-PKFZDZ62.js';
+import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, TOKEN_REPLACEMENTS } from './chunk-ZFHAH7CH.js';
+import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-T7NBKROG.js';
 import fs10 from 'fs';
 import path10 from 'path';
 import { fileURLToPath } from 'url';
@@ -3768,7 +3768,7 @@ function showVersion() {
     const pkg = JSON.parse(fs10.readFileSync(pkgPath, "utf-8"));
     console.log(`atomsystem v${pkg.version}`);
   } else {
-    console.log("atomsystem v0.17.0");
+    console.log("atomsystem v0.18.0");
   }
 }
 function handleAnalyze() {
