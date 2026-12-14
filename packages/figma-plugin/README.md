@@ -37,6 +37,13 @@ The validation/planning core lives in `src/manifestSync.ts` (pure, no Figma
 or Node APIs) and is covered by `tests/figmaManifestSync.test.ts` in the
 repo root. `src/code.ts` is the thin Figma adapter.
 
+A token *value* change (not just a binding rename) also plans an in-place
+update: each manifest component carries a `tokenValueHash` over the resolved
+SSOT values of its token refs, and the fingerprint includes it. The full
+token -> CSS -> React -> template -> manifest -> Figma-plan chain is
+measured for Button in `docs/button-vertical-slice.md` and
+`tests/buttonVerticalSlice.test.ts`.
+
 ### Known limits
 
 - Existing-node lookup scans all pages, but new sets are created on the
