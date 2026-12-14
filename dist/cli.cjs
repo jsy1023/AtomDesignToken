@@ -23,7 +23,7 @@ var tokens_default = {
   registrySchema: "https://system.atomground.com/schemas/studio-registry.schema.json",
   name: "AtomDesignToken System",
   version: "0.14.2",
-  updatedAt: "2026-12-11T08:08:12.708Z",
+  updatedAt: "2026-12-14T05:58:09.114Z",
   palette: {
     color: {
       blue: {

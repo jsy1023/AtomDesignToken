@@ -120,13 +120,14 @@ test.describe('Studio /studio/themes 테마 변경 실시간 반영 및 홈페�
     await page.getByRole('button', { name: 'Rose' }).click();
     await page.getByRole('button', { name: '16px', exact: true }).click();
 
-    // 프로젝트에 저장 클릭 및 /api/studio/save 200 응답 대기
+    // 워크벤치 내 '프로젝트 기본값으로 적용' 클릭 및 /api/studio/save 200 응답 대기
     const saveResponsePromise = page.waitForResponse(
       (res) => res.url().includes('/api/studio/save') && res.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /프로젝트에 즉시 반영하기|Save to Project/i }).click();
+    await page.getByRole('button', { name: /프로젝트 기본값으로 적용|Set as Project Default/i }).click();
     const saveRes = await saveResponsePromise;
     expect(saveRes.status()).toBe(200);
+    await expect(page.getByText(/배포 기본 테마|Project Default/i)).toBeVisible();
 
     // 홈페이지(/ko)로 이동하여 저장된 테마 토큰이 반영되었는지 검증 (Next dev CSS HMR 반영 대기 포함)
     await expect(async () => {

@@ -20,6 +20,7 @@ import {
   Moon,
   Palette,
   Plus,
+  Save,
   Search,
   Sliders,
   Sun,
@@ -74,6 +75,10 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
   const onCreateTheme = props.onCreateTheme ?? studio.handleCreateTheme;
   const onUpdateTheme = props.onUpdateTheme ?? studio.handleUpdateTheme;
   const onDeleteTheme = props.onDeleteTheme ?? studio.handleDeleteTheme;
+  const savedThemeId = studio.savedThemeId;
+  const hasUnsavedThemeEdits = studio.hasUnsavedThemeEdits;
+  const isSavingProject = studio.isSaving;
+  const handleSaveToProject = studio.handleSaveToProject;
   const components = studio.components;
 
   const locale = useLocale();
@@ -111,6 +116,9 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
   }, [themes, modeFilter, categoryFilter, searchQuery]);
 
   const activeTheme = themes.find((t) => t.id === activeThemeId) || themes[0];
+  const isSavedDefault = Boolean(
+    activeTheme && activeTheme.id === savedThemeId && !hasUnsavedThemeEdits
+  );
 
   const resolvedSidebarPreview = useMemo(() => {
     const sidebarTypeId = activeTheme?.componentTypes?.sidebar;
@@ -337,6 +345,11 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                    {t.id === savedThemeId && (
+                      <Badge variant="success" className="text-[10px] px-1.5 py-0">
+                        {isKo ? '기본값' : 'Default'}
+                      </Badge>
+                    )}
                     {t.mode === 'dark' ? (
                       <Moon className="w-3.5 h-3.5 text-(--text-muted)" />
                     ) : (
@@ -369,13 +382,59 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
                   <Badge variant="neutral" className="font-mono uppercase text-[10px]">
                     {activeTheme.mode}
                   </Badge>
+                  <Badge
+                    variant={isSavedDefault ? 'success' : 'warning'}
+                    className="text-[10px]"
+                  >
+                    {isSavedDefault
+                      ? isKo
+                        ? '배포 기본 테마'
+                        : 'Project Default'
+                      : isKo
+                        ? '미리보기 중 · 미저장'
+                        : 'Preview · Unsaved'}
+                  </Badge>
                 </div>
                 <p className="text-xs text-(--text-secondary) leading-relaxed">
                   {activeTheme.description}
                 </p>
+                {!isSavedDefault && (
+                  <p className="text-[11px] text-(--text-muted)">
+                    {isKo
+                      ? '오른쪽 버튼으로 저장하면 실제 앱·홈페이지(css/atom-ui.css)의 배포 기본 테마로 반영됩니다.'
+                      : 'Save to apply this theme as the deployed default in css/atom-ui.css and tokens/tokens.json.'}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <Button
+                  variant={isSavedDefault ? 'secondary' : 'primary'}
+                  size="sm"
+                  onClick={() => void handleSaveToProject()}
+                  disabled={isSavingProject || isSavedDefault}
+                  className="text-xs h-8 px-3 font-semibold"
+                >
+                  {isSavedDefault ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 mr-1.5 text-(--atom-color-success)" />
+                      <span>{isKo ? '기본 테마 적용됨' : 'Applied Default'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-3.5 h-3.5 mr-1.5" />
+                      <span>
+                        {isSavingProject
+                          ? isKo
+                            ? '저장 중...'
+                            : 'Saving...'
+                          : isKo
+                            ? '프로젝트 기본값으로 적용'
+                            : 'Set as Project Default'}
+                      </span>
+                    </>
+                  )}
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"

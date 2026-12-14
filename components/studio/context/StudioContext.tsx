@@ -62,6 +62,8 @@ interface StudioContextValue {
   // Themes
   themes: StudioTheme[];
   selectedThemeId: string;
+  savedThemeId: string;
+  hasUnsavedThemeEdits: boolean;
   handleSelectTheme: (themeId: string) => void;
   handleCreateTheme: (newTheme: StudioTheme) => void;
   handleUpdateTheme: (updated: StudioTheme) => void;
@@ -248,6 +250,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [selectedThemeId, setSelectedThemeId] = useState<string>(() =>
     urlTheme && INITIAL_STUDIO_THEMES.some((th) => th.id === urlTheme) ? urlTheme : 'ocean-blue'
   );
+  const [savedThemeId, setSavedThemeId] = useState<string>('ocean-blue');
+  const [hasUnsavedThemeEdits, setHasUnsavedThemeEdits] = useState<boolean>(false);
   const [statusTokens, setStatusTokens] = useState<SemanticStatusToken[]>(INITIAL_SEMANTIC_STATUS_TOKENS);
   const [paletteVariables, setPaletteVariables] = useState<PaletteVariable[]>(INITIAL_PALETTE_VARIABLES);
   const [components, setComponents] = useState<StudioComponentDefinition[]>(INITIAL_STUDIO_COMPONENTS);
@@ -383,6 +387,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       const reg = data.registry;
       if (Array.isArray(reg.themes) && reg.themes.length > 0) {
         setThemes(mergeWithCuratedThemes(reg.themes));
+      }
+      if (reg.activeThemeId) {
+        setSavedThemeId(reg.activeThemeId);
+        if (!urlTheme) {
+          setSelectedThemeId(reg.activeThemeId);
+        }
       }
       if (Array.isArray(reg.statusTokens) && reg.statusTokens.length > 0) {
         setStatusTokens(reg.statusTokens);
@@ -521,6 +531,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   const handleUpdateTheme = (updated: StudioTheme) => {
     setThemes((prev) => prev.map((th) => (th.id === updated.id ? updated : th)));
+    setHasUnsavedThemeEdits(true);
     if (selectedThemeId === updated.id) {
       const cfg = studioThemeToThemeConfig(updated, paletteVariables);
       applyThemeToDOM(cfg);
@@ -782,6 +793,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }
     if (registry.activeThemeId) {
       setSelectedThemeId(registry.activeThemeId);
+      setSavedThemeId(registry.activeThemeId);
+      setHasUnsavedThemeEdits(false);
     }
     emitStudioRegistryUpdated(registry);
     setStatusMessage(
@@ -843,6 +856,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         cssString,
       });
       emitStudioRegistryUpdated(data?.registry || registryPayload);
+      setSavedThemeId(selectedThemeId);
+      setHasUnsavedThemeEdits(false);
       setSaveSuccess(true);
       setStatusMessage(t('saveSuccessMsg'));
       setTimeout(() => {
@@ -916,6 +931,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     handleResetAll,
     themes,
     selectedThemeId,
+    savedThemeId,
+    hasUnsavedThemeEdits,
     handleSelectTheme,
     handleCreateTheme,
     handleUpdateTheme,
