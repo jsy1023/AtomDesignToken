@@ -5,7 +5,8 @@
   "main": "dist/code.js",
   "scripts": {
     "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020",
-    "watch": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020 --watch"
+    "watch": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020 --watch",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.100.0",

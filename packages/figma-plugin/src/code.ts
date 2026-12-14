@@ -4,6 +4,19 @@
 // 2. Direct Layer Token Applier (Tokens Studio style click-to-apply)
 // 3. Exact DOM-to-Figma Scene Graph Renderer (Zero guessing, 100% faithful to Local Studio DOM)
 
+import {
+  PLUGIN_DATA_KEYS,
+  canonicalStringify,
+  pascalCaseId,
+  planManifestSync,
+  planRemovedVariables,
+  sha256Hex,
+  validateAtomManifest,
+  type AtomManifestLike,
+  type ExistingFigmaComponent,
+  type ManifestSyncPlanEntry,
+} from './manifestSync';
+
 figma.showUI(__html__, { width: 500, height: 740, themeColors: true });
 
 function parseCssColor(colorStr: string): { r: number; g: number; b: number; a: number } | null {
@@ -133,10 +146,58 @@ function findVariableByTokenId(tokenId?: string, category?: string): Variable | 
   return null;
 }
 
+
+// ============================================================================
+// 0. MANIFEST CONTRACT (atom.manifest.json) — idempotent sync identity
+// ============================================================================
+// The studio UI sends the generated atom.manifest.json with sync payloads.
+// It is validated (schemaVersion + recomputed contentHash) before anything
+// in the file is touched, and its component ids are stamped into pluginData
+// so re-imports update the same Figma nodes instead of duplicating them.
+function requireValidManifest(payload: any): AtomManifestLike | null {
+  if (!payload?.manifest) return null;
+  const result = validateAtomManifest(payload.manifest);
+  if (!result.ok || !result.manifest) {
+    throw new Error(`atom.manifest.json 검증 실패: ${result.errors.join('; ')}`);
+  }
+  return result.manifest;
+}
+
+function getPluginDataSafe(node: any, key: string): string {
+  try {
+    return node?.getPluginData?.(key) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function setPluginDataSafe(node: any, key: string, value: string) {
+  try {
+    node?.setPluginData?.(key, value);
+  } catch (e) {}
+}
+
+function stampManifestData(
+  node: any,
+  componentId: string,
+  fingerprint: string,
+  manifest: AtomManifestLike | null,
+  sceneHash?: string
+) {
+  setPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId, componentId);
+  setPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint, fingerprint);
+  if (manifest) {
+    setPluginDataSafe(node, PLUGIN_DATA_KEYS.contentHash, manifest.contentHash);
+    setPluginDataSafe(node, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
+  }
+  if (sceneHash) setPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash, sceneHash);
+}
+
 // ============================================================================
 // 1. 2-TIER VARIABLES & MULTI-THEME MODES SYNC
 // ============================================================================
 async function syncAllTokens(payload: any) {
+  const manifest = requireValidManifest(payload);
   const tokensData = payload?.tokens || payload;
   const studioRegistry = payload?.registry;
 
@@ -284,7 +345,30 @@ async function syncAllTokens(payload: any) {
     }
   }
 
-  return { count: createdCount, modesCount: Object.keys(themeModeIds).length };
+  // Stamp manifest identity on synced variables so a later sync can tell
+  // which token each variable belongs to, and report (never delete)
+  // variables whose token left the manifest.
+  let removedVariables: string[] = [];
+  if (manifest) {
+    const stampedBefore = figma.variables
+      .getLocalVariables()
+      .map((v: any) => getPluginDataSafe(v, PLUGIN_DATA_KEYS.tokenId))
+      .filter(Boolean);
+    removedVariables = planRemovedVariables(manifest, stampedBefore);
+    for (const [tokenId, variable] of Object.entries(variablesMap)) {
+      if (!tokenId.startsWith('--')) continue;
+      setPluginDataSafe(variable, PLUGIN_DATA_KEYS.tokenId, tokenId);
+      setPluginDataSafe(variable, PLUGIN_DATA_KEYS.contentHash, manifest.contentHash);
+      setPluginDataSafe(variable, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
+    }
+  }
+
+  return {
+    count: createdCount,
+    modesCount: Object.keys(themeModeIds).length,
+    manifestContentHash: manifest?.contentHash ?? null,
+    removedVariables,
+  };
 }
 
 // ============================================================================
@@ -503,78 +587,349 @@ function buildFigmaNodeFromDomScene(scene: any, isRootComponent: boolean): Scene
   return frame;
 }
 
+// --- Idempotent component sync adapter -------------------------------------
+// Identity comes from pluginData manifest ids (see manifestSync.ts for the
+// planner). Updates rebuild variant internals in place on the existing
+// component nodes, so the component set, its variant components, and every
+// instance pointing at them keep their identity. Variants or components
+// that disappear from the manifest/scenes are reported, never deleted.
+
+function collectExistingFigmaComponents(): {
+  existing: ExistingFigmaComponent[];
+  nodeById: Record<string, ComponentSetNode | ComponentNode>;
+} {
+  const existing: ExistingFigmaComponent[] = [];
+  const nodeById: Record<string, ComponentSetNode | ComponentNode> = {};
+  const pages: PageNode[] = [];
+  try {
+    for (const child of figma.root.children) {
+      if (child.type === 'PAGE') pages.push(child as PageNode);
+    }
+  } catch (e) {}
+  if (pages.length === 0) pages.push(figma.currentPage);
+
+  for (const page of pages) {
+    let nodes: SceneNode[] = [];
+    try {
+      nodes = page.findAll(
+        (node: SceneNode) =>
+          node.type === 'COMPONENT_SET' ||
+          (node.type === 'COMPONENT' && node.parent?.type !== 'COMPONENT_SET')
+      );
+    } catch (e) {
+      continue;
+    }
+    for (const node of nodes) {
+      const manifestId = getPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId);
+      if (!manifestId && !node.name.startsWith('AtomSystem / ')) continue;
+      existing.push({
+        nodeId: node.id,
+        name: node.name,
+        manifestId: manifestId || null,
+        fingerprint: getPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint) || null,
+        isComponentSet: node.type === 'COMPONENT_SET',
+      });
+      nodeById[node.id] = node as ComponentSetNode | ComponentNode;
+    }
+  }
+  return { existing, nodeById };
+}
+
+function buildVariantComponents(setSpec: any): ComponentNode[] {
+  const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
+  const compNodes: ComponentNode[] = [];
+  let colX = 0;
+  let rowY = 0;
+  let maxRowH = 0;
+  let currentRowKey = variantScenes[0]?.gridRowKey;
+
+  for (const vScene of variantScenes) {
+    if (vScene.gridRowKey && vScene.gridRowKey !== currentRowKey) {
+      currentRowKey = vScene.gridRowKey;
+      colX = 0;
+      rowY += maxRowH + 28;
+      maxRowH = 0;
+    }
+    const compNode = buildFigmaNodeFromDomScene(vScene, true) as ComponentNode;
+    compNode.x = colX;
+    compNode.y = rowY;
+    compNodes.push(compNode);
+    colX += compNode.width + 24;
+    if (compNode.height > maxRowH) maxRowH = compNode.height;
+  }
+  return compNodes;
+}
+
+/** Rebuilds `target`'s internals from a freshly built `source`, in place. */
+function copyComponentInternals(target: ComponentNode, source: ComponentNode) {
+  while (target.children.length > 0) {
+    target.children[target.children.length - 1].remove();
+  }
+  target.layoutMode = source.layoutMode;
+  if (source.layoutMode !== 'NONE') {
+    target.primaryAxisSizingMode = source.primaryAxisSizingMode;
+    target.counterAxisSizingMode = source.counterAxisSizingMode;
+    target.primaryAxisAlignItems = source.primaryAxisAlignItems;
+    target.counterAxisAlignItems = source.counterAxisAlignItems;
+    target.itemSpacing = source.itemSpacing;
+    target.paddingLeft = source.paddingLeft;
+    target.paddingRight = source.paddingRight;
+    target.paddingTop = source.paddingTop;
+    target.paddingBottom = source.paddingBottom;
+  }
+  target.fills = source.fills;
+  target.strokes = source.strokes;
+  target.strokeWeight = source.strokeWeight;
+  target.effects = source.effects;
+  target.opacity = source.opacity;
+  try {
+    target.cornerRadius = source.cornerRadius;
+  } catch (e) {}
+  // Bound variables ride along with fills/strokes and node fields; copy the
+  // node-level bindings (padding, gap, radius) explicitly.
+  const bound = (source as any).boundVariables || {};
+  for (const field of Object.keys(bound)) {
+    const alias = bound[field];
+    if (alias && alias.type === 'VARIABLE_ALIAS') {
+      const variable = figma.variables.getVariableById(alias.id);
+      if (variable) {
+        try {
+          (target as any).setBoundVariable(field, variable);
+        } catch (e) {}
+      }
+    }
+  }
+  while (source.children.length > 0) {
+    target.appendChild(source.children[0]);
+  }
+  if (source.layoutMode === 'NONE') {
+    target.resize(source.width, source.height);
+  }
+  source.remove();
+}
+
+function updateExistingComponentNode(
+  existingNode: ComponentSetNode | ComponentNode,
+  setSpec: any,
+  entry: ManifestSyncPlanEntry,
+  manifest: AtomManifestLike | null,
+  sceneHash: string
+): { node: SceneNode; createdVariants: number; updatedVariants: number; retainedVariants: string[] } {
+  const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
+  const isSet = existingNode.type === 'COMPONENT_SET';
+  const existingVariants: ComponentNode[] = isSet
+    ? ((existingNode as ComponentSetNode).children.filter(
+        (child) => child.type === 'COMPONENT'
+      ) as ComponentNode[])
+    : [existingNode as ComponentNode];
+
+  const matchedIds = new Set<string>();
+  const newComponents: ComponentNode[] = [];
+  let updatedVariants = 0;
+
+  for (const vScene of variantScenes) {
+    const match = existingVariants.find(
+      (variant) => variant.name === vScene.name && !matchedIds.has(variant.id)
+    );
+    if (match) {
+      matchedIds.add(match.id);
+      const fresh = buildFigmaNodeFromDomScene(vScene, true) as ComponentNode;
+      copyComponentInternals(match, fresh);
+      match.name = vScene.name || match.name;
+      updatedVariants++;
+    } else {
+      const created = buildFigmaNodeFromDomScene(vScene, true) as ComponentNode;
+      newComponents.push(created);
+    }
+  }
+
+  // Variants that vanished from the capture stay in the set (instances may
+  // use them); they are reported back instead of being deleted.
+  const retainedVariants = existingVariants
+    .filter((variant) => !matchedIds.has(variant.id))
+    .map((variant) => variant.name);
+
+  let node: SceneNode = existingNode;
+  if (isSet) {
+    const set = existingNode as ComponentSetNode;
+    for (const created of newComponents) {
+      set.appendChild(created);
+    }
+    set.name = entry.figmaName;
+    if (setSpec.description) set.description = setSpec.description;
+  } else if (newComponents.length > 0 && variantScenes.length > 1) {
+    // A legacy single component grows into a variant set, keeping the
+    // original component (and its instances) as one of the variants.
+    try {
+      const parent = (existingNode.parent || figma.currentPage) as PageNode;
+      node = figma.combineAsVariants(
+        [existingNode as ComponentNode, ...newComponents],
+        parent
+      );
+      node.name = entry.figmaName;
+      if (setSpec.description) (node as ComponentSetNode).description = setSpec.description;
+    } catch (e) {
+      for (const created of newComponents) {
+        created.name = `${entry.figmaName} (${created.name})`;
+      }
+      node = existingNode;
+    }
+  } else {
+    // Single-component update: keep the established naming shape.
+    const single = existingNode as ComponentNode;
+    if (variantScenes.length === 1) {
+      single.name = `${entry.figmaName} (${variantScenes[0].name || single.name})`;
+    }
+  }
+
+  stampManifestData(node, entry.componentId, entry.fingerprint, manifest, sceneHash);
+  return {
+    node,
+    createdVariants: newComponents.length,
+    updatedVariants,
+    retainedVariants,
+  };
+}
+
 async function renderCapturedComponents(payload: any) {
+  // Validate the manifest contract before touching the file at all.
+  const manifest = requireValidManifest(payload);
+  const sets = Array.isArray(payload?.sets) ? payload.sets : [];
+
+  if (manifest) {
+    const registered = new Set(manifest.components.map((c) => c.id));
+    const unknown = sets
+      .map((setSpec: any) => setSpec.componentId)
+      .filter((id: string) => !registered.has(id));
+    if (unknown.length > 0) {
+      throw new Error(
+        `manifest에 등록되지 않은 컴포넌트는 동기화할 수 없습니다: ${unknown.join(', ')}`
+      );
+    }
+  }
+
   try {
     await figma.loadFontAsync({ family: "Inter", style: "Medium" });
     await figma.loadFontAsync({ family: "Inter", style: "Regular" });
   } catch (e) {}
 
   // Ensure all Variables exist so setBoundVariable links every node properly
-  await syncAllTokens(payload);
+  const tokenSync = await syncAllTokens(payload);
 
-  const sets = Array.isArray(payload?.sets) ? payload.sets : [];
+  // Without a manifest (older studio), plan against a synthesized contract
+  // from the requested sets so re-imports still adopt/update by identity
+  // instead of duplicating; the next real manifest sync then updates them.
+  const effectiveManifest: AtomManifestLike =
+    manifest ??
+    ({
+      schemaVersion: 1,
+      contentHash: '',
+      tokens: { ids: [] },
+      components: sets.map((setSpec: any) => ({
+        id: setSpec.componentId,
+        figma: { componentSetName: pascalCaseId(setSpec.componentId || 'Component') },
+      })),
+    } as AtomManifestLike);
+
+  const { existing, nodeById } = collectExistingFigmaComponents();
+  const plan = planManifestSync(
+    effectiveManifest,
+    existing,
+    sets.map((setSpec: any) => setSpec.componentId)
+  );
+  const entryById: Record<string, ManifestSyncPlanEntry> = {};
+  for (const entry of plan.entries) entryById[entry.componentId] = entry;
+
   const createdNodes: SceneNode[] = [];
-  let setPosY = 0;
+  const retainedVariants: string[] = [];
+  const counts = { created: 0, updated: 0, unchanged: 0, adopted: 0 };
   let totalVariants = 0;
 
+  // New sets go below whatever AtomSystem content is already on this page.
+  let setPosY = 0;
+  for (const node of Object.values(nodeById)) {
+    if (node.parent === figma.currentPage) {
+      setPosY = Math.max(setPosY, node.y + node.height + 100);
+    }
+  }
+
   for (const setSpec of sets) {
+    const entry = entryById[setSpec.componentId];
     const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
-    const compNodes: ComponentNode[] = [];
+    totalVariants += variantScenes.length;
+    if (!entry) continue;
+    const sceneHash = sha256Hex(canonicalStringify(variantScenes));
+    const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
 
-    let colX = 0;
-    let rowY = 0;
-    let maxRowH = 0;
-    let currentRowKey = variantScenes[0]?.gridRowKey;
-
-    for (const vScene of variantScenes) {
-      if (vScene.gridRowKey && vScene.gridRowKey !== currentRowKey) {
-        currentRowKey = vScene.gridRowKey;
-        colX = 0;
-        rowY += maxRowH + 28;
-        maxRowH = 0;
+    if (existingNode && entry.action !== 'create') {
+      const storedSceneHash = getPluginDataSafe(existingNode, PLUGIN_DATA_KEYS.sceneHash);
+      if (entry.action === 'unchanged' && storedSceneHash === sceneHash) {
+        // Same manifest fingerprint and same captured scenes: no rebuild,
+        // no duplicate. Just refresh the sync stamps.
+        stampManifestData(existingNode, entry.componentId, entry.fingerprint, manifest, sceneHash);
+        counts.unchanged++;
+        createdNodes.push(existingNode);
+        continue;
       }
-
-      const compNode = buildFigmaNodeFromDomScene(vScene, true) as ComponentNode;
-      compNode.x = colX;
-      compNode.y = rowY;
-      compNodes.push(compNode);
-
-      colX += compNode.width + 24;
-      if (compNode.height > maxRowH) maxRowH = compNode.height;
+      const result = updateExistingComponentNode(existingNode, setSpec, entry, manifest, sceneHash);
+      counts.updated++;
+      if (entry.adopt) counts.adopted++;
+      for (const name of result.retainedVariants) {
+        retainedVariants.push(`${entry.componentId}: ${name}`);
+      }
+      createdNodes.push(result.node);
+      continue;
     }
 
+    const compNodes = buildVariantComponents(setSpec);
     if (compNodes.length > 1) {
       const componentSet = figma.combineAsVariants(compNodes, figma.currentPage);
-      const pascalName = (setSpec.componentId || 'Component')
-        .split('-')
-        .map((s: string) => s.charAt(0).toUpperCase() + s.slice(1))
-        .join('');
-      componentSet.name = `AtomSystem / ${pascalName}`;
+      componentSet.name = entry.figmaName;
       componentSet.description = setSpec.description || '';
       componentSet.x = 0;
       componentSet.y = setPosY;
       setPosY += componentSet.height + 100;
+      stampManifestData(componentSet, entry.componentId, entry.fingerprint, manifest, sceneHash);
       createdNodes.push(componentSet);
+      counts.created++;
     } else if (compNodes.length === 1) {
       const single = compNodes[0];
-      single.name = `AtomSystem / ${setSpec.componentId} (${single.name})`;
+      single.name = `${entry.figmaName} (${single.name})`;
       single.x = 0;
       single.y = setPosY;
       setPosY += single.height + 60;
+      stampManifestData(single, entry.componentId, entry.fingerprint, manifest, sceneHash);
       createdNodes.push(single);
+      counts.created++;
     }
-
-    totalVariants += compNodes.length;
   }
 
   if (createdNodes.length > 0) {
-    figma.currentPage.selection = createdNodes;
-    figma.viewport.scrollAndZoomIntoView(createdNodes);
+    figma.currentPage.selection = createdNodes.filter(
+      (node) => node.parent === figma.currentPage
+    );
+    if (figma.currentPage.selection.length > 0) {
+      figma.viewport.scrollAndZoomIntoView(figma.currentPage.selection as SceneNode[]);
+    }
   }
+
+  const removedComponents = manifest
+    ? plan.entries
+        .filter((entry) => entry.action === 'removed-report')
+        .map((entry) => ({ componentId: entry.componentId, figmaName: entry.figmaName }))
+    : [];
 
   return {
     setsCount: createdNodes.length,
     variantCount: totalVariants,
+    created: counts.created,
+    updated: counts.updated,
+    unchanged: counts.unchanged,
+    adopted: counts.adopted,
+    removedComponents,
+    retainedVariants,
+    removedVariables: tokenSync.removedVariables,
+    manifestContentHash: manifest?.contentHash ?? null,
   };
 }
 
@@ -739,7 +1094,11 @@ function collectMatchingVariantNodes(componentId: string, variableId: string): C
 
   const matches: ComponentNode[] = [];
   const visit = (node: BaseNode) => {
-    if (node.type === 'COMPONENT_SET' && node.name === setTargetName) {
+    if (
+      node.type === 'COMPONENT_SET' &&
+      (node.name === setTargetName ||
+        getPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId) === componentId)
+    ) {
       for (const child of node.children) {
         if (child.type === 'COMPONENT' && varMatcher.test(child.name)) {
           matches.push(child);
@@ -748,7 +1107,11 @@ function collectMatchingVariantNodes(componentId: string, variableId: string): C
       return;
     }
     if (node.type === 'COMPONENT' && (node.name.startsWith(singlePrefix) || varMatcher.test(node.name))) {
-      if (node.parent?.type !== 'COMPONENT_SET' || node.parent.name === setTargetName) {
+      if (
+        node.parent?.type !== 'COMPONENT_SET' ||
+        node.parent.name === setTargetName ||
+        getPluginDataSafe(node.parent, PLUGIN_DATA_KEYS.manifestId) === componentId
+      ) {
         if (varMatcher.test(node.name)) matches.push(node);
       }
     }

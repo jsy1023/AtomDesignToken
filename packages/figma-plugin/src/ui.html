@@ -490,6 +490,8 @@
     // ============================================================================
     let studioRegistry = null;
     let rawTokensJson = null;
+    let atomManifest = null;
+    let atomManifestDrift = null;
     let activeTokenCategory = 'semantic';
     let activeThemeId = 'ocean-blue';
     let studioBaseUrl = 'http://localhost:3000';
@@ -584,6 +586,28 @@
 
         studioRegistry = regData.registry;
         rawTokensJson = tokData.tokens || tokData;
+
+        // atom.manifest.json contract: component identity for idempotent
+        // Figma sync. Best-effort so older studios still work (the plugin
+        // then falls back to name-based adoption).
+        atomManifest = null;
+        atomManifestDrift = null;
+        try {
+          const manRes = await fetch(`${studioBaseUrl}/api/studio/manifest`);
+          if (manRes.ok) {
+            const manData = await manRes.json();
+            atomManifest = manData.manifest || null;
+            atomManifestDrift = manData.drift || null;
+          }
+        } catch (e) {}
+        if (atomManifest) {
+          log(`🧭 atom.manifest.json 로드: 컴포넌트 ${atomManifest.components.length}개 · 토큰 ${atomManifest.tokens.ids.length}개 (재가져오기 시 중복 없이 갱신)`);
+          if (atomManifestDrift && !atomManifestDrift.ok) {
+            log('⚠️ manifest drift 감지: 프로젝트 파일이 manifest와 어긋나 있어요. 스튜디오에서 저장하거나 `atomsystem manifest`로 재생성하세요.');
+          }
+        } else {
+          log('ℹ️ atom.manifest.json을 받지 못해 이름 기반 동기화로 진행합니다.');
+        }
 
         connBadge.textContent = `Connected (${studioRegistry.components.length} Comps)`;
         connBadge.classList.add('connected');
@@ -825,7 +849,7 @@
       parent.postMessage({
         pluginMessage: {
           type: 'SYNC_ALL_TOKENS',
-          payload: { tokens: rawTokensJson, registry: studioRegistry }
+          payload: { tokens: rawTokensJson, registry: studioRegistry, manifest: atomManifest }
         }
       }, '*');
     };
@@ -1382,6 +1406,7 @@
           payload: {
             registry: studioRegistry,
             tokens: rawTokensJson,
+            manifest: atomManifest,
             sets: [{
               componentId: comp.id,
               componentName: comp.name,
@@ -1436,6 +1461,7 @@
           payload: {
             registry: studioRegistry,
             tokens: rawTokensJson,
+            manifest: atomManifest,
             sets: [setSpec]
           }
         }
@@ -1489,7 +1515,7 @@
       parent.postMessage({
         pluginMessage: {
           type: 'SYNC_ALL_TOKENS',
-          payload: { tokens: rawTokensJson, registry: studioRegistry }
+          payload: { tokens: rawTokensJson, registry: studioRegistry, manifest: atomManifest }
         }
       }, '*');
     };
@@ -1546,6 +1572,7 @@
           payload: {
             registry: studioRegistry,
             tokens: rawTokensJson,
+            manifest: atomManifest,
             sets
           }
         }
@@ -1629,6 +1656,9 @@
       if (!msg) return;
       if (msg.type === 'SYNC_TOKENS_SUCCESS') {
         log(`✅ Variables 동기화 완료: 총 ${msg.payload.count}개 변수 (${msg.payload.modesCount || 1}개 테마 모드)`);
+        if (msg.payload.removedVariables && msg.payload.removedVariables.length > 0) {
+          log(`ℹ️ manifest에서 사라진 토큰 변수 ${msg.payload.removedVariables.length}개는 삭제하지 않고 유지했어요: ${msg.payload.removedVariables.join(', ')}`);
+        }
       } else if (msg.type === 'UPDATE_TOKEN_SUCCESS') {
         log(`✅ 피그마 Variable 업데이트됨: ${msg.payload.varName}`);
       } else if (msg.type === 'UPDATE_COMPONENT_BINDING_SUCCESS') {
@@ -1639,7 +1669,15 @@
           log(`ℹ️ 캔버스에 생성된 [AtomSystem / ${p.componentId}] 변형이 없어 프리뷰만 갱신되었습니다.`);
         }
       } else if (msg.type === 'GENERATE_COMPONENTS_SUCCESS') {
-        log(`🎉 피그마 캔버스 생성 완료: ${msg.payload.setsCount}개 컴포넌트 세트 (${msg.payload.variantCount}개 Variant)`);
+        const p = msg.payload;
+        log(`🎉 컴포넌트 동기화 완료: 생성 ${p.created ?? p.setsCount} · 갱신 ${p.updated ?? 0} · 변경없음 ${p.unchanged ?? 0} (${p.variantCount}개 Variant)`);
+        if (p.adopted) log(`🧲 기존 컴포넌트 ${p.adopted}개를 manifest id로 입양했어요 (다음부터 중복 없이 갱신).`);
+        if (p.removedComponents && p.removedComponents.length > 0) {
+          log(`ℹ️ manifest에서 사라진 컴포넌트 ${p.removedComponents.length}개는 삭제하지 않고 유지했어요: ${p.removedComponents.map(c => c.figmaName).join(', ')}`);
+        }
+        if (p.retainedVariants && p.retainedVariants.length > 0) {
+          log(`ℹ️ 캡처에서 사라진 Variant ${p.retainedVariants.length}개는 인스턴스 보호를 위해 유지했어요: ${p.retainedVariants.join(', ')}`);
+        }
       } else if (msg.type === 'APPLY_TOKEN_SUCCESS') {
         log(`🎯 ${msg.payload.appliedCount}개 레이어에 [${msg.payload.tokenId}] 토큰 바인딩 적용 완료`);
       } else if (msg.type === 'EXPORT_FIGMA_VARIABLES_RESULT') {

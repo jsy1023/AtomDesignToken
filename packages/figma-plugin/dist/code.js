@@ -1,5 +1,318 @@
 "use strict";
 (() => {
+  // src/manifestSync.ts
+  var SUPPORTED_MANIFEST_SCHEMA_VERSION = 1;
+  var PLUGIN_DATA_KEYS = {
+    manifestId: "atomManifestId",
+    fingerprint: "atomManifestFingerprint",
+    contentHash: "atomManifestContentHash",
+    schemaVersion: "atomManifestSchemaVersion",
+    sceneHash: "atomManifestSceneHash",
+    tokenId: "atomManifestTokenId"
+  };
+  function canonicalStringify(value) {
+    if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+    if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(",")}]`;
+    const entries = Object.entries(value).filter(([, v]) => v !== void 0).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalStringify(v)}`).join(",")}}`;
+  }
+  var SHA256_K = [
+    1116352408,
+    1899447441,
+    3049323471,
+    3921009573,
+    961987163,
+    1508970993,
+    2453635748,
+    2870763221,
+    3624381080,
+    310598401,
+    607225278,
+    1426881987,
+    1925078388,
+    2162078206,
+    2614888103,
+    3248222580,
+    3835390401,
+    4022224774,
+    264347078,
+    604807628,
+    770255983,
+    1249150122,
+    1555081692,
+    1996064986,
+    2554220882,
+    2821834349,
+    2952996808,
+    3210313671,
+    3336571891,
+    3584528711,
+    113926993,
+    338241895,
+    666307205,
+    773529912,
+    1294757372,
+    1396182291,
+    1695183700,
+    1986661051,
+    2177026350,
+    2456956037,
+    2730485921,
+    2820302411,
+    3259730800,
+    3345764771,
+    3516065817,
+    3600352804,
+    4094571909,
+    275423344,
+    430227734,
+    506948616,
+    659060556,
+    883997877,
+    958139571,
+    1322822218,
+    1537002063,
+    1747873779,
+    1955562222,
+    2024104815,
+    2227730452,
+    2361852424,
+    2428436474,
+    2756734187,
+    3204031479,
+    3329325298
+  ];
+  function utf8Bytes(input) {
+    const bytes = [];
+    for (let i = 0; i < input.length; i++) {
+      let code = input.charCodeAt(i);
+      if (code < 128) {
+        bytes.push(code);
+      } else if (code < 2048) {
+        bytes.push(192 | code >> 6, 128 | code & 63);
+      } else if (code >= 55296 && code <= 56319 && i + 1 < input.length) {
+        const next = input.charCodeAt(i + 1);
+        if (next >= 56320 && next <= 57343) {
+          code = 65536 + (code - 55296 << 10) + (next - 56320);
+          i++;
+          bytes.push(
+            240 | code >> 18,
+            128 | code >> 12 & 63,
+            128 | code >> 6 & 63,
+            128 | code & 63
+          );
+        } else {
+          bytes.push(239, 191, 189);
+        }
+      } else {
+        bytes.push(224 | code >> 12, 128 | code >> 6 & 63, 128 | code & 63);
+      }
+    }
+    return bytes;
+  }
+  function sha256Hex(input) {
+    const bytes = utf8Bytes(input);
+    const bitLength = bytes.length * 8;
+    bytes.push(128);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    bytes.push(0, 0, 0, 0);
+    bytes.push(bitLength >>> 24 & 255, bitLength >>> 16 & 255, bitLength >>> 8 & 255, bitLength & 255);
+    let h0 = 1779033703, h1 = 3144134277, h2 = 1013904242, h3 = 2773480762;
+    let h4 = 1359893119, h5 = 2600822924, h6 = 528734635, h7 = 1541459225;
+    const w = new Array(64).fill(0);
+    const rotr = (x, n) => (x >>> n | x << 32 - n) >>> 0;
+    for (let block = 0; block < bytes.length; block += 64) {
+      for (let i = 0; i < 16; i++) {
+        const j = block + i * 4;
+        w[i] = (bytes[j] << 24 | bytes[j + 1] << 16 | bytes[j + 2] << 8 | bytes[j + 3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = (rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ w[i - 15] >>> 3) >>> 0;
+        const s1 = (rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ w[i - 2] >>> 10) >>> 0;
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1 >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const s1 = (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) >>> 0;
+        const ch = (e & f ^ ~e & g) >>> 0;
+        const temp1 = h + s1 + ch + SHA256_K[i] + w[i] >>> 0;
+        const s0 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) >>> 0;
+        const maj = (a & b ^ a & c ^ b & c) >>> 0;
+        const temp2 = s0 + maj >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = d + temp1 >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = temp1 + temp2 >>> 0;
+      }
+      h0 = h0 + a >>> 0;
+      h1 = h1 + b >>> 0;
+      h2 = h2 + c >>> 0;
+      h3 = h3 + d >>> 0;
+      h4 = h4 + e >>> 0;
+      h5 = h5 + f >>> 0;
+      h6 = h6 + g >>> 0;
+      h7 = h7 + h >>> 0;
+    }
+    return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => x.toString(16).padStart(8, "0")).join("");
+  }
+  function computeManifestContentHash(manifest) {
+    const { contentHash: _ignored, ...withoutHash } = manifest;
+    return sha256Hex(canonicalStringify(withoutHash));
+  }
+  function validateAtomManifest(input) {
+    const errors = [];
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return { ok: false, manifest: null, errors: ["manifest is not an object"] };
+    }
+    const manifest = input;
+    if (manifest.schemaVersion !== SUPPORTED_MANIFEST_SCHEMA_VERSION) {
+      errors.push(
+        `unsupported manifest schemaVersion: ${String(manifest.schemaVersion)} (expected ${SUPPORTED_MANIFEST_SCHEMA_VERSION})`
+      );
+    }
+    if (!Array.isArray(manifest.components)) {
+      errors.push("manifest.components is not an array");
+    } else {
+      const seen = /* @__PURE__ */ new Set();
+      for (const component of manifest.components) {
+        if (!component || typeof component.id !== "string" || !component.id) {
+          errors.push("manifest component without a string id");
+          continue;
+        }
+        if (seen.has(component.id)) errors.push(`duplicate manifest component id: ${component.id}`);
+        seen.add(component.id);
+      }
+    }
+    if (typeof manifest.contentHash !== "string" || !manifest.contentHash) {
+      errors.push("manifest.contentHash is missing");
+    } else if (errors.length === 0) {
+      const recomputed = computeManifestContentHash(manifest);
+      if (recomputed !== manifest.contentHash) {
+        errors.push("manifest contentHash mismatch: manifest was edited or is stale; regenerate it with `atomsystem manifest`");
+      }
+    }
+    return { ok: errors.length === 0, manifest: errors.length === 0 ? manifest : null, errors };
+  }
+  function pascalCaseId(id) {
+    return id.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("");
+  }
+  function figmaComponentSetName(component) {
+    const base = component.figma?.componentSetName || pascalCaseId(component.id);
+    return `AtomSystem / ${base}`;
+  }
+  function legacyFigmaNames(component) {
+    const base = component.figma?.componentSetName || pascalCaseId(component.id);
+    return [
+      figmaComponentSetName(component),
+      base,
+      `AtomSystem / ${pascalCaseId(component.id)}`
+    ].filter((name, index, all) => all.indexOf(name) === index);
+  }
+  function isLegacySingleComponentName(component, nodeName) {
+    return nodeName.startsWith(`AtomSystem / ${component.id} (`);
+  }
+  function componentFingerprint(component) {
+    return sha256Hex(
+      canonicalStringify({
+        id: component.id,
+        figmaComponentSetName: component.figma?.componentSetName ?? null,
+        variantProperties: component.figma?.variantProperties ?? null,
+        variants: component.variants ?? [],
+        types: component.types ?? [],
+        statuses: component.statuses ?? [],
+        tokenBindings: component.tokenBindings ?? {},
+        tokenRefs: component.tokenRefs ?? [],
+        sourceHash: component.sourceHash ?? null
+      })
+    );
+  }
+  function planManifestSync(manifest, existing, requestedIds) {
+    const requested = requestedIds ? new Set(requestedIds) : null;
+    const claimedNodeIds = /* @__PURE__ */ new Set();
+    const entries = [];
+    for (const component of manifest.components) {
+      if (requested && !requested.has(component.id)) continue;
+      const fingerprint = componentFingerprint(component);
+      const targetName = figmaComponentSetName(component);
+      let match = existing.find(
+        (node) => node.manifestId === component.id && !claimedNodeIds.has(node.nodeId)
+      );
+      let adopt = false;
+      if (!match) {
+        const names = legacyFigmaNames(component);
+        match = existing.find(
+          (node) => !node.manifestId && !claimedNodeIds.has(node.nodeId) && (names.includes(node.name) || isLegacySingleComponentName(component, node.name))
+        );
+        adopt = Boolean(match);
+      }
+      if (!match) {
+        entries.push({
+          action: "create",
+          componentId: component.id,
+          figmaName: targetName,
+          fingerprint,
+          existingNodeId: null,
+          adopt: false,
+          reason: "no existing Figma component for this manifest id"
+        });
+        continue;
+      }
+      claimedNodeIds.add(match.nodeId);
+      const needsRename = match.isComponentSet && match.name !== targetName;
+      if (!adopt && !needsRename && match.fingerprint === fingerprint) {
+        entries.push({
+          action: "unchanged",
+          componentId: component.id,
+          figmaName: targetName,
+          fingerprint,
+          existingNodeId: match.nodeId,
+          adopt: false,
+          reason: "fingerprint matches the last sync"
+        });
+      } else {
+        entries.push({
+          action: "update",
+          componentId: component.id,
+          figmaName: targetName,
+          fingerprint,
+          existingNodeId: match.nodeId,
+          adopt,
+          reason: adopt ? "adopting legacy node matched by name; stamping manifest id" : needsRename ? "renaming to the manifest Figma name in place" : "manifest fingerprint changed since the last sync"
+        });
+      }
+    }
+    const manifestIds = new Set(manifest.components.map((c) => c.id));
+    for (const node of existing) {
+      if (node.manifestId && !manifestIds.has(node.manifestId) && !claimedNodeIds.has(node.nodeId)) {
+        entries.push({
+          action: "removed-report",
+          componentId: node.manifestId,
+          figmaName: node.name,
+          fingerprint: node.fingerprint ?? "",
+          existingNodeId: node.nodeId,
+          adopt: false,
+          reason: "component no longer in the manifest; kept in Figma, not deleted"
+        });
+      }
+    }
+    const counts = {
+      create: 0,
+      update: 0,
+      unchanged: 0,
+      "removed-report": 0
+    };
+    for (const entry of entries) counts[entry.action]++;
+    return { entries, counts };
+  }
+  function planRemovedVariables(manifest, stampedTokenIds) {
+    const known = new Set(manifest.tokens?.ids ?? []);
+    return [...new Set(stampedTokenIds.filter((id) => id && !known.has(id)))].sort();
+  }
+
   // src/code.ts
   figma.showUI(__html__, { width: 500, height: 740, themeColors: true });
   function parseCssColor(colorStr) {
@@ -101,7 +414,38 @@
     }
     return null;
   }
+  function requireValidManifest(payload) {
+    if (!payload?.manifest) return null;
+    const result = validateAtomManifest(payload.manifest);
+    if (!result.ok || !result.manifest) {
+      throw new Error(`atom.manifest.json \uAC80\uC99D \uC2E4\uD328: ${result.errors.join("; ")}`);
+    }
+    return result.manifest;
+  }
+  function getPluginDataSafe(node, key) {
+    try {
+      return node?.getPluginData?.(key) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function setPluginDataSafe(node, key, value) {
+    try {
+      node?.setPluginData?.(key, value);
+    } catch (e) {
+    }
+  }
+  function stampManifestData(node, componentId, fingerprint, manifest, sceneHash) {
+    setPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId, componentId);
+    setPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint, fingerprint);
+    if (manifest) {
+      setPluginDataSafe(node, PLUGIN_DATA_KEYS.contentHash, manifest.contentHash);
+      setPluginDataSafe(node, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
+    }
+    if (sceneHash) setPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash, sceneHash);
+  }
   async function syncAllTokens(payload) {
+    const manifest = requireValidManifest(payload);
     const tokensData = payload?.tokens || payload;
     const studioRegistry = payload?.registry;
     const collections = figma.variables.getLocalVariableCollections();
@@ -226,7 +570,23 @@
         }
       }
     }
-    return { count: createdCount, modesCount: Object.keys(themeModeIds).length };
+    let removedVariables = [];
+    if (manifest) {
+      const stampedBefore = figma.variables.getLocalVariables().map((v) => getPluginDataSafe(v, PLUGIN_DATA_KEYS.tokenId)).filter(Boolean);
+      removedVariables = planRemovedVariables(manifest, stampedBefore);
+      for (const [tokenId, variable] of Object.entries(variablesMap)) {
+        if (!tokenId.startsWith("--")) continue;
+        setPluginDataSafe(variable, PLUGIN_DATA_KEYS.tokenId, tokenId);
+        setPluginDataSafe(variable, PLUGIN_DATA_KEYS.contentHash, manifest.contentHash);
+        setPluginDataSafe(variable, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
+      }
+    }
+    return {
+      count: createdCount,
+      modesCount: Object.keys(themeModeIds).length,
+      manifestContentHash: manifest?.contentHash ?? null,
+      removedVariables
+    };
   }
   function makeBoundPaintFromCss(cssColorStr, tokenId) {
     const rgba = parseCssColor(cssColorStr);
@@ -404,64 +764,283 @@
     }
     return frame;
   }
+  function collectExistingFigmaComponents() {
+    const existing = [];
+    const nodeById = {};
+    const pages = [];
+    try {
+      for (const child of figma.root.children) {
+        if (child.type === "PAGE") pages.push(child);
+      }
+    } catch (e) {
+    }
+    if (pages.length === 0) pages.push(figma.currentPage);
+    for (const page of pages) {
+      let nodes = [];
+      try {
+        nodes = page.findAll(
+          (node) => node.type === "COMPONENT_SET" || node.type === "COMPONENT" && node.parent?.type !== "COMPONENT_SET"
+        );
+      } catch (e) {
+        continue;
+      }
+      for (const node of nodes) {
+        const manifestId = getPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId);
+        if (!manifestId && !node.name.startsWith("AtomSystem / ")) continue;
+        existing.push({
+          nodeId: node.id,
+          name: node.name,
+          manifestId: manifestId || null,
+          fingerprint: getPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint) || null,
+          isComponentSet: node.type === "COMPONENT_SET"
+        });
+        nodeById[node.id] = node;
+      }
+    }
+    return { existing, nodeById };
+  }
+  function buildVariantComponents(setSpec) {
+    const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
+    const compNodes = [];
+    let colX = 0;
+    let rowY = 0;
+    let maxRowH = 0;
+    let currentRowKey = variantScenes[0]?.gridRowKey;
+    for (const vScene of variantScenes) {
+      if (vScene.gridRowKey && vScene.gridRowKey !== currentRowKey) {
+        currentRowKey = vScene.gridRowKey;
+        colX = 0;
+        rowY += maxRowH + 28;
+        maxRowH = 0;
+      }
+      const compNode = buildFigmaNodeFromDomScene(vScene, true);
+      compNode.x = colX;
+      compNode.y = rowY;
+      compNodes.push(compNode);
+      colX += compNode.width + 24;
+      if (compNode.height > maxRowH) maxRowH = compNode.height;
+    }
+    return compNodes;
+  }
+  function copyComponentInternals(target, source) {
+    while (target.children.length > 0) {
+      target.children[target.children.length - 1].remove();
+    }
+    target.layoutMode = source.layoutMode;
+    if (source.layoutMode !== "NONE") {
+      target.primaryAxisSizingMode = source.primaryAxisSizingMode;
+      target.counterAxisSizingMode = source.counterAxisSizingMode;
+      target.primaryAxisAlignItems = source.primaryAxisAlignItems;
+      target.counterAxisAlignItems = source.counterAxisAlignItems;
+      target.itemSpacing = source.itemSpacing;
+      target.paddingLeft = source.paddingLeft;
+      target.paddingRight = source.paddingRight;
+      target.paddingTop = source.paddingTop;
+      target.paddingBottom = source.paddingBottom;
+    }
+    target.fills = source.fills;
+    target.strokes = source.strokes;
+    target.strokeWeight = source.strokeWeight;
+    target.effects = source.effects;
+    target.opacity = source.opacity;
+    try {
+      target.cornerRadius = source.cornerRadius;
+    } catch (e) {
+    }
+    const bound = source.boundVariables || {};
+    for (const field of Object.keys(bound)) {
+      const alias = bound[field];
+      if (alias && alias.type === "VARIABLE_ALIAS") {
+        const variable = figma.variables.getVariableById(alias.id);
+        if (variable) {
+          try {
+            target.setBoundVariable(field, variable);
+          } catch (e) {
+          }
+        }
+      }
+    }
+    while (source.children.length > 0) {
+      target.appendChild(source.children[0]);
+    }
+    if (source.layoutMode === "NONE") {
+      target.resize(source.width, source.height);
+    }
+    source.remove();
+  }
+  function updateExistingComponentNode(existingNode, setSpec, entry, manifest, sceneHash) {
+    const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
+    const isSet = existingNode.type === "COMPONENT_SET";
+    const existingVariants = isSet ? existingNode.children.filter(
+      (child) => child.type === "COMPONENT"
+    ) : [existingNode];
+    const matchedIds = /* @__PURE__ */ new Set();
+    const newComponents = [];
+    let updatedVariants = 0;
+    for (const vScene of variantScenes) {
+      const match = existingVariants.find(
+        (variant) => variant.name === vScene.name && !matchedIds.has(variant.id)
+      );
+      if (match) {
+        matchedIds.add(match.id);
+        const fresh = buildFigmaNodeFromDomScene(vScene, true);
+        copyComponentInternals(match, fresh);
+        match.name = vScene.name || match.name;
+        updatedVariants++;
+      } else {
+        const created = buildFigmaNodeFromDomScene(vScene, true);
+        newComponents.push(created);
+      }
+    }
+    const retainedVariants = existingVariants.filter((variant) => !matchedIds.has(variant.id)).map((variant) => variant.name);
+    let node = existingNode;
+    if (isSet) {
+      const set = existingNode;
+      for (const created of newComponents) {
+        set.appendChild(created);
+      }
+      set.name = entry.figmaName;
+      if (setSpec.description) set.description = setSpec.description;
+    } else if (newComponents.length > 0 && variantScenes.length > 1) {
+      try {
+        const parent = existingNode.parent || figma.currentPage;
+        node = figma.combineAsVariants(
+          [existingNode, ...newComponents],
+          parent
+        );
+        node.name = entry.figmaName;
+        if (setSpec.description) node.description = setSpec.description;
+      } catch (e) {
+        for (const created of newComponents) {
+          created.name = `${entry.figmaName} (${created.name})`;
+        }
+        node = existingNode;
+      }
+    } else {
+      const single = existingNode;
+      if (variantScenes.length === 1) {
+        single.name = `${entry.figmaName} (${variantScenes[0].name || single.name})`;
+      }
+    }
+    stampManifestData(node, entry.componentId, entry.fingerprint, manifest, sceneHash);
+    return {
+      node,
+      createdVariants: newComponents.length,
+      updatedVariants,
+      retainedVariants
+    };
+  }
   async function renderCapturedComponents(payload) {
+    const manifest = requireValidManifest(payload);
+    const sets = Array.isArray(payload?.sets) ? payload.sets : [];
+    if (manifest) {
+      const registered = new Set(manifest.components.map((c) => c.id));
+      const unknown = sets.map((setSpec) => setSpec.componentId).filter((id) => !registered.has(id));
+      if (unknown.length > 0) {
+        throw new Error(
+          `manifest\uC5D0 \uB4F1\uB85D\uB418\uC9C0 \uC54A\uC740 \uCEF4\uD3EC\uB10C\uD2B8\uB294 \uB3D9\uAE30\uD654\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4: ${unknown.join(", ")}`
+        );
+      }
+    }
     try {
       await figma.loadFontAsync({ family: "Inter", style: "Medium" });
       await figma.loadFontAsync({ family: "Inter", style: "Regular" });
     } catch (e) {
     }
-    await syncAllTokens(payload);
-    const sets = Array.isArray(payload?.sets) ? payload.sets : [];
+    const tokenSync = await syncAllTokens(payload);
+    const effectiveManifest = manifest ?? {
+      schemaVersion: 1,
+      contentHash: "",
+      tokens: { ids: [] },
+      components: sets.map((setSpec) => ({
+        id: setSpec.componentId,
+        figma: { componentSetName: pascalCaseId(setSpec.componentId || "Component") }
+      }))
+    };
+    const { existing, nodeById } = collectExistingFigmaComponents();
+    const plan = planManifestSync(
+      effectiveManifest,
+      existing,
+      sets.map((setSpec) => setSpec.componentId)
+    );
+    const entryById = {};
+    for (const entry of plan.entries) entryById[entry.componentId] = entry;
     const createdNodes = [];
-    let setPosY = 0;
+    const retainedVariants = [];
+    const counts = { created: 0, updated: 0, unchanged: 0, adopted: 0 };
     let totalVariants = 0;
-    for (const setSpec of sets) {
-      const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
-      const compNodes = [];
-      let colX = 0;
-      let rowY = 0;
-      let maxRowH = 0;
-      let currentRowKey = variantScenes[0]?.gridRowKey;
-      for (const vScene of variantScenes) {
-        if (vScene.gridRowKey && vScene.gridRowKey !== currentRowKey) {
-          currentRowKey = vScene.gridRowKey;
-          colX = 0;
-          rowY += maxRowH + 28;
-          maxRowH = 0;
-        }
-        const compNode = buildFigmaNodeFromDomScene(vScene, true);
-        compNode.x = colX;
-        compNode.y = rowY;
-        compNodes.push(compNode);
-        colX += compNode.width + 24;
-        if (compNode.height > maxRowH) maxRowH = compNode.height;
+    let setPosY = 0;
+    for (const node of Object.values(nodeById)) {
+      if (node.parent === figma.currentPage) {
+        setPosY = Math.max(setPosY, node.y + node.height + 100);
       }
+    }
+    for (const setSpec of sets) {
+      const entry = entryById[setSpec.componentId];
+      const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
+      totalVariants += variantScenes.length;
+      if (!entry) continue;
+      const sceneHash = sha256Hex(canonicalStringify(variantScenes));
+      const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+      if (existingNode && entry.action !== "create") {
+        const storedSceneHash = getPluginDataSafe(existingNode, PLUGIN_DATA_KEYS.sceneHash);
+        if (entry.action === "unchanged" && storedSceneHash === sceneHash) {
+          stampManifestData(existingNode, entry.componentId, entry.fingerprint, manifest, sceneHash);
+          counts.unchanged++;
+          createdNodes.push(existingNode);
+          continue;
+        }
+        const result = updateExistingComponentNode(existingNode, setSpec, entry, manifest, sceneHash);
+        counts.updated++;
+        if (entry.adopt) counts.adopted++;
+        for (const name of result.retainedVariants) {
+          retainedVariants.push(`${entry.componentId}: ${name}`);
+        }
+        createdNodes.push(result.node);
+        continue;
+      }
+      const compNodes = buildVariantComponents(setSpec);
       if (compNodes.length > 1) {
         const componentSet = figma.combineAsVariants(compNodes, figma.currentPage);
-        const pascalName = (setSpec.componentId || "Component").split("-").map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join("");
-        componentSet.name = `AtomSystem / ${pascalName}`;
+        componentSet.name = entry.figmaName;
         componentSet.description = setSpec.description || "";
         componentSet.x = 0;
         componentSet.y = setPosY;
         setPosY += componentSet.height + 100;
+        stampManifestData(componentSet, entry.componentId, entry.fingerprint, manifest, sceneHash);
         createdNodes.push(componentSet);
+        counts.created++;
       } else if (compNodes.length === 1) {
         const single = compNodes[0];
-        single.name = `AtomSystem / ${setSpec.componentId} (${single.name})`;
+        single.name = `${entry.figmaName} (${single.name})`;
         single.x = 0;
         single.y = setPosY;
         setPosY += single.height + 60;
+        stampManifestData(single, entry.componentId, entry.fingerprint, manifest, sceneHash);
         createdNodes.push(single);
+        counts.created++;
       }
-      totalVariants += compNodes.length;
     }
     if (createdNodes.length > 0) {
-      figma.currentPage.selection = createdNodes;
-      figma.viewport.scrollAndZoomIntoView(createdNodes);
+      figma.currentPage.selection = createdNodes.filter(
+        (node) => node.parent === figma.currentPage
+      );
+      if (figma.currentPage.selection.length > 0) {
+        figma.viewport.scrollAndZoomIntoView(figma.currentPage.selection);
+      }
     }
+    const removedComponents = manifest ? plan.entries.filter((entry) => entry.action === "removed-report").map((entry) => ({ componentId: entry.componentId, figmaName: entry.figmaName })) : [];
     return {
       setsCount: createdNodes.length,
-      variantCount: totalVariants
+      variantCount: totalVariants,
+      created: counts.created,
+      updated: counts.updated,
+      unchanged: counts.unchanged,
+      adopted: counts.adopted,
+      removedComponents,
+      retainedVariants,
+      removedVariables: tokenSync.removedVariables,
+      manifestContentHash: manifest?.contentHash ?? null
     };
   }
   function inspectNode(node) {
@@ -582,7 +1161,7 @@
     const varMatcher = new RegExp(`(^|,\\s*)Variable=${variableId}(,|$)`);
     const matches = [];
     const visit = (node) => {
-      if (node.type === "COMPONENT_SET" && node.name === setTargetName) {
+      if (node.type === "COMPONENT_SET" && (node.name === setTargetName || getPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId) === componentId)) {
         for (const child of node.children) {
           if (child.type === "COMPONENT" && varMatcher.test(child.name)) {
             matches.push(child);
@@ -591,7 +1170,7 @@
         return;
       }
       if (node.type === "COMPONENT" && (node.name.startsWith(singlePrefix) || varMatcher.test(node.name))) {
-        if (node.parent?.type !== "COMPONENT_SET" || node.parent.name === setTargetName) {
+        if (node.parent?.type !== "COMPONENT_SET" || node.parent.name === setTargetName || getPluginDataSafe(node.parent, PLUGIN_DATA_KEYS.manifestId) === componentId) {
           if (varMatcher.test(node.name)) matches.push(node);
         }
       }
