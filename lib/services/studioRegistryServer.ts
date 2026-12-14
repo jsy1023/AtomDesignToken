@@ -40,6 +40,7 @@ export const TOKENS_SSOT_REL_PATH = path.join('tokens', 'tokens.json');
 export const REGISTRY_REL_PATH = TOKENS_SSOT_REL_PATH;
 const LEGACY_REGISTRY_REL_PATH = path.join('tokens', 'studio.registry.json');
 import { writeBundledCssAssets } from './cssBundleWriter';
+import { writeAtomManifest } from './atomManifest';
 
 function readProjectVersion(cwd: string): string {
   try {
@@ -326,7 +327,7 @@ export function saveProjectRegistry(
   cwd: string,
   registry: StudioRegistry,
   options?: { tokensJson?: string; cssString?: string }
-): { filesWritten: string[]; registry: StudioRegistry } {
+): { filesWritten: string[]; registry: StudioRegistry; templateErrors: string[] } {
   const baseDocument = readExistingBaseDocument(cwd);
   const resolvedBrand = registry.brand || baseDocument.brand;
   const normalizedRegistry: StudioRegistry = {
@@ -399,9 +400,18 @@ export function saveProjectRegistry(
     activeTheme
   );
   writeBundledCssAssets(cwd, generatedBase, { customStylesBlock });
-  filesWritten.push('css/atom-ui.css');
+  filesWritten.push('css/tokens.css', 'css/atom-ui.css');
 
-  return { filesWritten, registry: normalizedRegistry };
+  // 3. Refresh atom.manifest.json so studio/AI/templates/Figma naming stay
+  //    linked to the files just written (hashes make later drift visible).
+  const manifestResult = writeAtomManifest(cwd, normalizedRegistry);
+  filesWritten.push(manifestResult.relPath);
+
+  return {
+    filesWritten,
+    registry: normalizedRegistry,
+    templateErrors: manifestResult.templateErrors,
+  };
 }
 
 /**

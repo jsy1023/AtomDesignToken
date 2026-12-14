@@ -1,0 +1,2718 @@
+{
+  "$schema": "https://system.atomground.com/schemas/atom-manifest.schema.json",
+  "schemaVersion": 1,
+  "name": "atomsystem",
+  "version": "0.14.2",
+  "generatedBy": "atomsystem manifest",
+  "studio": {
+    "port": 4000
+  },
+  "ssot": {
+    "tokens": "tokens/tokens.json"
+  },
+  "outputs": {
+    "css": [
+      "css/tokens.css",
+      "css/atom-ui.css"
+    ],
+    "componentsDir": "components/ui",
+    "templatesDir": "templates"
+  },
+  "tokens": {
+    "ids": [
+      "--atom-bg-muted",
+      "--atom-bg-primary",
+      "--atom-bg-surface",
+      "--atom-border-strong",
+      "--atom-border-subtle",
+      "--atom-color-danger",
+      "--atom-color-danger-hover",
+      "--atom-color-danger-subtle",
+      "--atom-color-primary",
+      "--atom-color-primary-hover",
+      "--atom-color-primary-subtle",
+      "--atom-color-secondary",
+      "--atom-color-secondary-hover",
+      "--atom-color-secondary-subtle",
+      "--atom-color-success",
+      "--atom-color-success-hover",
+      "--atom-color-success-subtle",
+      "--atom-color-warning",
+      "--atom-color-warning-hover",
+      "--atom-color-warning-subtle",
+      "--atom-container-2xl",
+      "--atom-container-full",
+      "--atom-container-lg",
+      "--atom-container-md",
+      "--atom-container-sm",
+      "--atom-container-xl",
+      "--atom-font-body-1",
+      "--atom-font-body-2",
+      "--atom-font-display",
+      "--atom-font-mono",
+      "--atom-font-sans",
+      "--atom-font-title-1",
+      "--atom-font-title-2",
+      "--atom-font-title-3",
+      "--atom-font-weight-bold",
+      "--atom-font-weight-medium",
+      "--atom-font-weight-regular",
+      "--atom-font-weight-semibold",
+      "--atom-layout-gap",
+      "--atom-layout-gutter",
+      "--atom-layout-gutter-lg",
+      "--atom-palette-amber-100",
+      "--atom-palette-amber-200",
+      "--atom-palette-amber-300",
+      "--atom-palette-amber-400",
+      "--atom-palette-amber-50",
+      "--atom-palette-amber-500",
+      "--atom-palette-amber-600",
+      "--atom-palette-amber-700",
+      "--atom-palette-amber-800",
+      "--atom-palette-amber-900",
+      "--atom-palette-black",
+      "--atom-palette-blue-100",
+      "--atom-palette-blue-200",
+      "--atom-palette-blue-300",
+      "--atom-palette-blue-400",
+      "--atom-palette-blue-50",
+      "--atom-palette-blue-500",
+      "--atom-palette-blue-600",
+      "--atom-palette-blue-700",
+      "--atom-palette-blue-800",
+      "--atom-palette-blue-900",
+      "--atom-palette-emerald-100",
+      "--atom-palette-emerald-200",
+      "--atom-palette-emerald-300",
+      "--atom-palette-emerald-400",
+      "--atom-palette-emerald-50",
+      "--atom-palette-emerald-500",
+      "--atom-palette-emerald-600",
+      "--atom-palette-emerald-700",
+      "--atom-palette-emerald-800",
+      "--atom-palette-emerald-900",
+      "--atom-palette-gray-100",
+      "--atom-palette-gray-200",
+      "--atom-palette-gray-300",
+      "--atom-palette-gray-400",
+      "--atom-palette-gray-50",
+      "--atom-palette-gray-500",
+      "--atom-palette-gray-600",
+      "--atom-palette-gray-700",
+      "--atom-palette-gray-800",
+      "--atom-palette-gray-900",
+      "--atom-palette-gray-950",
+      "--atom-palette-purple-100",
+      "--atom-palette-purple-200",
+      "--atom-palette-purple-300",
+      "--atom-palette-purple-400",
+      "--atom-palette-purple-50",
+      "--atom-palette-purple-500",
+      "--atom-palette-purple-600",
+      "--atom-palette-purple-700",
+      "--atom-palette-purple-800",
+      "--atom-palette-purple-900",
+      "--atom-palette-rose-100",
+      "--atom-palette-rose-200",
+      "--atom-palette-rose-300",
+      "--atom-palette-rose-400",
+      "--atom-palette-rose-50",
+      "--atom-palette-rose-500",
+      "--atom-palette-rose-600",
+      "--atom-palette-rose-700",
+      "--atom-palette-rose-800",
+      "--atom-palette-rose-900",
+      "--atom-palette-white",
+      "--atom-radius-2xl",
+      "--atom-radius-full",
+      "--atom-radius-lg",
+      "--atom-radius-md",
+      "--atom-radius-none",
+      "--atom-radius-sm",
+      "--atom-radius-xl",
+      "--atom-radius-xs",
+      "--atom-shadow-lg",
+      "--atom-shadow-md",
+      "--atom-shadow-sm",
+      "--atom-shadow-xl",
+      "--atom-space-1",
+      "--atom-space-1-5",
+      "--atom-space-10",
+      "--atom-space-12",
+      "--atom-space-16",
+      "--atom-space-2",
+      "--atom-space-2-5",
+      "--atom-space-3",
+      "--atom-space-3-5",
+      "--atom-space-4",
+      "--atom-space-5",
+      "--atom-space-6",
+      "--atom-space-8",
+      "--atom-text-muted",
+      "--atom-text-primary",
+      "--atom-text-secondary",
+      "--atom-typography-2xl",
+      "--atom-typography-3xl",
+      "--atom-typography-4xl",
+      "--atom-typography-base",
+      "--atom-typography-lg",
+      "--atom-typography-sm",
+      "--atom-typography-xl",
+      "--atom-typography-xs"
+    ]
+  },
+  "components": [
+    {
+      "id": "accordion",
+      "name": "Accordion (아코디언 접기)",
+      "category": "Data",
+      "sourcePath": "components/ui/Accordion.tsx",
+      "installed": true,
+      "sourceHash": "67172d8908fba649aa0e87056b7de209af1af833bed43deb6f99dbedd2432f3f",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "borderColor": "--atom-palette-gray-200",
+          "contentColor": "--atom-palette-gray-600",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-600",
+        "--atom-palette-gray-900"
+      ],
+      "figma": {
+        "componentSetName": "Accordion",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "alert",
+      "name": "Alert (알림 콜아웃)",
+      "category": "Feedback",
+      "sourcePath": "components/ui/Alert.tsx",
+      "installed": true,
+      "sourceHash": "a3c2ff61a3604451b00aa6a01dfe313b6a18ea288880e0e47409c69804859705",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "info",
+        "success",
+        "warning",
+        "destructive"
+      ],
+      "types": [
+        "soft",
+        "outlined",
+        "solid",
+        "accent-border"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "info": {
+          "background": "--atom-palette-blue-50",
+          "borderColor": "--atom-palette-blue-200",
+          "borderRadius": "--atom-radius-md",
+          "iconColor": "--atom-color-primary",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "success": {
+          "background": "--atom-palette-emerald-50",
+          "borderColor": "--atom-palette-emerald-200",
+          "borderRadius": "--atom-radius-md",
+          "iconColor": "--atom-color-success",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "warning": {
+          "background": "--atom-palette-amber-50",
+          "borderColor": "--atom-palette-amber-200",
+          "borderRadius": "--atom-radius-md",
+          "iconColor": "--atom-color-warning",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "destructive": {
+          "background": "--atom-palette-rose-50",
+          "borderColor": "--atom-palette-rose-200",
+          "borderRadius": "--atom-radius-md",
+          "iconColor": "--atom-color-danger",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-danger",
+        "--atom-color-primary",
+        "--atom-color-success",
+        "--atom-color-warning",
+        "--atom-palette-amber-200",
+        "--atom-palette-amber-50",
+        "--atom-palette-blue-200",
+        "--atom-palette-blue-50",
+        "--atom-palette-emerald-200",
+        "--atom-palette-emerald-50",
+        "--atom-palette-gray-900",
+        "--atom-palette-rose-200",
+        "--atom-palette-rose-50",
+        "--atom-radius-md",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "Alert",
+        "variantProperties": {
+          "variant": [
+            "info",
+            "success",
+            "warning",
+            "destructive"
+          ],
+          "type": [
+            "soft",
+            "outlined",
+            "solid",
+            "accent-border"
+          ]
+        }
+      }
+    },
+    {
+      "id": "avatar",
+      "name": "Avatar (프로필 아바타)",
+      "category": "Data",
+      "sourcePath": "components/ui/Avatar.tsx",
+      "installed": true,
+      "sourceHash": "46824c791a2d0f62ae86abcba4ef777e0795206314aa9638073ba5e90e19e1b7",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "circle",
+        "rounded-square"
+      ],
+      "types": [
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "circle": {
+          "background": "--atom-palette-blue-50",
+          "borderRadius": "--atom-radius-full",
+          "textColor": "--atom-palette-blue-600"
+        },
+        "rounded-square": {
+          "background": "--atom-palette-purple-50",
+          "borderRadius": "--atom-radius-lg",
+          "textColor": "--atom-palette-purple-500"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-50",
+        "--atom-palette-blue-600",
+        "--atom-palette-purple-50",
+        "--atom-palette-purple-500",
+        "--atom-radius-full",
+        "--atom-radius-lg"
+      ],
+      "figma": {
+        "componentSetName": "Avatar",
+        "variantProperties": {
+          "variant": [
+            "circle",
+            "rounded-square"
+          ],
+          "type": [
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "badge",
+      "name": "Badge (배지)",
+      "category": "Feedback",
+      "sourcePath": "components/ui/Badge.tsx",
+      "installed": true,
+      "sourceHash": "5b30a9855afce940372cf7802db3b0a25441832d6c3f22e3a5a2e6b8248b616b",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "active",
+        "success",
+        "warning",
+        "destructive",
+        "sharp-neutral"
+      ],
+      "types": [
+        "solid"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "active": {
+          "background": "--atom-color-secondary",
+          "borderColor": "--atom-color-primary-subtle",
+          "borderRadius": "--atom-radius-full",
+          "paddingX": "--atom-space-2",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-color-primary"
+        },
+        "success": {
+          "background": "--atom-color-success-subtle",
+          "borderColor": "--atom-color-success",
+          "borderRadius": "--atom-radius-full",
+          "paddingX": "--atom-space-2",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-color-success"
+        },
+        "warning": {
+          "background": "--atom-color-warning-subtle",
+          "borderColor": "--atom-color-warning",
+          "borderRadius": "--atom-radius-full",
+          "paddingX": "--atom-space-2",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-color-warning"
+        },
+        "destructive": {
+          "background": "--atom-color-danger-subtle",
+          "borderColor": "--atom-color-danger",
+          "borderRadius": "--atom-radius-full",
+          "paddingX": "--atom-space-2",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-color-danger"
+        },
+        "sharp-neutral": {
+          "background": "--atom-palette-gray-100",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-sm",
+          "paddingX": "--atom-space-2",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-palette-gray-700"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-danger",
+        "--atom-color-danger-subtle",
+        "--atom-color-primary",
+        "--atom-color-primary-subtle",
+        "--atom-color-secondary",
+        "--atom-color-success",
+        "--atom-color-success-subtle",
+        "--atom-color-warning",
+        "--atom-color-warning-subtle",
+        "--atom-palette-gray-100",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-700",
+        "--atom-radius-full",
+        "--atom-radius-sm",
+        "--atom-space-1",
+        "--atom-space-2"
+      ],
+      "figma": {
+        "componentSetName": "Badge",
+        "variantProperties": {
+          "variant": [
+            "active",
+            "success",
+            "warning",
+            "destructive",
+            "sharp-neutral"
+          ],
+          "type": [
+            "solid"
+          ]
+        }
+      }
+    },
+    {
+      "id": "breadcrumb",
+      "name": "Breadcrumb (경로 탐색)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/Breadcrumb.tsx",
+      "installed": true,
+      "sourceHash": "02fd51c80233f2735021041517053f8e85b1447ab0523f8642b92275046f727a",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "activeColor": "--atom-palette-gray-900",
+          "separatorColor": "--atom-palette-gray-400",
+          "textColor": "--atom-palette-gray-500"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-400",
+        "--atom-palette-gray-500",
+        "--atom-palette-gray-900"
+      ],
+      "figma": {
+        "componentSetName": "Breadcrumb",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "button",
+      "name": "Button (버튼)",
+      "category": "Form",
+      "sourcePath": "components/ui/Button.tsx",
+      "installed": true,
+      "sourceHash": "118cb641ea7cc49802e6de14d73697590377bd2ec4974ff3175e957ff8c3720b",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "primary",
+        "secondary",
+        "destructive",
+        "warning",
+        "success",
+        "info"
+      ],
+      "types": [
+        "solid",
+        "outline",
+        "ghost",
+        "soft",
+        "link",
+        "floating-action"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "primary": {
+          "background": "--atom-color-primary",
+          "borderColor": "--atom-color-primary",
+          "borderRadius": "--atom-radius-sm",
+          "hoverBackground": "--atom-color-primary-hover",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-white"
+        },
+        "secondary": {
+          "background": "--atom-color-secondary",
+          "borderColor": "--atom-color-secondary",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-color-secondary-hover",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "destructive": {
+          "background": "--atom-color-danger",
+          "borderColor": "--atom-color-danger",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-color-danger-hover",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-white"
+        },
+        "warning": {
+          "background": "--atom-color-warning",
+          "borderColor": "--atom-color-warning",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-color-warning-hover",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-white"
+        },
+        "success": {
+          "background": "--atom-color-success",
+          "borderColor": "--atom-color-success",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-color-success-hover",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-white"
+        },
+        "info": {
+          "background": "--atom-palette-blue-500",
+          "borderColor": "--atom-palette-blue-500",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-palette-blue-600",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-white"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-danger",
+        "--atom-color-danger-hover",
+        "--atom-color-primary",
+        "--atom-color-primary-hover",
+        "--atom-color-secondary",
+        "--atom-color-secondary-hover",
+        "--atom-color-success",
+        "--atom-color-success-hover",
+        "--atom-color-warning",
+        "--atom-color-warning-hover",
+        "--atom-palette-blue-500",
+        "--atom-palette-blue-600",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-md",
+        "--atom-radius-sm",
+        "--atom-space-2",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "Button",
+        "variantProperties": {
+          "variant": [
+            "primary",
+            "secondary",
+            "destructive",
+            "warning",
+            "success",
+            "info"
+          ],
+          "type": [
+            "solid",
+            "outline",
+            "ghost",
+            "soft",
+            "link",
+            "floating-action"
+          ]
+        }
+      }
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar (달력)",
+      "category": "Data",
+      "sourcePath": "components/ui/Calendar.tsx",
+      "installed": true,
+      "sourceHash": "dfc3fea7ed6cfee5f1ca9002def2e17451a77e23be2e2feec389d3ebfdc2635a",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-white",
+          "borderRadius": "--atom-radius-md",
+          "selectedBackground": "--atom-color-primary",
+          "selectedText": "--atom-palette-white",
+          "textColor": "--atom-palette-gray-800"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-800",
+        "--atom-palette-white",
+        "--atom-radius-md"
+      ],
+      "figma": {
+        "componentSetName": "Calendar",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "card",
+      "name": "Card (카드)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Card.tsx",
+      "installed": true,
+      "sourceHash": "2c9ff261c89d071644d7f3f2dc0b5f1910dd80e75e0c98f2c584aed7d8e806a3",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "elevated",
+        "surface-muted",
+        "accent-brand"
+      ],
+      "types": [
+        "outlined",
+        "elevated",
+        "flat",
+        "accent-border"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "elevated": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-lg",
+          "padding": "--atom-space-4"
+        },
+        "surface-muted": {
+          "background": "--atom-palette-gray-50",
+          "borderColor": "--atom-palette-gray-100",
+          "borderRadius": "--atom-radius-xl",
+          "padding": "--atom-space-6"
+        },
+        "accent-brand": {
+          "background": "--atom-palette-blue-50",
+          "borderColor": "--atom-palette-blue-500",
+          "borderRadius": "--atom-radius-lg",
+          "padding": "--atom-space-6"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-50",
+        "--atom-palette-blue-500",
+        "--atom-palette-gray-100",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-50",
+        "--atom-palette-white",
+        "--atom-radius-lg",
+        "--atom-radius-xl",
+        "--atom-space-4",
+        "--atom-space-6"
+      ],
+      "figma": {
+        "componentSetName": "Card",
+        "variantProperties": {
+          "variant": [
+            "elevated",
+            "surface-muted",
+            "accent-brand"
+          ],
+          "type": [
+            "outlined",
+            "elevated",
+            "flat",
+            "accent-border"
+          ]
+        }
+      }
+    },
+    {
+      "id": "chart",
+      "name": "Chart (차트)",
+      "category": "Data",
+      "sourcePath": "components/ui/Chart.tsx",
+      "installed": true,
+      "sourceHash": "116f1bf569edd6bfa9f081b0d0a5bc88f30e0b154ffb968723daf25f5441102c",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "primary",
+        "area-volume",
+        "success",
+        "danger",
+        "bar-metric"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "primary": {
+          "borderRadius": "--atom-radius-md",
+          "fillColor": "--atom-color-primary",
+          "gridColor": "--atom-palette-gray-200",
+          "hoverColor": "--atom-color-primary-hover",
+          "padding": "--atom-space-4",
+          "strokeColor": "--atom-color-primary"
+        },
+        "area-volume": {
+          "borderRadius": "--atom-radius-md",
+          "fillColor": "--atom-palette-blue-500",
+          "gridColor": "--atom-palette-gray-200",
+          "hoverColor": "--atom-color-primary-hover",
+          "padding": "--atom-space-4",
+          "strokeColor": "--atom-color-primary"
+        },
+        "success": {
+          "borderRadius": "--atom-radius-md",
+          "fillColor": "--atom-palette-emerald-500",
+          "gridColor": "--atom-palette-gray-200",
+          "hoverColor": "--atom-color-success-hover",
+          "padding": "--atom-space-4",
+          "strokeColor": "--atom-color-success"
+        },
+        "danger": {
+          "borderRadius": "--atom-radius-md",
+          "fillColor": "--atom-palette-rose-500",
+          "gridColor": "--atom-palette-gray-200",
+          "hoverColor": "--atom-color-danger-hover",
+          "padding": "--atom-space-4",
+          "strokeColor": "--atom-color-danger"
+        },
+        "bar-metric": {
+          "borderRadius": "--atom-radius-md",
+          "fillColor": "--atom-color-primary",
+          "gridColor": "--atom-palette-gray-200",
+          "hoverColor": "--atom-color-primary-hover",
+          "padding": "--atom-space-4",
+          "strokeColor": "--atom-color-primary"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-danger",
+        "--atom-color-danger-hover",
+        "--atom-color-primary",
+        "--atom-color-primary-hover",
+        "--atom-color-success",
+        "--atom-color-success-hover",
+        "--atom-palette-blue-500",
+        "--atom-palette-emerald-500",
+        "--atom-palette-gray-200",
+        "--atom-palette-rose-500",
+        "--atom-radius-md",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "Chart",
+        "variantProperties": {
+          "variant": [
+            "primary",
+            "area-volume",
+            "success",
+            "danger",
+            "bar-metric"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "checkbox",
+      "name": "Checkbox (체크박스)",
+      "category": "Form",
+      "sourcePath": "components/ui/Checkbox.tsx",
+      "installed": true,
+      "sourceHash": "b2250cd7ce04e36b92765cf7f38ba7a43f7078ebe7ece65244ddc8c5f115e351",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default",
+        "rounded"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-sm",
+          "checkedBackground": "--atom-color-primary",
+          "textColor": "--atom-palette-gray-800"
+        },
+        "rounded": {
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-full",
+          "checkedBackground": "--atom-color-primary",
+          "textColor": "--atom-palette-gray-800"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-800",
+        "--atom-radius-full",
+        "--atom-radius-sm"
+      ],
+      "figma": {
+        "componentSetName": "Checkbox",
+        "variantProperties": {
+          "variant": [
+            "default",
+            "rounded"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "container",
+      "name": "Container (컨테이너)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Container.tsx",
+      "installed": true,
+      "sourceHash": "b633b9427dfdf0b86a07244d9a8255c394a869f23ba08cccfe58eb20c413882b",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "standard",
+        "surface",
+        "compact"
+      ],
+      "types": [
+        "boxed",
+        "fluid",
+        "bordered",
+        "centered"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "standard": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-lg",
+          "paddingX": "--atom-space-6",
+          "paddingY": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "surface": {
+          "background": "--atom-palette-gray-50",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-xl",
+          "paddingX": "--atom-space-8",
+          "paddingY": "--atom-space-6",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "compact": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-blue-200",
+          "borderRadius": "--atom-radius-md",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-200",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-lg",
+        "--atom-radius-md",
+        "--atom-radius-xl",
+        "--atom-space-4",
+        "--atom-space-6",
+        "--atom-space-8"
+      ],
+      "figma": {
+        "componentSetName": "Container",
+        "variantProperties": {
+          "variant": [
+            "standard",
+            "surface",
+            "compact"
+          ],
+          "type": [
+            "boxed",
+            "fluid",
+            "bordered",
+            "centered"
+          ]
+        }
+      }
+    },
+    {
+      "id": "input",
+      "name": "Input (입력 필드)",
+      "category": "Form",
+      "sourcePath": "components/ui/Input.tsx",
+      "installed": true,
+      "sourceHash": "77226133e37f954226325c034dc90545d19a7a36c851cf792ed5dbfc45d89f26",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "standard",
+        "pill-search"
+      ],
+      "types": [
+        "outlined",
+        "filled",
+        "underlined"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "standard": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-md",
+          "focusBorderColor": "--atom-palette-blue-500",
+          "paddingX": "--atom-space-3",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "pill-search": {
+          "background": "--atom-palette-gray-100",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-full",
+          "focusBorderColor": "--atom-palette-blue-500",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-500",
+        "--atom-palette-gray-100",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-full",
+        "--atom-radius-md",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "Input",
+        "variantProperties": {
+          "variant": [
+            "standard",
+            "pill-search"
+          ],
+          "type": [
+            "outlined",
+            "filled",
+            "underlined"
+          ]
+        }
+      }
+    },
+    {
+      "id": "layout",
+      "name": "Layout & Stack (레이아웃 & 스택)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Layout.tsx",
+      "installed": true,
+      "sourceHash": "060591a5ce5ed83f1ac90c860e47a6dc042d1edf0f92a7dad20b69cbaccbd5fa",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "balanced",
+        "dense",
+        "spacious"
+      ],
+      "types": [
+        "stack-vertical",
+        "stack-horizontal",
+        "grid-3col",
+        "app-shell"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "balanced": {
+          "background": "--atom-palette-gray-50",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-md",
+          "gap": "--atom-space-4",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-800"
+        },
+        "dense": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-sm",
+          "gap": "--atom-space-2",
+          "padding": "--atom-space-3",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "spacious": {
+          "background": "--atom-palette-blue-50",
+          "borderColor": "--atom-palette-blue-200",
+          "borderRadius": "--atom-radius-lg",
+          "gap": "--atom-space-6",
+          "padding": "--atom-space-6",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-200",
+        "--atom-palette-blue-50",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-lg",
+        "--atom-radius-md",
+        "--atom-radius-sm",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6"
+      ],
+      "figma": {
+        "componentSetName": "Layout",
+        "variantProperties": {
+          "variant": [
+            "balanced",
+            "dense",
+            "spacious"
+          ],
+          "type": [
+            "stack-vertical",
+            "stack-horizontal",
+            "grid-3col",
+            "app-shell"
+          ]
+        }
+      }
+    },
+    {
+      "id": "modal",
+      "name": "Modal (모달 다이얼로그)",
+      "category": "Feedback",
+      "sourcePath": "components/ui/Modal.tsx",
+      "installed": true,
+      "sourceHash": "bec5aaad2e8888612492c9cb4aff59adbb1e9f8f23bd3c4cf66ab3901715aa26",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "standard"
+      ],
+      "types": [
+        "default-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "standard": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-xl",
+          "padding": "--atom-space-6"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200",
+        "--atom-palette-white",
+        "--atom-radius-xl",
+        "--atom-space-6"
+      ],
+      "figma": {
+        "componentSetName": "Modal",
+        "variantProperties": {
+          "variant": [
+            "standard"
+          ],
+          "type": [
+            "default-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "nav",
+      "name": "Nav & NavItem (유니버설 탐색)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/Nav.tsx",
+      "installed": true,
+      "sourceHash": "e0e18b4609357d80803f8db78aa71784e3c3b786155af68b39d5d57912aebf9c",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "pills",
+        "segmented",
+        "default",
+        "tabs"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "pills": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "borderRadius": "--atom-radius-full",
+          "paddingX": "--atom-space-3",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-palette-gray-600"
+        },
+        "segmented": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "borderRadius": "--atom-radius-sm",
+          "paddingX": "--atom-space-3",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-palette-gray-600"
+        },
+        "default": {
+          "activeBackground": "--atom-palette-gray-200",
+          "activeText": "--atom-palette-gray-900",
+          "borderRadius": "--atom-radius-sm",
+          "paddingX": "--atom-space-3",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-palette-gray-600"
+        },
+        "tabs": {
+          "activeBackground": "--atom-palette-white",
+          "activeText": "--atom-color-primary",
+          "borderRadius": "--atom-radius-none",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-gray-600"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-600",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-full",
+        "--atom-radius-none",
+        "--atom-radius-sm",
+        "--atom-space-1",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "Nav",
+        "variantProperties": {
+          "variant": [
+            "pills",
+            "segmented",
+            "default",
+            "tabs"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "navbar",
+      "name": "Navbar (글로벌 네비게이션)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/Navbar.tsx",
+      "installed": true,
+      "sourceHash": "25c78d7640fee61064e3445d843cf8100714962b0895a600757a4ae193a337a0",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default",
+        "floating"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "activeText": "--atom-color-primary",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-none",
+          "textColor": "--atom-palette-gray-700"
+        },
+        "floating": {
+          "activeText": "--atom-color-primary",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-full",
+          "textColor": "--atom-palette-gray-700"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-700",
+        "--atom-palette-white",
+        "--atom-radius-full",
+        "--atom-radius-none"
+      ],
+      "figma": {
+        "componentSetName": "Navbar",
+        "variantProperties": {
+          "variant": [
+            "default",
+            "floating"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "offcanvas",
+      "name": "Offcanvas (오프캔버스 / 서랍)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Offcanvas.tsx",
+      "installed": true,
+      "sourceHash": "9a23dd5795efec328f864d55175ca03abf1ff1c19b2a1c5ad5e9c62a222364bb",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "right-drawer",
+        "left-nav",
+        "bottom-sheet",
+        "settings-panel"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "right-drawer": {
+          "activeBackground": "--atom-palette-blue-100",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-lg",
+          "headerBackground": "--atom-palette-gray-50",
+          "hoverBackground": "--atom-palette-blue-50",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-800"
+        },
+        "left-nav": {
+          "activeBackground": "--atom-palette-gray-700",
+          "background": "--atom-palette-gray-900",
+          "borderColor": "--atom-palette-gray-800",
+          "borderRadius": "--atom-radius-lg",
+          "headerBackground": "--atom-palette-gray-950",
+          "hoverBackground": "--atom-palette-gray-800",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-100"
+        },
+        "bottom-sheet": {
+          "activeBackground": "--atom-palette-blue-100",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-xl",
+          "headerBackground": "--atom-palette-gray-50",
+          "hoverBackground": "--atom-palette-blue-50",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-800"
+        },
+        "settings-panel": {
+          "activeBackground": "--atom-palette-blue-100",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-lg",
+          "headerBackground": "--atom-palette-gray-50",
+          "hoverBackground": "--atom-palette-blue-50",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-800"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-100",
+        "--atom-palette-blue-50",
+        "--atom-palette-gray-100",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-700",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-palette-gray-950",
+        "--atom-palette-white",
+        "--atom-radius-lg",
+        "--atom-radius-xl",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "Offcanvas",
+        "variantProperties": {
+          "variant": [
+            "right-drawer",
+            "left-nav",
+            "bottom-sheet",
+            "settings-panel"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pagination",
+      "name": "Pagination (페이지네이션)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/Pagination.tsx",
+      "installed": true,
+      "sourceHash": "a5e6a9772d5f6e761406383f77fef17f9043a388a806dd1bdbefdf23e47107c7",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default",
+        "rounded"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "borderRadius": "--atom-radius-sm",
+          "textColor": "--atom-palette-gray-700"
+        },
+        "rounded": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "borderRadius": "--atom-radius-full",
+          "textColor": "--atom-palette-gray-700"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-700",
+        "--atom-palette-white",
+        "--atom-radius-full",
+        "--atom-radius-sm"
+      ],
+      "figma": {
+        "componentSetName": "Pagination",
+        "variantProperties": {
+          "variant": [
+            "default",
+            "rounded"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "progress",
+      "name": "Progress (진행 상태 바)",
+      "category": "Feedback",
+      "sourcePath": "components/ui/Progress.tsx",
+      "installed": true,
+      "sourceHash": "657a815480d0e8ca1474c43c812af8ca4c0377ed5e2e3fbfd37ed8568f992461",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default",
+        "success"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-full",
+          "fillColor": "--atom-color-primary"
+        },
+        "success": {
+          "background": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-full",
+          "fillColor": "--atom-palette-emerald-500"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-emerald-500",
+        "--atom-palette-gray-200",
+        "--atom-radius-full"
+      ],
+      "figma": {
+        "componentSetName": "Progress",
+        "variantProperties": {
+          "variant": [
+            "default",
+            "success"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "radio",
+      "name": "Radio (라디오 버튼)",
+      "category": "Form",
+      "sourcePath": "components/ui/Radio.tsx",
+      "installed": true,
+      "sourceHash": "7599a72199f96579501c8b9729dd31d4d79c6375d3f768250fcbfc2ca3f5ced4",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "activeColor": "--atom-color-primary",
+          "borderColor": "--atom-palette-gray-300",
+          "textColor": "--atom-palette-gray-800"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-800"
+      ],
+      "figma": {
+        "componentSetName": "Radio",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "select",
+      "name": "Select (선택 상자)",
+      "category": "Form",
+      "sourcePath": "components/ui/Select.tsx",
+      "installed": true,
+      "sourceHash": "b8ed8d7e1db4a9fae48e10d1faf8e94a2b5b8fc2ac48d3777e8bd536ce6b9d54",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-sm",
+          "padding": "--atom-space-2",
+          "textColor": "--atom-palette-gray-800"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-800",
+        "--atom-palette-white",
+        "--atom-radius-sm",
+        "--atom-space-2"
+      ],
+      "figma": {
+        "componentSetName": "Select",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "separator",
+      "name": "Separator (구분선)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Separator.tsx",
+      "installed": true,
+      "sourceHash": "6671bbcb531839121de0550cbebf6e20816a994b879a9a68d27f6672db567eca",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "horizontal"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "horizontal": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "figma": {
+        "componentSetName": "Separator",
+        "variantProperties": {
+          "variant": [
+            "horizontal"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sheet",
+      "name": "Sheet (바텀시트 & 드로어)",
+      "category": "Feedback",
+      "sourcePath": null,
+      "installed": false,
+      "sourceHash": null,
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "bottom-action",
+        "side-detail"
+      ],
+      "types": [
+        "bottom-sheet",
+        "side-drawer",
+        "floating-sheet"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "bottom-action": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-xl",
+          "headerBackground": "--atom-palette-gray-50",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "side-detail": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-lg",
+          "headerBackground": "--atom-palette-gray-50",
+          "padding": "--atom-space-5",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-lg",
+        "--atom-radius-xl",
+        "--atom-space-4",
+        "--atom-space-5"
+      ],
+      "figma": {
+        "componentSetName": "Sheet",
+        "variantProperties": {
+          "variant": [
+            "bottom-action",
+            "side-detail"
+          ],
+          "type": [
+            "bottom-sheet",
+            "side-drawer",
+            "floating-sheet"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sidebar",
+      "name": "Sidebar & SideMenu (사이드바 / 사이드메뉴)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/Sidebar.tsx",
+      "installed": true,
+      "sourceHash": "f3e13babb3b09f4f8b38377fa8d80c8eb9b80433b132caddc07fd250475e349b",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default",
+        "pills",
+        "bordered",
+        "floating"
+      ],
+      "types": [
+        "default-type",
+        "dark-side",
+        "dark-sidebar"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "background": "--atom-palette-gray-50",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-sm",
+          "textColor": "--atom-palette-gray-700"
+        },
+        "pills": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-full",
+          "textColor": "--atom-palette-gray-700"
+        },
+        "bordered": {
+          "activeBackground": "--atom-palette-blue-50",
+          "activeText": "--atom-color-primary",
+          "background": "--atom-palette-gray-50",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-sm",
+          "textColor": "--atom-palette-gray-700"
+        },
+        "floating": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-lg",
+          "textColor": "--atom-palette-gray-700"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-blue-50",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-700",
+        "--atom-palette-white",
+        "--atom-radius-full",
+        "--atom-radius-lg",
+        "--atom-radius-sm"
+      ],
+      "figma": {
+        "componentSetName": "Sidebar",
+        "variantProperties": {
+          "variant": [
+            "default",
+            "pills",
+            "bordered",
+            "floating"
+          ],
+          "type": [
+            "default-type",
+            "dark-side",
+            "dark-sidebar"
+          ]
+        }
+      }
+    },
+    {
+      "id": "skeleton",
+      "name": "Skeleton (스켈레톤 로더)",
+      "category": "Feedback",
+      "sourcePath": "components/ui/Skeleton.tsx",
+      "installed": true,
+      "sourceHash": "262219fd384ca5bb82822435c74d6dd041bdab0ea97cef16828271dbc408c47b",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default",
+        "circle"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-sm"
+        },
+        "circle": {
+          "background": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-full"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200",
+        "--atom-radius-full",
+        "--atom-radius-sm"
+      ],
+      "figma": {
+        "componentSetName": "Skeleton",
+        "variantProperties": {
+          "variant": [
+            "default",
+            "circle"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "slider",
+      "name": "Slider (범위 슬라이더)",
+      "category": "Form",
+      "sourcePath": "components/ui/Slider.tsx",
+      "installed": true,
+      "sourceHash": "b6081dec5b24e3c43ba9b5591eb545a4169986a4d3757873ee7d6f507fe08f90",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "activeTrack": "--atom-color-primary",
+          "thumbBackground": "--atom-palette-white",
+          "thumbBorder": "--atom-color-primary",
+          "trackBackground": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-200",
+        "--atom-palette-white"
+      ],
+      "figma": {
+        "componentSetName": "Slider",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "switch",
+      "name": "Switch (토글 스위치)",
+      "category": "Form",
+      "sourcePath": "components/ui/Switch.tsx",
+      "installed": true,
+      "sourceHash": "85a615b2ca0a2eae084ce770eb791beae88fa3bbce871e5d2204a94d90e291aa",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "brand",
+        "emerald"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "brand": {
+          "activeBackground": "--atom-palette-blue-500",
+          "borderRadius": "--atom-radius-full",
+          "inactiveBackground": "--atom-palette-gray-200",
+          "thumbColor": "--atom-palette-white"
+        },
+        "emerald": {
+          "activeBackground": "--atom-palette-emerald-500",
+          "borderRadius": "--atom-radius-full",
+          "inactiveBackground": "--atom-palette-gray-200",
+          "thumbColor": "--atom-palette-white"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-500",
+        "--atom-palette-emerald-500",
+        "--atom-palette-gray-200",
+        "--atom-palette-white",
+        "--atom-radius-full"
+      ],
+      "figma": {
+        "componentSetName": "Switch",
+        "variantProperties": {
+          "variant": [
+            "brand",
+            "emerald"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "table",
+      "name": "Table (데이터 테이블)",
+      "category": "Data",
+      "sourcePath": "components/ui/Table.tsx",
+      "installed": true,
+      "sourceHash": "1a524e0186dd36c3cd64264c5d8db56e1deee55f88a399209d881807a29dbcca",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "standard"
+      ],
+      "types": [
+        "default-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "standard": {
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-lg",
+          "cellPadding": "--atom-space-3",
+          "headerBackground": "--atom-palette-gray-50"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-50",
+        "--atom-radius-lg",
+        "--atom-space-3"
+      ],
+      "figma": {
+        "componentSetName": "Table",
+        "variantProperties": {
+          "variant": [
+            "standard"
+          ],
+          "type": [
+            "default-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tabs",
+      "name": "Tabs (탭 네비게이션)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/Tabs.tsx",
+      "installed": true,
+      "sourceHash": "a3d922647bbaf5806b919440cdc3757373b4eb641003f33a5dde267419f20c54",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "underlined",
+        "pills"
+      ],
+      "types": [
+        "default-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "underlined": {
+          "activeIndicator": "--atom-palette-blue-500",
+          "activeText": "--atom-palette-blue-500",
+          "borderRadius": "--atom-radius-none",
+          "inactiveText": "--atom-palette-gray-700"
+        },
+        "pills": {
+          "activeIndicator": "--atom-palette-blue-500",
+          "activeText": "--atom-palette-white",
+          "borderRadius": "--atom-radius-full",
+          "inactiveText": "--atom-palette-gray-700"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-blue-500",
+        "--atom-palette-gray-700",
+        "--atom-palette-white",
+        "--atom-radius-full",
+        "--atom-radius-none"
+      ],
+      "figma": {
+        "componentSetName": "Tabs",
+        "variantProperties": {
+          "variant": [
+            "underlined",
+            "pills"
+          ],
+          "type": [
+            "default-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "textarea",
+      "name": "Textarea (다중행 입력)",
+      "category": "Form",
+      "sourcePath": "components/ui/Textarea.tsx",
+      "installed": true,
+      "sourceHash": "f33f53eef99eeb43e73d99b41a537d973b8c093079076135a61278af19e98250",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "standard"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "standard": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-md",
+          "padding": "--atom-space-3"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-300",
+        "--atom-palette-white",
+        "--atom-radius-md",
+        "--atom-space-3"
+      ],
+      "figma": {
+        "componentSetName": "Textarea",
+        "variantProperties": {
+          "variant": [
+            "standard"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "theme-switcher",
+      "name": "ThemeSwitcher (theme-switcher)",
+      "category": "Form",
+      "sourcePath": "components/ui/ThemeSwitcher.tsx",
+      "installed": true,
+      "sourceHash": "dbd6d9441159bc735f72ac9ac0c4df25ac013151feb6554f90e2b95565a91cc8",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "standard"
+      ],
+      "statuses": [
+        "default",
+        "hover",
+        "active",
+        "focus",
+        "disabled"
+      ],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-md",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-md",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "ThemeSwitcher",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "standard"
+          ]
+        }
+      }
+    },
+    {
+      "id": "toast",
+      "name": "Toast (토스트 알림)",
+      "category": "Feedback",
+      "sourcePath": "components/ui/Toast.tsx",
+      "installed": true,
+      "sourceHash": "3e3c297fc835eb40e4c5786630181de95cdeee2bd0a4e9ad40f13ef902c351f7",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "action-undo"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "info": {
+          "activeBackground": "--atom-palette-blue-100",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-blue-200",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-palette-blue-50",
+          "iconColor": "--atom-color-primary",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "success": {
+          "activeBackground": "--atom-palette-emerald-100",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-emerald-200",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-palette-emerald-50",
+          "iconColor": "--atom-color-success",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "warning": {
+          "activeBackground": "--atom-palette-amber-100",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-amber-200",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-palette-amber-50",
+          "iconColor": "--atom-color-warning",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "danger": {
+          "activeBackground": "--atom-palette-rose-100",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-rose-200",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-palette-rose-50",
+          "iconColor": "--atom-color-danger",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "action-undo": {
+          "activeBackground": "--atom-palette-gray-700",
+          "background": "--atom-palette-gray-900",
+          "borderColor": "--atom-palette-gray-800",
+          "borderRadius": "--atom-radius-md",
+          "hoverBackground": "--atom-palette-gray-800",
+          "iconColor": "--atom-palette-blue-400",
+          "padding": "--atom-space-4",
+          "textColor": "--atom-palette-gray-100"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-danger",
+        "--atom-color-primary",
+        "--atom-color-success",
+        "--atom-color-warning",
+        "--atom-palette-amber-100",
+        "--atom-palette-amber-200",
+        "--atom-palette-amber-50",
+        "--atom-palette-blue-100",
+        "--atom-palette-blue-200",
+        "--atom-palette-blue-400",
+        "--atom-palette-blue-50",
+        "--atom-palette-emerald-100",
+        "--atom-palette-emerald-200",
+        "--atom-palette-emerald-50",
+        "--atom-palette-gray-100",
+        "--atom-palette-gray-700",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-palette-rose-100",
+        "--atom-palette-rose-200",
+        "--atom-palette-rose-50",
+        "--atom-palette-white",
+        "--atom-radius-md",
+        "--atom-space-4"
+      ],
+      "figma": {
+        "componentSetName": "Toast",
+        "variantProperties": {
+          "variant": [
+            "info",
+            "success",
+            "warning",
+            "danger",
+            "action-undo"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "token-select",
+      "name": "TokenSelect (토큰 검색 드롭다운)",
+      "category": "Form",
+      "sourcePath": "components/ui/TokenSelect.tsx",
+      "installed": true,
+      "sourceHash": "58d090d15e0899817da91240a505638b053175d8981f06909f601f2713eac143",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "primary",
+        "subtle-surface"
+      ],
+      "types": [
+        "outlined",
+        "filled",
+        "subtle"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "primary": {
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-300",
+          "borderRadius": "--atom-radius-sm",
+          "focusBorderColor": "--atom-color-primary",
+          "paddingX": "--atom-space-2-5",
+          "textColor": "--atom-palette-gray-900"
+        },
+        "subtle-surface": {
+          "background": "--atom-palette-gray-50",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-md",
+          "focusBorderColor": "--atom-color-primary",
+          "paddingX": "--atom-space-3",
+          "textColor": "--atom-palette-gray-800"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-md",
+        "--atom-radius-sm",
+        "--atom-space-2-5",
+        "--atom-space-3"
+      ],
+      "figma": {
+        "componentSetName": "TokenSelect",
+        "variantProperties": {
+          "variant": [
+            "primary",
+            "subtle-surface"
+          ],
+          "type": [
+            "outlined",
+            "filled",
+            "subtle"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tooltip",
+      "name": "Tooltip (툴팁 말풍선)",
+      "category": "Feedback",
+      "sourcePath": "components/ui/Tooltip.tsx",
+      "installed": true,
+      "sourceHash": "99f7be8087f774543f9bb5ed784a60c02c5c785bee938f0f2b2453b1a82f7b8d",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default",
+        "light"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-gray-900",
+          "borderRadius": "--atom-radius-sm",
+          "textColor": "--atom-palette-white"
+        },
+        "light": {
+          "background": "--atom-palette-white",
+          "borderRadius": "--atom-radius-sm",
+          "textColor": "--atom-palette-gray-800"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-sm"
+      ],
+      "figma": {
+        "componentSetName": "Tooltip",
+        "variantProperties": {
+          "variant": [
+            "default",
+            "light"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tree",
+      "name": "Tree View (트리 뷰)",
+      "category": "Data",
+      "sourcePath": "components/ui/Tree.tsx",
+      "installed": true,
+      "sourceHash": "d04f2b0479fd2a70f95ae4537a0f728e43e13626d0fd59598e5a1a05921c2985",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "explorer",
+        "dark-sidebar"
+      ],
+      "types": [
+        "directory"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "explorer": {
+          "activeBackground": "--atom-palette-blue-50",
+          "activeText": "--atom-color-primary",
+          "background": "--atom-palette-white",
+          "borderColor": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-md",
+          "padding": "--atom-space-3",
+          "textColor": "--atom-palette-gray-800"
+        },
+        "dark-sidebar": {
+          "activeBackground": "--atom-palette-blue-600",
+          "activeText": "--atom-palette-white",
+          "background": "--atom-palette-gray-900",
+          "borderColor": "--atom-palette-gray-800",
+          "borderRadius": "--atom-radius-md",
+          "padding": "--atom-space-3",
+          "textColor": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-blue-50",
+        "--atom-palette-blue-600",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-md",
+        "--atom-space-3"
+      ],
+      "figma": {
+        "componentSetName": "Tree",
+        "variantProperties": {
+          "variant": [
+            "explorer",
+            "dark-sidebar"
+          ],
+          "type": [
+            "directory"
+          ]
+        }
+      }
+    }
+  ],
+  "templates": [
+    {
+      "id": "dashboard",
+      "name": "Dashboard (대시보드)",
+      "path": "templates/dashboard.template.json",
+      "hash": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
+      "componentRefs": [
+        "badge",
+        "button",
+        "card",
+        "container",
+        "input"
+      ],
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-color-primary-subtle",
+        "--atom-radius-md",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6"
+      ]
+    }
+  ],
+  "hashes": {
+    "components/ui/Accordion.tsx": "67172d8908fba649aa0e87056b7de209af1af833bed43deb6f99dbedd2432f3f",
+    "components/ui/Alert.tsx": "a3c2ff61a3604451b00aa6a01dfe313b6a18ea288880e0e47409c69804859705",
+    "components/ui/Avatar.tsx": "46824c791a2d0f62ae86abcba4ef777e0795206314aa9638073ba5e90e19e1b7",
+    "components/ui/Badge.tsx": "5b30a9855afce940372cf7802db3b0a25441832d6c3f22e3a5a2e6b8248b616b",
+    "components/ui/Breadcrumb.tsx": "02fd51c80233f2735021041517053f8e85b1447ab0523f8642b92275046f727a",
+    "components/ui/Button.tsx": "118cb641ea7cc49802e6de14d73697590377bd2ec4974ff3175e957ff8c3720b",
+    "components/ui/Calendar.tsx": "dfc3fea7ed6cfee5f1ca9002def2e17451a77e23be2e2feec389d3ebfdc2635a",
+    "components/ui/Card.tsx": "2c9ff261c89d071644d7f3f2dc0b5f1910dd80e75e0c98f2c584aed7d8e806a3",
+    "components/ui/Chart.tsx": "116f1bf569edd6bfa9f081b0d0a5bc88f30e0b154ffb968723daf25f5441102c",
+    "components/ui/Checkbox.tsx": "b2250cd7ce04e36b92765cf7f38ba7a43f7078ebe7ece65244ddc8c5f115e351",
+    "components/ui/Container.tsx": "b633b9427dfdf0b86a07244d9a8255c394a869f23ba08cccfe58eb20c413882b",
+    "components/ui/Input.tsx": "77226133e37f954226325c034dc90545d19a7a36c851cf792ed5dbfc45d89f26",
+    "components/ui/Layout.tsx": "060591a5ce5ed83f1ac90c860e47a6dc042d1edf0f92a7dad20b69cbaccbd5fa",
+    "components/ui/Modal.tsx": "bec5aaad2e8888612492c9cb4aff59adbb1e9f8f23bd3c4cf66ab3901715aa26",
+    "components/ui/Nav.tsx": "e0e18b4609357d80803f8db78aa71784e3c3b786155af68b39d5d57912aebf9c",
+    "components/ui/Navbar.tsx": "25c78d7640fee61064e3445d843cf8100714962b0895a600757a4ae193a337a0",
+    "components/ui/Offcanvas.tsx": "9a23dd5795efec328f864d55175ca03abf1ff1c19b2a1c5ad5e9c62a222364bb",
+    "components/ui/Pagination.tsx": "a5e6a9772d5f6e761406383f77fef17f9043a388a806dd1bdbefdf23e47107c7",
+    "components/ui/Progress.tsx": "657a815480d0e8ca1474c43c812af8ca4c0377ed5e2e3fbfd37ed8568f992461",
+    "components/ui/Radio.tsx": "7599a72199f96579501c8b9729dd31d4d79c6375d3f768250fcbfc2ca3f5ced4",
+    "components/ui/Select.tsx": "b8ed8d7e1db4a9fae48e10d1faf8e94a2b5b8fc2ac48d3777e8bd536ce6b9d54",
+    "components/ui/Separator.tsx": "6671bbcb531839121de0550cbebf6e20816a994b879a9a68d27f6672db567eca",
+    "components/ui/Sidebar.tsx": "f3e13babb3b09f4f8b38377fa8d80c8eb9b80433b132caddc07fd250475e349b",
+    "components/ui/Skeleton.tsx": "262219fd384ca5bb82822435c74d6dd041bdab0ea97cef16828271dbc408c47b",
+    "components/ui/Slider.tsx": "b6081dec5b24e3c43ba9b5591eb545a4169986a4d3757873ee7d6f507fe08f90",
+    "components/ui/Switch.tsx": "85a615b2ca0a2eae084ce770eb791beae88fa3bbce871e5d2204a94d90e291aa",
+    "components/ui/Table.tsx": "1a524e0186dd36c3cd64264c5d8db56e1deee55f88a399209d881807a29dbcca",
+    "components/ui/Tabs.tsx": "a3d922647bbaf5806b919440cdc3757373b4eb641003f33a5dde267419f20c54",
+    "components/ui/Textarea.tsx": "f33f53eef99eeb43e73d99b41a537d973b8c093079076135a61278af19e98250",
+    "components/ui/ThemeSwitcher.tsx": "dbd6d9441159bc735f72ac9ac0c4df25ac013151feb6554f90e2b95565a91cc8",
+    "components/ui/Toast.tsx": "3e3c297fc835eb40e4c5786630181de95cdeee2bd0a4e9ad40f13ef902c351f7",
+    "components/ui/TokenSelect.tsx": "58d090d15e0899817da91240a505638b053175d8981f06909f601f2713eac143",
+    "components/ui/Tooltip.tsx": "99f7be8087f774543f9bb5ed784a60c02c5c785bee938f0f2b2453b1a82f7b8d",
+    "components/ui/Tree.tsx": "d04f2b0479fd2a70f95ae4537a0f728e43e13626d0fd59598e5a1a05921c2985",
+    "css/atom-ui.css": "ed662e79b800728eb0cc3a55c61f6f2f22396b8c3df058fb1158e01a1ce590c2",
+    "css/tokens.css": "8ed40fb02353c0b1d5cbc41169a39695f416d8a50f429a1b0b1c1f047e37efa0",
+    "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
+    "tokens/tokens.json": "850e8930bcde34565b2a3fa419ac0e242ced78ffbef8836a8c300bd10c756c65"
+  },
+  "contentHash": "69d4d5f7ed740e46d6d6c78118c5385cf7ebb1ae61417a3b5d29c26a86960463"
+}

@@ -20,6 +20,13 @@ import {
   resolveProjectComponentFile,
 } from './componentPreviewBundler';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
+import {
+  ATOM_MANIFEST_REL_PATH,
+  buildAtomManifest,
+  checkManifestDrift,
+  resolveManifestPaths,
+  writeAtomManifest,
+} from '../lib/services/atomManifest';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10MB guard
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
@@ -113,13 +120,16 @@ function openBrowserUrl(targetUrl: string) {
 export function startLocalTokenStudio(
   options: { port?: number; host?: string; cwd?: string; openBrowser?: boolean; onboarding?: boolean } = {}
 ) {
-  const port = options.port ?? 4000;
   const host = options.host || '127.0.0.1';
   const cwd = options.cwd || process.cwd();
 
-  const tokenJsonPath = path.join(cwd, 'tokens', 'tokens.json');
-  const cssPath = path.join(cwd, 'css', 'atom-ui.css');
-  const registryPath = path.join(cwd, 'tokens', 'tokens.json');
+  // The manifest is the contract for where this project's SSOT/CSS live;
+  // fall back to conventional paths only when it does not exist yet.
+  const manifestPaths = resolveManifestPaths(cwd);
+  const port = options.port ?? manifestPaths.studioPort;
+  const tokenJsonPath = path.join(cwd, manifestPaths.tokensRelPath);
+  const cssPath = path.join(cwd, manifestPaths.cssRelPath);
+  const registryPath = tokenJsonPath;
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://localhost:${port}`);
@@ -138,6 +148,20 @@ export function startLocalTokenStudio(
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
       res.end();
+      return;
+    }
+
+    // 0. Manifest contract + drift status (studio <-> project <-> templates)
+    if (url.pathname === '/api/studio/manifest' && req.method === 'GET') {
+      try {
+        const { registry } = loadProjectRegistry(cwd);
+        const drift = checkManifestDrift(cwd, registry);
+        const { manifest } = buildAtomManifest(cwd, registry);
+        sendJson(res, 200, { success: true, manifest, drift });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error';
+        sendJson(res, 500, { success: false, error: msg });
+      }
       return;
     }
 
@@ -181,6 +205,7 @@ export function startLocalTokenStudio(
             success: true,
             filesWritten: result.filesWritten,
             registry: result.registry,
+            templateErrors: result.templateErrors,
           });
           return;
         }
@@ -219,6 +244,7 @@ export function startLocalTokenStudio(
           discoveredFiles: loaded.discoveredFiles,
           filesWritten: saved.filesWritten,
           registry: saved.registry,
+          templateErrors: saved.templateErrors,
         });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Sync failed';
@@ -353,10 +379,14 @@ export function startLocalTokenStudio(
 
         const compiledCss = compileTokensToCss(newTokens);
         writeBundledCssAssets(cwd, compiledCss);
+        const { registry } = loadProjectRegistry(cwd);
+        const manifestResult = writeAtomManifest(cwd, registry);
 
         sendJson(res, 200, {
           success: true,
           message: 'Tokens and CSS compiled successfully (universal classes preserved)!',
+          filesWritten: [manifestPaths.tokensRelPath, 'css/tokens.css', manifestPaths.cssRelPath, manifestResult.relPath],
+          templateErrors: manifestResult.templateErrors,
         });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Invalid token JSON';
@@ -407,6 +437,7 @@ export function startLocalTokenStudio(
     console.log(`\n🎨 AtomSystem Local SSOT Studio running at:`);
     console.log(`   👉 ${launchUrl} (bound to ${host})\n`);
     console.log(`   Registry SSOT : ${path.relative(cwd, registryPath)}`);
+    console.log(`   Manifest      : ${ATOM_MANIFEST_REL_PATH} (GET /api/studio/manifest)`);
     console.log(`   Tokens file   : ${path.relative(cwd, tokenJsonPath)}`);
     console.log(`   Compiled CSS  : ${path.relative(cwd, cssPath)}`);
     if (options.onboarding) {

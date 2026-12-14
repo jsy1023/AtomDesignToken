@@ -20,6 +20,10 @@ import {
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
 import { ensureUiBarrelExport } from '../lib/services/componentScaffold';
+import {
+  checkManifestDrift,
+  writeAtomManifest,
+} from '../lib/services/atomManifest';
 
 function getPkgRoot(): string {
   try {
@@ -45,6 +49,14 @@ function copyFileSafe(src: string, dest: string, label: string) {
   }
   fs.copyFileSync(src, dest);
   console.log(`  ✓ ${label} -> ${path.relative(process.cwd(), dest)}`);
+}
+
+function refreshManifest(cwd: string, port?: number): string[] {
+  const { registry } = loadProjectRegistry(cwd);
+  const result = writeAtomManifest(cwd, registry, port ? { port } : undefined);
+  console.log(`  ✓ Manifest (atom.manifest.json) -> ${result.relPath}`);
+  result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
+  return result.templateErrors;
 }
 
 function handleInit() {
@@ -110,6 +122,16 @@ function handleInit() {
   } else {
     console.log('  ℹ No global CSS entry found (e.g. app/globals.css). Add @import "./css/atom-ui.css"; to your global CSS.');
   }
+
+  // 6. Example template composition + manifest contract linking
+  //    studio <-> project files <-> AI <-> templates <-> Figma names.
+  const srcTemplate = path.join(PKG_ROOT, 'templates', 'dashboard.template.json');
+  const destTemplate = path.join(cwd, 'templates', 'dashboard.template.json');
+  if (fs.existsSync(srcTemplate) && !fs.existsSync(destTemplate)) {
+    copyFileSafe(srcTemplate, destTemplate, 'Example Template (templates/dashboard.template.json)');
+  }
+  const initPortArg = args.find((a) => a.startsWith('--port='));
+  refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : 4000);
 
   console.log('\n✨ AtomSystem base files initialized!');
 
@@ -234,6 +256,7 @@ function handleAdd(name?: string) {
   if (COMPONENT_MAP[normalized]) {
     const fileName = COMPONENT_MAP[normalized];
     if (installUiComponent(cwd, normalized)) {
+      refreshManifest(cwd);
       console.log(`\n✅ Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)\n`);
     }
     return;
@@ -254,6 +277,7 @@ function handleAdd(name?: string) {
     const destBlock = path.join(cwd, 'components', 'blocks', file);
     if (fs.existsSync(srcBlock)) {
       copyFileSafe(srcBlock, destBlock, `Block (${file})`);
+      refreshManifest(cwd);
       console.log(`\n✅ Block "${normalized}" successfully added to components/blocks/${file}\n`);
     } else {
       console.error(`\n❌ Source block file not found: ${srcBlock}\n`);
@@ -304,6 +328,7 @@ function handleBuildTokens() {
     const tokens = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
     const css = compileTokensToCss(tokens);
     writeBundledCssAssets(cwd, css);
+    refreshManifest(cwd);
     console.log(`\n✨ Successfully compiled tokens to ${path.relative(cwd, cssPath)}!\n`);
   } catch (err: any) {
     console.error(`\n❌ Failed to compile tokens: ${err.message}\n`);
@@ -532,6 +557,37 @@ function handleSync() {
   console.log(`  - Components Managed : ${saved.registry.components.length}`);
   console.log(`  - Scanned UI Files   : ${loaded.discoveredFiles.length}`);
   saved.filesWritten.forEach((f) => console.log(`  ✓ Recompiled ${f}`));
+  saved.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
+  if (saved.templateErrors.length > 0) process.exitCode = 1;
+  console.log('');
+}
+
+function handleManifest() {
+  const cwd = process.cwd();
+  const { registry } = loadProjectRegistry(cwd);
+  if (args.includes('--check')) {
+    const drift = checkManifestDrift(cwd, registry);
+    if (drift.ok) {
+      console.log('\n✅ atom.manifest.json is in sync with the project (no drift, templates valid).\n');
+      return;
+    }
+    console.error('\n❌ atom.manifest.json drift detected:');
+    if (!drift.manifestExists) console.error('  - atom.manifest.json is missing');
+    drift.changedPaths.forEach((f) => console.error(`  - changed: ${f}`));
+    drift.missingPaths.forEach((f) => console.error(`  - missing: ${f}`));
+    drift.templateErrors.forEach((err) => console.error(`  - template: ${err}`));
+    console.error('\nRun "npx atomsystem manifest" (or "sync") to refresh it.\n');
+    process.exitCode = 1;
+    return;
+  }
+  const result = writeAtomManifest(cwd, registry);
+  console.log(`\n🧭 Wrote ${result.relPath}`);
+  console.log(`  - Components : ${result.manifest.components.length}`);
+  console.log(`  - Templates  : ${result.manifest.templates.length}`);
+  console.log(`  - Tokens     : ${result.manifest.tokens.ids.length}`);
+  console.log(`  - ContentHash: ${result.manifest.contentHash}`);
+  result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
+  if (result.templateErrors.length > 0) process.exitCode = 1;
   console.log('');
 }
 
@@ -555,7 +611,8 @@ Commands:
   studio          Launch Local SSOT Web Studio GUI (Component Registry + AI Submit + Tokens)
   theme [id]      Switch active theme preset (--list, --set=<id>, --cli, or floating picker)
   submit <file>   Register & scaffold an AI component spec JSON into the project SSOT
-  sync            Auto-discover components/ui/*.tsx & *.atom.json and recompile SSOT CSS/JSON
+  sync            Auto-discover components/ui/*.tsx & *.atom.json and recompile SSOT CSS/JSON + manifest
+  manifest        Generate atom.manifest.json contract (--check verifies drift & template refs)
   schema          Print standardized AI Component Submission JSON template (--prompt for AI prompt)
   build:tokens    Compile tokens/tokens.json into zero-runtime css/atom-ui.css
   refactor        Scan & replace hardcoded HEX/px/Tailwind colors with tokens (--fix)
@@ -719,6 +776,9 @@ switch (command) {
     break;
   case 'sync':
     handleSync();
+    break;
+  case 'manifest':
+    handleManifest();
     break;
   case 'schema':
     handleSchema();

@@ -1,0 +1,527 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import type { StudioRegistry } from '../data/studioData';
+
+/**
+ * atom.manifest.json — the small, deterministic contract that links the
+ * local token studio, the actual project files, AI agents, templates and
+ * Figma naming. The SSOT for design values stays `tokens/tokens.json`;
+ * the manifest is a generated index over it (never hand-edited), so the
+ * studio and AI tools can discover paths/components/templates without
+ * guessing, and drift between the index and the project is detectable
+ * via content hashes.
+ */
+export const ATOM_MANIFEST_REL_PATH = 'atom.manifest.json';
+export const ATOM_TEMPLATES_REL_DIR = 'templates';
+export const ATOM_MANIFEST_SCHEMA_VERSION = 1;
+
+export interface ManifestComponent {
+  id: string;
+  name: string;
+  category: string;
+  sourcePath: string | null;
+  /** false in a general project until `atomsystem add <id>` installs the file. */
+  installed: boolean;
+  sourceHash: string | null;
+  props: string[];
+  variants: string[];
+  types: string[];
+  statuses: string[];
+  /** variableId -> propertyKey -> token id (e.g. --atom-color-primary) */
+  tokenBindings: Record<string, Record<string, string>>;
+  tokenRefs: string[];
+  figma: {
+    componentSetName: string;
+    variantProperties: { variant: string[]; type: string[] };
+  };
+}
+
+export interface ManifestTemplate {
+  id: string;
+  name: string;
+  path: string;
+  hash: string;
+  componentRefs: string[];
+  tokenRefs: string[];
+}
+
+export interface AtomManifest {
+  $schema: string;
+  schemaVersion: number;
+  name: string;
+  version: string;
+  generatedBy: string;
+  studio: { port: number };
+  ssot: { tokens: string };
+  outputs: { css: string[]; componentsDir: string; templatesDir: string };
+  tokens: { ids: string[] };
+  components: ManifestComponent[];
+  templates: ManifestTemplate[];
+  /** sha256 of every tracked project file, keyed by relative path. */
+  hashes: Record<string, string>;
+  /** sha256 over the canonical manifest without this field. */
+  contentHash: string;
+}
+
+export interface TemplateNode {
+  component: string;
+  props?: Record<string, unknown>;
+  layout?: Record<string, unknown>;
+  tokenRefs?: string[];
+  children?: TemplateNode[];
+  slots?: Record<string, TemplateNode[]>;
+}
+
+export interface AtomTemplateFile {
+  id: string;
+  name: string;
+  description?: string;
+  layout?: Record<string, unknown>;
+  tokenRefs?: string[];
+  root: TemplateNode;
+}
+
+export interface ManifestDriftReport {
+  ok: boolean;
+  manifestExists: boolean;
+  changedPaths: string[];
+  missingPaths: string[];
+  templateErrors: string[];
+  expectedContentHash: string;
+  actualContentHash: string | null;
+}
+
+const COMMON_COMPONENT_PROPS = [
+  'variant',
+  'variable',
+  'componentType',
+  'type',
+  'size',
+  'status',
+  'children',
+  'className',
+];
+
+function sha256(content: string | Buffer): string {
+  return crypto.createHash('sha256').update(content).digest('hex');
+}
+
+function hashFileIfExists(absPath: string): string | null {
+  try {
+    if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) return null;
+    return sha256(fs.readFileSync(absPath));
+  } catch {
+    return null;
+  }
+}
+
+/** Canonical JSON: recursively sorted keys, so generation is deterministic. */
+export function canonicalStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries
+    .map(([k, v]) => `${JSON.stringify(k)}:${canonicalStringify(v)}`)
+    .join(',')}}`;
+}
+
+function toPosix(relPath: string): string {
+  return relPath.split(path.sep).join('/');
+}
+
+function pascalCase(id: string): string {
+  return id
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+}
+
+function collectTokenIdsFromDocument(node: unknown, into: Set<string>): void {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    node.forEach((item) => collectTokenIdsFromDocument(item, into));
+    return;
+  }
+  const record = node as Record<string, unknown>;
+  if (typeof record.variable === 'string' && record.variable.startsWith('--')) {
+    into.add(record.variable);
+  }
+  Object.values(record).forEach((value) => collectTokenIdsFromDocument(value, into));
+}
+
+function collectTokenIds(cwd: string, registry: StudioRegistry): string[] {
+  const ids = new Set<string>();
+  for (const variable of registry.paletteVariables || []) {
+    if (variable.id) ids.add(variable.id);
+  }
+  for (const token of registry.statusTokens || []) {
+    [token.id, token.paletteId, token.hoverPaletteId, token.subtlePaletteId].forEach(
+      (id) => id && ids.add(id)
+    );
+  }
+  // Semantic variables (e.g. --atom-color-primary-subtle) live only in the
+  // SSOT document, so index every `variable` leaf of tokens/tokens.json.
+  const tokensPath = path.join(cwd, 'tokens', 'tokens.json');
+  if (fs.existsSync(tokensPath)) {
+    try {
+      collectTokenIdsFromDocument(JSON.parse(fs.readFileSync(tokensPath, 'utf-8')), ids);
+    } catch {
+      // Malformed SSOT is reported elsewhere; manifest keeps registry ids.
+    }
+  }
+  return [...ids].sort();
+}
+
+export function listTemplateFiles(cwd: string): string[] {
+  const dir = path.join(cwd, ATOM_TEMPLATES_REL_DIR);
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.endsWith('.template.json'))
+    .sort()
+    .map((name) => `${ATOM_TEMPLATES_REL_DIR}/${name}`);
+}
+
+function readTemplateFile(
+  cwd: string,
+  relPath: string
+): { template: AtomTemplateFile | null; error?: string } {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(cwd, relPath), 'utf-8'));
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string' || !parsed.root) {
+      return { template: null, error: `${relPath}: template must have string "id" and a "root" node` };
+    }
+    return { template: parsed as AtomTemplateFile };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'parse error';
+    return { template: null, error: `${relPath}: ${msg}` };
+  }
+}
+
+function collectTemplateRefs(
+  node: TemplateNode | undefined,
+  componentRefs: Set<string>,
+  tokenRefs: Set<string>
+): void {
+  if (!node || typeof node !== 'object') return;
+  if (typeof node.component === 'string') componentRefs.add(node.component);
+  (node.tokenRefs || []).forEach((ref) => tokenRefs.add(ref));
+  for (const [key, value] of Object.entries(node.layout || {})) {
+    if (key.endsWith('Token') && typeof value === 'string') tokenRefs.add(value);
+  }
+  for (const value of Object.values(node.props || {})) {
+    if (typeof value === 'string' && value.startsWith('--')) tokenRefs.add(value);
+  }
+  (node.children || []).forEach((child) => collectTemplateRefs(child, componentRefs, tokenRefs));
+  Object.values(node.slots || {}).forEach((slotNodes) =>
+    (slotNodes || []).forEach((child) => collectTemplateRefs(child, componentRefs, tokenRefs))
+  );
+}
+
+/**
+ * Validates one template composition against the manifest contract:
+ * every referenced component, prop, variant/type value and token must
+ * exist. This is what makes templates a first-class layer instead of
+ * example code that silently drifts from the component registry.
+ */
+export function validateTemplate(
+  template: AtomTemplateFile,
+  components: ManifestComponent[],
+  tokenIds: string[],
+  relPath = `templates/${template.id}.template.json`
+): string[] {
+  const errors: string[] = [];
+  const byId = new Map(components.map((c) => [c.id, c]));
+  const knownTokens = new Set(tokenIds);
+
+  const checkToken = (ref: unknown, where: string) => {
+    if (typeof ref === 'string' && ref.startsWith('--') && !knownTokens.has(ref)) {
+      errors.push(`${relPath}: ${where} references unknown token "${ref}"`);
+    }
+  };
+  const checkLayout = (layout: Record<string, unknown> | undefined, where: string) => {
+    for (const [key, value] of Object.entries(layout || {})) {
+      if (key.endsWith('Token')) checkToken(value, `${where}.layout.${key}`);
+    }
+  };
+
+  checkLayout(template.layout, template.id);
+  (template.tokenRefs || []).forEach((ref) => checkToken(ref, `${template.id}.tokenRefs`));
+
+  const visit = (node: TemplateNode, where: string) => {
+    if (!node || typeof node.component !== 'string') {
+      errors.push(`${relPath}: ${where} is missing a "component" id`);
+      return;
+    }
+    const component = byId.get(node.component);
+    if (!component) {
+      errors.push(`${relPath}: ${where} references unknown component "${node.component}"`);
+    } else {
+      const allowedProps = new Set([...component.props, ...COMMON_COMPONENT_PROPS]);
+      for (const [key, value] of Object.entries(node.props || {})) {
+        if (!allowedProps.has(key)) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) uses unknown prop "${key}"`
+          );
+        }
+        checkToken(value, `${where}.props.${key}`);
+        if (
+          (key === 'variant' || key === 'variable') &&
+          typeof value === 'string' &&
+          component.variants.length > 0 &&
+          !component.variants.includes(value)
+        ) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}" (known: ${component.variants.join(', ')})`
+          );
+        }
+        if (
+          (key === 'componentType' || key === 'type') &&
+          typeof value === 'string' &&
+          component.types.length > 0 &&
+          !component.types.includes(value)
+        ) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) uses unknown type "${value}" (known: ${component.types.join(', ')})`
+          );
+        }
+      }
+    }
+    checkLayout(node.layout, where);
+    (node.tokenRefs || []).forEach((ref) => checkToken(ref, `${where}.tokenRefs`));
+    (node.children || []).forEach((child, i) => visit(child, `${where}.children[${i}]`));
+    for (const [slot, slotNodes] of Object.entries(node.slots || {})) {
+      (slotNodes || []).forEach((child, i) => visit(child, `${where}.slots.${slot}[${i}]`));
+    }
+  };
+
+  visit(template.root, `${template.id}.root`);
+  return errors;
+}
+
+export function buildAtomManifest(
+  cwd: string,
+  registry: StudioRegistry,
+  options?: { port?: number }
+): { manifest: AtomManifest; templateErrors: string[] } {
+  const tokenIds = collectTokenIds(cwd, registry);
+
+  const components: ManifestComponent[] = [...(registry.components || [])]
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map((comp) => {
+      const sourcePath = comp.sourceFile ? toPosix(comp.sourceFile) : null;
+      const tokenBindings: Record<string, Record<string, string>> = {};
+      const tokenRefs = new Set<string>();
+      for (const variable of comp.variables || []) {
+        const bindings: Record<string, string> = {};
+        for (const key of Object.keys(variable.tokenBindings || {}).sort()) {
+          bindings[key] = variable.tokenBindings[key];
+          tokenRefs.add(variable.tokenBindings[key]);
+        }
+        tokenBindings[variable.id] = bindings;
+      }
+      const props: string[] = [];
+      for (const spec of comp.docs?.propsSpec || []) {
+        if (spec.name && !props.includes(spec.name)) props.push(spec.name);
+      }
+      for (const prop of COMMON_COMPONENT_PROPS) {
+        if (!props.includes(prop)) props.push(prop);
+      }
+      const variants = (comp.variables || []).map((v) => v.id);
+      const types = (comp.types || []).map((t) => t.id);
+      const figmaName = sourcePath
+        ? path.basename(sourcePath).replace(/\.tsx?$/i, '')
+        : pascalCase(comp.id);
+      return {
+        id: comp.id,
+        name: comp.name,
+        category: comp.category,
+        sourcePath,
+        installed: sourcePath ? fs.existsSync(path.join(cwd, sourcePath)) : false,
+        sourceHash: sourcePath ? hashFileIfExists(path.join(cwd, sourcePath)) : null,
+        props,
+        variants,
+        types,
+        statuses: comp.supportedStatuses || [],
+        tokenBindings,
+        tokenRefs: [...tokenRefs].sort(),
+        figma: {
+          componentSetName: figmaName,
+          variantProperties: { variant: variants, type: types },
+        },
+      };
+    });
+
+  const templates: ManifestTemplate[] = [];
+  const templateErrors: string[] = [];
+  for (const relPath of listTemplateFiles(cwd)) {
+    const { template, error } = readTemplateFile(cwd, relPath);
+    if (!template) {
+      if (error) templateErrors.push(error);
+      continue;
+    }
+    templateErrors.push(...validateTemplate(template, components, tokenIds, relPath));
+    const componentRefs = new Set<string>();
+    const tokenRefs = new Set<string>(template.tokenRefs || []);
+    for (const [key, value] of Object.entries(template.layout || {})) {
+      if (key.endsWith('Token') && typeof value === 'string') tokenRefs.add(value);
+    }
+    collectTemplateRefs(template.root, componentRefs, tokenRefs);
+    templates.push({
+      id: template.id,
+      name: template.name || template.id,
+      path: relPath,
+      hash: hashFileIfExists(path.join(cwd, relPath)) || '',
+      componentRefs: [...componentRefs].sort(),
+      tokenRefs: [...tokenRefs].sort(),
+    });
+  }
+  templates.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  const trackedPaths = [
+    'tokens/tokens.json',
+    'css/tokens.css',
+    'css/atom-ui.css',
+    ...components.map((c) => c.sourcePath).filter((p): p is string => Boolean(p)),
+    ...templates.map((t) => t.path),
+  ];
+  const hashes: Record<string, string> = {};
+  for (const relPath of [...new Set(trackedPaths)].sort()) {
+    const hash = hashFileIfExists(path.join(cwd, relPath));
+    if (hash) hashes[relPath] = hash;
+  }
+
+  const withoutHash: Omit<AtomManifest, 'contentHash'> = {
+    $schema: 'https://system.atomground.com/schemas/atom-manifest.schema.json',
+    schemaVersion: ATOM_MANIFEST_SCHEMA_VERSION,
+    name: 'atomsystem',
+    version: registry.version || '0.0.0',
+    generatedBy: 'atomsystem manifest',
+    studio: { port: options?.port ?? readAtomManifest(cwd)?.studio.port ?? 4000 },
+    ssot: { tokens: 'tokens/tokens.json' },
+    outputs: {
+      css: ['css/tokens.css', 'css/atom-ui.css'],
+      componentsDir: 'components/ui',
+      templatesDir: ATOM_TEMPLATES_REL_DIR,
+    },
+    tokens: { ids: tokenIds },
+    components,
+    templates,
+    hashes,
+  };
+
+  return {
+    manifest: { ...withoutHash, contentHash: sha256(canonicalStringify(withoutHash)) },
+    templateErrors,
+  };
+}
+
+export function writeAtomManifest(
+  cwd: string,
+  registry: StudioRegistry,
+  options?: { port?: number }
+): { manifest: AtomManifest; relPath: string; templateErrors: string[] } {
+  const { manifest, templateErrors } = buildAtomManifest(cwd, registry, options);
+  fs.writeFileSync(
+    path.join(cwd, ATOM_MANIFEST_REL_PATH),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+    'utf-8'
+  );
+  return { manifest, relPath: ATOM_MANIFEST_REL_PATH, templateErrors };
+}
+
+export function readAtomManifest(cwd: string): AtomManifest | null {
+  const manifestPath = path.join(cwd, ATOM_MANIFEST_REL_PATH);
+  if (!fs.existsSync(manifestPath)) return null;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+    if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== ATOM_MANIFEST_SCHEMA_VERSION) {
+      return null;
+    }
+    return parsed as AtomManifest;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compares the manifest on disk with a freshly generated one. Any project
+ * file edited outside the studio (tokens, CSS, component source, template)
+ * shows up as a changed path until `atomsystem manifest` / `sync` refreshes it.
+ */
+export function checkManifestDrift(
+  cwd: string,
+  registry: StudioRegistry,
+  options?: { port?: number }
+): ManifestDriftReport {
+  const { manifest: expected, templateErrors } = buildAtomManifest(cwd, registry, options);
+  const actual = readAtomManifest(cwd);
+  if (!actual) {
+    return {
+      ok: false,
+      manifestExists: false,
+      changedPaths: [],
+      missingPaths: [ATOM_MANIFEST_REL_PATH],
+      templateErrors,
+      expectedContentHash: expected.contentHash,
+      actualContentHash: null,
+    };
+  }
+
+  const changedPaths: string[] = [];
+  const missingPaths: string[] = [];
+  const allPaths = new Set([...Object.keys(expected.hashes), ...Object.keys(actual.hashes || {})]);
+  for (const relPath of [...allPaths].sort()) {
+    if (!(relPath in expected.hashes)) missingPaths.push(relPath);
+    else if (actual.hashes?.[relPath] !== expected.hashes[relPath]) changedPaths.push(relPath);
+  }
+  if (changedPaths.length === 0 && missingPaths.length === 0 && actual.contentHash !== expected.contentHash) {
+    changedPaths.push(ATOM_MANIFEST_REL_PATH);
+  }
+
+  return {
+    ok: changedPaths.length === 0 && missingPaths.length === 0 && templateErrors.length === 0,
+    manifestExists: true,
+    changedPaths,
+    missingPaths,
+    templateErrors,
+    expectedContentHash: expected.contentHash,
+    actualContentHash: actual.contentHash || null,
+  };
+}
+
+/**
+ * Resolves the project's SSOT/CSS paths from the manifest when present
+ * (guarded against paths escaping the project), falling back to the
+ * conventional locations. The studio uses this instead of guessing.
+ */
+export function resolveManifestPaths(cwd: string): {
+  manifest: AtomManifest | null;
+  tokensRelPath: string;
+  cssRelPath: string;
+  templatesRelDir: string;
+  studioPort: number;
+} {
+  const manifest = readAtomManifest(cwd);
+  const safeRel = (candidate: unknown, fallback: string): string => {
+    if (typeof candidate !== 'string' || !candidate) return fallback;
+    const resolved = path.resolve(cwd, candidate);
+    const root = path.resolve(cwd);
+    if (resolved !== root && !resolved.startsWith(`${root}${path.sep}`)) return fallback;
+    return toPosix(path.relative(root, resolved)) || fallback;
+  };
+  return {
+    manifest,
+    tokensRelPath: safeRel(manifest?.ssot?.tokens, 'tokens/tokens.json'),
+    cssRelPath: safeRel(manifest?.outputs?.css?.[manifest.outputs.css.length - 1], 'css/atom-ui.css'),
+    templatesRelDir: safeRel(manifest?.outputs?.templatesDir, ATOM_TEMPLATES_REL_DIR),
+    studioPort:
+      typeof manifest?.studio?.port === 'number' && manifest.studio.port > 0
+        ? manifest.studio.port
+        : 4000,
+  };
+}
