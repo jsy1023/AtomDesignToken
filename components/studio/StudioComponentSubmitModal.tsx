@@ -222,8 +222,8 @@ export function StudioComponentSubmitModal({
           </div>
           <p className="text-[11px] text-(--text-secondary) leading-relaxed">
             {isKo
-              ? '제출 즉시 components/ui/<Name>.tsx, index.ts, tokens/studio.registry.json, tokens/token.json, css/atom-ui.css가 자동 생성·동기화되어 스튜디오와 문서 전체에 즉시 반영됩니다.'
-              : 'Automatically scaffolds components/ui/<Name>.tsx, exports barrel index, updates studio.registry.json, and recompiles tokens & CSS.'}
+              ? '제출 즉시 components/ui/<Name>.tsx, index.ts, tokens/tokens.json, css/atom-ui.css, atom.manifest.json이 자동 생성·동기화되어 스튜디오와 문서 전체에 즉시 반영됩니다.'
+              : 'Automatically scaffolds components/ui/<Name>.tsx, exports barrel index, updates tokens/tokens.json and atom.manifest.json, and recompiles CSS.'}
           </p>
         </div>
 

@@ -2792,5 +2792,5 @@ export function buildAiComponentSubmissionPrompt(
 \`\`\`json
 ${JSON.stringify(AI_COMPONENT_SUBMISSION_TEMPLATE, null, 2)}
 \`\`\`
-위 JSON을 완성한 뒤 AtomSystem 로컬 스튜디오(+ AI 제출) 또는 'npx atomsystem submit <file.atom.json>'으로 등록하면 components/ui/, tokens/studio.registry.json, tokens/token.json, css/atom-ui.css에 자동 반영됩니다.`;
+위 JSON을 완성한 뒤 AtomSystem 로컬 스튜디오(+ AI 제출) 또는 'npx atomsystem submit <file.atom.json>'으로 등록하면 components/ui/, tokens/tokens.json, css/atom-ui.css, atom.manifest.json에 자동 반영됩니다.`;
 }

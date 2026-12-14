@@ -1,0 +1,72 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "Token -> Component -> Template composition example. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+    "id": "dashboard",
+    "layout": {
+        "backgroundToken": "--atom-color-primary-subtle",
+        "gapToken": "--atom-space-4",
+        "paddingToken": "--atom-space-6"
+    },
+    "name": "Dashboard (\ub300\uc2dc\ubcf4\ub4dc)",
+    "root": {
+        "children": [
+            {
+                "children": [
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "Active",
+                            "variant": "success"
+                        }
+                    },
+                    {
+                        "component": "input",
+                        "props": {
+                            "componentType": "outlined",
+                            "variant": "standard"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "\uc800\uc7a5\ud558\uae30",
+                            "componentType": "solid",
+                            "size": "md",
+                            "variant": "primary"
+                        },
+                        "tokenRefs": [
+                            "--atom-color-primary",
+                            "--atom-radius-md"
+                        ]
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "\ucde8\uc18c",
+                            "componentType": "outline",
+                            "size": "md",
+                            "variant": "secondary"
+                        }
+                    }
+                ],
+                "component": "card",
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            }
+        ],
+        "component": "container",
+        "layout": {
+            "gapToken": "--atom-space-4"
+        },
+        "props": {
+            "componentType": "boxed",
+            "variant": "standard"
+        }
+    }
+}

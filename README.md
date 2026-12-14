@@ -95,6 +95,7 @@ npx atomsystem add realtime-chart
 | `npx atomsystem build-tokens` | Compile `tokens/tokens.json` into `css/atom-ui.css` |
 | `npx atomsystem add <name>` | Add verified UI components or blocks into your project |
 | `npx atomsystem list` | List all available components and blocks |
+| `npx atomsystem manifest` | Generate the `atom.manifest.json` contract (`--check` verifies studio/project drift and `templates/*.template.json` references) |
 
 ---
 

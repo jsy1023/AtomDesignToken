@@ -51,11 +51,11 @@
 ---
 
 ## 🛠️ 4. 로컬 스튜디오 SSOT & AI 컴포넌트 제출 프로토콜
-- **프로젝트 SSOT**: `tokens/studio.registry.json`이 프로젝트의 모든 컴포넌트(`Type · Variable · Status`)와 토큰을 통합 관리합니다.
+- **프로젝트 SSOT**: `tokens/tokens.json`이 프로젝트의 모든 컴포넌트(`Type · Variable · Status`)와 토큰을 통합 관리합니다. `atom.manifest.json`은 스튜디오·AI·템플릿·Figma 이름이 공유하는 생성된 목차(계약)이며, 직접 수정하지 않습니다. 화면 조립은 `templates/*.template.json` composition으로 선언하고 `npx atomsystem manifest --check`로 컴포넌트·props·토큰 참조와 drift를 검증합니다.
 - **AI 컴포넌트 표준 제출**:
   1. `npx atomsystem schema`로 표준 명세 JSON 양식 확인
   2. `npx atomsystem submit <name>.atom.json` 또는 로컬 스튜디오(`POST /api/studio/components`, `/studio` UI `+ AI 제출`)에 제출
-  3. 제출 즉시 `components/ui/<PascalName>.tsx`, `components/ui/index.ts`, `tokens/studio.registry.json`, `tokens/token.json`, `css/atom-ui.css`가 자동 생성·동기화됩니다.
+  3. 제출 즉시 `components/ui/<PascalName>.tsx`, `components/ui/index.ts`, `tokens/tokens.json`, `css/tokens.css`, `css/atom-ui.css`, `atom.manifest.json`이 자동 생성·동기화됩니다.
 - **자동 스캔 동기화**: `npx atomsystem sync` 또는 `npx atomsystem studio`
 
 ---

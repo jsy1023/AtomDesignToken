@@ -39,7 +39,9 @@
     "./css/atom-ui.css": "./css/atom-ui.css",
     "./css/tokens.css": "./css/tokens.css",
     "./css/base/*": "./css/base/*.css",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./atom.manifest.json": "./atom.manifest.json",
+    "./templates/*": "./templates/*.template.json"
   },
   "files": [
     "dist",
@@ -51,7 +53,9 @@
     "css",
     "atom.design.md",
     "atom.uxPattern.md",
-    "tailwind.config.ts"
+    "tailwind.config.ts",
+    "atom.manifest.json",
+    "templates"
   ],
   "scripts": {
     "dev": "next dev",
