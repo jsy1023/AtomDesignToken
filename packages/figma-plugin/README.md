@@ -44,6 +44,26 @@ token -> CSS -> React -> template -> manifest -> Figma-plan chain is
 measured for Button in `docs/button-vertical-slice.md` and
 `tests/buttonVerticalSlice.test.ts`.
 
+## Composition plan assembly (conversational design)
+
+An AI conversation emits a structured, template-shaped design request;
+`src/compositionPlan.ts` validates it against the manifest (registered
+component ids/props/variants/token refs only — raw colors/spacing and
+invented components are rejected with structured errors), dry-run plans
+which synced set each node instantiates, and the `ASSEMBLE_COMPOSITION_PLAN`
+message (`{ manifest, request }`) assembles it from synced component sets.
+Missing components refuse atomically instead of drawing substitute layers.
+See `docs/composition-plan.md` in the repo root; covered by
+`tests/figmaCompositionPlan.test.ts`.
+
+The plugin **Plan** tab drives this: paste a plan JSON (or load the
+built-in example), press 검증하기 to dry-run validate against the pulled
+manifest and see the report (errors with path/code/suggestion, mappings,
+used components/tokens, missing synced components), and 조립하기 stays
+disabled until validation passes and every used component is synced.
+Editing the JSON after validation requires re-validating; assembly
+re-validates in the sandbox, so refusal stays atomic.
+
 ### Known limits
 
 - Existing-node lookup scans all pages, but new sets are created on the
@@ -52,7 +72,18 @@ measured for Button in `docs/button-vertical-slice.md` and
   string). Renaming a variant axis value in code looks like a new variant
   plus a retained old one, which is reported rather than deleted.
 - Figma-side edits inside a synced component are overwritten by the next
-  update sync; drift detection/reconciliation is a later roadmap step.
+  update sync; run the Drift tab check first to see divergence.
+
+## Drift detection (read-only)
+
+The **Drift** tab (`CHECK_DRIFT` message) compares the pulled manifest
+against the pluginData stamps in the file and reports each registered
+component/token as in-sync, code-changed, Figma-renamed/missing,
+removed-from-manifest, never-synced, or unknown-stamp, with evidence and a
+suggested reconciliation. It mutates nothing: Figma-side work is never
+silently overwritten and removed items are never deleted. See
+`docs/figma-drift.md`; core in `src/driftReport.ts`, tests in
+`tests/figmaDriftReport.test.ts`.
 
 ## Develop
 

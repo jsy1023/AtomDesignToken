@@ -235,7 +235,7 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
   const activeThemeComment = activePresetId ? `\n\n  /* Active Theme Preset (${activePresetId}) */\n${activePresetVars.join('\n')}` : '';
 
   parts.push(
-    `:root {\n  /* Palette Primitives */\n${paletteVars.join('\n')}\n\n  /* Theme Semantics */\n${semanticVars.join('\n')}\n  --accent-primary: var(--atom-color-primary);\n  --accent-primary-hover: var(--atom-color-primary-hover);\n  --font-sans: var(--atom-font-sans);\n  --font-mono: var(--atom-font-mono);${activeThemeComment}\n}`
+    `:root {\n  /* Palette Primitives */\n${paletteVars.join('\n')}\n\n  /* Theme Semantics */\n${semanticVars.join('\n')}\n  --accent-primary: var(--atom-color-primary);\n  --accent-primary-hover: var(--atom-color-primary-hover);\n  --font-sans: var(--atom-font-sans);\n  --font-mono: var(--atom-font-mono);\n  --radius: var(--atom-radius-md);\n  --radius-sm: var(--atom-radius-sm);\n  --radius-md: var(--atom-radius-md);\n  --radius-lg: var(--atom-radius-lg);\n  --radius-full: var(--atom-radius-full);${activeThemeComment}\n}`
   );
   if (themePresetBlocks.length > 0) {
     parts.push(`/* Theme Presets (data-atom-theme) */\n${themePresetBlocks.join('\n\n')}`);

@@ -15,6 +15,7 @@ export * from './Progress';
 export * from './Skeleton';
 export * from './Breadcrumb';
 export * from './Separator';
+export * from './Sheet';
 export * from './Textarea';
 export * from './Tree';
 export * from './Table';

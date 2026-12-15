@@ -8,8 +8,48 @@
     contentHash: "atomManifestContentHash",
     schemaVersion: "atomManifestSchemaVersion",
     sceneHash: "atomManifestSceneHash",
-    tokenId: "atomManifestTokenId"
+    tokenId: "atomManifestTokenId",
+    variantNames: "atomManifestVariantNames"
   };
+  var VARIANT_NAMES_STAMP_VERSION = 1;
+  var MAX_VARIANT_NAMES_STAMP_COUNT = 512;
+  var MAX_VARIANT_NAME_LENGTH = 256;
+  var MAX_VARIANT_NAMES_STAMP_LENGTH = 16384;
+  function canonicalVariantNames(names) {
+    if (!Array.isArray(names)) return [];
+    const unique = /* @__PURE__ */ new Set();
+    for (const name of names) {
+      if (typeof name === "string" && name.trim().length > 0) unique.add(name);
+    }
+    return [...unique].sort();
+  }
+  function encodeVariantNamesStamp(names) {
+    const canonical = canonicalVariantNames(names);
+    if (canonical.length > MAX_VARIANT_NAMES_STAMP_COUNT) return null;
+    if (canonical.some((name) => name.length > MAX_VARIANT_NAME_LENGTH)) return null;
+    const encoded = JSON.stringify({ v: VARIANT_NAMES_STAMP_VERSION, names: canonical });
+    return encoded.length <= MAX_VARIANT_NAMES_STAMP_LENGTH ? encoded : null;
+  }
+  function decodeVariantNamesStamp(raw) {
+    if (!raw || raw.length > MAX_VARIANT_NAMES_STAMP_LENGTH) return void 0;
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return void 0;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return void 0;
+    const record = parsed;
+    if (record.v !== VARIANT_NAMES_STAMP_VERSION) return void 0;
+    if (!Array.isArray(record.names)) return void 0;
+    if (record.names.length > MAX_VARIANT_NAMES_STAMP_COUNT) return void 0;
+    if (record.names.some(
+      (name) => typeof name !== "string" || name.trim().length === 0 || name.length > MAX_VARIANT_NAME_LENGTH
+    )) {
+      return void 0;
+    }
+    return canonicalVariantNames(record.names);
+  }
   function canonicalStringify(value) {
     if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
     if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(",")}]`;
@@ -318,6 +358,798 @@
     return existingName === sceneName || existingName === `${figmaName} (${sceneName})`;
   }
 
+  // src/compositionPlan.ts
+  var COMMON_PROPS = [
+    "variant",
+    "variable",
+    "componentType",
+    "type",
+    "size",
+    "status",
+    "children",
+    "className"
+  ];
+  var KNOWN_SIZES = ["xs", "sm", "md", "lg", "xl"];
+  var NODE_KEYS = ["component", "componentId", "props", "layout", "tokenRefs", "children", "slots", "text"];
+  var LAYOUT_ENUMS = {
+    direction: ["vertical", "horizontal"],
+    align: ["start", "center", "end", "stretch"],
+    justify: ["start", "center", "end", "space-between"]
+  };
+  function figmaAutoLayoutAlignment(layout) {
+    const justify = layout?.justify;
+    const align = layout?.align;
+    return {
+      primaryAxisAlignItems: justify === "center" ? "CENTER" : justify === "end" ? "MAX" : justify === "space-between" ? "SPACE_BETWEEN" : "MIN",
+      counterAxisAlignItems: align === "center" ? "CENTER" : align === "end" ? "MAX" : "MIN",
+      stretchChildren: align === "stretch"
+    };
+  }
+  var MAX_DEPTH = 12;
+  var MAX_NODES = 200;
+  var RAW_VALUE_PATTERNS = [
+    { pattern: /#[0-9a-fA-F]{3,8}\b/, label: "hex color" },
+    { pattern: /\b(?:rgb|rgba|hsl|hsla|oklch|oklab)\s*\(/i, label: "raw color function" },
+    { pattern: /^-?\d+(?:\.\d+)?(?:px|rem|em|pt|vh|vw|%)$/i, label: "raw length" },
+    { pattern: /\[[^\]]*(?:#|\d+(?:px|rem|em))[^\]]*\]/, label: "arbitrary-value class" }
+  ];
+  var STYLE_PROP = /(color|background|fill|stroke|spacing|gap|padding|margin|radius|font|width|height|size|shadow|border)/i;
+  function isRecord(value) {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  }
+  function rawValueLabel(value) {
+    for (const { pattern, label } of RAW_VALUE_PATTERNS) {
+      if (pattern.test(value.trim())) return label;
+    }
+    return null;
+  }
+  function validateCompositionRequest(request, manifestInput) {
+    const errors = [];
+    const mappings = [];
+    const usedComponentCounts = /* @__PURE__ */ new Map();
+    const usedTokens = /* @__PURE__ */ new Set();
+    let nodeCount = 0;
+    const manifestResult = validateAtomManifest(manifestInput);
+    if (!manifestResult.ok || !manifestResult.manifest) {
+      for (const message of manifestResult.errors) {
+        errors.push({ path: "manifest", code: "invalid-manifest", message });
+      }
+      return {
+        plan: null,
+        report: {
+          ok: false,
+          errors,
+          mappings,
+          usedComponents: [],
+          usedTokens: [],
+          nodeCount: 0,
+          manifestContentHash: null
+        }
+      };
+    }
+    const manifest = manifestResult.manifest;
+    const byId = new Map(manifest.components.map((c) => [c.id, c]));
+    const knownTokens = new Set(manifest.tokens?.ids ?? []);
+    const resolveComponent = (raw, path) => {
+      if (typeof raw !== "string" || !raw) {
+        errors.push({ path, code: "missing-component", message: 'node is missing a "component" id' });
+        return null;
+      }
+      const exact = byId.get(raw);
+      if (exact) return exact;
+      const mapped = manifest.components.find(
+        (c) => c.id.toLowerCase() === raw.toLowerCase() || c.figma?.componentSetName === raw || figmaComponentSetName(c) === raw || c.name === raw
+      );
+      if (mapped) {
+        mappings.push({
+          path,
+          code: "component-name-mapped",
+          message: `component "${raw}" mapped to registered id "${mapped.id}"`
+        });
+        return mapped;
+      }
+      errors.push({
+        path,
+        code: "unknown-component",
+        message: `unknown component "${raw}"; only registered manifest components may be used`,
+        suggestion: `registered ids include: ${manifest.components.slice(0, 8).map((c) => c.id).join(", ")}, \u2026`
+      });
+      return null;
+    };
+    const resolveToken = (raw, path) => {
+      if (typeof raw !== "string" || !raw) {
+        errors.push({
+          path,
+          code: "malformed-token-ref",
+          message: `malformed token reference ${JSON.stringify(raw)} (expected a CSS variable id like "--atom-space-4")`
+        });
+        return null;
+      }
+      let ref = raw.trim();
+      const varMatch = ref.match(/^var\(\s*(--[a-zA-Z0-9-]+)\s*\)$/);
+      if (varMatch) {
+        mappings.push({ path, code: "token-ref-mapped", message: `token ref "${raw}" mapped to "${varMatch[1]}"` });
+        ref = varMatch[1];
+      } else if (!ref.startsWith("--") && knownTokens.has(`--${ref}`)) {
+        mappings.push({ path, code: "token-ref-mapped", message: `token ref "${raw}" mapped to "--${ref}"` });
+        ref = `--${ref}`;
+      }
+      if (!ref.startsWith("--")) {
+        const label = rawValueLabel(ref);
+        errors.push({
+          path,
+          code: label ? "raw-value" : "malformed-token-ref",
+          message: label ? `raw ${label} "${raw}" is not allowed; reference a registered token instead` : `malformed token reference "${raw}" (expected a CSS variable id like "--atom-space-4")`
+        });
+        return null;
+      }
+      if (!knownTokens.has(ref)) {
+        errors.push({ path, code: "unknown-token", message: `references unknown token "${ref}"` });
+        return null;
+      }
+      usedTokens.add(ref);
+      return ref;
+    };
+    const resolveEnum = (value, known, path, label, componentId) => {
+      if (typeof value !== "string") {
+        errors.push({ path, code: `invalid-${label}`, message: `${label} must be a string` });
+        return null;
+      }
+      if (!known || known.length === 0) return value;
+      if (known.includes(value)) return value;
+      const mapped = known.find((k) => k.toLowerCase() === value.toLowerCase());
+      if (mapped) {
+        mappings.push({
+          path,
+          code: `${label}-mapped`,
+          message: `${label} "${value}" mapped to registered value "${mapped}"`
+        });
+        return mapped;
+      }
+      errors.push({
+        path,
+        code: `unknown-${label}`,
+        message: `${componentId} uses unknown ${label} "${value}" (known: ${known.join(", ")})`
+      });
+      return null;
+    };
+    const validateLayout = (layout, path) => {
+      if (layout === void 0) return void 0;
+      if (!isRecord(layout)) {
+        errors.push({ path, code: "invalid-layout", message: "layout must be an object" });
+        return void 0;
+      }
+      const out = {};
+      for (const [key, value] of Object.entries(layout)) {
+        const keyPath = `${path}.${key}`;
+        if (key.endsWith("Token")) {
+          const ref = resolveToken(value, keyPath);
+          if (ref) out[key] = ref;
+        } else if (key in LAYOUT_ENUMS) {
+          const resolved = resolveEnum(value, LAYOUT_ENUMS[key], keyPath, key, "layout");
+          if (resolved) out[key] = resolved;
+        } else {
+          const label = typeof value === "string" ? rawValueLabel(value) : null;
+          errors.push({
+            path: keyPath,
+            code: label || typeof value === "number" ? "raw-value" : "unknown-layout-key",
+            message: label || typeof value === "number" ? `raw layout value ${JSON.stringify(value)} is not allowed; use a token reference (e.g. "${key}Token": "--atom-space-4")` : `unknown layout key "${key}"; use direction/align/justify or a *Token reference`,
+            suggestion: `"${key}Token": "--atom-space-4"`
+          });
+        }
+      }
+      return Object.keys(out).length > 0 ? out : void 0;
+    };
+    const validateProps = (props, component, path) => {
+      if (props === void 0) return void 0;
+      if (!isRecord(props)) {
+        errors.push({ path, code: "invalid-props", message: "props must be an object" });
+        return void 0;
+      }
+      const allowed = /* @__PURE__ */ new Set([...component.props ?? [], ...COMMON_PROPS]);
+      const out = {};
+      for (const [key, value] of Object.entries(props)) {
+        const keyPath = `${path}.${key}`;
+        if (!allowed.has(key)) {
+          errors.push({
+            path: keyPath,
+            code: "unknown-prop",
+            message: `${component.id} uses unknown prop "${key}" (registered: ${[...allowed].join(", ")})`
+          });
+          continue;
+        }
+        if (key === "className" && value) {
+          errors.push({
+            path: keyPath,
+            code: "off-system-styling",
+            message: "className styling is off-system in a composition plan; use variant/type/status props and tokenRefs"
+          });
+          continue;
+        }
+        if (value !== null && typeof value === "object") {
+          errors.push({ path: keyPath, code: "invalid-prop-value", message: `prop "${key}" must be a string, number or boolean` });
+          continue;
+        }
+        if (key === "variant" || key === "variable") {
+          const resolved = resolveEnum(value, component.variants, keyPath, "variant", component.id);
+          if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if (key === "componentType" || key === "type") {
+          const resolved = resolveEnum(value, component.types, keyPath, "type", component.id);
+          if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if (key === "status") {
+          const resolved = resolveEnum(value, component.statuses, keyPath, "status", component.id);
+          if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if (key === "size") {
+          const resolved = resolveEnum(value, KNOWN_SIZES, keyPath, "size", component.id);
+          if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if (typeof value === "string") {
+          if (value.startsWith("--")) {
+            const ref = resolveToken(value, keyPath);
+            if (ref) out[key] = ref;
+            continue;
+          }
+          const label = key !== "children" && STYLE_PROP.test(key) ? rawValueLabel(value) : null;
+          if (label) {
+            errors.push({
+              path: keyPath,
+              code: "raw-value",
+              message: `raw ${label} "${value}" is not allowed; reference a registered token instead`
+            });
+            continue;
+          }
+        }
+        if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+          out[key] = value;
+        }
+      }
+      return Object.keys(out).length > 0 ? out : void 0;
+    };
+    const visit = (node, path, depth) => {
+      nodeCount++;
+      if (nodeCount > MAX_NODES) {
+        if (nodeCount === MAX_NODES + 1) {
+          errors.push({ path, code: "plan-too-large", message: `plan exceeds ${MAX_NODES} nodes` });
+        }
+        return null;
+      }
+      if (depth > MAX_DEPTH) {
+        errors.push({ path, code: "plan-too-deep", message: `plan nesting exceeds ${MAX_DEPTH} levels` });
+        return null;
+      }
+      if (!isRecord(node)) {
+        errors.push({ path, code: "invalid-node", message: 'node must be an object with a "component" id' });
+        return null;
+      }
+      for (const key of Object.keys(node)) {
+        if (!NODE_KEYS.includes(key)) {
+          errors.push({
+            path: `${path}.${key}`,
+            code: "unknown-node-key",
+            message: `unknown node key "${key}"; a plan node is component/props/layout/tokenRefs/children/slots only (no freeform style or layers)`
+          });
+        }
+      }
+      const component = resolveComponent(node.component ?? node.componentId, path);
+      if (!component) return null;
+      usedComponentCounts.set(component.id, (usedComponentCounts.get(component.id) ?? 0) + 1);
+      const propsInput = isRecord(node.props) ? { ...node.props } : node.props;
+      if (typeof node.text === "string" && isRecord(propsInput ?? {})) {
+        const merged = { ...propsInput };
+        if (merged.children === void 0) {
+          merged.children = node.text;
+          mappings.push({ path, code: "text-mapped", message: 'node "text" mapped to props.children' });
+        }
+        return finishNode(component, merged, node, path, depth);
+      }
+      return finishNode(component, propsInput, node, path, depth);
+    };
+    const finishNode = (component, propsInput, node, path, depth) => {
+      const out = { component: component.id };
+      const props = validateProps(propsInput, component, `${path}.props`);
+      if (props) out.props = props;
+      const layout = validateLayout(node.layout, `${path}.layout`);
+      if (layout) out.layout = layout;
+      if (node.tokenRefs !== void 0) {
+        if (!Array.isArray(node.tokenRefs)) {
+          errors.push({ path: `${path}.tokenRefs`, code: "invalid-token-refs", message: "tokenRefs must be an array of token ids" });
+        } else {
+          const refs = node.tokenRefs.map((ref, i) => resolveToken(ref, `${path}.tokenRefs[${i}]`)).filter((ref) => Boolean(ref));
+          if (refs.length > 0) out.tokenRefs = [...new Set(refs)];
+        }
+      }
+      if (node.children !== void 0) {
+        if (!Array.isArray(node.children)) {
+          errors.push({ path: `${path}.children`, code: "invalid-children", message: "children must be an array of nodes" });
+        } else {
+          const children = node.children.map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1)).filter((child) => Boolean(child));
+          if (children.length > 0) out.children = children;
+        }
+      }
+      if (node.slots !== void 0) {
+        if (!isRecord(node.slots)) {
+          errors.push({ path: `${path}.slots`, code: "invalid-slots", message: "slots must map slot names to node arrays" });
+        } else {
+          const slots = {};
+          for (const [slot, slotNodes] of Object.entries(node.slots)) {
+            if (!Array.isArray(slotNodes)) {
+              errors.push({ path: `${path}.slots.${slot}`, code: "invalid-slots", message: `slot "${slot}" must be an array of nodes` });
+              continue;
+            }
+            const resolved = slotNodes.map((child, i) => visit(child, `${path}.slots.${slot}[${i}]`, depth + 1)).filter((child) => Boolean(child));
+            if (resolved.length > 0) slots[slot] = resolved;
+          }
+          if (Object.keys(slots).length > 0) out.slots = slots;
+        }
+      }
+      return out;
+    };
+    if (!isRecord(request)) {
+      errors.push({ path: "request", code: "invalid-request", message: "design request must be an object" });
+    }
+    const req = isRecord(request) ? request : {};
+    const hasRoot = isRecord(req.root);
+    const rootInput = hasRoot ? req.root : req;
+    const root = errors.length === 0 ? visit(rootInput, "root", 0) : null;
+    const planLayout = hasRoot ? validateLayout(req.layout, "layout") : void 0;
+    let planTokenRefs;
+    if (hasRoot && req.tokenRefs !== void 0) {
+      if (!Array.isArray(req.tokenRefs)) {
+        errors.push({ path: "tokenRefs", code: "invalid-token-refs", message: "tokenRefs must be an array of token ids" });
+      } else {
+        const refs = req.tokenRefs.map((ref, i) => resolveToken(ref, `tokenRefs[${i}]`)).filter((ref) => Boolean(ref));
+        if (refs.length > 0) planTokenRefs = [...new Set(refs)];
+      }
+    }
+    const report = {
+      ok: errors.length === 0 && Boolean(root),
+      errors,
+      mappings,
+      usedComponents: [...usedComponentCounts.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => a.id < b.id ? -1 : 1),
+      usedTokens: [...usedTokens].sort(),
+      nodeCount,
+      manifestContentHash: manifest.contentHash
+    };
+    if (!report.ok || !root) return { plan: null, report };
+    const plan = {
+      id: typeof req.id === "string" && req.id ? req.id : "composition",
+      name: typeof req.name === "string" && req.name ? req.name : "Composition",
+      root
+    };
+    if (typeof req.description === "string" && req.description) plan.description = req.description;
+    if (planLayout) plan.layout = planLayout;
+    if (planTokenRefs) plan.tokenRefs = planTokenRefs;
+    return { plan, report };
+  }
+  function parseCompositionPlanJson(text) {
+    if (typeof text !== "string" || !text.trim()) {
+      return {
+        request: null,
+        error: {
+          path: "request",
+          code: "empty-plan",
+          message: "composition plan JSON\uC774 \uBE44\uC5B4 \uC788\uC2B5\uB2C8\uB2E4",
+          suggestion: "\uC608\uC2DC \uBD88\uB7EC\uC624\uAE30\uB97C \uB20C\uB7EC \uD615\uC2DD\uC744 \uD655\uC778\uD558\uC138\uC694"
+        }
+      };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      return {
+        request: null,
+        error: {
+          path: "request",
+          code: "invalid-json",
+          message: `JSON \uD30C\uC2F1 \uC2E4\uD328: ${e instanceof Error ? e.message : String(e)}`,
+          suggestion: "\uC27C\uD45C\uC640 \uB530\uC634\uD45C, \uC911\uAD04\uD638 \uC9DD\uC744 \uD655\uC778\uD558\uC138\uC694"
+        }
+      };
+    }
+    if (!isRecord(parsed)) {
+      return {
+        request: null,
+        error: {
+          path: "request",
+          code: "invalid-request",
+          message: "composition plan\uC740 \uAC1D\uCCB4(JSON object)\uC5EC\uC57C \uD569\uB2C8\uB2E4",
+          suggestion: '{ "id": "...", "name": "...", "root": { "component": "container", ... } } \uD615\uD0DC\uB97C \uC0AC\uC6A9\uD558\uC138\uC694'
+        }
+      };
+    }
+    return { request: parsed, error: null };
+  }
+  function compositionCanAssemble(report, assembly) {
+    if (!report.ok) {
+      return { canAssemble: false, reason: `\uAC80\uC99D \uC624\uB958 ${report.errors.length}\uAC74\uC744 \uBA3C\uC800 \uACE0\uCCD0\uC8FC\uC138\uC694` };
+    }
+    if (!assembly) {
+      return { canAssemble: false, reason: "\uBA3C\uC800 \uAC80\uC99D\uD558\uAE30\uB97C \uC2E4\uD589\uD574\uC8FC\uC138\uC694" };
+    }
+    if (!assembly.ready) {
+      return {
+        canAssemble: false,
+        reason: `\uBA3C\uC800 \uB3D9\uAE30\uD654\uD574\uC57C \uD560 \uCEF4\uD3EC\uB10C\uD2B8: ${assembly.missingComponentIds.join(", ")}`
+      };
+    }
+    return { canAssemble: true, reason: "\uC870\uB9BD\uD560 \uC218 \uC788\uC5B4\uC694" };
+  }
+  function formatCompositionReportLines(report, assembly, warnings) {
+    const lines = [];
+    lines.push(
+      report.ok ? `\u2705 \uAC80\uC99D \uD1B5\uACFC \xB7 \uB178\uB4DC ${report.nodeCount}\uAC1C` : `\u274C \uAC80\uC99D \uC2E4\uD328 \xB7 \uC624\uB958 ${report.errors.length}\uAC74 (\uC544\uBB34\uAC83\uB3C4 \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC5B4\uC694)`
+    );
+    for (const error of report.errors) {
+      lines.push(`- [${error.code}] ${error.path}: ${error.message}`);
+      if (error.suggestion) lines.push(`  \u21B3 \uC81C\uC548: ${error.suggestion}`);
+    }
+    if (report.mappings.length > 0) {
+      lines.push(`\u{1F501} \uC790\uB3D9 \uB9E4\uD551 ${report.mappings.length}\uAC74:`);
+      for (const mapping of report.mappings) {
+        lines.push(`- [${mapping.code}] ${mapping.path}: ${mapping.message}`);
+      }
+    }
+    if (report.usedComponents.length > 0) {
+      lines.push(
+        `\u{1F9E9} \uC0AC\uC6A9 \uCEF4\uD3EC\uB10C\uD2B8: ${report.usedComponents.map((c) => `${c.id}\xD7${c.count}`).join(", ")}`
+      );
+    }
+    if (report.usedTokens.length > 0) {
+      lines.push(`\u{1F3A8} \uC0AC\uC6A9 \uD1A0\uD070: ${report.usedTokens.join(", ")}`);
+    }
+    if (assembly && assembly.missingComponentIds.length > 0) {
+      lines.push(
+        `\u26A0\uFE0F \uC544\uC9C1 \uB3D9\uAE30\uD654\uB418\uC9C0 \uC54A\uC740 \uCEF4\uD3EC\uB10C\uD2B8: ${assembly.missingComponentIds.join(", ")} \u2014 Components/Sync \uD0ED\uC5D0\uC11C \uBA3C\uC800 \uC0DD\uC131\xB7\uB3D9\uAE30\uD654\uD558\uC138\uC694`
+      );
+    }
+    for (const warning of warnings ?? []) {
+      lines.push(`\u26A0\uFE0F ${warning}`);
+    }
+    return lines;
+  }
+  function planCompositionAssembly(plan, manifest, existing) {
+    const byId = new Map(manifest.components.map((c) => [c.id, c]));
+    const steps = [];
+    const missing = /* @__PURE__ */ new Set();
+    const matchNode = (component) => {
+      const byManifestId = existing.find((node) => node.manifestId === component.id);
+      if (byManifestId) return byManifestId;
+      const names = legacyFigmaNames(component);
+      return existing.find(
+        (node) => !node.manifestId && (names.includes(node.name) || isLegacySingleComponentName(component, node.name))
+      ) ?? null;
+    };
+    const walk = (node, path) => {
+      const component = byId.get(node.component);
+      const match = component ? matchNode(component) : null;
+      if (!match) missing.add(node.component);
+      const childPaths = [];
+      const step = {
+        path,
+        componentId: node.component,
+        figmaName: component ? figmaComponentSetName(component) : node.component,
+        existingNodeId: match?.nodeId ?? null,
+        action: match ? "instantiate" : "missing-report",
+        variant: typeof node.props?.variant === "string" ? node.props.variant : null,
+        type: typeof node.props?.componentType === "string" ? node.props.componentType : typeof node.props?.type === "string" ? node.props.type : null,
+        status: typeof node.props?.status === "string" ? node.props.status : null,
+        size: typeof node.props?.size === "string" ? node.props.size : null,
+        text: typeof node.props?.children === "string" ? node.props.children : null,
+        layout: node.layout ?? {},
+        tokenRefs: node.tokenRefs ?? [],
+        childPaths
+      };
+      steps.push(step);
+      (node.children ?? []).forEach((child, i) => {
+        const childPath = `${path}.children[${i}]`;
+        childPaths.push(childPath);
+        walk(child, childPath);
+      });
+      for (const [slot, slotNodes] of Object.entries(node.slots ?? {})) {
+        slotNodes.forEach((child, i) => {
+          const childPath = `${path}.slots.${slot}[${i}]`;
+          childPaths.push(childPath);
+          walk(child, childPath);
+        });
+      }
+    };
+    walk(plan.root, "root");
+    return {
+      steps,
+      missingComponentIds: [...missing].sort(),
+      ready: missing.size === 0
+    };
+  }
+
+  // src/driftReport.ts
+  function shortHash(hash) {
+    return hash ? hash.slice(0, 8) : "(none)";
+  }
+  function classifyComponent(component, manifest, matches) {
+    const expectedName = figmaComponentSetName(component);
+    const base = {
+      kind: "component",
+      id: component.id,
+      expectedName
+    };
+    if (matches.length === 0) {
+      return {
+        ...base,
+        status: "never-synced",
+        figmaNodeId: null,
+        figmaName: null,
+        evidence: ["registered in the manifest but no Figma node carries its stamp"],
+        suggestedAction: "sync-first-time"
+      };
+    }
+    const node = matches[0];
+    const evidence = [];
+    if (matches.length > 1) {
+      evidence.push(
+        `${matches.length} Figma nodes carry the same manifest stamp (${matches.map((m) => m.name).join(", ")}); only the first is classified`
+      );
+    }
+    if (node.present === false) {
+      return {
+        ...base,
+        status: "figma-missing",
+        figmaNodeId: node.nodeId,
+        figmaName: node.name,
+        evidence: [...evidence, "stamp record exists but the Figma node is gone"],
+        suggestedAction: "re-sync-or-keep-missing"
+      };
+    }
+    const acceptedNames = legacyFigmaNames(component);
+    const nameDiverges = node.isComponentSet && !acceptedNames.includes(node.name) && !isLegacySingleComponentName(component, node.name);
+    if (nameDiverges) {
+      evidence.push(`Figma name "${node.name}" differs from manifest name "${expectedName}"`);
+    }
+    let variantsDiverge = false;
+    if (node.variantNames) {
+      const duplicates = node.variantNames.filter(
+        (name, index) => node.variantNames.indexOf(name) !== index
+      );
+      if (duplicates.length > 0) {
+        variantsDiverge = true;
+        evidence.push(`duplicate variant names in Figma: ${[...new Set(duplicates)].join(", ")}`);
+      }
+      const expectsVariants = (component.variants?.length ?? 0) > 0 || (component.types?.length ?? 0) > 0;
+      if (node.isComponentSet && expectsVariants && node.variantNames.length === 0) {
+        return {
+          ...base,
+          status: "figma-missing",
+          figmaNodeId: node.nodeId,
+          figmaName: node.name,
+          evidence: [
+            ...evidence,
+            "component set has no variants in Figma but the manifest registers variants/types"
+          ],
+          suggestedAction: "re-sync-or-keep-missing"
+        };
+      }
+      if (node.expectedVariantNames) {
+        const missing = node.expectedVariantNames.filter((n) => !node.variantNames.includes(n));
+        const extra = node.variantNames.filter((n) => !node.expectedVariantNames.includes(n));
+        if (missing.length > 0 || extra.length > 0) {
+          variantsDiverge = true;
+          if (missing.length > 0) evidence.push(`variants missing in Figma: ${missing.join(", ")}`);
+          if (extra.length > 0) evidence.push(`variants only in Figma: ${extra.join(", ")}`);
+        }
+      }
+    }
+    if (nameDiverges || variantsDiverge) {
+      return {
+        ...base,
+        status: "figma-renamed",
+        figmaNodeId: node.nodeId,
+        figmaName: node.name,
+        evidence,
+        suggestedAction: "rename-back-or-keep"
+      };
+    }
+    const fingerprint = componentFingerprint(component);
+    const codeEvidence = [];
+    if (!node.fingerprint) {
+      codeEvidence.push("node carries a manifest stamp but no fingerprint; cannot verify sync state");
+    } else if (node.fingerprint !== fingerprint) {
+      codeEvidence.push(
+        `fingerprint changed since last sync (stamp ${shortHash(node.fingerprint)} -> manifest ${shortHash(fingerprint)}); includes token value changes via tokenValueHash`
+      );
+    }
+    if (node.currentSceneHash && node.sceneHash && node.currentSceneHash !== node.sceneHash) {
+      codeEvidence.push(
+        `captured scene changed since last sync (stamp ${shortHash(node.sceneHash)} -> current ${shortHash(node.currentSceneHash)})`
+      );
+    }
+    if (codeEvidence.length > 0) {
+      return {
+        ...base,
+        status: "code-changed",
+        figmaNodeId: node.nodeId,
+        figmaName: node.name,
+        evidence: [...evidence, ...codeEvidence],
+        suggestedAction: "re-sync-from-code"
+      };
+    }
+    if (node.contentHash && node.contentHash !== manifest.contentHash) {
+      evidence.push(
+        `synced under an older manifest (stamp ${shortHash(node.contentHash)} -> current ${shortHash(manifest.contentHash)}) but this component is unchanged`
+      );
+    }
+    return {
+      ...base,
+      status: "in-sync",
+      figmaNodeId: node.nodeId,
+      figmaName: node.name,
+      evidence: evidence.length > 0 ? evidence : ["fingerprint and name match the manifest"],
+      suggestedAction: "none"
+    };
+  }
+  function buildDriftReport(manifest, snapshot) {
+    const entries = [];
+    const registeredIds = new Set(manifest.components.map((c) => c.id));
+    const stampedById = /* @__PURE__ */ new Map();
+    for (const node of snapshot.components) {
+      if (!node.manifestId) continue;
+      const list = stampedById.get(node.manifestId) ?? [];
+      list.push(node);
+      stampedById.set(node.manifestId, list);
+    }
+    for (const component of manifest.components) {
+      entries.push(classifyComponent(component, manifest, stampedById.get(component.id) ?? []));
+    }
+    for (const [stampId, nodes] of stampedById) {
+      if (registeredIds.has(stampId)) continue;
+      for (const node of nodes) {
+        entries.push({
+          kind: "component",
+          id: stampId,
+          status: "removed-from-manifest",
+          figmaNodeId: node.nodeId,
+          figmaName: node.name,
+          expectedName: null,
+          evidence: [
+            `stamp id "${stampId}" is no longer registered in the manifest`,
+            ...node.fingerprint ? [] : ["stamp has no fingerprint; provenance cannot be verified"]
+          ],
+          suggestedAction: "keep-as-is"
+        });
+      }
+    }
+    const tokenIds = manifest.tokens?.ids ?? [];
+    const knownTokens = new Set(tokenIds);
+    const stampedVariables = /* @__PURE__ */ new Map();
+    for (const variable of snapshot.variables) {
+      if (!variable.tokenId) continue;
+      const list = stampedVariables.get(variable.tokenId) ?? [];
+      list.push(variable);
+      stampedVariables.set(variable.tokenId, list);
+    }
+    for (const tokenId of tokenIds) {
+      const matches = stampedVariables.get(tokenId) ?? [];
+      if (matches.length === 0) {
+        entries.push({
+          kind: "variable",
+          id: tokenId,
+          status: "never-synced",
+          figmaNodeId: null,
+          figmaName: null,
+          expectedName: tokenId,
+          evidence: ["registered token but no Figma variable carries its stamp"],
+          suggestedAction: "sync-first-time"
+        });
+        continue;
+      }
+      const variable = matches[0];
+      const evidence = [];
+      if (matches.length > 1) {
+        evidence.push(`${matches.length} Figma variables carry the same token stamp`);
+      }
+      if (variable.contentHash && variable.contentHash !== manifest.contentHash) {
+        entries.push({
+          kind: "variable",
+          id: tokenId,
+          status: "code-changed",
+          figmaNodeId: variable.variableId,
+          figmaName: variable.name,
+          expectedName: tokenId,
+          evidence: [
+            ...evidence,
+            `variable synced under an older manifest (stamp ${shortHash(variable.contentHash)} -> current ${shortHash(manifest.contentHash)}); token value may have changed`
+          ],
+          suggestedAction: "re-sync-from-code"
+        });
+      } else {
+        entries.push({
+          kind: "variable",
+          id: tokenId,
+          status: "in-sync",
+          figmaNodeId: variable.variableId,
+          figmaName: variable.name,
+          expectedName: tokenId,
+          evidence: evidence.length > 0 ? evidence : ["token stamp matches the current manifest"],
+          suggestedAction: "none"
+        });
+      }
+    }
+    for (const [tokenId, variables] of stampedVariables) {
+      if (knownTokens.has(tokenId)) continue;
+      for (const variable of variables) {
+        entries.push({
+          kind: "variable",
+          id: tokenId,
+          status: "unknown-stamp",
+          figmaNodeId: variable.variableId,
+          figmaName: variable.name,
+          expectedName: null,
+          evidence: [`variable stamp token id "${tokenId}" is not in the manifest`],
+          suggestedAction: "inspect-manually"
+        });
+      }
+    }
+    const counts = {
+      "in-sync": 0,
+      "code-changed": 0,
+      "figma-renamed": 0,
+      "figma-missing": 0,
+      "removed-from-manifest": 0,
+      "never-synced": 0,
+      "unknown-stamp": 0
+    };
+    for (const entry of entries) counts[entry.status]++;
+    return {
+      manifestContentHash: manifest.contentHash,
+      entries,
+      counts,
+      clean: entries.every((entry) => entry.status === "in-sync")
+    };
+  }
+  var STATUS_ICON = {
+    "in-sync": "\u2705",
+    "code-changed": "\u{1F504}",
+    "figma-renamed": "\u270F\uFE0F",
+    "figma-missing": "\u2753",
+    "removed-from-manifest": "\u{1F5C4}\uFE0F",
+    "never-synced": "\u2B1C",
+    "unknown-stamp": "\u26A0\uFE0F"
+  };
+  var ACTION_LABEL = {
+    none: "\uC870\uCE58 \uC5C6\uC74C",
+    "re-sync-from-code": "\uCF54\uB4DC\uC5D0\uC11C \uB2E4\uC2DC \uB3D9\uAE30\uD654\uD558\uBA74 \uAC31\uC2E0\uB428 (\uBA85\uC2DC\uC801\uC73C\uB85C \uC2E4\uD589\uD560 \uB54C\uB9CC)",
+    "rename-back-or-keep": "\uC774\uB984\uC744 \uB418\uB3CC\uB9AC\uAC70\uB098 Figma \uCABD \uC774\uB984\uC744 \uC720\uC9C0 (\uC790\uB3D9\uC73C\uB85C \uB36E\uC9C0 \uC54A\uC74C)",
+    "re-sync-or-keep-missing": "\uB2E4\uC2DC \uB3D9\uAE30\uD654\uD574 \uBCF5\uC6D0\uD558\uAC70\uB098 \uC5C6\uB294 \uC0C1\uD0DC \uC720\uC9C0",
+    "keep-as-is": "\uADF8\uB300\uB85C \uC720\uC9C0 (\uC0AD\uC81C\uD558\uC9C0 \uC54A\uC74C)",
+    "remove-manually": "\uD544\uC694\uD558\uBA74 Figma\uC5D0\uC11C \uC9C1\uC811 \uC0AD\uC81C",
+    "sync-first-time": "\uCC98\uC74C \uB3D9\uAE30\uD654 \uD544\uC694",
+    "inspect-manually": "\uC9C1\uC811 \uD655\uC778 \uD544\uC694 (\uC790\uB3D9 \uC0AD\uC81C\uD558\uC9C0 \uC54A\uC74C)"
+  };
+  function formatDriftReportLines(report) {
+    const c = report.counts;
+    const lines = [
+      `\u{1F9ED} drift \uAC80\uC0AC: \uC77C\uCE58 ${c["in-sync"]} \xB7 \uCF54\uB4DC \uBCC0\uACBD ${c["code-changed"]} \xB7 Figma \uC774\uB984/\uBCC0\uD615 \uBCC0\uACBD ${c["figma-renamed"]} \xB7 Figma\uC5D0\uC11C \uC5C6\uC74C ${c["figma-missing"]} \xB7 manifest\uC5D0\uC11C \uC81C\uAC70\uB428 ${c["removed-from-manifest"]} \xB7 \uBBF8\uB3D9\uAE30\uD654 ${c["never-synced"]} \xB7 \uC54C \uC218 \uC5C6\uB294 stamp ${c["unknown-stamp"]}`
+    ];
+    if (report.clean) {
+      lines.push("\u2705 \uBAA8\uB4E0 \uB4F1\uB85D \uCEF4\uD3EC\uB10C\uD2B8\xB7\uD1A0\uD070\uC774 manifest\uC640 \uC77C\uCE58\uD569\uB2C8\uB2E4.");
+      return lines;
+    }
+    for (const entry of report.entries) {
+      if (entry.status === "in-sync") continue;
+      lines.push(
+        `${STATUS_ICON[entry.status]} [${entry.status}] ${entry.kind} ${entry.id}` + (entry.figmaName ? ` \u2014 Figma: "${entry.figmaName}"` : "") + ` \xB7 ${entry.evidence.join("; ")} \xB7 \uC81C\uC548: ${ACTION_LABEL[entry.suggestedAction]}`
+      );
+    }
+    lines.push("\u2139\uFE0F \uC774 \uAC80\uC0AC\uB294 \uC544\uBB34\uAC83\uB3C4 \uBC14\uAFB8\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uC870\uC815\uC740 \uBA85\uC2DC\uC801\uC73C\uB85C \uC120\uD0DD\uD560 \uB54C\uB9CC \uC801\uC6A9\uB429\uB2C8\uB2E4.");
+    return lines;
+  }
+
   // src/code.ts
   figma.showUI(__html__, { width: 500, height: 740, themeColors: true });
   function parseCssColor(colorStr) {
@@ -440,7 +1272,13 @@
     } catch (e) {
     }
   }
-  function stampManifestData(node, componentId, fingerprint, manifest, sceneHash) {
+  function variantNamesAfterSync(node, variantScenes) {
+    if (node?.type === "COMPONENT_SET" && Array.isArray(node.children)) {
+      return node.children.filter((child) => child.type === "COMPONENT").map((child) => child.name);
+    }
+    return variantScenes.map((scene) => scene?.name).filter((name) => typeof name === "string" && name.trim().length > 0);
+  }
+  function stampManifestData(node, componentId, fingerprint, manifest, sceneHash, variantNames) {
     setPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId, componentId);
     setPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint, fingerprint);
     if (manifest) {
@@ -448,6 +1286,13 @@
       setPluginDataSafe(node, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
     }
     if (sceneHash) setPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash, sceneHash);
+    if (variantNames) {
+      setPluginDataSafe(
+        node,
+        PLUGIN_DATA_KEYS.variantNames,
+        encodeVariantNamesStamp(variantNames) ?? ""
+      );
+    }
   }
   async function syncAllTokens(payload) {
     const manifest = requireValidManifest(payload);
@@ -929,7 +1774,14 @@
         single.name = `${entry.figmaName} (${variantScenes[0].name || single.name})`;
       }
     }
-    stampManifestData(node, entry.componentId, entry.fingerprint, manifest, sceneHash);
+    stampManifestData(
+      node,
+      entry.componentId,
+      entry.fingerprint,
+      manifest,
+      sceneHash,
+      variantNamesAfterSync(node, variantScenes)
+    );
     return {
       node,
       createdVariants: newComponents.length,
@@ -992,7 +1844,14 @@
       if (existingNode && entry.action !== "create") {
         const storedSceneHash = getPluginDataSafe(existingNode, PLUGIN_DATA_KEYS.sceneHash);
         if (entry.action === "unchanged" && storedSceneHash === sceneHash) {
-          stampManifestData(existingNode, entry.componentId, entry.fingerprint, manifest, sceneHash);
+          stampManifestData(
+            existingNode,
+            entry.componentId,
+            entry.fingerprint,
+            manifest,
+            sceneHash,
+            variantNamesAfterSync(existingNode, variantScenes)
+          );
           counts.unchanged++;
           createdNodes.push(existingNode);
           continue;
@@ -1014,7 +1873,14 @@
         componentSet.x = 0;
         componentSet.y = setPosY;
         setPosY += componentSet.height + 100;
-        stampManifestData(componentSet, entry.componentId, entry.fingerprint, manifest, sceneHash);
+        stampManifestData(
+          componentSet,
+          entry.componentId,
+          entry.fingerprint,
+          manifest,
+          sceneHash,
+          variantNamesAfterSync(componentSet, variantScenes)
+        );
         createdNodes.push(componentSet);
         counts.created++;
       } else if (compNodes.length === 1) {
@@ -1023,7 +1889,14 @@
         single.x = 0;
         single.y = setPosY;
         setPosY += single.height + 60;
-        stampManifestData(single, entry.componentId, entry.fingerprint, manifest, sceneHash);
+        stampManifestData(
+          single,
+          entry.componentId,
+          entry.fingerprint,
+          manifest,
+          sceneHash,
+          variantNamesAfterSync(single, variantScenes)
+        );
         createdNodes.push(single);
         counts.created++;
       }
@@ -1421,6 +2294,354 @@
       }
     };
   }
+  function pickVariantComponent(node, step) {
+    if (node.type !== "COMPONENT_SET") return { component: node, matched: true };
+    const wanted = [step.variant, step.type, step.status, step.size].filter(Boolean).map((v) => String(v).toLowerCase());
+    if (wanted.length === 0) return { component: node.defaultVariant, matched: true };
+    let best = null;
+    let bestScore = 0;
+    for (const child of node.children) {
+      if (child.type !== "COMPONENT") continue;
+      const name = child.name.toLowerCase();
+      const score = wanted.filter((v) => name.includes(v)).length;
+      if (score > bestScore) {
+        best = child;
+        bestScore = score;
+      }
+    }
+    if (best && bestScore === wanted.length) return { component: best, matched: true };
+    return { component: best ?? node.defaultVariant, matched: false };
+  }
+  async function applyInstanceText(instance, text) {
+    if (!text) return;
+    const textNode = instance.findOne((n) => n.type === "TEXT");
+    if (!textNode) return;
+    try {
+      const font = textNode.fontName;
+      if (font && font.family) await figma.loadFontAsync(font);
+      textNode.characters = text;
+    } catch (e) {
+    }
+  }
+  function backgroundPaints(tokenId) {
+    if (!tokenId) return [];
+    const variable = findVariableByTokenId(tokenId, "color");
+    if (!variable || variable.resolvedType !== "COLOR") return [];
+    const paint = { type: "SOLID", color: { r: 1, g: 1, b: 1 } };
+    try {
+      return [figma.variables.setBoundVariableForPaint(paint, "color", variable)];
+    } catch (e) {
+      return [];
+    }
+  }
+  function bindLayoutToken(frame, field, tokenId) {
+    if (!tokenId) return;
+    const variable = findVariableByTokenId(tokenId);
+    if (!variable) return;
+    try {
+      frame.setBoundVariable(field, variable);
+    } catch (e) {
+    }
+  }
+  async function assembleCompositionNode(node, stepByPath, nodeById, path, warnings) {
+    const step = stepByPath[path];
+    const source = nodeById[step.existingNodeId];
+    const { component, matched } = pickVariantComponent(source, step);
+    if (!matched) {
+      warnings.push(
+        `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? "-"} type=${step.type ?? "-"}; used "${component.name}"`
+      );
+    }
+    const instance = component.createInstance();
+    instance.name = step.figmaName;
+    await applyInstanceText(instance, step.text);
+    const childEntries = [];
+    (node.children ?? []).forEach(
+      (child, i) => childEntries.push({ child, childPath: `${path}.children[${i}]` })
+    );
+    for (const [slot, slotNodes] of Object.entries(node.slots ?? {})) {
+      slotNodes.forEach(
+        (child, i) => childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]` })
+      );
+    }
+    if (childEntries.length === 0) return instance;
+    const frame = figma.createFrame();
+    frame.name = `${step.figmaName} / composition`;
+    frame.layoutMode = step.layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
+    frame.primaryAxisSizingMode = "AUTO";
+    frame.counterAxisSizingMode = "AUTO";
+    const alignment = figmaAutoLayoutAlignment(step.layout);
+    frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+    frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+    frame.fills = backgroundPaints(step.layout.backgroundToken);
+    bindLayoutToken(frame, "itemSpacing", step.layout.gapToken);
+    bindLayoutToken(frame, "paddingTop", step.layout.paddingToken);
+    bindLayoutToken(frame, "paddingBottom", step.layout.paddingToken);
+    bindLayoutToken(frame, "paddingLeft", step.layout.paddingToken);
+    bindLayoutToken(frame, "paddingRight", step.layout.paddingToken);
+    frame.appendChild(instance);
+    for (const { child, childPath } of childEntries) {
+      frame.appendChild(
+        await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings)
+      );
+    }
+    if (alignment.stretchChildren) {
+      for (const child of frame.children) {
+        try {
+          child.layoutAlign = "STRETCH";
+        } catch (e) {
+        }
+      }
+    }
+    return frame;
+  }
+  function emptyCompositionReport(code, message, suggestion) {
+    return {
+      ok: false,
+      errors: [{ path: "manifest", code, message, suggestion }],
+      mappings: [],
+      usedComponents: [],
+      usedTokens: [],
+      nodeCount: 0,
+      manifestContentHash: null
+    };
+  }
+  function resolveCompositionRequest(payload) {
+    if (typeof payload?.requestText === "string") {
+      const { request, error } = parseCompositionPlanJson(payload.requestText);
+      if (error) {
+        return {
+          request: null,
+          parseReport: {
+            ok: false,
+            errors: [error],
+            mappings: [],
+            usedComponents: [],
+            usedTokens: [],
+            nodeCount: 0,
+            manifestContentHash: null
+          }
+        };
+      }
+      return { request, parseReport: null };
+    }
+    return { request: payload?.request, parseReport: null };
+  }
+  function validateCompositionPlanDryRun(payload) {
+    let manifest = null;
+    try {
+      manifest = requireValidManifest(payload);
+    } catch (e) {
+      const report2 = emptyCompositionReport("invalid-manifest", e.message);
+      return {
+        plan: null,
+        report: report2,
+        assembly: null,
+        canAssemble: false,
+        reason: "manifest\uB97C \uBA3C\uC800 \uBC14\uB85C\uC7A1\uC544\uC8FC\uC138\uC694",
+        reportLines: formatCompositionReportLines(report2, null)
+      };
+    }
+    if (!manifest) {
+      const report2 = emptyCompositionReport(
+        "invalid-manifest",
+        "atom.manifest.json\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. Local Studio\uC5D0\uC11C Pull\uC744 \uBA3C\uC800 \uC2E4\uD589\uD558\uC138\uC694",
+        "Sync & Inspect \uD0ED\uC5D0\uC11C Pull \uD6C4 \uB2E4\uC2DC \uAC80\uC99D\uD558\uC138\uC694"
+      );
+      return {
+        plan: null,
+        report: report2,
+        assembly: null,
+        canAssemble: false,
+        reason: "manifest\uAC00 \uC5C6\uC5B4 \uAC80\uC99D\uD560 \uC218 \uC5C6\uC5B4\uC694",
+        reportLines: formatCompositionReportLines(report2, null)
+      };
+    }
+    const { request, parseReport } = resolveCompositionRequest(payload);
+    if (parseReport) {
+      return {
+        plan: null,
+        report: parseReport,
+        assembly: null,
+        canAssemble: false,
+        reason: "JSON\uC744 \uBA3C\uC800 \uACE0\uCCD0\uC8FC\uC138\uC694",
+        reportLines: formatCompositionReportLines(parseReport, null)
+      };
+    }
+    const { plan, report } = validateCompositionRequest(request, manifest);
+    const assembly = plan ? planCompositionAssembly(plan, manifest, collectExistingFigmaComponents().existing) : null;
+    const gate = compositionCanAssemble(report, assembly);
+    return {
+      plan,
+      report,
+      assembly,
+      canAssemble: gate.canAssemble,
+      reason: gate.reason,
+      reportLines: formatCompositionReportLines(report, assembly)
+    };
+  }
+  async function assembleCompositionPlan(payload) {
+    const manifest = requireValidManifest(payload);
+    if (!manifest) {
+      throw new Error("composition plan \uC870\uB9BD\uC5D0\uB294 atom.manifest.json\uC774 \uD544\uC694\uD569\uB2C8\uB2E4");
+    }
+    const { request, parseReport } = resolveCompositionRequest(payload);
+    if (parseReport) {
+      return {
+        assembled: false,
+        plan: null,
+        report: parseReport,
+        assembly: null,
+        warnings: [],
+        reportLines: formatCompositionReportLines(parseReport, null)
+      };
+    }
+    const { plan, report } = validateCompositionRequest(request, manifest);
+    if (!plan) {
+      return {
+        assembled: false,
+        plan: null,
+        report,
+        assembly: null,
+        warnings: [],
+        reportLines: formatCompositionReportLines(report, null)
+      };
+    }
+    const { existing, nodeById } = collectExistingFigmaComponents();
+    const assembly = planCompositionAssembly(plan, manifest, existing);
+    if (!assembly.ready) {
+      return {
+        assembled: false,
+        plan,
+        report,
+        assembly,
+        warnings: [],
+        reportLines: formatCompositionReportLines(report, assembly)
+      };
+    }
+    const stepByPath = {};
+    for (const step of assembly.steps) stepByPath[step.path] = step;
+    const warnings = [];
+    const assembledRoot = await assembleCompositionNode(
+      plan.root,
+      stepByPath,
+      nodeById,
+      "root",
+      warnings
+    );
+    let root = assembledRoot;
+    if (plan.layout && Object.keys(plan.layout).length > 0) {
+      const frame = figma.createFrame();
+      frame.layoutMode = plan.layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
+      frame.primaryAxisSizingMode = "AUTO";
+      frame.counterAxisSizingMode = "AUTO";
+      const alignment = figmaAutoLayoutAlignment(plan.layout);
+      frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+      frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+      frame.fills = backgroundPaints(plan.layout.backgroundToken);
+      bindLayoutToken(frame, "itemSpacing", plan.layout.gapToken);
+      bindLayoutToken(frame, "paddingTop", plan.layout.paddingToken);
+      bindLayoutToken(frame, "paddingBottom", plan.layout.paddingToken);
+      bindLayoutToken(frame, "paddingLeft", plan.layout.paddingToken);
+      bindLayoutToken(frame, "paddingRight", plan.layout.paddingToken);
+      frame.appendChild(assembledRoot);
+      if (alignment.stretchChildren) {
+        try {
+          assembledRoot.layoutAlign = "STRETCH";
+        } catch (e) {
+        }
+      }
+      root = frame;
+    }
+    root.name = plan.name;
+    let maxY = 0;
+    for (const node of figma.currentPage.children) {
+      if (node !== root) maxY = Math.max(maxY, node.y + node.height + 100);
+    }
+    root.x = 0;
+    root.y = maxY;
+    figma.currentPage.selection = [root];
+    figma.viewport.scrollAndZoomIntoView([root]);
+    return {
+      assembled: true,
+      plan,
+      report,
+      assembly,
+      warnings,
+      reportLines: [
+        `\u{1F9E9} "${plan.name}" \uC870\uB9BD \uC644\uB8CC \xB7 \uB178\uB4DC ${report.nodeCount}\uAC1C`,
+        ...formatCompositionReportLines(report, assembly, warnings)
+      ]
+    };
+  }
+  function collectDriftSnapshot() {
+    const snapshot = { components: [], variables: [] };
+    const pages = [];
+    try {
+      for (const child of figma.root.children) {
+        if (child.type === "PAGE") pages.push(child);
+      }
+    } catch (e) {
+    }
+    if (pages.length === 0) pages.push(figma.currentPage);
+    for (const page of pages) {
+      let nodes = [];
+      try {
+        nodes = page.findAll(
+          (node) => node.type === "COMPONENT_SET" || node.type === "COMPONENT" && node.parent?.type !== "COMPONENT_SET"
+        );
+      } catch (e) {
+        continue;
+      }
+      for (const node of nodes) {
+        const manifestId = getPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId);
+        if (!manifestId) continue;
+        snapshot.components.push({
+          nodeId: node.id,
+          name: node.name,
+          isComponentSet: node.type === "COMPONENT_SET",
+          manifestId,
+          fingerprint: getPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint) || null,
+          contentHash: getPluginDataSafe(node, PLUGIN_DATA_KEYS.contentHash) || null,
+          sceneHash: getPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash) || null,
+          variantNames: node.type === "COMPONENT_SET" ? node.children.filter((child) => child.type === "COMPONENT").map((child) => child.name) : void 0,
+          // Absent/malformed stamp (legacy sync) decodes to undefined and
+          // drift degrades to duplicate/empty-set checks only.
+          expectedVariantNames: decodeVariantNamesStamp(
+            getPluginDataSafe(node, PLUGIN_DATA_KEYS.variantNames)
+          )
+        });
+      }
+    }
+    try {
+      for (const variable of figma.variables.getLocalVariables()) {
+        const tokenId = getPluginDataSafe(variable, PLUGIN_DATA_KEYS.tokenId);
+        if (!tokenId) continue;
+        snapshot.variables.push({
+          variableId: variable.id,
+          name: variable.name,
+          tokenId,
+          contentHash: getPluginDataSafe(variable, PLUGIN_DATA_KEYS.contentHash) || null
+        });
+      }
+    } catch (e) {
+    }
+    return snapshot;
+  }
+  function checkDrift(payload) {
+    const manifest = requireValidManifest(payload);
+    if (!manifest) {
+      return {
+        report: null,
+        reportLines: [
+          "\u274C atom.manifest.json\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.",
+          "Sync \uD0ED\uC5D0\uC11C Local Studio Pull\uC744 \uBA3C\uC800 \uC2E4\uD589\uD55C \uB4A4 \uB2E4\uC2DC \uAC80\uC0AC\uD558\uC138\uC694."
+        ]
+      };
+    }
+    const report = buildDriftReport(manifest, collectDriftSnapshot());
+    return { report, reportLines: formatDriftReportLines(report) };
+  }
   figma.ui.onmessage = async (msg) => {
     try {
       if (msg.type === "SYNC_ALL_TOKENS") {
@@ -1447,6 +2668,27 @@
         const result = await renderCapturedComponents(msg.payload);
         figma.ui.postMessage({ type: "GENERATE_COMPONENTS_SUCCESS", payload: result });
         figma.notify(`\u{1F680} Studio \uC2E4\uC81C DOM \uAE30\uBC18 ${result.setsCount}\uAC1C \uCEF4\uD3EC\uB10C\uD2B8 (${result.variantCount}\uAC1C \uBCC0\uD615) \uC0DD\uC131 \uC644\uB8CC!`);
+      } else if (msg.type === "VALIDATE_COMPOSITION_PLAN") {
+        const result = validateCompositionPlanDryRun(msg.payload);
+        figma.ui.postMessage({ type: "VALIDATE_COMPOSITION_PLAN_RESULT", payload: result });
+      } else if (msg.type === "ASSEMBLE_COMPOSITION_PLAN") {
+        const result = await assembleCompositionPlan(msg.payload);
+        figma.ui.postMessage({ type: "ASSEMBLE_COMPOSITION_PLAN_RESULT", payload: result });
+        if (result.assembled) {
+          figma.notify(`\u{1F9E9} composition plan "${result.plan?.name}" \uC870\uB9BD \uC644\uB8CC (${result.report.nodeCount}\uAC1C \uB178\uB4DC)`);
+        } else if (result.report.errors.length > 0) {
+          figma.notify(`\u274C composition plan \uAC80\uC99D \uC2E4\uD328: ${result.report.errors[0].message}`, { error: true });
+        } else {
+          figma.notify(`\u26A0\uFE0F \uBA3C\uC800 \uB3D9\uAE30\uD654\uD574\uC57C \uD560 \uCEF4\uD3EC\uB10C\uD2B8: ${result.assembly?.missingComponentIds.join(", ")}`, { error: true });
+        }
+      } else if (msg.type === "CHECK_DRIFT") {
+        const result = checkDrift(msg.payload);
+        figma.ui.postMessage({ type: "DRIFT_REPORT_RESULT", payload: result });
+        if (result.report) {
+          figma.notify(
+            result.report.clean ? "\u2705 drift \uC5C6\uC74C: \uBAA8\uB4E0 \uB4F1\uB85D \uD56D\uBAA9\uC774 manifest\uC640 \uC77C\uCE58\uD569\uB2C8\uB2E4." : "\u{1F9ED} drift \uAC80\uC0AC \uC644\uB8CC: \uBCF4\uACE0\uB97C \uD655\uC778\uD558\uC138\uC694 (\uC544\uBB34\uAC83\uB3C4 \uBC14\uAFB8\uC9C0 \uC54A\uC558\uC5B4\uC694)"
+          );
+        }
       } else if (msg.type === "EXPORT_FIGMA_VARIABLES") {
         const result = await exportFigmaVariables();
         figma.ui.postMessage({

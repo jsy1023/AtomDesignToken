@@ -76,7 +76,7 @@ npx atomsystem add realtime-chart
 | `npx atomsystem refactor` | 소스코드 내 하드코딩 탐색 및 리포트 (`--fix`로 자동 치환) |
 | `npx atomsystem studio` | 로컬 웹 스튜디오 · 코드 기반 프리뷰 · 프로젝트 Docs 실행 (`http://localhost:4000`) |
 | `npx atomsystem skill install` | Cursor, Claude Code, Antigravity용 Agent Skill 설치 |
-| `npx atomsystem build-tokens` | `tokens/tokens.json`을 `css/atom-ui.css`로 컴파일 |
+| `npx atomsystem build:tokens` | `tokens/tokens.json`을 `css/atom-ui.css`로 컴파일 |
 | `npx atomsystem add <name>` | 검증된 컴포넌트 또는 기능형 블록 소스 추가 |
 | `npx atomsystem list` | 사용 가능한 컴포넌트 및 블록 전체 목록 출력 |
 | `npx atomsystem manifest` | `atom.manifest.json` 계약 생성 (`--check`: 스튜디오↔프로젝트 drift와 `templates/*.template.json` 참조 검증) |

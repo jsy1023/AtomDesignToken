@@ -61,7 +61,7 @@
     "dev": "next dev",
     "build": "next build",
     "prepublishOnly": "npm run build:lib",
-    "postinstall": "node dist/cli.js postinstall",
+    "postinstall": "node scripts/postinstall.mjs",
     "bump:version": "tsx scripts/bump-version.ts",
     "generate:dist": "tsx scripts/generate-package-distribution.ts",
     "build:lib": "npm run generate:dist && tsup && node scripts/build-studio-spa.mjs",
