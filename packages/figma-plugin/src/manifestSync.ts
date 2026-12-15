@@ -27,12 +27,14 @@ export const PLUGIN_DATA_KEYS = {
 export interface ManifestComponentLike {
   id: string;
   name?: string;
-  sourceHash?: string;
+  sourceHash?: string | null;
   variants?: string[];
   types?: string[];
   statuses?: string[];
   tokenBindings?: Record<string, Record<string, string>>;
   tokenRefs?: string[];
+  /** Hash of resolved SSOT values for tokenRefs; absent in older manifests. */
+  tokenValueHash?: string;
   figma?: {
     componentSetName?: string;
     variantProperties?: Record<string, string[]>;
@@ -233,7 +235,9 @@ export function isLegacySingleComponentName(component: ManifestComponentLike, no
 /**
  * Fingerprint of everything about a component that should trigger an
  * in-place Figma update when it changes: identity, Figma naming, variant
- * axes, token bindings, and the source hash from the manifest.
+ * axes, token bindings, the resolved token *values* behind those bindings
+ * (`tokenValueHash`, so a palette value change updates in place instead of
+ * reporting `unchanged`), and the source hash from the manifest.
  */
 export function componentFingerprint(component: ManifestComponentLike): string {
   return sha256Hex(
@@ -246,6 +250,7 @@ export function componentFingerprint(component: ManifestComponentLike): string {
       statuses: component.statuses ?? [],
       tokenBindings: component.tokenBindings ?? {},
       tokenRefs: component.tokenRefs ?? [],
+      tokenValueHash: component.tokenValueHash ?? null,
       sourceHash: component.sourceHash ?? null,
     })
   );

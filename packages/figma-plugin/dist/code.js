@@ -226,6 +226,7 @@
         statuses: component.statuses ?? [],
         tokenBindings: component.tokenBindings ?? {},
         tokenRefs: component.tokenRefs ?? [],
+        tokenValueHash: component.tokenValueHash ?? null,
         sourceHash: component.sourceHash ?? null
       })
     );

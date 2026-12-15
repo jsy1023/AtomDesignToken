@@ -31,6 +31,13 @@ export interface ManifestComponent {
   /** variableId -> propertyKey -> token id (e.g. --atom-color-primary) */
   tokenBindings: Record<string, Record<string, string>>;
   tokenRefs: string[];
+  /**
+   * sha256 over the resolved SSOT values of `tokenRefs`. Bindings alone only
+   * name variables, so without this a token *value* change (e.g. palette
+   * blue-500) would leave the component fingerprint unchanged and Figma sync
+   * would report `unchanged` even though the design value moved.
+   */
+  tokenValueHash: string;
   figma: {
     componentSetName: string;
     variantProperties: { variant: string[]; type: string[] };
@@ -174,6 +181,77 @@ function collectTokenIds(cwd: string, registry: StudioRegistry): string[] {
     }
   }
   return [...ids].sort();
+}
+
+/**
+ * Resolves every `variable` leaf of the SSOT document to its literal value,
+ * following DTCG references (`{palette.color.blue.500}`) and `var(--x)`
+ * aliases. Used for per-component `tokenValueHash`, so a value-only token
+ * change is visible to consumers (Figma sync) that otherwise only see
+ * binding names. Unresolvable tokens map to null rather than throwing:
+ * malformed SSOT is reported by drift/template validation elsewhere.
+ */
+export function collectResolvedTokenValues(cwd: string): Map<string, string | null> {
+  const byVariable = new Map<string, unknown>();
+  const byPath = new Map<string, unknown>();
+  const tokensPath = path.join(cwd, 'tokens', 'tokens.json');
+  if (!fs.existsSync(tokensPath)) return new Map();
+  let document: unknown;
+  try {
+    document = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+  } catch {
+    return new Map();
+  }
+  const walk = (node: unknown, trail: string[]): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach((item) => walk(item, trail));
+      return;
+    }
+    const record = node as Record<string, unknown>;
+    if ('$value' in record) {
+      byPath.set(trail.join('.'), record.$value);
+      if (typeof record.variable === 'string' && record.variable.startsWith('--')) {
+        byVariable.set(record.variable, record.$value);
+      }
+    }
+    for (const [key, value] of Object.entries(record)) {
+      walk(value, [...trail, key]);
+    }
+  };
+  walk(document, []);
+
+  const resolve = (raw: unknown, depth: number): string | null => {
+    if (raw === null || raw === undefined || depth > 16) return null;
+    if (typeof raw === 'object') {
+      // Structured DTCG values (e.g. typography composites): resolve each
+      // field recursively and canonicalize, so changing fontSize/lineHeight
+      // changes the hash instead of collapsing to "[object Object]".
+      if (Array.isArray(raw)) {
+        return canonicalStringify(raw.map((item) => resolve(item, depth + 1)));
+      }
+      return canonicalStringify(
+        Object.fromEntries(
+          Object.entries(raw as Record<string, unknown>).map(([key, value]) => [
+            key,
+            resolve(value, depth + 1),
+          ])
+        )
+      );
+    }
+    if (typeof raw !== 'string') return String(raw);
+    const reference = raw.match(/^\{(.+)\}$/);
+    if (reference) return resolve(byPath.get(reference[1]), depth + 1);
+    const alias = raw.match(/^var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)$/);
+    if (alias) return resolve(byVariable.get(alias[1]), depth + 1);
+    return raw;
+  };
+
+  const resolved = new Map<string, string | null>();
+  for (const [variable, raw] of byVariable) {
+    resolved.set(variable, resolve(raw, 0));
+  }
+  return resolved;
 }
 
 export function listTemplateFiles(cwd: string): string[] {
@@ -321,6 +399,7 @@ export function buildAtomManifest(
   options?: { port?: number }
 ): { manifest: AtomManifest; templateErrors: string[] } {
   const tokenIds = collectTokenIds(cwd, registry);
+  const tokenValues = collectResolvedTokenValues(cwd);
 
   const components: ManifestComponent[] = [...(registry.components || [])]
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -361,6 +440,13 @@ export function buildAtomManifest(
         statuses: comp.supportedStatuses || [],
         tokenBindings,
         tokenRefs: [...tokenRefs].sort(),
+        tokenValueHash: sha256(
+          canonicalStringify(
+            Object.fromEntries(
+              [...tokenRefs].sort().map((ref) => [ref, tokenValues.get(ref) ?? null])
+            )
+          )
+        ),
         figma: {
           componentSetName: figmaName,
           variantProperties: { variant: variants, type: types },
