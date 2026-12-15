@@ -45,6 +45,7 @@
   },
   "files": [
     "dist",
+    "scripts/postinstall.mjs",
     "tokens",
     "presets",
     "skills",
