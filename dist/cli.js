@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, TOKEN_REPLACEMENTS } from './chunk-ZFHAH7CH.js';
-import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-T7NBKROG.js';
+import { scanAndRefactorDirectory, exportStudioToTokensJson, exportStudioToCSS, exportStudioCustomComponentStyles, TOKEN_REPLACEMENTS } from './chunk-K4226J4T.js';
+import { buildAiComponentSubmissionPrompt, AI_COMPONENT_SUBMISSION_TEMPLATE, isUnifiedTokensDocument, TokenReferenceResolver, AtomTokenSystem, INITIAL_PALETTE_VARIABLES, INITIAL_SEMANTIC_STATUS_TOKENS, resolveStudioComponentId, DEFAULT_COMPONENT_TYPES, INITIAL_STUDIO_THEMES, atomTokens, UNIFIED_TOKENS_DOCUMENT } from './chunk-ZT4Y64PO.js';
 import fs10 from 'fs';
 import path10 from 'path';
 import { fileURLToPath } from 'url';
@@ -620,6 +620,63 @@ function collectTokenIds(cwd, registry) {
   }
   return [...ids].sort();
 }
+function collectResolvedTokenValues(cwd) {
+  const byVariable = /* @__PURE__ */ new Map();
+  const byPath = /* @__PURE__ */ new Map();
+  const tokensPath = path10.join(cwd, "tokens", "tokens.json");
+  if (!fs10.existsSync(tokensPath)) return /* @__PURE__ */ new Map();
+  let document;
+  try {
+    document = JSON.parse(fs10.readFileSync(tokensPath, "utf-8"));
+  } catch {
+    return /* @__PURE__ */ new Map();
+  }
+  const walk = (node, trail) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      node.forEach((item) => walk(item, trail));
+      return;
+    }
+    const record = node;
+    if ("$value" in record) {
+      byPath.set(trail.join("."), record.$value);
+      if (typeof record.variable === "string" && record.variable.startsWith("--")) {
+        byVariable.set(record.variable, record.$value);
+      }
+    }
+    for (const [key, value] of Object.entries(record)) {
+      walk(value, [...trail, key]);
+    }
+  };
+  walk(document, []);
+  const resolve = (raw, depth) => {
+    if (raw === null || raw === void 0 || depth > 16) return null;
+    if (typeof raw === "object") {
+      if (Array.isArray(raw)) {
+        return canonicalStringify(raw.map((item) => resolve(item, depth + 1)));
+      }
+      return canonicalStringify(
+        Object.fromEntries(
+          Object.entries(raw).map(([key, value]) => [
+            key,
+            resolve(value, depth + 1)
+          ])
+        )
+      );
+    }
+    if (typeof raw !== "string") return String(raw);
+    const reference = raw.match(/^\{(.+)\}$/);
+    if (reference) return resolve(byPath.get(reference[1]), depth + 1);
+    const alias = raw.match(/^var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)$/);
+    if (alias) return resolve(byVariable.get(alias[1]), depth + 1);
+    return raw;
+  };
+  const resolved = /* @__PURE__ */ new Map();
+  for (const [variable, raw] of byVariable) {
+    resolved.set(variable, resolve(raw, 0));
+  }
+  return resolved;
+}
 function listTemplateFiles(cwd) {
   const dir = path10.join(cwd, ATOM_TEMPLATES_REL_DIR);
   if (!fs10.existsSync(dir) || !fs10.statSync(dir).isDirectory()) return [];
@@ -717,6 +774,7 @@ function validateTemplate(template, components, tokenIds, relPath = `templates/$
 }
 function buildAtomManifest(cwd, registry, options) {
   const tokenIds = collectTokenIds(cwd, registry);
+  const tokenValues = collectResolvedTokenValues(cwd);
   const components = [...registry.components || []].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map((comp) => {
     const sourcePath = comp.sourceFile ? toPosix(comp.sourceFile) : null;
     const tokenBindings = {};
@@ -752,6 +810,13 @@ function buildAtomManifest(cwd, registry, options) {
       statuses: comp.supportedStatuses || [],
       tokenBindings,
       tokenRefs: [...tokenRefs].sort(),
+      tokenValueHash: sha256(
+        canonicalStringify(
+          Object.fromEntries(
+            [...tokenRefs].sort().map((ref) => [ref, tokenValues.get(ref) ?? null])
+          )
+        )
+      ),
       figma: {
         componentSetName: figmaName,
         variantProperties: { variant: variants, type: types }
@@ -3768,7 +3833,7 @@ function showVersion() {
     const pkg = JSON.parse(fs10.readFileSync(pkgPath, "utf-8"));
     console.log(`atomsystem v${pkg.version}`);
   } else {
-    console.log("atomsystem v0.18.0");
+    console.log("atomsystem v0.16.0");
   }
 }
 function handleAnalyze() {
