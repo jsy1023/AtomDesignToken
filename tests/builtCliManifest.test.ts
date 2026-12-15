@@ -2,18 +2,29 @@ import { execFileSync, spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * Guard against a stale committed dist/.
+ * Guard against a stale built CLI.
  *
- * `bin.atomsystem` and `postinstall` both run dist/cli.js, and dist/ is
- * tracked in git, so a source change that is never rebuilt ships a CLI
- * missing new commands (this happened with `manifest`). These tests run
- * the *built* CLI as-is — they intentionally do not rebuild, so a stale
- * committed dist fails here instead of reaching users.
+ * `bin.atomsystem` and `postinstall` both run dist/cli.js. dist/ is a
+ * build artifact (gitignored, built by prepublishOnly), so on a clean
+ * checkout it may not exist yet — build it first, then run the *built*
+ * CLI to prove the shipped artifact exposes current commands (a stale
+ * dist once shipped without `manifest`).
  */
 const BUILT_CLI = path.resolve(process.cwd(), 'dist', 'cli.js');
+
+beforeAll(() => {
+  if (!fs.existsSync(BUILT_CLI)) {
+    execFileSync('npm', ['run', 'build:lib'], {
+      cwd: process.cwd(),
+      encoding: 'utf-8',
+      timeout: 180_000,
+      stdio: 'pipe',
+    });
+  }
+}, 200_000);
 
 const tempDirs: string[] = [];
 
@@ -28,7 +39,7 @@ describe('built CLI (dist/cli.js) freshness', () => {
   it('exists and lists the manifest command in --help', () => {
     expect(
       fs.existsSync(BUILT_CLI),
-      'dist/cli.js is missing — run `npm run build:lib` and commit dist/'
+      'dist/cli.js is missing even after `npm run build:lib`'
     ).toBe(true);
 
     const help = execFileSync(process.execPath, [BUILT_CLI, '--help'], {
