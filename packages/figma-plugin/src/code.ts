@@ -7,6 +7,8 @@
 import {
   PLUGIN_DATA_KEYS,
   canonicalStringify,
+  decodeVariantNamesStamp,
+  encodeVariantNamesStamp,
   pascalCaseId,
   planManifestSync,
   planRemovedVariables,
@@ -17,6 +19,22 @@ import {
   type ExistingFigmaComponent,
   type ManifestSyncPlanEntry,
 } from './manifestSync';
+import {
+  compositionCanAssemble,
+  formatCompositionReportLines,
+  parseCompositionPlanJson,
+  planCompositionAssembly,
+  validateCompositionRequest,
+  type AssemblyStep,
+  type CompositionNode,
+  type CompositionPlan,
+  type CompositionReport,
+} from './compositionPlan';
+import {
+  buildDriftReport,
+  formatDriftReportLines,
+  type FigmaDriftSnapshot,
+} from './driftReport';
 
 figma.showUI(__html__, { width: 500, height: 740, themeColors: true });
 
@@ -178,12 +196,30 @@ function setPluginDataSafe(node: any, key: string, value: string) {
   } catch (e) {}
 }
 
+/**
+ * Variant names as they stand right after a sync: the set's actual child
+ * names (Figma may have normalized them in combineAsVariants, and retained
+ * legacy variants are part of the baseline), or the synced scene names for
+ * a single component. Stamped so drift can compare variant names exactly.
+ */
+function variantNamesAfterSync(node: any, variantScenes: any[]): string[] {
+  if (node?.type === 'COMPONENT_SET' && Array.isArray(node.children)) {
+    return node.children
+      .filter((child: any) => child.type === 'COMPONENT')
+      .map((child: any) => child.name);
+  }
+  return variantScenes
+    .map((scene: any) => scene?.name)
+    .filter((name: any) => typeof name === 'string' && name.trim().length > 0);
+}
+
 function stampManifestData(
   node: any,
   componentId: string,
   fingerprint: string,
   manifest: AtomManifestLike | null,
-  sceneHash?: string
+  sceneHash?: string,
+  variantNames?: string[]
 ) {
   setPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId, componentId);
   setPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint, fingerprint);
@@ -192,6 +228,15 @@ function stampManifestData(
     setPluginDataSafe(node, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
   }
   if (sceneHash) setPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash, sceneHash);
+  if (variantNames) {
+    // Oversized sets encode to null: clear any stale stamp so drift falls
+    // back to legacy behavior instead of comparing against a partial set.
+    setPluginDataSafe(
+      node,
+      PLUGIN_DATA_KEYS.variantNames,
+      encodeVariantNamesStamp(variantNames) ?? ''
+    );
+  }
 }
 
 // ============================================================================
@@ -788,7 +833,14 @@ function updateExistingComponentNode(
     }
   }
 
-  stampManifestData(node, entry.componentId, entry.fingerprint, manifest, sceneHash);
+  stampManifestData(
+    node,
+    entry.componentId,
+    entry.fingerprint,
+    manifest,
+    sceneHash,
+    variantNamesAfterSync(node, variantScenes)
+  );
   return {
     node,
     createdVariants: newComponents.length,
@@ -872,7 +924,14 @@ async function renderCapturedComponents(payload: any) {
       if (entry.action === 'unchanged' && storedSceneHash === sceneHash) {
         // Same manifest fingerprint and same captured scenes: no rebuild,
         // no duplicate. Just refresh the sync stamps.
-        stampManifestData(existingNode, entry.componentId, entry.fingerprint, manifest, sceneHash);
+        stampManifestData(
+          existingNode,
+          entry.componentId,
+          entry.fingerprint,
+          manifest,
+          sceneHash,
+          variantNamesAfterSync(existingNode, variantScenes)
+        );
         counts.unchanged++;
         createdNodes.push(existingNode);
         continue;
@@ -895,7 +954,14 @@ async function renderCapturedComponents(payload: any) {
       componentSet.x = 0;
       componentSet.y = setPosY;
       setPosY += componentSet.height + 100;
-      stampManifestData(componentSet, entry.componentId, entry.fingerprint, manifest, sceneHash);
+      stampManifestData(
+        componentSet,
+        entry.componentId,
+        entry.fingerprint,
+        manifest,
+        sceneHash,
+        variantNamesAfterSync(componentSet, variantScenes)
+      );
       createdNodes.push(componentSet);
       counts.created++;
     } else if (compNodes.length === 1) {
@@ -904,7 +970,14 @@ async function renderCapturedComponents(payload: any) {
       single.x = 0;
       single.y = setPosY;
       setPosY += single.height + 60;
-      stampManifestData(single, entry.componentId, entry.fingerprint, manifest, sceneHash);
+      stampManifestData(
+        single,
+        entry.componentId,
+        entry.fingerprint,
+        manifest,
+        sceneHash,
+        variantNamesAfterSync(single, variantScenes)
+      );
       createdNodes.push(single);
       counts.created++;
     }
@@ -1389,6 +1462,360 @@ async function exportFigmaVariables() {
 }
 
 // ============================================================================
+// 5b. CONVERSATIONAL COMPOSITION PLAN ASSEMBLY
+// ============================================================================
+// The AI conversation emits a structured design request; the pure core in
+// compositionPlan.ts validates it against the manifest (registered
+// component ids/props/variants/token refs only). Assembly instantiates the
+// already-synced component sets — it never draws freeform layers and never
+// invents a component that has not been synced. If validation fails or any
+// component is missing from the file, nothing is created (atomic refusal)
+// and the report explains exactly what to fix or sync first.
+
+function pickVariantComponent(
+  node: ComponentSetNode | ComponentNode,
+  step: AssemblyStep
+): { component: ComponentNode; matched: boolean } {
+  if (node.type !== 'COMPONENT_SET') return { component: node, matched: true };
+  const wanted = [step.variant, step.type, step.status, step.size]
+    .filter(Boolean)
+    .map((v) => String(v).toLowerCase());
+  if (wanted.length === 0) return { component: node.defaultVariant, matched: true };
+  let best: ComponentNode | null = null;
+  let bestScore = 0;
+  for (const child of node.children) {
+    if (child.type !== 'COMPONENT') continue;
+    const name = child.name.toLowerCase();
+    const score = wanted.filter((v) => name.includes(v)).length;
+    if (score > bestScore) {
+      best = child;
+      bestScore = score;
+    }
+  }
+  if (best && bestScore === wanted.length) return { component: best, matched: true };
+  return { component: best ?? node.defaultVariant, matched: false };
+}
+
+async function applyInstanceText(instance: InstanceNode, text: string | null) {
+  if (!text) return;
+  const textNode = instance.findOne((n: SceneNode) => n.type === 'TEXT') as TextNode | null;
+  if (!textNode) return;
+  try {
+    const font = textNode.fontName as FontName;
+    if (font && font.family) await figma.loadFontAsync(font);
+    textNode.characters = text;
+  } catch (e) {}
+}
+
+function bindLayoutToken(frame: FrameNode, field: string, tokenId: string | undefined) {
+  if (!tokenId) return;
+  const variable = findVariableByTokenId(tokenId);
+  if (!variable) return;
+  try {
+    (frame as any).setBoundVariable(field, variable);
+  } catch (e) {}
+}
+
+async function assembleCompositionNode(
+  node: CompositionNode,
+  stepByPath: Record<string, AssemblyStep>,
+  nodeById: Record<string, ComponentSetNode | ComponentNode>,
+  path: string,
+  warnings: string[]
+): Promise<SceneNode> {
+  const step = stepByPath[path];
+  const source = nodeById[step.existingNodeId as string];
+  const { component, matched } = pickVariantComponent(source, step);
+  if (!matched) {
+    warnings.push(
+      `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? '-'} type=${step.type ?? '-'}; used "${component.name}"`
+    );
+  }
+  const instance = component.createInstance();
+  instance.name = step.figmaName;
+  await applyInstanceText(instance, step.text);
+
+  const childEntries: { child: CompositionNode; childPath: string }[] = [];
+  (node.children ?? []).forEach((child, i) =>
+    childEntries.push({ child, childPath: `${path}.children[${i}]` })
+  );
+  for (const [slot, slotNodes] of Object.entries(node.slots ?? {})) {
+    slotNodes.forEach((child, i) =>
+      childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]` })
+    );
+  }
+  if (childEntries.length === 0) return instance;
+
+  // Instances cannot host arbitrary children, so a node with children is
+  // assembled as an auto-layout wrapper frame holding the component
+  // instance plus its child assemblies. Gap/padding bind to the plan's
+  // layout token variables when they exist in the file.
+  const frame = figma.createFrame();
+  frame.name = `${step.figmaName} / composition`;
+  frame.layoutMode = step.layout.direction === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
+  frame.primaryAxisSizingMode = 'AUTO';
+  frame.counterAxisSizingMode = 'AUTO';
+  frame.fills = [];
+  bindLayoutToken(frame, 'itemSpacing', step.layout.gapToken);
+  bindLayoutToken(frame, 'paddingTop', step.layout.paddingToken);
+  bindLayoutToken(frame, 'paddingBottom', step.layout.paddingToken);
+  bindLayoutToken(frame, 'paddingLeft', step.layout.paddingToken);
+  bindLayoutToken(frame, 'paddingRight', step.layout.paddingToken);
+  frame.appendChild(instance);
+  for (const { child, childPath } of childEntries) {
+    frame.appendChild(
+      await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings)
+    );
+  }
+  return frame;
+}
+
+function emptyCompositionReport(code: string, message: string, suggestion?: string): CompositionReport {
+  return {
+    ok: false,
+    errors: [{ path: 'manifest', code, message, suggestion }],
+    mappings: [],
+    usedComponents: [],
+    usedTokens: [],
+    nodeCount: 0,
+    manifestContentHash: null,
+  };
+}
+
+/** UI pastes raw JSON text; API callers may send a parsed request object. */
+function resolveCompositionRequest(payload: any): { request: unknown; parseReport: CompositionReport | null } {
+  if (typeof payload?.requestText === 'string') {
+    const { request, error } = parseCompositionPlanJson(payload.requestText);
+    if (error) {
+      return {
+        request: null,
+        parseReport: {
+          ok: false,
+          errors: [error],
+          mappings: [],
+          usedComponents: [],
+          usedTokens: [],
+          nodeCount: 0,
+          manifestContentHash: null,
+        },
+      };
+    }
+    return { request, parseReport: null };
+  }
+  return { request: payload?.request, parseReport: null };
+}
+
+/**
+ * Dry-run for the plugin UI: validate + assembly-plan only, creates
+ * nothing. Every failure (no/tampered manifest, bad JSON, invalid plan,
+ * missing synced components) returns the same structured report so the UI
+ * can gate its assemble button on compositionCanAssemble.
+ */
+function validateCompositionPlanDryRun(payload: any) {
+  let manifest: AtomManifestLike | null = null;
+  try {
+    manifest = requireValidManifest(payload);
+  } catch (e: any) {
+    const report = emptyCompositionReport('invalid-manifest', e.message);
+    return {
+      plan: null,
+      report,
+      assembly: null,
+      canAssemble: false,
+      reason: 'manifest를 먼저 바로잡아주세요',
+      reportLines: formatCompositionReportLines(report, null),
+    };
+  }
+  if (!manifest) {
+    const report = emptyCompositionReport(
+      'invalid-manifest',
+      'atom.manifest.json이 없습니다. Local Studio에서 Pull을 먼저 실행하세요',
+      'Sync & Inspect 탭에서 Pull 후 다시 검증하세요'
+    );
+    return {
+      plan: null,
+      report,
+      assembly: null,
+      canAssemble: false,
+      reason: 'manifest가 없어 검증할 수 없어요',
+      reportLines: formatCompositionReportLines(report, null),
+    };
+  }
+  const { request, parseReport } = resolveCompositionRequest(payload);
+  if (parseReport) {
+    return {
+      plan: null,
+      report: parseReport,
+      assembly: null,
+      canAssemble: false,
+      reason: 'JSON을 먼저 고쳐주세요',
+      reportLines: formatCompositionReportLines(parseReport, null),
+    };
+  }
+  const { plan, report } = validateCompositionRequest(request, manifest);
+  const assembly = plan
+    ? planCompositionAssembly(plan, manifest, collectExistingFigmaComponents().existing)
+    : null;
+  const gate = compositionCanAssemble(report, assembly);
+  return {
+    plan,
+    report,
+    assembly,
+    canAssemble: gate.canAssemble,
+    reason: gate.reason,
+    reportLines: formatCompositionReportLines(report, assembly),
+  };
+}
+
+async function assembleCompositionPlan(payload: any) {
+  const manifest = requireValidManifest(payload);
+  if (!manifest) {
+    throw new Error('composition plan 조립에는 atom.manifest.json이 필요합니다');
+  }
+  const { request, parseReport } = resolveCompositionRequest(payload);
+  if (parseReport) {
+    return {
+      assembled: false,
+      plan: null,
+      report: parseReport,
+      assembly: null,
+      warnings: [] as string[],
+      reportLines: formatCompositionReportLines(parseReport, null),
+    };
+  }
+  const { plan, report } = validateCompositionRequest(request, manifest);
+  if (!plan) {
+    return {
+      assembled: false,
+      plan: null,
+      report,
+      assembly: null,
+      warnings: [] as string[],
+      reportLines: formatCompositionReportLines(report, null),
+    };
+  }
+  const { existing, nodeById } = collectExistingFigmaComponents();
+  const assembly = planCompositionAssembly(plan, manifest, existing);
+  if (!assembly.ready) {
+    return {
+      assembled: false,
+      plan,
+      report,
+      assembly,
+      warnings: [] as string[],
+      reportLines: formatCompositionReportLines(report, assembly),
+    };
+  }
+
+  const stepByPath: Record<string, AssemblyStep> = {};
+  for (const step of assembly.steps) stepByPath[step.path] = step;
+  const warnings: string[] = [];
+  const root = await assembleCompositionNode(plan.root, stepByPath, nodeById, 'root', warnings);
+  root.name = plan.name;
+  let maxY = 0;
+  for (const node of figma.currentPage.children) {
+    if (node !== root) maxY = Math.max(maxY, node.y + node.height + 100);
+  }
+  root.x = 0;
+  root.y = maxY;
+  figma.currentPage.selection = [root];
+  figma.viewport.scrollAndZoomIntoView([root]);
+  return {
+    assembled: true,
+    plan,
+    report,
+    assembly,
+    warnings,
+    reportLines: [
+      `🧩 "${plan.name}" 조립 완료 · 노드 ${report.nodeCount}개`,
+      ...formatCompositionReportLines(report, assembly, warnings),
+    ],
+  };
+}
+
+
+// --- Drift detection adapter (read-only) -----------------------------------
+// Collects the pluginData stamps written by the idempotent sync and hands
+// them to the pure drift core. This path never mutates the document:
+// reconciliation is an explicit user choice, never a silent overwrite.
+function collectDriftSnapshot(): FigmaDriftSnapshot {
+  const snapshot: FigmaDriftSnapshot = { components: [], variables: [] };
+  const pages: PageNode[] = [];
+  try {
+    for (const child of figma.root.children) {
+      if (child.type === 'PAGE') pages.push(child as PageNode);
+    }
+  } catch (e) {}
+  if (pages.length === 0) pages.push(figma.currentPage);
+
+  for (const page of pages) {
+    let nodes: SceneNode[] = [];
+    try {
+      nodes = page.findAll(
+        (node: SceneNode) =>
+          node.type === 'COMPONENT_SET' ||
+          (node.type === 'COMPONENT' && node.parent?.type !== 'COMPONENT_SET')
+      );
+    } catch (e) {
+      continue;
+    }
+    for (const node of nodes) {
+      const manifestId = getPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId);
+      if (!manifestId) continue;
+      snapshot.components.push({
+        nodeId: node.id,
+        name: node.name,
+        isComponentSet: node.type === 'COMPONENT_SET',
+        manifestId,
+        fingerprint: getPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint) || null,
+        contentHash: getPluginDataSafe(node, PLUGIN_DATA_KEYS.contentHash) || null,
+        sceneHash: getPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash) || null,
+        variantNames:
+          node.type === 'COMPONENT_SET'
+            ? (node as ComponentSetNode).children
+                .filter((child) => child.type === 'COMPONENT')
+                .map((child) => child.name)
+            : undefined,
+        // Absent/malformed stamp (legacy sync) decodes to undefined and
+        // drift degrades to duplicate/empty-set checks only.
+        expectedVariantNames: decodeVariantNamesStamp(
+          getPluginDataSafe(node, PLUGIN_DATA_KEYS.variantNames)
+        ),
+      });
+    }
+  }
+
+  try {
+    for (const variable of figma.variables.getLocalVariables()) {
+      const tokenId = getPluginDataSafe(variable, PLUGIN_DATA_KEYS.tokenId);
+      if (!tokenId) continue;
+      snapshot.variables.push({
+        variableId: variable.id,
+        name: variable.name,
+        tokenId,
+        contentHash: getPluginDataSafe(variable, PLUGIN_DATA_KEYS.contentHash) || null,
+      });
+    }
+  } catch (e) {}
+  return snapshot;
+}
+
+function checkDrift(payload: any) {
+  const manifest = requireValidManifest(payload);
+  if (!manifest) {
+    return {
+      report: null,
+      reportLines: [
+        '❌ atom.manifest.json이 없습니다.',
+        'Sync 탭에서 Local Studio Pull을 먼저 실행한 뒤 다시 검사하세요.',
+      ],
+    };
+  }
+  const report = buildDriftReport(manifest, collectDriftSnapshot());
+  return { report, reportLines: formatDriftReportLines(report) };
+}
+
+// ============================================================================
 // 6. MESSAGE DISPATCHER
 // ============================================================================
 figma.ui.onmessage = async (msg: any) => {
@@ -1417,6 +1844,29 @@ figma.ui.onmessage = async (msg: any) => {
       const result = await renderCapturedComponents(msg.payload);
       figma.ui.postMessage({ type: 'GENERATE_COMPONENTS_SUCCESS', payload: result });
       figma.notify(`🚀 Studio 실제 DOM 기반 ${result.setsCount}개 컴포넌트 (${result.variantCount}개 변형) 생성 완료!`);
+    } else if (msg.type === 'VALIDATE_COMPOSITION_PLAN') {
+      const result = validateCompositionPlanDryRun(msg.payload);
+      figma.ui.postMessage({ type: 'VALIDATE_COMPOSITION_PLAN_RESULT', payload: result });
+    } else if (msg.type === 'ASSEMBLE_COMPOSITION_PLAN') {
+      const result = await assembleCompositionPlan(msg.payload);
+      figma.ui.postMessage({ type: 'ASSEMBLE_COMPOSITION_PLAN_RESULT', payload: result });
+      if (result.assembled) {
+        figma.notify(`🧩 composition plan "${result.plan?.name}" 조립 완료 (${result.report.nodeCount}개 노드)`);
+      } else if (result.report.errors.length > 0) {
+        figma.notify(`❌ composition plan 검증 실패: ${result.report.errors[0].message}`, { error: true });
+      } else {
+        figma.notify(`⚠️ 먼저 동기화해야 할 컴포넌트: ${result.assembly?.missingComponentIds.join(', ')}`, { error: true });
+      }
+    } else if (msg.type === 'CHECK_DRIFT') {
+      const result = checkDrift(msg.payload);
+      figma.ui.postMessage({ type: 'DRIFT_REPORT_RESULT', payload: result });
+      if (result.report) {
+        figma.notify(
+          result.report.clean
+            ? '✅ drift 없음: 모든 등록 항목이 manifest와 일치합니다.'
+            : '🧭 drift 검사 완료: 보고를 확인하세요 (아무것도 바꾸지 않았어요)'
+        );
+      }
     } else if (msg.type === 'EXPORT_FIGMA_VARIABLES') {
       const result = await exportFigmaVariables();
       figma.ui.postMessage({
