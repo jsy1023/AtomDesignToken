@@ -4,6 +4,7 @@ import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   buildAtomManifest,
+  collectResolvedTokenValues,
   validateTemplate,
   type AtomManifest,
   type TemplateNode,
@@ -192,5 +193,34 @@ describe('Button vertical slice: token -> CSS -> React -> template -> manifest -
     expect(updatePlan.entries[0].existingNodeId).toBe('1:2');
     expect(updatePlan.entries[0].adopt).toBe(false);
     expect(updatePlan.counts.create).toBe(0);
+  });
+});
+
+describe('structured token values in tokenValueHash', () => {
+  it('canonicalizes composite typography values instead of "[object Object]"', () => {
+    const proj = createFixtureProject();
+    const before = collectResolvedTokenValues(proj).get('--atom-font-display');
+    expect(before).toBeTruthy();
+    expect(before).not.toContain('[object Object]');
+    expect(before).toContain('fontSize');
+    expect(before).toContain('lineHeight');
+
+    const tokensPath = path.join(proj, 'tokens', 'tokens.json');
+    const tokens = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    // Mutate whichever node owns --atom-font-display's composite value.
+    const mutate = (node: any): boolean => {
+      if (!node || typeof node !== 'object') return false;
+      if (node.variable === '--atom-font-display' && node.$value?.fontSize) {
+        node.$value.fontSize = '40px';
+        return true;
+      }
+      return Object.values(node).some(mutate);
+    };
+    expect(mutate(tokens)).toBe(true);
+    fs.writeFileSync(tokensPath, `${JSON.stringify(tokens, null, 2)}\n`, 'utf-8');
+
+    const after = collectResolvedTokenValues(proj).get('--atom-font-display');
+    expect(after).toContain('40px');
+    expect(after).not.toBe(before);
   });
 });

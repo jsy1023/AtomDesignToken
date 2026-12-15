@@ -191,7 +191,7 @@ function collectTokenIds(cwd: string, registry: StudioRegistry): string[] {
  * binding names. Unresolvable tokens map to null rather than throwing:
  * malformed SSOT is reported by drift/template validation elsewhere.
  */
-function collectResolvedTokenValues(cwd: string): Map<string, string | null> {
+export function collectResolvedTokenValues(cwd: string): Map<string, string | null> {
   const byVariable = new Map<string, unknown>();
   const byPath = new Map<string, unknown>();
   const tokensPath = path.join(cwd, 'tokens', 'tokens.json');
@@ -223,6 +223,22 @@ function collectResolvedTokenValues(cwd: string): Map<string, string | null> {
 
   const resolve = (raw: unknown, depth: number): string | null => {
     if (raw === null || raw === undefined || depth > 16) return null;
+    if (typeof raw === 'object') {
+      // Structured DTCG values (e.g. typography composites): resolve each
+      // field recursively and canonicalize, so changing fontSize/lineHeight
+      // changes the hash instead of collapsing to "[object Object]".
+      if (Array.isArray(raw)) {
+        return canonicalStringify(raw.map((item) => resolve(item, depth + 1)));
+      }
+      return canonicalStringify(
+        Object.fromEntries(
+          Object.entries(raw as Record<string, unknown>).map(([key, value]) => [
+            key,
+            resolve(value, depth + 1),
+          ])
+        )
+      );
+    }
     if (typeof raw !== 'string') return String(raw);
     const reference = raw.match(/^\{(.+)\}$/);
     if (reference) return resolve(byPath.get(reference[1]), depth + 1);
