@@ -363,10 +363,11 @@ export function validateTemplate(
           (key === 'variant' || key === 'variable') &&
           typeof value === 'string' &&
           component.variants.length > 0 &&
-          !component.variants.includes(value)
+          !component.variants.includes(value) &&
+          !component.types.includes(value)
         ) {
           errors.push(
-            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}" (known: ${component.variants.join(', ')})`
+            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}" (known: ${[...component.variants, ...component.types].join(', ')})`
           );
         }
         if (

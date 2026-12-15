@@ -33,6 +33,10 @@ AI coding assistants (Cursor, Claude Code, Antigravity, Windsurf) build fast—b
 
 ---
 
+## ⚠️ Prerequisite: Tailwind CSS
+
+Components use Tailwind utility classes for layout. Install `tailwindcss` and `@tailwindcss/postcss`, and add `@import "tailwindcss";` to your global CSS — without it, components render unstyled. `npx atomsystem init` prints this reminder too.
+
 ## ⚡ Quick Start (30 Seconds)
 
 ### 1. Initialize & Launch Guided Onboarding
