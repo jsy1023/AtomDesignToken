@@ -84,6 +84,36 @@ const LAYOUT_ENUMS: Record<string, string[]> = {
   align: ['start', 'center', 'end', 'stretch'],
   justify: ['start', 'center', 'end', 'space-between'],
 };
+export interface FigmaAutoLayoutAlignment {
+  primaryAxisAlignItems: 'MIN' | 'CENTER' | 'MAX' | 'SPACE_BETWEEN';
+  counterAxisAlignItems: 'MIN' | 'CENTER' | 'MAX';
+  /** align: stretch has no counter-axis value; children stretch instead. */
+  stretchChildren: boolean;
+}
+
+/**
+ * Maps validated plan layout align/justify onto Figma auto-layout fields so
+ * assembly applies what validation accepted (never silently drops it).
+ */
+export function figmaAutoLayoutAlignment(
+  layout: Record<string, string> | undefined
+): FigmaAutoLayoutAlignment {
+  const justify = layout?.justify;
+  const align = layout?.align;
+  return {
+    primaryAxisAlignItems:
+      justify === 'center'
+        ? 'CENTER'
+        : justify === 'end'
+          ? 'MAX'
+          : justify === 'space-between'
+            ? 'SPACE_BETWEEN'
+            : 'MIN',
+    counterAxisAlignItems: align === 'center' ? 'CENTER' : align === 'end' ? 'MAX' : 'MIN',
+    stretchChildren: align === 'stretch',
+  };
+}
+
 const MAX_DEPTH = 12;
 const MAX_NODES = 200;
 

@@ -376,6 +376,15 @@
     align: ["start", "center", "end", "stretch"],
     justify: ["start", "center", "end", "space-between"]
   };
+  function figmaAutoLayoutAlignment(layout) {
+    const justify = layout?.justify;
+    const align = layout?.align;
+    return {
+      primaryAxisAlignItems: justify === "center" ? "CENTER" : justify === "end" ? "MAX" : justify === "space-between" ? "SPACE_BETWEEN" : "MIN",
+      counterAxisAlignItems: align === "center" ? "CENTER" : align === "end" ? "MAX" : "MIN",
+      stretchChildren: align === "stretch"
+    };
+  }
   var MAX_DEPTH = 12;
   var MAX_NODES = 200;
   var RAW_VALUE_PATTERNS = [
@@ -2314,6 +2323,17 @@
     } catch (e) {
     }
   }
+  function backgroundPaints(tokenId) {
+    if (!tokenId) return [];
+    const variable = findVariableByTokenId(tokenId, "color");
+    if (!variable || variable.resolvedType !== "COLOR") return [];
+    const paint = { type: "SOLID", color: { r: 1, g: 1, b: 1 } };
+    try {
+      return [figma.variables.setBoundVariableForPaint(paint, "color", variable)];
+    } catch (e) {
+      return [];
+    }
+  }
   function bindLayoutToken(frame, field, tokenId) {
     if (!tokenId) return;
     const variable = findVariableByTokenId(tokenId);
@@ -2350,7 +2370,10 @@
     frame.layoutMode = step.layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
     frame.primaryAxisSizingMode = "AUTO";
     frame.counterAxisSizingMode = "AUTO";
-    frame.fills = [];
+    const alignment = figmaAutoLayoutAlignment(step.layout);
+    frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+    frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+    frame.fills = backgroundPaints(step.layout.backgroundToken);
     bindLayoutToken(frame, "itemSpacing", step.layout.gapToken);
     bindLayoutToken(frame, "paddingTop", step.layout.paddingToken);
     bindLayoutToken(frame, "paddingBottom", step.layout.paddingToken);
@@ -2361,6 +2384,14 @@
       frame.appendChild(
         await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings)
       );
+    }
+    if (alignment.stretchChildren) {
+      for (const child of frame.children) {
+        try {
+          child.layoutAlign = "STRETCH";
+        } catch (e) {
+        }
+      }
     }
     return frame;
   }
@@ -2491,7 +2522,37 @@
     const stepByPath = {};
     for (const step of assembly.steps) stepByPath[step.path] = step;
     const warnings = [];
-    const root = await assembleCompositionNode(plan.root, stepByPath, nodeById, "root", warnings);
+    const assembledRoot = await assembleCompositionNode(
+      plan.root,
+      stepByPath,
+      nodeById,
+      "root",
+      warnings
+    );
+    let root = assembledRoot;
+    if (plan.layout && Object.keys(plan.layout).length > 0) {
+      const frame = figma.createFrame();
+      frame.layoutMode = plan.layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
+      frame.primaryAxisSizingMode = "AUTO";
+      frame.counterAxisSizingMode = "AUTO";
+      const alignment = figmaAutoLayoutAlignment(plan.layout);
+      frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+      frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+      frame.fills = backgroundPaints(plan.layout.backgroundToken);
+      bindLayoutToken(frame, "itemSpacing", plan.layout.gapToken);
+      bindLayoutToken(frame, "paddingTop", plan.layout.paddingToken);
+      bindLayoutToken(frame, "paddingBottom", plan.layout.paddingToken);
+      bindLayoutToken(frame, "paddingLeft", plan.layout.paddingToken);
+      bindLayoutToken(frame, "paddingRight", plan.layout.paddingToken);
+      frame.appendChild(assembledRoot);
+      if (alignment.stretchChildren) {
+        try {
+          assembledRoot.layoutAlign = "STRETCH";
+        } catch (e) {
+        }
+      }
+      root = frame;
+    }
     root.name = plan.name;
     let maxY = 0;
     for (const node of figma.currentPage.children) {

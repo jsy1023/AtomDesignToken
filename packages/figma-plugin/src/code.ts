@@ -21,6 +21,7 @@ import {
 } from './manifestSync';
 import {
   compositionCanAssemble,
+  figmaAutoLayoutAlignment,
   formatCompositionReportLines,
   parseCompositionPlanJson,
   planCompositionAssembly,
@@ -1507,6 +1508,19 @@ async function applyInstanceText(instance: InstanceNode, text: string | null) {
   } catch (e) {}
 }
 
+/** Token-bound background fill for a validated backgroundToken, else none. */
+function backgroundPaints(tokenId: string | undefined): Paint[] {
+  if (!tokenId) return [];
+  const variable = findVariableByTokenId(tokenId, 'color');
+  if (!variable || variable.resolvedType !== 'COLOR') return [];
+  const paint: SolidPaint = { type: 'SOLID', color: { r: 1, g: 1, b: 1 } };
+  try {
+    return [figma.variables.setBoundVariableForPaint(paint, 'color', variable)];
+  } catch (e) {
+    return [];
+  }
+}
+
 function bindLayoutToken(frame: FrameNode, field: string, tokenId: string | undefined) {
   if (!tokenId) return;
   const variable = findVariableByTokenId(tokenId);
@@ -1555,7 +1569,10 @@ async function assembleCompositionNode(
   frame.layoutMode = step.layout.direction === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
   frame.primaryAxisSizingMode = 'AUTO';
   frame.counterAxisSizingMode = 'AUTO';
-  frame.fills = [];
+  const alignment = figmaAutoLayoutAlignment(step.layout);
+  frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+  frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+  frame.fills = backgroundPaints(step.layout.backgroundToken);
   bindLayoutToken(frame, 'itemSpacing', step.layout.gapToken);
   bindLayoutToken(frame, 'paddingTop', step.layout.paddingToken);
   bindLayoutToken(frame, 'paddingBottom', step.layout.paddingToken);
@@ -1566,6 +1583,13 @@ async function assembleCompositionNode(
     frame.appendChild(
       await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings)
     );
+  }
+  if (alignment.stretchChildren) {
+    for (const child of frame.children) {
+      try {
+        (child as any).layoutAlign = 'STRETCH';
+      } catch (e) {}
+    }
   }
   return frame;
 }
@@ -1710,7 +1734,38 @@ async function assembleCompositionPlan(payload: any) {
   const stepByPath: Record<string, AssemblyStep> = {};
   for (const step of assembly.steps) stepByPath[step.path] = step;
   const warnings: string[] = [];
-  const root = await assembleCompositionNode(plan.root, stepByPath, nodeById, 'root', warnings);
+  const assembledRoot = await assembleCompositionNode(
+    plan.root,
+    stepByPath,
+    nodeById,
+    'root',
+    warnings
+  );
+  // Plan-level layout (background/gap/padding/align/justify) wraps the root
+  // so validated fields are applied, not silently dropped.
+  let root: SceneNode = assembledRoot;
+  if (plan.layout && Object.keys(plan.layout).length > 0) {
+    const frame = figma.createFrame();
+    frame.layoutMode = plan.layout.direction === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
+    frame.primaryAxisSizingMode = 'AUTO';
+    frame.counterAxisSizingMode = 'AUTO';
+    const alignment = figmaAutoLayoutAlignment(plan.layout);
+    frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+    frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+    frame.fills = backgroundPaints(plan.layout.backgroundToken);
+    bindLayoutToken(frame, 'itemSpacing', plan.layout.gapToken);
+    bindLayoutToken(frame, 'paddingTop', plan.layout.paddingToken);
+    bindLayoutToken(frame, 'paddingBottom', plan.layout.paddingToken);
+    bindLayoutToken(frame, 'paddingLeft', plan.layout.paddingToken);
+    bindLayoutToken(frame, 'paddingRight', plan.layout.paddingToken);
+    frame.appendChild(assembledRoot);
+    if (alignment.stretchChildren) {
+      try {
+        (assembledRoot as any).layoutAlign = 'STRETCH';
+      } catch (e) {}
+    }
+    root = frame;
+  }
   root.name = plan.name;
   let maxY = 0;
   for (const node of figma.currentPage.children) {

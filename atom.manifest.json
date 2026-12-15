@@ -2747,7 +2747,7 @@
     "css/atom-ui.css": "ed662e79b800728eb0cc3a55c61f6f2f22396b8c3df058fb1158e01a1ce590c2",
     "css/tokens.css": "8ed40fb02353c0b1d5cbc41169a39695f416d8a50f429a1b0b1c1f047e37efa0",
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
-    "tokens/tokens.json": "6028ca9378b91c7b96dbf7c2a7dc776699f22682afd752e15d3548be9a7756ac"
+    "tokens/tokens.json": "95c982245bc627bc76c8b47721fe7d87ddd481517f7deb7e0ab3973ac079a390"
   },
-  "contentHash": "5b5311835b68224d35d7c7efb35bc2c7a9f2065a90172c461366fdaebd2922fc"
+  "contentHash": "32a668268b634de487c532d3db16c81d43012091f8e4f66d7b36374ec0f1cfa9"
 }

@@ -315,3 +315,25 @@ describe('figma composition plan core', () => {
     expect(text).toContain('variant 경고');
   });
 });
+
+import { figmaAutoLayoutAlignment } from '../packages/figma-plugin/src/compositionPlan';
+
+describe('figmaAutoLayoutAlignment (Codex P2 regression)', () => {
+  it('maps validated align/justify onto Figma auto-layout fields', () => {
+    expect(figmaAutoLayoutAlignment({ align: 'center', justify: 'space-between' })).toEqual({
+      primaryAxisAlignItems: 'SPACE_BETWEEN',
+      counterAxisAlignItems: 'CENTER',
+      stretchChildren: false,
+    });
+    expect(figmaAutoLayoutAlignment({ align: 'stretch', justify: 'end' })).toEqual({
+      primaryAxisAlignItems: 'MAX',
+      counterAxisAlignItems: 'MIN',
+      stretchChildren: true,
+    });
+    expect(figmaAutoLayoutAlignment(undefined)).toEqual({
+      primaryAxisAlignItems: 'MIN',
+      counterAxisAlignItems: 'MIN',
+      stretchChildren: false,
+    });
+  });
+});
