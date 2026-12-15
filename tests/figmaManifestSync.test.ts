@@ -3,8 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  canonicalVariantNames,
   componentFingerprint,
   computeManifestContentHash,
+  decodeVariantNamesStamp,
+  encodeVariantNamesStamp,
   figmaComponentSetName,
   planManifestSync,
   planRemovedVariables,
@@ -218,5 +221,51 @@ describe('figma manifest sync core', () => {
     expect(
       planRemovedVariables(manifest, ['--atom-color-primary', '--atom-legacy', '--atom-legacy'])
     ).toEqual(['--atom-legacy']);
+  });
+});
+
+describe('variant names stamp', () => {
+  it('round-trips canonical (deduplicated, sorted) names', () => {
+    const encoded = encodeVariantNamesStamp([
+      'variant=primary, type=solid',
+      'variant=destructive, type=solid',
+      'variant=primary, type=solid',
+      '',
+    ]);
+    expect(encoded).not.toBeNull();
+    expect(JSON.parse(encoded!)).toEqual({
+      v: 1,
+      names: ['variant=destructive, type=solid', 'variant=primary, type=solid'],
+    });
+    expect(decodeVariantNamesStamp(encoded)).toEqual([
+      'variant=destructive, type=solid',
+      'variant=primary, type=solid',
+    ]);
+    expect(decodeVariantNamesStamp(encodeVariantNamesStamp([]))).toEqual([]);
+    expect(canonicalVariantNames(['b', 'a', 'b', 3, null])).toEqual(['a', 'b']);
+  });
+
+  it('treats absent or malformed stamps as no baseline, never an error', () => {
+    expect(decodeVariantNamesStamp(undefined)).toBeUndefined();
+    expect(decodeVariantNamesStamp(null)).toBeUndefined();
+    expect(decodeVariantNamesStamp('')).toBeUndefined();
+    expect(decodeVariantNamesStamp('not json')).toBeUndefined();
+    expect(decodeVariantNamesStamp('["variant=primary"]')).toBeUndefined();
+    expect(decodeVariantNamesStamp('{"v":2,"names":["a"]}')).toBeUndefined();
+    expect(decodeVariantNamesStamp('{"v":1,"names":"a"}')).toBeUndefined();
+    expect(decodeVariantNamesStamp('{"v":1,"names":["a",3]}')).toBeUndefined();
+    expect(decodeVariantNamesStamp('{"v":1,"names":[""]}')).toBeUndefined();
+  });
+
+  it('refuses oversized name sets instead of truncating the baseline', () => {
+    const many = Array.from({ length: 513 }, (_, i) => `variant=${i}`);
+    expect(encodeVariantNamesStamp(many)).toBeNull();
+    expect(encodeVariantNamesStamp(['x'.repeat(257)])).toBeNull();
+    const longNames = Array.from({ length: 100 }, (_, i) => `${i}-${'y'.repeat(200)}`);
+    expect(encodeVariantNamesStamp(longNames)).toBeNull();
+    // A hand-written oversized stamp also reads as absent.
+    expect(
+      decodeVariantNamesStamp(JSON.stringify({ v: 1, names: many }))
+    ).toBeUndefined();
   });
 });

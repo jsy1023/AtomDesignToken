@@ -177,6 +177,7 @@ const COMPONENT_MAP: Record<string, string> = {
   radio: 'Radio.tsx',
   select: 'Select.tsx',
   separator: 'Separator.tsx',
+  sheet: 'Sheet.tsx',
   sidebar: 'Sidebar.tsx',
   sidemenu: 'SideMenu.tsx',
   skeleton: 'Skeleton.tsx',
@@ -642,7 +643,7 @@ function showVersion() {
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
     console.log(`atomsystem v${pkg.version}`);
   } else {
-    console.log('atomsystem v0.19.0');
+    console.log('atomsystem v0.16.0');
   }
 }
 

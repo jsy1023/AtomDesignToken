@@ -71,7 +71,7 @@ npx atomsystem add realtime-chart
 | `npx atomsystem refactor` | ハードコーディングの検出レポート（`--fix` で自動置換） |
 | `npx atomsystem studio` | ローカル Studio・コードプレビュー・Docs 起動（`http://localhost:4000`） |
 | `npx atomsystem skill install` | Cursor / Claude Code / Antigravity 用 Agent Skill インストール |
-| `npx atomsystem build-tokens` | `tokens/tokens.json` を `css/atom-ui.css` へコンパイル |
+| `npx atomsystem build:tokens` | `tokens/tokens.json` を `css/atom-ui.css` へコンパイル |
 | `npx atomsystem add <name>` | 検証済みコンポーネントやブロックをプロジェクトへ追加 |
 | `npx atomsystem list` | 利用可能なコンポーネント・ブロック一覧を表示 |
 

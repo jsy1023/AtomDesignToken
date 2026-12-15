@@ -1803,9 +1803,9 @@
       "id": "sheet",
       "name": "Sheet (바텀시트 & 드로어)",
       "category": "Feedback",
-      "sourcePath": null,
-      "installed": false,
-      "sourceHash": null,
+      "sourcePath": "components/ui/Sheet.tsx",
+      "installed": true,
+      "sourceHash": "9a092651bc2fb420ac6d8d3db754f3953661a8bacd54bfbe37d17a01c20594b1",
       "props": [
         "variant",
         "variable",
@@ -2191,7 +2191,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Tabs.tsx",
       "installed": true,
-      "sourceHash": "a3d922647bbaf5806b919440cdc3757373b4eb641003f33a5dde267419f20c54",
+      "sourceHash": "437513a7ffc6137ef7603b49a9b1503f7aa850b9451355a0d6d398bb4d5de13f",
       "props": [
         "variant",
         "variable",
@@ -2732,12 +2732,13 @@
     "components/ui/Radio.tsx": "7599a72199f96579501c8b9729dd31d4d79c6375d3f768250fcbfc2ca3f5ced4",
     "components/ui/Select.tsx": "b8ed8d7e1db4a9fae48e10d1faf8e94a2b5b8fc2ac48d3777e8bd536ce6b9d54",
     "components/ui/Separator.tsx": "6671bbcb531839121de0550cbebf6e20816a994b879a9a68d27f6672db567eca",
+    "components/ui/Sheet.tsx": "9a092651bc2fb420ac6d8d3db754f3953661a8bacd54bfbe37d17a01c20594b1",
     "components/ui/Sidebar.tsx": "f3e13babb3b09f4f8b38377fa8d80c8eb9b80433b132caddc07fd250475e349b",
     "components/ui/Skeleton.tsx": "262219fd384ca5bb82822435c74d6dd041bdab0ea97cef16828271dbc408c47b",
     "components/ui/Slider.tsx": "b6081dec5b24e3c43ba9b5591eb545a4169986a4d3757873ee7d6f507fe08f90",
     "components/ui/Switch.tsx": "85a615b2ca0a2eae084ce770eb791beae88fa3bbce871e5d2204a94d90e291aa",
     "components/ui/Table.tsx": "1a524e0186dd36c3cd64264c5d8db56e1deee55f88a399209d881807a29dbcca",
-    "components/ui/Tabs.tsx": "a3d922647bbaf5806b919440cdc3757373b4eb641003f33a5dde267419f20c54",
+    "components/ui/Tabs.tsx": "437513a7ffc6137ef7603b49a9b1503f7aa850b9451355a0d6d398bb4d5de13f",
     "components/ui/Textarea.tsx": "f33f53eef99eeb43e73d99b41a537d973b8c093079076135a61278af19e98250",
     "components/ui/ThemeSwitcher.tsx": "dbd6d9441159bc735f72ac9ac0c4df25ac013151feb6554f90e2b95565a91cc8",
     "components/ui/Toast.tsx": "3e3c297fc835eb40e4c5786630181de95cdeee2bd0a4e9ad40f13ef902c351f7",
@@ -2747,7 +2748,7 @@
     "css/atom-ui.css": "ed662e79b800728eb0cc3a55c61f6f2f22396b8c3df058fb1158e01a1ce590c2",
     "css/tokens.css": "8ed40fb02353c0b1d5cbc41169a39695f416d8a50f429a1b0b1c1f047e37efa0",
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
-    "tokens/tokens.json": "850e8930bcde34565b2a3fa419ac0e242ced78ffbef8836a8c300bd10c756c65"
+    "tokens/tokens.json": "95c982245bc627bc76c8b47721fe7d87ddd481517f7deb7e0ab3973ac079a390"
   },
-  "contentHash": "e48498587b8e9e6fc9c215ca20c8a6c645f53af004be76900ae2f34db8753310"
+  "contentHash": "39e7effeff85fa0d9bce5e1897e490692b5ba3eac334d3154944c20cc2b17532"
 }

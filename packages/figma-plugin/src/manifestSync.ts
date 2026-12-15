@@ -22,12 +22,87 @@ export const PLUGIN_DATA_KEYS = {
   schemaVersion: 'atomManifestSchemaVersion',
   sceneHash: 'atomManifestSceneHash',
   tokenId: 'atomManifestTokenId',
+  variantNames: 'atomManifestVariantNames',
 } as const;
+
+/**
+ * Expected variant names stamp (pluginData `variantNames` key).
+ *
+ * Sync stamps the variant child names as they stand right after the sync,
+ * so drift detection can compare variant names exactly in real files
+ * instead of only catching duplicates/empty sets. The stamp is the
+ * post-sync baseline: retained legacy variants are part of it (they were
+ * already reported at sync time), and any later Figma-side rename, add, or
+ * removal diverges from it.
+ *
+ * Format is versioned JSON: `{"v":1,"names":[...]}` with names canonical
+ * (deduplicated, sorted). Size-bounded: an oversized name set encodes to
+ * null (adapter clears the stamp) rather than truncating, because a
+ * truncated baseline would report false drift. Decoding is tolerant —
+ * missing, malformed, wrong-version, or oversized stamps read as absent,
+ * which degrades drift to the legacy behavior with no false renames.
+ */
+export const VARIANT_NAMES_STAMP_VERSION = 1;
+export const MAX_VARIANT_NAMES_STAMP_COUNT = 512;
+export const MAX_VARIANT_NAME_LENGTH = 256;
+export const MAX_VARIANT_NAMES_STAMP_LENGTH = 16384;
+
+/** Canonical variant name list: non-empty strings, deduplicated, sorted. */
+export function canonicalVariantNames(names: unknown): string[] {
+  if (!Array.isArray(names)) return [];
+  const unique = new Set<string>();
+  for (const name of names) {
+    if (typeof name === 'string' && name.trim().length > 0) unique.add(name);
+  }
+  return [...unique].sort();
+}
+
+/**
+ * Encodes variant names for pluginData, or null when the set exceeds the
+ * size bounds (caller clears the stamp instead of storing a partial one).
+ */
+export function encodeVariantNamesStamp(names: string[]): string | null {
+  const canonical = canonicalVariantNames(names);
+  if (canonical.length > MAX_VARIANT_NAMES_STAMP_COUNT) return null;
+  if (canonical.some((name) => name.length > MAX_VARIANT_NAME_LENGTH)) return null;
+  const encoded = JSON.stringify({ v: VARIANT_NAMES_STAMP_VERSION, names: canonical });
+  return encoded.length <= MAX_VARIANT_NAMES_STAMP_LENGTH ? encoded : null;
+}
+
+/**
+ * Decodes a variant-names stamp. Returns undefined for absent/malformed
+ * stamps (legacy nodes, hand-edited pluginData, future versions), which
+ * drift treats as "no baseline" rather than an error.
+ */
+export function decodeVariantNamesStamp(raw: string | null | undefined): string[] | undefined {
+  if (!raw || raw.length > MAX_VARIANT_NAMES_STAMP_LENGTH) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
+  const record = parsed as Record<string, unknown>;
+  if (record.v !== VARIANT_NAMES_STAMP_VERSION) return undefined;
+  if (!Array.isArray(record.names)) return undefined;
+  if (record.names.length > MAX_VARIANT_NAMES_STAMP_COUNT) return undefined;
+  if (
+    record.names.some(
+      (name) =>
+        typeof name !== 'string' || name.trim().length === 0 || name.length > MAX_VARIANT_NAME_LENGTH
+    )
+  ) {
+    return undefined;
+  }
+  return canonicalVariantNames(record.names);
+}
 
 export interface ManifestComponentLike {
   id: string;
   name?: string;
   sourceHash?: string | null;
+  props?: string[];
   variants?: string[];
   types?: string[];
   statuses?: string[];

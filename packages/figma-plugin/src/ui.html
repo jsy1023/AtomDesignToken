@@ -294,6 +294,34 @@
       max-width: 195px;
     }
 
+    /* Composition Plan Tab */
+    .plan-textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 10px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    .plan-textarea:focus { border-color: var(--accent); }
+    .plan-report {
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      background: var(--bg-primary);
+      padding: 8px;
+      font-family: monospace;
+      font-size: 10px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
     /* Footer Status Log */
     .footer-log {
       flex-shrink: 0;
@@ -326,7 +354,9 @@
       <button class="tab-btn active" data-tab="tokens">🎨 Tokens</button>
       <button class="tab-btn" data-tab="components">🧩 Components</button>
       <button class="tab-btn" data-tab="themes">🎭 Themes</button>
-      <button class="tab-btn" data-tab="sync">🔄 Sync & Inspect</button>
+      <button class="tab-btn" data-tab="sync">🔄 Sync</button>
+      <button class="tab-btn" data-tab="plan">🧩 Plan</button>
+      <button class="tab-btn" data-tab="drift">🧭 Drift</button>
     </div>
   </div>
 
@@ -478,6 +508,48 @@
     </div>
   </div>
 
+  <!-- TAB 5: COMPOSITION PLAN (conversational design under registered rules) -->
+  <div class="workspace" id="tab-plan">
+    <div class="section-card">
+      <div class="section-title">
+        <span>Composition Plan 조립</span>
+        <span class="badge" id="planManifestBadge">manifest 없음</span>
+      </div>
+      <p style="margin:0; font-size:11px; color:var(--text-secondary);">
+        AI가 만든 composition plan JSON을 붙여넣으세요. 등록된 컴포넌트·variant·토큰 참조만
+        manifest로 검증하고, 검증 통과 + 필요한 컴포넌트가 모두 동기화된 경우에만
+        동기화된 컴포넌트 세트로 조립합니다. 자유 레이어나 임의 값은 만들지 않아요.
+      </p>
+      <textarea class="plan-textarea" id="planJsonInput" spellcheck="false"
+        placeholder='{ "id": "login-card", "name": "Login card", "root": { "component": "container", "children": [ ... ] } }'></textarea>
+      <div style="display:flex; gap:6px;">
+        <button class="btn secondary full" id="btnPlanExample">예시 불러오기</button>
+        <button class="btn full" id="btnPlanValidate">검증하기</button>
+        <button class="btn full" id="btnPlanAssemble" disabled>조립하기</button>
+      </div>
+      <div style="font-size:11px; color:var(--text-secondary);" id="planGateHint">먼저 검증하기를 실행해주세요</div>
+      <div class="plan-report" id="planReport">검증 결과가 여기에 표시됩니다.</div>
+    </div>
+  </div>
+
+  <!-- TAB 6: DRIFT (read-only divergence report, explicit reconciliation) -->
+  <div class="workspace" id="tab-drift">
+    <div class="section-card">
+      <div class="section-title">
+        <span>Figma drift 검사</span>
+        <span class="badge" id="driftManifestBadge">manifest 없음</span>
+      </div>
+      <p style="margin:0; font-size:11px; color:var(--text-secondary);">
+        동기화된 컴포넌트·Variable의 stamp를 현재 manifest와 비교해
+        코드 변경, Figma 쪽 이름/변형 변경, 사라진 노드, manifest에서 제거된 항목을
+        보고만 합니다. 이 검사는 아무것도 바꾸지 않으며, 조정은 명시적으로
+        선택할 때만 적용됩니다. Figma에서 고친 내용을 자동으로 덮지 않아요.
+      </p>
+      <button class="btn full" id="btnCheckDrift">🧭 drift 검사하기 (읽기 전용)</button>
+      <div class="plan-report" id="driftReport">검사 결과가 여기에 표시됩니다.</div>
+    </div>
+  </div>
+
   <!-- Hidden Offscreen Matrix Stage for Batch DOM-to-Figma Serialization -->
   <div id="offscreenMatrixStage" style="position:fixed; left:-9999px; top:0; width:1200px; background:#fff; padding:20px; pointer-events:none;"></div>
 
@@ -608,6 +680,7 @@
         } else {
           log('ℹ️ atom.manifest.json을 받지 못해 이름 기반 동기화로 진행합니다.');
         }
+        updatePlanManifestBadge();
 
         connBadge.textContent = `Connected (${studioRegistry.components.length} Comps)`;
         connBadge.classList.add('connected');
@@ -1643,6 +1716,136 @@
       initAllViews();
     }
 
+    // ============================================================================
+    // 8. TAB 5: COMPOSITION PLAN (validate -> report -> assemble)
+    // ============================================================================
+    // Kept identical to EXAMPLE_COMPOSITION_PLAN in src/compositionPlan.ts;
+    // tests/figmaCompositionPlan.test.ts asserts the two copies match and
+    // that the example validates against the real manifest.
+    const EXAMPLE_COMPOSITION_PLAN_JSON = `{
+  "id": "dashboard-example",
+  "name": "Dashboard 예시",
+  "layout": { "backgroundToken": "--atom-color-primary-subtle", "gapToken": "--atom-space-4" },
+  "root": {
+    "component": "container",
+    "props": { "componentType": "boxed", "variant": "standard" },
+    "layout": { "direction": "vertical", "gapToken": "--atom-space-4" },
+    "children": [
+      {
+        "component": "card",
+        "props": { "componentType": "outlined", "variant": "elevated" },
+        "layout": { "gapToken": "--atom-space-3", "paddingToken": "--atom-space-4" },
+        "children": [
+          { "component": "badge", "props": { "children": "Active", "variant": "success" } },
+          { "component": "input", "props": { "componentType": "outlined", "variant": "standard" } },
+          {
+            "component": "button",
+            "props": { "children": "저장하기", "componentType": "solid", "size": "md", "variant": "primary" },
+            "tokenRefs": ["--atom-color-primary", "--atom-radius-md"]
+          },
+          {
+            "component": "button",
+            "props": { "children": "취소", "componentType": "outline", "size": "md", "variant": "secondary" }
+          }
+        ]
+      }
+    ]
+  }
+}`;
+
+    let validatedPlanText = null;
+
+    function updatePlanManifestBadge() {
+      const driftBadge = document.getElementById('driftManifestBadge');
+      if (driftBadge) {
+        driftBadge.textContent = atomManifest
+          ? `manifest · 컴포넌트 ${atomManifest.components.length}개`
+          : 'manifest 없음 (Pull 필요)';
+        driftBadge.classList.toggle('connected', !!atomManifest);
+      }
+      const badge = document.getElementById('planManifestBadge');
+      if (atomManifest) {
+        badge.textContent = `manifest · 컴포넌트 ${atomManifest.components.length}개`;
+        badge.classList.add('connected');
+      } else {
+        badge.textContent = 'manifest 없음 (Pull 필요)';
+        badge.classList.remove('connected');
+      }
+    }
+
+    function setPlanGate(canAssemble, hint) {
+      document.getElementById('btnPlanAssemble').disabled = !canAssemble;
+      document.getElementById('planGateHint').textContent = hint;
+    }
+
+    function renderPlanReport(lines) {
+      document.getElementById('planReport').textContent = (lines || []).join('\n');
+    }
+
+    document.getElementById('planJsonInput').addEventListener('input', () => {
+      if (validatedPlanText !== null &&
+          document.getElementById('planJsonInput').value !== validatedPlanText) {
+        validatedPlanText = null;
+        setPlanGate(false, '내용이 바뀌었어요. 다시 검증해주세요');
+      }
+    });
+
+    document.getElementById('btnPlanExample').onclick = () => {
+      document.getElementById('planJsonInput').value = EXAMPLE_COMPOSITION_PLAN_JSON;
+      validatedPlanText = null;
+      setPlanGate(false, '예시를 불러왔어요. 검증하기를 눌러주세요');
+      renderPlanReport(['예시 plan을 불러왔어요. 검증 결과가 여기에 표시됩니다.']);
+    };
+
+    document.getElementById('btnPlanValidate').onclick = () => {
+      if (!atomManifest) {
+        renderPlanReport([
+          '❌ atom.manifest.json이 없습니다.',
+          'Sync 탭에서 Local Studio Pull을 먼저 실행한 뒤 다시 검증하세요.'
+        ]);
+        setPlanGate(false, 'manifest가 없어 검증할 수 없어요');
+        log('⚠️ composition plan 검증에는 manifest가 필요해요. 먼저 Pull 하세요.');
+        return;
+      }
+      const requestText = document.getElementById('planJsonInput').value;
+      validatedPlanText = requestText;
+      setPlanGate(false, '검증 중...');
+      parent.postMessage({
+        pluginMessage: {
+          type: 'VALIDATE_COMPOSITION_PLAN',
+          payload: { manifest: atomManifest, requestText }
+        }
+      }, '*');
+    };
+
+    document.getElementById('btnPlanAssemble').onclick = () => {
+      const requestText = document.getElementById('planJsonInput').value;
+      if (validatedPlanText === null || requestText !== validatedPlanText) {
+        setPlanGate(false, '내용이 바뀌었어요. 다시 검증해주세요');
+        return;
+      }
+      setPlanGate(false, '조립 중...');
+      parent.postMessage({
+        pluginMessage: {
+          type: 'ASSEMBLE_COMPOSITION_PLAN',
+          payload: { manifest: atomManifest, requestText }
+        }
+      }, '*');
+    };
+
+    document.getElementById('btnCheckDrift').onclick = () => {
+      if (!atomManifest) {
+        document.getElementById('driftReport').textContent =
+          '❌ atom.manifest.json이 없습니다.\nSync 탭에서 Local Studio Pull을 먼저 실행한 뒤 다시 검사하세요.';
+        log('⚠️ drift 검사에는 manifest가 필요해요. 먼저 Pull 하세요.');
+        return;
+      }
+      document.getElementById('driftReport').textContent = '검사 중...';
+      parent.postMessage({
+        pluginMessage: { type: 'CHECK_DRIFT', payload: { manifest: atomManifest } }
+      }, '*');
+    };
+
     function initAllViews() {
       renderTokensTab();
       initComponentsTab();
@@ -1677,6 +1880,32 @@
         }
         if (p.retainedVariants && p.retainedVariants.length > 0) {
           log(`ℹ️ 캡처에서 사라진 Variant ${p.retainedVariants.length}개는 인스턴스 보호를 위해 유지했어요: ${p.retainedVariants.join(', ')}`);
+        }
+      } else if (msg.type === 'VALIDATE_COMPOSITION_PLAN_RESULT') {
+        const p = msg.payload;
+        renderPlanReport(p.reportLines);
+        setPlanGate(!!p.canAssemble, p.reason || '');
+        log(p.canAssemble
+          ? `🧩 composition plan 검증 통과: 조립할 수 있어요 (노드 ${p.report.nodeCount}개)`
+          : `🧩 composition plan 검증: ${p.reason}`);
+      } else if (msg.type === 'ASSEMBLE_COMPOSITION_PLAN_RESULT') {
+        const p = msg.payload;
+        renderPlanReport(p.reportLines);
+        if (p.assembled) {
+          validatedPlanText = null;
+          setPlanGate(false, '조립 완료. 다시 조립하려면 검증부터 실행해주세요');
+          log(`🧩 composition plan "${p.plan.name}" 조립 완료 (${p.report.nodeCount}개 노드)`);
+        } else {
+          setPlanGate(false, '조립하지 않았어요. 보고를 확인하고 다시 검증해주세요');
+          log('⚠️ composition plan 조립 거부: 보고를 확인하세요 (아무것도 만들지 않았어요)');
+        }
+      } else if (msg.type === 'DRIFT_REPORT_RESULT') {
+        const p = msg.payload;
+        document.getElementById('driftReport').textContent = (p.reportLines || []).join('\n');
+        if (p.report) {
+          log(p.report.clean
+            ? '✅ drift 없음: 모든 등록 항목이 manifest와 일치합니다.'
+            : `🧭 drift 검사 완료: 코드 변경 ${p.report.counts['code-changed']} · Figma 변경 ${p.report.counts['figma-renamed']} · 없음 ${p.report.counts['figma-missing']} · 제거됨 ${p.report.counts['removed-from-manifest']} · 미동기화 ${p.report.counts['never-synced']} (아무것도 바꾸지 않았어요)`);
         }
       } else if (msg.type === 'APPLY_TOKEN_SUCCESS') {
         log(`🎯 ${msg.payload.appliedCount}개 레이어에 [${msg.payload.tokenId}] 토큰 바인딩 적용 완료`);
