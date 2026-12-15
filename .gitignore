@@ -19,4 +19,6 @@ node_modules
 *.tsbuildinfo
 
 # Keep essential web assets
-!public/favicon.ico
+!public/favicon.ico
+# Build output (built by prepublishOnly / build:lib, not tracked)
+/dist/
