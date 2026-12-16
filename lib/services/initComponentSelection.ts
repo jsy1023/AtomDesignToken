@@ -196,3 +196,19 @@ export function resolveInitSelection(
   if (interactiveChoice) return interactiveChoice;
   return [];
 }
+
+/**
+ * Whether `init` should finish by launching the onboarding studio.
+ * The studio is a long-running server, so launching it from a
+ * non-interactive run (CI, scripts, AI agents, piped output) makes
+ * init hang forever after all files are already written. Only open
+ * it for a real terminal session that did not opt out.
+ */
+export function shouldOpenStudioOnInit(
+  args: string[],
+  stdinIsTTY: boolean | undefined,
+  stdoutIsTTY: boolean | undefined,
+): boolean {
+  if (args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes')) return false;
+  return Boolean(stdinIsTTY && stdoutIsTTY);
+}
