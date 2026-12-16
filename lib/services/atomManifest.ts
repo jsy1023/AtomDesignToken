@@ -359,14 +359,19 @@ export function validateTemplate(
           );
         }
         checkToken(value, `${where}.props.${key}`);
+        // Type IDs belong to componentType/type only; passing one as
+        // variant (e.g. Button variant="solid") renders no type style.
+        // Button ghost/outline are genuine variant aliases in code/CSS.
+        const variantAliases = component.id === 'button' ? ['ghost', 'outline'] : [];
         if (
           (key === 'variant' || key === 'variable') &&
           typeof value === 'string' &&
           component.variants.length > 0 &&
-          !component.variants.includes(value)
+          !component.variants.includes(value) &&
+          !variantAliases.includes(value)
         ) {
           errors.push(
-            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}" (known: ${component.variants.join(', ')})`
+            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}" (known: ${[...component.variants, ...variantAliases].join(', ')})`
           );
         }
         if (

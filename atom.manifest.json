@@ -479,6 +479,99 @@
       }
     },
     {
+      "id": "bottom-nav",
+      "name": "BottomNav (모바일 하단 내비게이션)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/BottomNav.tsx",
+      "installed": true,
+      "sourceHash": "205be29b3c9be00b3e3069cbe1d414d21518324e2d324247262b894a14086705",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "pills",
+        "segmented",
+        "default",
+        "tabs"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "tokenBindings": {
+        "pills": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "borderRadius": "--atom-radius-full",
+          "paddingX": "--atom-space-3",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-palette-gray-600"
+        },
+        "segmented": {
+          "activeBackground": "--atom-color-primary",
+          "activeText": "--atom-palette-white",
+          "borderRadius": "--atom-radius-sm",
+          "paddingX": "--atom-space-3",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-palette-gray-600"
+        },
+        "default": {
+          "activeBackground": "--atom-palette-gray-200",
+          "activeText": "--atom-palette-gray-900",
+          "borderRadius": "--atom-radius-sm",
+          "paddingX": "--atom-space-3",
+          "paddingY": "--atom-space-1",
+          "textColor": "--atom-palette-gray-600"
+        },
+        "tabs": {
+          "activeBackground": "--atom-palette-white",
+          "activeText": "--atom-color-primary",
+          "borderRadius": "--atom-radius-none",
+          "paddingX": "--atom-space-4",
+          "paddingY": "--atom-space-2",
+          "textColor": "--atom-palette-gray-600"
+        }
+      },
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-600",
+        "--atom-palette-gray-900",
+        "--atom-palette-white",
+        "--atom-radius-full",
+        "--atom-radius-none",
+        "--atom-radius-sm",
+        "--atom-space-1",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4"
+      ],
+      "tokenValueHash": "bfb00b60cc20f2202ab92335c4b2af102e915533544ba00e3302fd4e84cb4a32",
+      "figma": {
+        "componentSetName": "BottomNav",
+        "variantProperties": {
+          "variant": [
+            "pills",
+            "segmented",
+            "default",
+            "tabs"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "breadcrumb",
       "name": "Breadcrumb (경로 탐색)",
       "category": "Navigation",
@@ -2714,6 +2807,7 @@
     "components/ui/Alert.tsx": "a3c2ff61a3604451b00aa6a01dfe313b6a18ea288880e0e47409c69804859705",
     "components/ui/Avatar.tsx": "46824c791a2d0f62ae86abcba4ef777e0795206314aa9638073ba5e90e19e1b7",
     "components/ui/Badge.tsx": "5b30a9855afce940372cf7802db3b0a25441832d6c3f22e3a5a2e6b8248b616b",
+    "components/ui/BottomNav.tsx": "205be29b3c9be00b3e3069cbe1d414d21518324e2d324247262b894a14086705",
     "components/ui/Breadcrumb.tsx": "02fd51c80233f2735021041517053f8e85b1447ab0523f8642b92275046f727a",
     "components/ui/Button.tsx": "118cb641ea7cc49802e6de14d73697590377bd2ec4974ff3175e957ff8c3720b",
     "components/ui/Calendar.tsx": "dfc3fea7ed6cfee5f1ca9002def2e17451a77e23be2e2feec389d3ebfdc2635a",
@@ -2748,7 +2842,7 @@
     "css/atom-ui.css": "ed662e79b800728eb0cc3a55c61f6f2f22396b8c3df058fb1158e01a1ce590c2",
     "css/tokens.css": "8ed40fb02353c0b1d5cbc41169a39695f416d8a50f429a1b0b1c1f047e37efa0",
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
-    "tokens/tokens.json": "95c982245bc627bc76c8b47721fe7d87ddd481517f7deb7e0ab3973ac079a390"
+    "tokens/tokens.json": "1aebfaf5c2ef71abf7b6a4dd98df58f2c7d134c14c723fa21ce533ee6eaf1a1e"
   },
-  "contentHash": "39e7effeff85fa0d9bce5e1897e490692b5ba3eac334d3154944c20cc2b17532"
+  "contentHash": "df7ed19d8099e4abb091a97243136878506b5a1d3f3853757991a34bade74b5a"
 }

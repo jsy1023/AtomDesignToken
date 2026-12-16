@@ -136,6 +136,7 @@ function handleInit() {
   refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined);
 
   console.log('\n✨ AtomSystem base files initialized!');
+  console.log('  ℹ Components use Tailwind CSS utility classes: install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS, otherwise layout utilities will not render.');
 
   const skipBrowser =
     args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes');
@@ -178,6 +179,7 @@ const COMPONENT_MAP: Record<string, string> = {
   select: 'Select.tsx',
   separator: 'Separator.tsx',
   sheet: 'Sheet.tsx',
+  'bottom-nav': 'BottomNav.tsx',
   sidebar: 'Sidebar.tsx',
   sidemenu: 'SideMenu.tsx',
   skeleton: 'Skeleton.tsx',
@@ -196,6 +198,7 @@ const COMPONENT_MAP: Record<string, string> = {
 const COMPONENT_DEPS: Record<string, string[]> = {
   alert: ['button'],
   toast: ['button'],
+  'bottom-nav': ['button'],
   'theme-switcher': ['select', 'button', 'badge', 'card', 'tabs'],
 };
 
