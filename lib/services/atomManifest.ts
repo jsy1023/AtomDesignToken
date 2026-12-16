@@ -64,6 +64,8 @@ export interface AtomManifest {
   version: string;
   generatedBy: string;
   studio: { port: number };
+  /** Styling mode chosen at init: Tailwind utilities or atom CSS only. */
+  styling: { tailwind: boolean };
   ssot: { tokens: string };
   outputs: { css: string[]; componentsDir: string; templatesDir: string };
   tokens: { ids: string[] };
@@ -476,7 +478,7 @@ export function validateTemplate(
 export function buildAtomManifest(
   cwd: string,
   registry: StudioRegistry,
-  options?: { port?: number }
+  options?: { port?: number; tailwind?: boolean }
 ): { manifest: AtomManifest; templateErrors: string[] } {
   const tokenIds = collectTokenIds(cwd, registry);
   const tokenValues = collectResolvedTokenValues(cwd);
@@ -582,6 +584,7 @@ export function buildAtomManifest(
     version: registry.version || '0.0.0',
     generatedBy: 'atomsystem manifest',
     studio: { port: options?.port ?? readAtomManifest(cwd)?.studio.port ?? 4000 },
+    styling: { tailwind: options?.tailwind ?? readAtomManifest(cwd)?.styling?.tailwind ?? true },
     ssot: { tokens: 'tokens/tokens.json' },
     outputs: {
       css: ['css/tokens.css', 'css/atom-ui.css'],
@@ -603,7 +606,7 @@ export function buildAtomManifest(
 export function writeAtomManifest(
   cwd: string,
   registry: StudioRegistry,
-  options?: { port?: number }
+  options?: { port?: number; tailwind?: boolean }
 ): { manifest: AtomManifest; relPath: string; templateErrors: string[] } {
   const { manifest, templateErrors } = buildAtomManifest(cwd, registry, options);
   fs.writeFileSync(
@@ -648,7 +651,7 @@ export function readAtomManifest(cwd: string): AtomManifest | null {
 export function checkManifestDrift(
   cwd: string,
   registry: StudioRegistry,
-  options?: { port?: number }
+  options?: { port?: number; tailwind?: boolean }
 ): ManifestDriftReport {
   const { manifest: expected, templateErrors } = buildAtomManifest(cwd, registry, options);
   const actual = readAtomManifest(cwd);

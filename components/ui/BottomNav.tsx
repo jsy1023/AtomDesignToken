@@ -90,7 +90,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChang
       data-component="bottom-nav"
       data-variant={variant}
       data-variable={variant}
-      className={`fixed bottom-0 left-1/2 flex w-full -translate-x-1/2 ${className}`}
+      className={`atom-bottom-nav ${className}`}
       style={{
         maxWidth: 'var(--atom-container-md, 430px)',
         gap: 'var(--atom-space-2)',
@@ -111,7 +111,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChang
             variant="ghost"
             aria-current={active ? 'page' : undefined}
             onClick={() => onValueChange(item.id)}
-            className="flex flex-1 flex-col items-center justify-center"
+            className="atom-bottom-nav-item"
             style={{
               minHeight: 44,
               gap: 'var(--atom-space-1)',

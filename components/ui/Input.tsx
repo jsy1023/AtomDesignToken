@@ -31,15 +31,15 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const computedPaddingRight = rightIcon ? '2.25rem' : prMatch ? `${Number(prMatch[1]) * 0.25}rem` : undefined;
 
     return (
-      <div className="w-full flex flex-col gap-1.5">
+      <div className="atom-field">
         {label && (
-          <label htmlFor={inputId} className="text-sm font-medium text-[var(--atom-text-primary)]">
+          <label htmlFor={inputId} className="atom-field-label">
             {label}
           </label>
         )}
-        <div className="relative w-full">
+        <div className="atom-field-wrap">
           {leftIcon && (
-            <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-(--text-muted) pointer-events-none z-10 flex items-center justify-center">
+            <div className="atom-field-icon atom-field-icon-left">
               {leftIcon}
             </div>
           )}
@@ -58,19 +58,19 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               ...(computedPaddingRight ? { paddingRight: computedPaddingRight } : {}),
               ...style,
             }}
-            className={`atom-input ${error ? 'atom-input-error' : ''} atom-input--${variable} ${statusClass} ${leftIcon ? '!pl-9' : ''} ${className}`}
+            className={`atom-input ${error ? 'atom-input-error' : ''} atom-input--${variable} ${statusClass} ${className}`}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-(--text-muted) z-10 flex items-center justify-center">
+            <div className="atom-field-icon atom-field-icon-right">
               {rightIcon}
             </div>
           )}
         </div>
         {error ? (
-          <span className="text-xs text-[var(--atom-destructive,#dc2626)]">{error}</span>
+          <span className="atom-field-error">{error}</span>
         ) : helperText ? (
-          <span className="text-xs text-[var(--atom-text-secondary,#8b95a1)]">{helperText}</span>
+          <span className="atom-field-help">{helperText}</span>
         ) : null}
       </div>
     );
