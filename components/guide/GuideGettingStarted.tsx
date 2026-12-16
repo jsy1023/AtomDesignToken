@@ -47,9 +47,9 @@ const CLI_COMMANDS = [
   {
     cmd: 'npx atomsystem list',
     desc: {
-      ko: 'add 명령어로 추가 가능한 전체 UI 컴포넌트(35종)와 디자인 블록(7종) 목록을 출력합니다.',
-      en: 'Lists all 35 UI components and 7 design blocks available via `add`.',
-      ja: 'addコマンドで追加可能な全UIコンポーネント（35種）とデザインブロック（7種）を一覧表示します。',
+      ko: 'add 명령어로 추가 가능한 전체 UI 컴포넌트(36종)와 디자인 블록(7종) 목록을 출력합니다.',
+      en: 'Lists all 36 UI components and 7 design blocks available via `add`.',
+      ja: 'addコマンドで追加可能な全UIコンポーネント（36種）とデザインブロック（7種）を一覧表示します。',
     },
   },
   {
@@ -107,6 +107,46 @@ const CLI_COMMANDS = [
       ko: 'Cursor, Claude Code, Antigravity용 AI Agent Skill 및 규칙 파일만 최신 버전으로 설치합니다.',
       en: 'Installs or updates AI Agent Skills and rule files for Cursor, Claude Code, and Antigravity.',
       ja: 'Cursor、Claude Code、Antigravity向けのAI Agent Skillと規約ファイルのみを最新版でインストールします。',
+    },
+  },
+  {
+    cmd: 'npx atomsystem manifest [--check]',
+    desc: {
+      ko: '토큰·컴포넌트·템플릿 계약(atom.manifest.json)을 생성하거나 drift를 검사합니다.',
+      en: 'Generates or checks the token/component/template contract (atom.manifest.json) for drift.',
+      ja: 'トークン・コンポーネント・テンプレート契約（atom.manifest.json）を生成・drift検査します。',
+    },
+  },
+  {
+    cmd: 'npx atomsystem plan --check <file>',
+    desc: {
+      ko: 'AI가 만든 composition plan을 등록 컴포넌트·토큰 규칙으로 검증합니다. --fix 자동수정, --code React 생성, --figma 조립 dry-run 지원.',
+      en: 'Validates an AI composition plan against registered components/tokens. Supports --fix, --code (React), --figma dry-run.',
+      ja: 'AIのcomposition planを登録コンポーネント・トークン規則で検証します。--fix、--code、--figma対応。',
+    },
+  },
+  {
+    cmd: 'npx atomsystem tokens --audit',
+    desc: {
+      ko: '토큰 사용 감사, WCAG 대비 검사(--contrast), rename 영향 분석, Figma 변수 export를 제공합니다.',
+      en: 'Token usage audit, WCAG contrast check (--contrast), rename impact, and Figma variables export.',
+      ja: 'トークン使用監査、WCAGコントラスト検査、rename影響分析、Figma変数exportを提供します。',
+    },
+  },
+  {
+    cmd: 'npx atomsystem instructions [--check]',
+    desc: {
+      ko: 'manifest에서 AI 지시문 블록을 생성해 AGENTS.md·CLAUDE.md 등에 동기화합니다.',
+      en: 'Generates AI instruction blocks from the manifest into AGENTS.md, CLAUDE.md, and friends.',
+      ja: 'manifestからAI指示ブロックを生成しAGENTS.md・CLAUDE.mdへ同期します。',
+    },
+  },
+  {
+    cmd: 'npx atomsystem bundle / release --check',
+    desc: {
+      ko: '컴포넌트 번들 크기 예산과 릴리스 준비 게이트를 검사합니다.',
+      en: 'Checks component bundle size budget and release-readiness gates.',
+      ja: 'コンポーネントのバンドルサイズ予算とリリース準備ゲートを検査します。',
     },
   },
 ];
@@ -350,6 +390,30 @@ import { Button, Card, Badge } from 'atomsystem';`;
             ))}
           </TableBody>
         </Table>
+      </section>
+
+      {/* 3. Plan & Figma workflow */}
+      <section id="plan-figma" className="scroll-mt-24 space-y-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs font-mono text-(--accent-primary)">
+            <Sparkles className="w-4 h-4" />
+            <span>Plan &amp; Figma</span>
+          </div>
+          <h2 className="text-xl font-bold tracking-tight text-(--text-primary)">
+            {locale === 'en' ? 'Conversational design: plan → validate → Figma' : locale === 'ja' ? '対話型デザイン: plan → 検証 → Figma' : '대화형 디자인: plan → 검증 → Figma'}
+          </h2>
+          <p className="text-xs sm:text-sm text-(--text-secondary) leading-relaxed">
+            {locale === 'en'
+              ? 'AI emits a composition plan using only registered components and tokens. Validate it, auto-fix safe mistakes, generate React code, then assemble the same plan in Figma from synced component sets. Drift between code and Figma is reported, never silently overwritten.'
+              : locale === 'ja'
+              ? 'AIは登録コンポーネントとトークンのみでcomposition planを作成します。検証・自動修正・React生成の後、Figmaで同期済みコンポーネントセットから同じplanを組み立てます。コードとFigmaのdriftは報告のみで、勝手に上書きしません。'
+              : 'AI는 등록된 컴포넌트와 토큰만으로 composition plan을 만듭니다. 검증하고, 안전한 실수는 자동수정하고, React 코드를 생성한 뒤, Figma에서 동기화된 컴포넌트 세트로 같은 plan을 조립합니다. 코드와 Figma 사이 drift는 보고만 하고 임의로 덮어쓰지 않습니다.'}
+          </p>
+        </div>
+        <CodeHighlight code={`npx atomsystem plan --check plan.json   # 규칙 검증
+npx atomsystem plan --fix plan.json     # 안전한 자동수정
+npx atomsystem plan --code plan.json    # React 코드 생성
+npx atomsystem plan --figma plan.json   # Figma 조립 dry-run`} language="bash" />
       </section>
     </div>
   );

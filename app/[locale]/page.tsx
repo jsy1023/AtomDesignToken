@@ -158,7 +158,7 @@ ${refactorAfterComment}
       icon: BookOpen,
     },
     {
-      title: locale === 'en' ? 'UI Components' : locale === 'ja' ? 'UI コンポーネント' : 'UI 컴포넌트 (35종)',
+      title: locale === 'en' ? 'UI Components' : locale === 'ja' ? 'UI コンポーネント' : 'UI 컴포넌트 (36종)',
       desc: locale === 'en' ? 'Accessible primitives with live preview' : locale === 'ja' ? 'アクセシブルな標準コンポーネント' : '라이브 프리뷰, 코드 복사, Props 명세',
       href: '/components/button',
       icon: Layers,
@@ -229,7 +229,7 @@ ${refactorAfterComment}
               ? 'npx atomsystem init 一行で、W3C DTCGトークン・ゼロランタイムCSS・AIコーディング規約（AGENTS.md / .cursorrules）を自動構築します。'
               : locale === 'en'
               ? 'One command sets up W3C DTCG tokens, zero-runtime CSS, 35+ UI components, and AI coding rules (AGENTS.md, CLAUDE.md, .cursorrules) so humans and AI build from a single source of truth.'
-              : '명령어 한 줄로 W3C DTCG 디자인 토큰, 0KB CSS, 35종 UI 컴포넌트, 그리고 AI 코딩 규칙(AGENTS.md · CLAUDE.md · .cursorrules)을 한 번에 세팅합니다.'}
+              : '명령어 한 줄로 W3C DTCG 디자인 토큰, 0KB CSS, 36종 UI 컴포넌트, 그리고 AI 코딩 규칙(AGENTS.md · CLAUDE.md · .cursorrules)을 한 번에 세팅합니다.'}
           </p>
 
           {/* Primary CTAs */}
@@ -347,7 +347,7 @@ ${refactorAfterComment}
                   : 'CLI 소스 복사(add) 또는 NPM 패키지 import 모두 지원'}
               </span>
               <Link href="/components/button" className="text-(--accent-primary) font-semibold hover:underline flex items-center gap-1">
-                <span>{locale === 'en' ? 'View 35 Components' : locale === 'ja' ? '35種のコンポーネント' : '35종 컴포넌트 보기'}</span>
+                <span>{locale === 'en' ? 'View 36 Components' : locale === 'ja' ? '36種のコンポーネント' : '36종 컴포넌트 보기'}</span>
                 <ArrowRight className="w-3 h-3" />
               </Link>
             </div>

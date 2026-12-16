@@ -307,11 +307,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
   );
 
   useEffect(() => {
+    // 프로덕션에서 숨겨지는 floating 스위처가 인라인 변수로 테마를 박으면
+    // 헤더 다크 토글이 먹지 않으므로, 보일 때만 적용한다.
+    if (variant === 'floating' && !allowInProduction && !isLocalHost) return;
     if (currentTheme) {
       applyStudioThemeToRoot(currentTheme);
       applyTokenOverridesToRoot(overrides);
     }
-  }, [currentTheme, overrides]);
+  }, [currentTheme, overrides, variant, allowInProduction, isLocalHost]);
 
   if (availableThemes.length === 0) return null;
 
