@@ -128,7 +128,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     return (
       <div
         ref={ref}
-        role={liveMode === 'assertive' ? 'alert' : 'status'}
+        role={liveMode === 'off' ? undefined : liveMode === 'assertive' ? 'alert' : 'status'}
         aria-live={liveMode === 'off' ? undefined : liveMode}
         aria-atomic="true"
         data-component="alert"

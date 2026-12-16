@@ -702,7 +702,7 @@
 @media (min-width:640px){ .atom-u-sm-px-6 { padding-left:1.5rem;padding-right:1.5rem; } }
 .atom-u-space-y-3 > * + * { margin-top:0.75rem; }
 .atom-u-sticky { position:sticky; }
-.atom-u-text-11px { color:11px; }
+.atom-u-text-11px { font-size:11px; }
 .atom-u-text-accent-primary { color:var(--accent-primary); }
 .atom-u-text-atom-color-destructive-e11d48 { color:var(--atom-color-destructive,#e11d48); }
 .atom-u-text-atom-color-success-var-accent-primary { color:var(--atom-color-success,var(--accent-primary)); }
@@ -879,8 +879,8 @@
 .atom-u-rounded-xs { border-radius:var(--atom-radius-xs); }
 .atom-u-scrollbar-none { scrollbar-width:none; }
 .atom-u-shadow-2xs { box-shadow:var(--atom-shadow-sm); }
-.atom-u-text-10px { color:10px; }
-.atom-u-text-9px { color:9px; }
+.atom-u-text-10px { font-size:10px; }
+.atom-u-text-9px { font-size:9px; }
 .atom-u-text-center { text-align:center; }
 .atom-u-text-white { color:var(--atom-text-inverse); }
 .atom-u-top-1-2 { top:50%; }

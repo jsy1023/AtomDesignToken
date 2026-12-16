@@ -54,7 +54,7 @@ import { formatJudgmentLines, parseJudgments, summarizeJudgments } from '../lib/
 import { generateMigrationGuide } from '../lib/services/migrationGuide';
 import {
   INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags,
-  previewSelection, resolveInitSelection, searchCatalog,
+  previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit,
 } from '../lib/services/initComponentSelection';
 
 function getPkgRoot(): string {
@@ -296,8 +296,7 @@ async function handleInit() {
     console.log('  ℹ No-Tailwind mode: components render with atom CSS only (css/atom-ui.css). Migrated components need no Tailwind; check `atomsystem add` warnings for components still using utilities.');
   } else console.log('  ℹ Components use Tailwind CSS utility classes: install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS, otherwise layout utilities will not render.');
 
-  const skipBrowser =
-    args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes');
+  const openStudio = shouldOpenStudioOnInit(args, process.stdin.isTTY, process.stdout.isTTY);
   const portArg = args.find((a) => a.startsWith('--port='));
   // Undefined lets the studio honor the manifest-persisted port.
   const port = portArg ? parseInt(portArg.split('=')[1], 10) : undefined;
@@ -313,7 +312,7 @@ async function handleInit() {
   console.log('  3. 토큰 스튜디오:     npx atomsystem studio');
   console.log('  4. 규칙 검증:         npx atomsystem check\n');
 
-  if (skipBrowser) {
+  if (!openStudio) {
     return;
   }
 
@@ -1319,8 +1318,8 @@ function handleDev() {
     sync: handleSync, schema: handleSchema, refactor: handleRefactor,
     analyze: handleAnalyze, skill: handleSkillInstall, list: handleList,
     'build:tokens': handleBuildTokens, compile: handleBuildTokens,
-    submit: () => handleSubmit(args[2]), register: () => handleSubmit(args[2]),
-    theme: () => { void handleTheme(args[2]); },
+    submit: () => handleSubmit(args[1]), register: () => handleSubmit(args[1]),
+    theme: () => { void handleTheme(args[1]); },
   };
   if (sub && grouped[sub]) { args.splice(0, 2, sub); grouped[sub](); return; }
   console.error(`\n❌ 사용법: npx atomsystem dev <${Object.keys(grouped).join('|')}> [options]\n`);
