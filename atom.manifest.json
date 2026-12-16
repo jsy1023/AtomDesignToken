@@ -2450,7 +2450,7 @@
       "category": "Form",
       "sourcePath": "components/ui/ThemeSwitcher.tsx",
       "installed": true,
-      "sourceHash": "dbd6d9441159bc735f72ac9ac0c4df25ac013151feb6554f90e2b95565a91cc8",
+      "sourceHash": "f639483f35083f02268a03ae8f63fec0dbadf33614fa1461125a8080dea48fc3",
       "props": [
         "variant",
         "variable",
@@ -3251,7 +3251,7 @@
     "components/ui/Table.tsx": "1a524e0186dd36c3cd64264c5d8db56e1deee55f88a399209d881807a29dbcca",
     "components/ui/Tabs.tsx": "032f5cbf3d7b90c2919266696e26004335534e5f556eb5179c01a2424416c296",
     "components/ui/Textarea.tsx": "f33f53eef99eeb43e73d99b41a537d973b8c093079076135a61278af19e98250",
-    "components/ui/ThemeSwitcher.tsx": "dbd6d9441159bc735f72ac9ac0c4df25ac013151feb6554f90e2b95565a91cc8",
+    "components/ui/ThemeSwitcher.tsx": "f639483f35083f02268a03ae8f63fec0dbadf33614fa1461125a8080dea48fc3",
     "components/ui/Toast.tsx": "3e3c297fc835eb40e4c5786630181de95cdeee2bd0a4e9ad40f13ef902c351f7",
     "components/ui/TokenSelect.tsx": "58d090d15e0899817da91240a505638b053175d8981f06909f601f2713eac143",
     "components/ui/Tooltip.tsx": "99f7be8087f774543f9bb5ed784a60c02c5c785bee938f0f2b2453b1a82f7b8d",
@@ -3263,5 +3263,5 @@
     "templates/mobile-list.template.json": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
     "tokens/tokens.json": "4eef828aed6ba94d11dd2467c661be7c7cfeca6b65967cdcc2cee850e5711d75"
   },
-  "contentHash": "a7064f6e99261591bb01c383045358457961ec72f632db2aedf3cd63b949c356"
+  "contentHash": "7b20031c028f8b77e182e1e0f0b87ee69171967613fd8bf80c3da751f8c0e648"
 }

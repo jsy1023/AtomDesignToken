@@ -341,6 +341,21 @@ export function applyThemeToDOM(theme: ThemeConfig): void {
   if (typeof document === 'undefined') return;
 
   const isDark = isDarkColor(theme.color.bgPrimary);
+  // ThemeSwitcher가 :root 인라인 변수로 박아둔 값이 주입 스타일시트를 덮으므로,
+  // 토글이 실제로 먹도록 핵심 변수는 인라인으로도 동기화한다.
+  const root = document.documentElement;
+  const c = theme.color;
+  const inlineVars: Array<[string, string]> = [
+    ['--bg-primary', c.bgPrimary], ['--atom-bg-primary', c.bgPrimary],
+    ['--bg-secondary', c.bgSecondary], ['--atom-bg-secondary', c.bgSecondary],
+    ['--text-primary', c.textPrimary], ['--atom-text-primary', c.textPrimary],
+    ['--text-secondary', c.textSecondary], ['--atom-text-secondary', c.textSecondary],
+    ['--text-muted', c.textMuted], ['--atom-text-muted', c.textMuted],
+    ['--border-subtle', c.borderSubtle], ['--atom-border-subtle', c.borderSubtle],
+    ['--border-strong', c.borderStrong], ['--atom-border-strong', c.borderStrong],
+  ];
+  for (const [prop, value] of inlineVars) root.style.setProperty(prop, value);
+  root.style.colorScheme = isDark ? 'dark' : 'light';
   if (isDark) {
     document.documentElement.classList.add('dark');
     document.documentElement.setAttribute('data-theme', 'dark');
