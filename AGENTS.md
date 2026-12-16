@@ -137,7 +137,7 @@ AI 어시스턴트는 화면을 구축할 때 **임의의 원시 HTML 인터랙�
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `aeff90fc70db04ba25ebbcfdf4cdf801cc33e353ad235d7b59df17695c5368dd` · schema v1 · studio port 4000
+- Manifest contentHash: `a7064f6e99261591bb01c383045358457961ec72f632db2aedf3cd63b949c356` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.

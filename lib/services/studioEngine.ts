@@ -39,13 +39,14 @@ export function exportStudioToTokensJson(
     brand?: { name: string; slogan?: string; logoUrl?: string | null; logoHeight?: number };
     baseDocument?: UnifiedTokensDocument;
     version?: string;
+    updatedAt?: string;
   }
 ): string {
   const baseDocument = options?.baseDocument || UNIFIED_TOKENS_DOCUMENT;
   const system = AtomTokenSystem.fromStudioRegistry(
     {
       version: options?.version || baseDocument.version || '0.14.2',
-      updatedAt: new Date().toISOString(),
+      updatedAt: options?.updatedAt || new Date().toISOString(),
       activeThemeId:
         options?.activeThemeId || baseDocument.theme?.activeThemeId || 'ocean-blue',
       ...(options?.brand ? { brand: options.brand } : {}),

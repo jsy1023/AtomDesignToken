@@ -41,6 +41,7 @@ export const REGISTRY_REL_PATH = TOKENS_SSOT_REL_PATH;
 const LEGACY_REGISTRY_REL_PATH = path.join('tokens', 'studio.registry.json');
 import { writeBundledCssAssets } from './cssBundleWriter';
 import { writeAtomManifest } from './atomManifest';
+import { refreshAiInstructions } from './aiInstructions';
 
 function readProjectVersion(cwd: string): string {
   try {
@@ -334,7 +335,11 @@ export function saveProjectRegistry(
     $schema:
       registry.$schema || 'https://system.atomground.com/schemas/studio-registry.schema.json',
     version: registry.version || readProjectVersion(cwd),
-    updatedAt: new Date().toISOString(),
+    // Preserve the existing stamp first; it is only bumped below when the
+    // document actually changes. Stamping `now` unconditionally made every
+    // build rewrite tokens.json -> manifest contentHash -> stale AI
+    // instruction blocks (CI release gate failure on a clean checkout).
+    updatedAt: registry.updatedAt || baseDocument.updatedAt || new Date().toISOString(),
     activeThemeId: registry.activeThemeId || 'ocean-blue',
     ...(resolvedBrand ? { brand: resolvedBrand } : {}),
     statusTokens:
@@ -356,21 +361,52 @@ export function saveProjectRegistry(
   }
 
   // 1. Write unified SSOT tokens/tokens.json (palette -> theme -> components)
-  const formattedTokensJson =
+  const renderTokensJson = (updatedAt: string) =>
+    exportStudioToTokensJson(
+      normalizedRegistry.paletteVariables,
+      normalizedRegistry.components,
+      normalizedRegistry.statusTokens,
+      {
+        activeThemeId: normalizedRegistry.activeThemeId,
+        themes: normalizedRegistry.themes,
+        brand: normalizedRegistry.brand,
+        baseDocument,
+        version: normalizedRegistry.version,
+        updatedAt,
+      }
+    );
+  let formattedTokensJson =
     options?.tokensJson && options.tokensJson.trim()
       ? options.tokensJson
-      : exportStudioToTokensJson(
-          normalizedRegistry.paletteVariables,
-          normalizedRegistry.components,
-          normalizedRegistry.statusTokens,
-          {
-            activeThemeId: normalizedRegistry.activeThemeId,
-            themes: normalizedRegistry.themes,
-            brand: normalizedRegistry.brand,
-            baseDocument,
-            version: normalizedRegistry.version,
-          }
-        );
+      : renderTokensJson(normalizedRegistry.updatedAt);
+
+  // Bump updatedAt only on a real content change (ignoring the stamp
+  // itself), so repeated saves/builds are byte-identical when nothing
+  // changed and the manifest hash stays stable.
+  if (!(options?.tokensJson && options.tokensJson.trim())) {
+    const existingPath = path.join(cwd, TOKENS_SSOT_REL_PATH);
+    let existingRaw = '';
+    try {
+      existingRaw = fs.readFileSync(existingPath, 'utf-8');
+    } catch {
+      existingRaw = '';
+    }
+    if (existingRaw.trim()) {
+      const stripStamp = (raw: string) => {
+        try {
+          const doc = JSON.parse(raw);
+          delete doc.updatedAt;
+          return JSON.stringify(doc);
+        } catch {
+          return raw;
+        }
+      };
+      if (stripStamp(existingRaw) !== stripStamp(formattedTokensJson)) {
+        normalizedRegistry.updatedAt = new Date().toISOString();
+        formattedTokensJson = renderTokensJson(normalizedRegistry.updatedAt);
+      }
+    }
+  }
 
   const tokensJsonPath = path.join(cwd, TOKENS_SSOT_REL_PATH);
   fs.writeFileSync(tokensJsonPath, formattedTokensJson, 'utf-8');
@@ -406,6 +442,25 @@ export function saveProjectRegistry(
   //    linked to the files just written (hashes make later drift visible).
   const manifestResult = writeAtomManifest(cwd, normalizedRegistry);
   filesWritten.push(manifestResult.relPath);
+
+  // 4. Keep generated AI instruction blocks in sync with the manifest just
+  //    written; otherwise any manifest change (e.g. during build:lib on a
+  //    clean checkout) leaves AGENTS.md/CLAUDE.md/.cursorrules/GEMINI.md
+  //    stale and the release gate fails. Missing files are not created.
+  const refreshed = refreshAiInstructions(
+    manifestResult.manifest,
+    (file) => {
+      try {
+        return fs.readFileSync(path.join(cwd, file), 'utf-8');
+      } catch {
+        return null;
+      }
+    },
+    (file, content) => fs.writeFileSync(path.join(cwd, file), content, 'utf-8')
+  );
+  for (const status of refreshed) {
+    if (status.updated) filesWritten.push(status.file);
+  }
 
   return {
     filesWritten,
