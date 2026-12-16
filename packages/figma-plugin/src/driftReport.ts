@@ -16,6 +16,7 @@
 
 import {
   componentFingerprint,
+  planSlotHostFrames,
   figmaComponentSetName,
   isLegacySingleComponentName,
   legacyFigmaNames,
@@ -67,6 +68,14 @@ export interface FigmaComponentSnapshot {
    * document adapter only reports nodes it actually found.
    */
   present?: boolean;
+  /** Slot host frame names found inside variants; absent = not collected (legacy). */
+  slotHostNames?: string[];
+}
+
+export interface InstructionsSnapshot {
+  target: string;
+  present: boolean;
+  inSync: boolean;
 }
 
 export interface FigmaVariableSnapshot {
@@ -80,10 +89,12 @@ export interface FigmaVariableSnapshot {
 export interface FigmaDriftSnapshot {
   components: FigmaComponentSnapshot[];
   variables: FigmaVariableSnapshot[];
+  /** AI instruction block status per target file, when the caller checked. */
+  instructions?: InstructionsSnapshot[];
 }
 
 export interface DriftEntry {
-  kind: 'component' | 'variable';
+  kind: 'component' | 'variable' | 'instructions';
   /** Manifest component id or token id; the stamp id for unknown stamps. */
   id: string;
   status: DriftStatus;
@@ -221,6 +232,16 @@ function classifyComponent(
     codeEvidence.push(
       `fingerprint changed since last sync (stamp ${shortHash(node.fingerprint)} -> manifest ${shortHash(fingerprint)}); includes token value changes via tokenValueHash`
     );
+  }
+  if (node.slotHostNames && (component.slots?.length ?? 0) > 0) {
+    const missingHosts = planSlotHostFrames(component.slots, node.slotHostNames)
+      .filter((spec) => spec.action === 'create')
+      .map((spec) => spec.frameName);
+    if (missingHosts.length > 0) {
+      codeEvidence.push(
+        `slot host frame(s) missing in Figma: ${missingHosts.join(', ')}; re-sync creates them so plan children land inside instances`
+      );
+    }
   }
   if (node.currentSceneHash && node.sceneHash && node.currentSceneHash !== node.sceneHash) {
     codeEvidence.push(
@@ -376,6 +397,25 @@ export function buildDriftReport(
     }
   }
 
+  for (const item of snapshot.instructions ?? []) {
+    entries.push({
+      kind: 'instructions',
+      id: item.target,
+      status: !item.present ? 'never-synced' : item.inSync ? 'in-sync' : 'code-changed',
+      figmaNodeId: null,
+      figmaName: null,
+      expectedName: item.target,
+      evidence: [
+        !item.present
+          ? 'generated AI instruction block is missing'
+          : item.inSync
+            ? 'generated AI instruction block matches the manifest'
+            : 'generated AI instruction block is stale vs the manifest; run atomsystem instructions --write',
+      ],
+      suggestedAction: item.present && item.inSync ? 'none' : 're-sync-from-code',
+    });
+  }
+
   const counts: Record<DriftStatus, number> = {
     'in-sync': 0,
     'code-changed': 0,
@@ -421,11 +461,23 @@ const ACTION_LABEL: Record<ReconciliationAction, string> = {
  * the header count; only divergences get a line each, with evidence and
  * the suggested (never auto-applied) reconciliation.
  */
+/** Slot-host status across drift entries, for the plugin Drift tab. */
+export function summarizeSlotDrift(report: DriftReport): { missingHostComponentIds: string[]; line: string } {
+  const missingHostComponentIds = report.entries
+    .filter((e) => e.evidence.some((ev) => ev.includes('slot host frame(s) missing')))
+    .map((e) => e.id);
+  const line = missingHostComponentIds.length === 0
+    ? '🧩 slot host: 누락 없음 (plan 자식이 인스턴스 안에 배치됩니다)'
+    : `🧩 slot host 누락 ${missingHostComponentIds.length}개: ${missingHostComponentIds.join(', ')} — 재동기화하면 생성됩니다`;
+  return { missingHostComponentIds, line };
+}
+
 export function formatDriftReportLines(report: DriftReport): string[] {
   const c = report.counts;
   const lines = [
     `🧭 drift 검사: 일치 ${c['in-sync']} · 코드 변경 ${c['code-changed']} · Figma 이름/변형 변경 ${c['figma-renamed']} · Figma에서 없음 ${c['figma-missing']} · manifest에서 제거됨 ${c['removed-from-manifest']} · 미동기화 ${c['never-synced']} · 알 수 없는 stamp ${c['unknown-stamp']}`,
   ];
+  lines.push(summarizeSlotDrift(report).line);
   if (report.clean) {
     lines.push('✅ 모든 등록 컴포넌트·토큰이 manifest와 일치합니다.');
     return lines;

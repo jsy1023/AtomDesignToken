@@ -129,8 +129,41 @@ The plugin's **Plan** tab is the entry point:
 - Variant selection matches variant component names; exact variant-axis
   property setting (`setProperties`) needs captured scenes to carry axis
   names first.
-- Child assemblies sit in a wrapper frame next to the parent instance,
-  not inside the component's own slots; slot-aware placement needs slot
-  metadata in the manifest.
+- Slot metadata is in the manifest (`slots`, default slot on
+  container-like components); plan/template validation rejects child
+  nodes under leaf components and unknown slot names. Assembly places
+  children into a `slot:<name>` host frame inside the synced instance
+  when present, otherwise falls back to a wrapper frame with a warning.
+  Component sync now emits those host frames: every registered slot gets
+  an empty auto-layout `slot:<name>` frame inside each variant component
+  (create, update, and unchanged-refresh paths; legacy spellings count as
+  present and are never duplicated), and slot changes alter the sync
+  fingerprint so existing components pick hosts up on re-sync.
 - Real in-Figma assembly verification is still manual; the core and
   dry-run planner are unit-tested in `tests/figmaCompositionPlan.test.ts`.
+
+## CLI check
+
+The same validation runs outside Figma, so an AI or CI can check a design
+request before it reaches the plugin:
+
+```bash
+npx atomsystem plan --check plan.json            # human-readable report
+npx atomsystem plan --check plan.json --json     # structured report (errors/mappings/usedComponents/usedTokens)
+npx atomsystem plan --check plan.json --manifest=path/to/atom.manifest.json
+npx atomsystem plan --fix plan.json              # safe mappings + unique did-you-mean fixes, writes fixed plan
+npx atomsystem plan --fix plan.json --out=fixed.json --json
+```
+
+Exit codes: `0` valid, `1` validation errors (including invalid JSON),
+`2` usage or unreadable plan/manifest. Errors are structured
+`{ path, code, message, suggestion }` so the AI can fix and resubmit.
+
+## Conversational pipeline (simulator)
+
+The conversational loop — user prompt → AI plan → validate → safe
+auto-fix → React code + Figma readiness — is regression-tested end to
+end over scripted turns in `lib/services/conversationSimulator.ts`
+(`tests/conversationSimulator.test.ts`). A turn that still fails after
+auto-fix stops the conversation with structured errors for the AI to
+resubmit; no code is generated from an invalid plan.

@@ -498,6 +498,12 @@
       </div>
       <div id="batchCompGrid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; max-height:150px; overflow-y:auto; background:#fff; padding:6px; border:1px solid var(--border-subtle); border-radius:6px;"></div>
       <button class="btn full" id="btnBatchGenerateAll">🚀 선택한 컴포넌트 전체 DOM 캡처 & 피그마 생성</button>
+      <div id="batchSyncProgress" style="display:none; font-size:11px; color:var(--text-secondary);">
+        <div id="batchSyncProgressLine">⏳ 일괄 동기화 진행 중: 0/0 (0%)</div>
+        <div style="height:6px; background:var(--border-subtle); border-radius:3px; overflow:hidden;">
+          <div id="batchSyncProgressBar" style="height:100%; width:0%; background:var(--accent); transition:width .2s;"></div>
+        </div>
+      </div>
     </div>
 
     <div class="section-card" style="background:#eff6ff; border-color:#bfdbfe;">
@@ -522,6 +528,11 @@
       </p>
       <textarea class="plan-textarea" id="planJsonInput" spellcheck="false"
         placeholder='{ "id": "login-card", "name": "Login card", "root": { "component": "container", "children": [ ... ] } }'></textarea>
+      <div style="display:flex; gap:6px;">
+        <select id="planTemplateSelect" style="flex:1;"><option value="">manifest 템플릿 선택 (Pull 필요)</option></select>
+        <button class="btn secondary" id="btnPlanTemplate">템플릿 불러오기</button>
+        <button class="btn secondary" id="btnPlanSlotExample">slot 예시</button>
+      </div>
       <div style="display:flex; gap:6px;">
         <button class="btn secondary full" id="btnPlanExample">예시 불러오기</button>
         <button class="btn full" id="btnPlanValidate">검증하기</button>
@@ -1753,6 +1764,65 @@
   }
 }`;
 
+    const SLOT_EXAMPLE_COMPOSITION_PLAN_JSON = `{
+  "id": "slot-example",
+  "name": "Slot 예시",
+  "layout": {
+    "backgroundToken": "--atom-color-primary-subtle",
+    "gapToken": "--atom-space-4"
+  },
+  "root": {
+    "component": "container",
+    "props": {
+      "componentType": "boxed",
+      "variant": "standard"
+    },
+    "layout": {
+      "direction": "vertical",
+      "gapToken": "--atom-space-4"
+    },
+    "slots": {
+      "default": [
+        {
+          "component": "card",
+          "props": {
+            "componentType": "outlined",
+            "variant": "elevated"
+          },
+          "layout": {
+            "gapToken": "--atom-space-3",
+            "paddingToken": "--atom-space-4"
+          },
+          "slots": {
+            "default": [
+              {
+                "component": "badge",
+                "props": {
+                  "children": "Active",
+                  "variant": "success"
+                }
+              },
+              {
+                "component": "button",
+                "props": {
+                  "children": "저장하기",
+                  "componentType": "solid",
+                  "size": "md",
+                  "variant": "primary"
+                },
+                "tokenRefs": [
+                  "--atom-color-primary",
+                  "--atom-radius-md"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}`;
+
     let validatedPlanText = null;
 
     function updatePlanManifestBadge() {
@@ -1762,6 +1832,13 @@
           ? `manifest · 컴포넌트 ${atomManifest.components.length}개`
           : 'manifest 없음 (Pull 필요)';
         driftBadge.classList.toggle('connected', !!atomManifest);
+      }
+      const sel = document.getElementById('planTemplateSelect');
+      if (sel) {
+        const templates = (atomManifest && atomManifest.templates) || [];
+        sel.innerHTML = templates.length
+          ? templates.map((t) => `<option value="${t.id}">${t.name || t.id}</option>`).join('')
+          : '<option value="">manifest 템플릿 선택 (Pull 필요)</option>';
       }
       const badge = document.getElementById('planManifestBadge');
       if (atomManifest) {
@@ -1795,6 +1872,26 @@
       validatedPlanText = null;
       setPlanGate(false, '예시를 불러왔어요. 검증하기를 눌러주세요');
       renderPlanReport(['예시 plan을 불러왔어요. 검증 결과가 여기에 표시됩니다.']);
+    };
+
+    document.getElementById('btnPlanTemplate').onclick = () => {
+      const id = document.getElementById('planTemplateSelect').value;
+      const entry = ((atomManifest && atomManifest.templates) || []).find((t) => t.id === id);
+      if (!entry || !entry.plan) {
+        renderPlanReport(['manifest에서 템플릿을 찾을 수 없어요. 먼저 Pull 하세요.']);
+        return;
+      }
+      document.getElementById('planJsonInput').value = JSON.stringify(entry.plan, null, 2);
+      validatedPlanText = null;
+      setPlanGate(false, '템플릿을 불러왔어요. 검증하기를 눌러주세요');
+      renderPlanReport([`템플릿 ${entry.id}을(를) 시작 plan으로 불러왔어요.`]);
+    };
+
+    document.getElementById('btnPlanSlotExample').onclick = () => {
+      document.getElementById('planJsonInput').value = SLOT_EXAMPLE_COMPOSITION_PLAN_JSON;
+      validatedPlanText = null;
+      setPlanGate(false, 'slot 예시를 불러왔어요. 검증하기를 눌러주세요');
+      renderPlanReport(['slot 예시 plan을 불러왔어요.']);
     };
 
     document.getElementById('btnPlanValidate').onclick = () => {
@@ -1871,8 +1968,17 @@
         } else {
           log(`ℹ️ 캔버스에 생성된 [AtomSystem / ${p.componentId}] 변형이 없어 프리뷰만 갱신되었습니다.`);
         }
+      } else if (msg.type === 'BATCH_SYNC_PROGRESS') {
+        const p = msg.payload;
+        const box = document.getElementById('batchSyncProgress');
+        box.style.display = 'block';
+        document.getElementById('batchSyncProgressLine').textContent = p.line;
+        document.getElementById('batchSyncProgressBar').style.width =
+          (p.total > 0 ? Math.round((p.done / p.total) * 100) : 100) + '%';
       } else if (msg.type === 'GENERATE_COMPONENTS_SUCCESS') {
         const p = msg.payload;
+        document.getElementById('batchSyncProgressLine').textContent = '✅ 일괄 동기화 완료';
+        document.getElementById('batchSyncProgressBar').style.width = '100%';
         log(`🎉 컴포넌트 동기화 완료: 생성 ${p.created ?? p.setsCount} · 갱신 ${p.updated ?? 0} · 변경없음 ${p.unchanged ?? 0} (${p.variantCount}개 Variant)`);
         if (p.adopted) log(`🧲 기존 컴포넌트 ${p.adopted}개를 manifest id로 입양했어요 (다음부터 중복 없이 갱신).`);
         if (p.removedComponents && p.removedComponents.length > 0) {

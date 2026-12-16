@@ -1,0 +1,77 @@
+import { execFileSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { describe, expect, it } from 'vitest';
+import {
+  AI_INSTRUCTIONS_BEGIN,
+  AI_INSTRUCTIONS_END,
+  aiInstructionsInSync,
+  renderAiInstructions,
+  upsertAiInstructions,
+} from '../lib/services/aiInstructions';
+import type { AtomManifest } from '../lib/services/atomManifest';
+
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), 'atom.manifest.json'), 'utf-8'),
+) as AtomManifest;
+
+describe('aiInstructions generation from manifest', () => {
+  it('renders every registered component, token and template deterministically', () => {
+    const block = renderAiInstructions(manifest);
+    expect(block).toBe(renderAiInstructions(manifest));
+    expect(block).toContain(manifest.contentHash);
+    expect(block).toContain(manifest.ssot.tokens);
+    for (const c of manifest.components) expect(block).toContain(`| \`${c.id}\` |`);
+    for (const id of manifest.tokens.ids) expect(block).toContain(`\`${id}\``);
+    for (const t of manifest.templates) expect(block).toContain(`\`${t.id}\``);
+    // Recently added components that hand-copied docs missed must appear.
+    expect(block).toContain('| `bottom-nav` |');
+    expect(block).toContain('plan --check');
+  });
+
+  it('changes when the manifest registry changes (drift is detectable)', () => {
+    const changed: AtomManifest = {
+      ...manifest,
+      contentHash: 'f'.repeat(64),
+      components: manifest.components.filter((c) => c.id !== 'button'),
+    };
+    const block = renderAiInstructions(changed);
+    expect(block).not.toContain('| `button` |');
+    expect(aiInstructionsInSync(block, manifest)).toBe(false);
+    expect(aiInstructionsInSync(block, changed)).toBe(true);
+  });
+
+  it('upserts preserving hand-written content and is idempotent', () => {
+    const block = renderAiInstructions(manifest);
+    const original = '# My rules\n\nHand-written section.\n';
+    const once = upsertAiInstructions(original, block);
+    expect(once).toContain('Hand-written section.');
+    expect(once).toContain(AI_INSTRUCTIONS_BEGIN);
+    expect(once).toContain(AI_INSTRUCTIONS_END);
+    expect(upsertAiInstructions(once, block)).toBe(once);
+    const stale = once.replace(manifest.contentHash, '0'.repeat(64));
+    expect(aiInstructionsInSync(stale, manifest)).toBe(false);
+    expect(upsertAiInstructions(stale, block)).toBe(once);
+  });
+
+  it('CLI --write/--check round-trips in a fixture project', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-instructions-'));
+    fs.copyFileSync(path.join(process.cwd(), 'atom.manifest.json'), path.join(dir, 'atom.manifest.json'));
+    fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Fixture\n');
+    const cli = ['tsx', path.join(process.cwd(), 'src/cli.ts'), 'instructions'];
+    const run = (extra: string[]) =>
+      execFileSync('npx', [...cli, ...extra], { cwd: dir, encoding: 'utf-8' });
+    // Stale before write.
+    expect(() => run(['--check'])).toThrow();
+    run(['--target=all', '--write']);
+    for (const f of ['AGENTS.md', 'CLAUDE.md', '.cursorrules', 'GEMINI.md']) {
+      const text = fs.readFileSync(path.join(dir, f), 'utf-8');
+      expect(aiInstructionsInSync(text, manifest)).toBe(true);
+    }
+    expect(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf-8')).toContain('# Fixture');
+    expect(run(['--target=all', '--check'])).toContain('in sync');
+    // Print mode emits the block without touching files.
+    expect(run([])).toContain(AI_INSTRUCTIONS_BEGIN);
+  }, 60_000);
+});

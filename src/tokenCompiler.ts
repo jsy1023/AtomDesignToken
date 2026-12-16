@@ -108,9 +108,25 @@ function buildPresetCssVars(
     vars.push(`  --atom-border-strong: ${borderStrong};`);
     vars.push(`  --border-strong: ${borderStrong};`);
   }
-  if (statusSuccess) vars.push(`  --atom-color-success: ${statusSuccess};`);
-  if (statusDanger) vars.push(`  --atom-color-destructive: ${statusDanger};`);
-  if (statusWarning) vars.push(`  --atom-color-warning: ${statusWarning};`);
+  // Every semantic color needs its full set in every theme (incl. dark):
+  // base + hover + subtle, and the danger alias of destructive. Hover/subtle
+  // derive from the status color via color-mix so no raw values appear.
+  const statusVars: Array<[string, string]> = [
+    ['success', statusSuccess],
+    ['warning', statusWarning],
+  ];
+  for (const [name, value] of statusVars) {
+    if (!value) continue;
+    vars.push(`  --atom-color-${name}: ${value};`);
+    vars.push(`  --atom-color-${name}-hover: color-mix(in srgb, ${value} 85%, black);`);
+    vars.push(`  --atom-color-${name}-subtle: color-mix(in srgb, ${value} 12%, transparent);`);
+  }
+  if (statusDanger) {
+    vars.push(`  --atom-color-destructive: ${statusDanger};`);
+    vars.push(`  --atom-color-danger: ${statusDanger};`);
+    vars.push(`  --atom-color-danger-hover: color-mix(in srgb, ${statusDanger} 85%, black);`);
+    vars.push(`  --atom-color-danger-subtle: color-mix(in srgb, ${statusDanger} 12%, transparent);`);
+  }
   if (radius) vars.push(`  --radius: ${radius};`);
   if (preset.mode) vars.push(`  color-scheme: ${preset.mode};`);
 

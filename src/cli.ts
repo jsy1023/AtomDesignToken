@@ -24,6 +24,29 @@ import {
   checkManifestDrift,
   writeAtomManifest,
 } from '../lib/services/atomManifest';
+import {
+  AI_INSTRUCTION_TARGETS,
+  aiInstructionsInSync,
+  renderAiInstructions,
+  upsertAiInstructions,
+  type AiInstructionTarget,
+} from '../lib/services/aiInstructions';
+import type { AtomManifest } from '../lib/services/atomManifest';
+import {
+  formatCompositionReportLines,
+  parseCompositionPlanJson,
+  planCompositionAssembly,
+  validateCompositionRequest,
+} from '../packages/figma-plugin/src/compositionPlan';
+import { planToReactCode } from '../lib/services/planCodegen';
+import { fixCompositionPlan, formatPlanFixLines } from '../lib/services/planFix';
+import { auditTokenUsage, formatTokenAuditLines } from '../lib/services/tokenAudit';
+import { formatTokenRenameLines, planTokenRename } from '../lib/services/tokenRename';
+import { auditTokenContrast, formatContrastLines } from '../lib/services/tokenContrast';
+import { exportFigmaVariables } from '../lib/services/figmaVariablesExport';
+import { measureBundle, formatBundleLines } from '../lib/services/bundleSize';
+import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, supportModuleImports } from '../lib/services/componentDeps';
+import { REQUIRED_RELEASE_DOCS, evaluateReleaseReadiness, formatReleaseLines } from '../lib/services/releaseChecklist';
 
 function getPkgRoot(): string {
   try {
@@ -51,12 +74,12 @@ function copyFileSafe(src: string, dest: string, label: string) {
   console.log(`  ✓ ${label} -> ${path.relative(process.cwd(), dest)}`);
 }
 
-function refreshManifest(cwd: string, port?: number): string[] {
+function refreshManifest(cwd: string, port?: number): { manifest: AtomManifest; templateErrors: string[] } {
   const { registry } = loadProjectRegistry(cwd);
   const result = writeAtomManifest(cwd, registry, port ? { port } : undefined);
   console.log(`  ✓ Manifest (atom.manifest.json) -> ${result.relPath}`);
   result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
-  return result.templateErrors;
+  return { manifest: result.manifest, templateErrors: result.templateErrors };
 }
 
 function handleInit() {
@@ -66,12 +89,19 @@ function handleInit() {
   // 1. AI Assistant Master Guidelines (Multi-agent SSOT)
   const srcAgentGuide = path.join(PKG_ROOT, 'presets', 'agents.guide.md');
   if (fs.existsSync(srcAgentGuide)) {
-    // AGENTS.md (Universal)
-    copyFileSafe(srcAgentGuide, path.join(cwd, 'AGENTS.md'), 'Universal AI Guide (AGENTS.md)');
-    // CLAUDE.md (Claude Code)
-    copyFileSafe(srcAgentGuide, path.join(cwd, 'CLAUDE.md'), 'Claude Code Guidelines (CLAUDE.md)');
-    // .cursorrules (Cursor IDE)
-    copyFileSafe(srcAgentGuide, path.join(cwd, '.cursorrules'), 'Cursor Rules (.cursorrules)');
+    // Existing files keep hand-written content; the generated registry
+    // block is upserted into them below (step 7).
+    const guides: Array<[string, string]> = [
+      ['AGENTS.md', 'Universal AI Guide (AGENTS.md)'],
+      ['CLAUDE.md', 'Claude Code Guidelines (CLAUDE.md)'],
+      ['.cursorrules', 'Cursor Rules (.cursorrules)'],
+      ['GEMINI.md', 'Gemini Guidelines (GEMINI.md)'],
+    ];
+    for (const [rel, label] of guides) {
+      if (!fs.existsSync(path.join(cwd, rel))) {
+        copyFileSafe(srcAgentGuide, path.join(cwd, rel), label);
+      }
+    }
   }
 
   // 2. Install AI Agent Skill
@@ -123,17 +153,33 @@ function handleInit() {
     console.log('  ℹ No global CSS entry found (e.g. app/globals.css). Add @import "./css/atom-ui.css"; to your global CSS.');
   }
 
-  // 6. Example template composition + manifest contract linking
+  // 6. Example template compositions + manifest contract linking
   //    studio <-> project files <-> AI <-> templates <-> Figma names.
-  const srcTemplate = path.join(PKG_ROOT, 'templates', 'dashboard.template.json');
-  const destTemplate = path.join(cwd, 'templates', 'dashboard.template.json');
-  if (fs.existsSync(srcTemplate) && !fs.existsSync(destTemplate)) {
-    copyFileSafe(srcTemplate, destTemplate, 'Example Template (templates/dashboard.template.json)');
+  //    Existing user templates are never overwritten.
+  for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form']) {
+    const srcTemplate = path.join(PKG_ROOT, 'templates', `${name}.template.json`);
+    const destTemplate = path.join(cwd, 'templates', `${name}.template.json`);
+    if (fs.existsSync(srcTemplate) && !fs.existsSync(destTemplate)) {
+      copyFileSafe(srcTemplate, destTemplate, `Example Template (templates/${name}.template.json)`);
+    }
   }
   const initPortArg = args.find((a) => a.startsWith('--port='));
   // No explicit --port: keep the port already persisted in the manifest
   // (or the 4000 default on first init) instead of overwriting it.
-  refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined);
+  const { manifest } = refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined);
+
+  // 7. AI instruction registry block generated from the manifest, so a
+  //    fresh project starts with AI rules that cannot drift from the
+  //    registered components/tokens/templates. Hand-written content in
+  //    each file is preserved; only the marked block is upserted.
+  const block = renderAiInstructions(manifest);
+  for (const target of Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[]) {
+    const rel = AI_INSTRUCTION_TARGETS[target];
+    const file = path.join(cwd, rel);
+    const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+    fs.writeFileSync(file, upsertAiInstructions(existing, block));
+    console.log(`  ✓ AI Instructions (${rel}) -> generated block (manifest ${manifest.contentHash.slice(0, 12)})`);
+  }
 
   console.log('\n✨ AtomSystem base files initialized!');
   console.log('  ℹ Components use Tailwind CSS utility classes: install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS, otherwise layout utilities will not render.');
@@ -154,63 +200,6 @@ function handleInit() {
   console.log('   Step 1: Project Source → Step 2: Tokens → Step 3: Components → Step 4: Theme\n');
   startLocalTokenStudio({ port, cwd, openBrowser: true, onboarding: true });
 }
-
-const COMPONENT_MAP: Record<string, string> = {
-  accordion: 'Accordion.tsx',
-  alert: 'Alert.tsx',
-  avatar: 'Avatar.tsx',
-  badge: 'Badge.tsx',
-  breadcrumb: 'Breadcrumb.tsx',
-  button: 'Button.tsx',
-  calendar: 'Calendar.tsx',
-  card: 'Card.tsx',
-  chart: 'Chart.tsx',
-  checkbox: 'Checkbox.tsx',
-  container: 'Container.tsx',
-  input: 'Input.tsx',
-  layout: 'Layout.tsx',
-  modal: 'Modal.tsx',
-  nav: 'Nav.tsx',
-  navbar: 'Navbar.tsx',
-  offcanvas: 'Offcanvas.tsx',
-  pagination: 'Pagination.tsx',
-  progress: 'Progress.tsx',
-  radio: 'Radio.tsx',
-  select: 'Select.tsx',
-  separator: 'Separator.tsx',
-  sheet: 'Sheet.tsx',
-  'bottom-nav': 'BottomNav.tsx',
-  sidebar: 'Sidebar.tsx',
-  sidemenu: 'SideMenu.tsx',
-  skeleton: 'Skeleton.tsx',
-  slider: 'Slider.tsx',
-  switch: 'Switch.tsx',
-  table: 'Table.tsx',
-  tabs: 'Tabs.tsx',
-  textarea: 'Textarea.tsx',
-  'theme-switcher': 'ThemeSwitcher.tsx',
-  toast: 'Toast.tsx',
-  'token-select': 'TokenSelect.tsx',
-  tooltip: 'Tooltip.tsx',
-  tree: 'Tree.tsx',
-};
-
-const COMPONENT_DEPS: Record<string, string[]> = {
-  alert: ['button'],
-  toast: ['button'],
-  'bottom-nav': ['button'],
-  'theme-switcher': ['select', 'button', 'badge', 'card', 'tabs'],
-};
-
-const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
-  'realtime-chart': { file: 'RealtimeChartBlock.tsx', deps: ['card', 'button', 'badge'] },
-  'interactive-chat': { file: 'InteractiveChatBlock.tsx', deps: ['card', 'input', 'button', 'badge'] },
-  'pricing-table': { file: 'PricingPlanBlock.tsx', deps: ['card', 'button', 'badge'] },
-  'card-list': { file: 'CardListBlock.tsx', deps: ['card', 'input', 'button', 'badge'] },
-  'interactive-slider': { file: 'SliderShowcaseBlock.tsx', deps: ['card', 'button', 'slider'] },
-  'metric-stats': { file: 'MetricStatsBlock.tsx', deps: ['card', 'badge'] },
-  'file-explorer': { file: 'FileExplorerBlock.tsx', deps: ['card', 'button', 'badge'] },
-};
 
 function installUiComponent(cwd: string, compKey: string, visited = new Set<string>()): boolean {
   if (visited.has(compKey)) return true;
@@ -242,6 +231,13 @@ function installUiComponent(cwd: string, compKey: string, visited = new Set<stri
     code = code.replace(/from\s+['"]\.\.\/\.\.\/lib\/[^'"]+['"]/g, "from 'atomsystem'");
   }
   fs.writeFileSync(dest, code, 'utf-8');
+  // Sibling support modules imported by some components (keyboard navigation).
+  for (const supportFile of supportModuleImports(code)) {
+    const supportSrc = path.join(PKG_ROOT, 'components', 'ui', supportFile);
+    if (fs.existsSync(supportSrc)) {
+      fs.copyFileSync(supportSrc, path.join(uiDir, supportFile));
+    }
+  }
   console.log(`  ✓ Component (${fileName}) -> ${path.relative(cwd, dest)}`);
 
   const pascalName = fileName.replace(/\.tsx$/i, '');
@@ -249,9 +245,26 @@ function installUiComponent(cwd: string, compKey: string, visited = new Set<stri
   return true;
 }
 
+
+/** Closest registered name by edit distance, for actionable "did you mean" errors. */
+export function suggestSimilar(input: string, candidates: string[]): string | null {
+  const dist = (a: string, b: string): number => {
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++)
+        dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1] + (a[i-1]===b[j-1]?0:1));
+    return dp[a.length][b.length];
+  };
+  let best: string | null = null; let bestD = Infinity;
+  for (const c of candidates) { const d = dist(input, c); if (d < bestD) { bestD = d; best = c; } }
+  return best !== null && bestD <= Math.max(2, Math.floor(input.length / 3)) ? best : null;
+}
+
 function handleAdd(name?: string) {
   if (!name) {
     console.error('\n❌ Please specify an item to add. Example: npx atomsystem add button\n');
+    process.exitCode = 2;
     handleList();
     return;
   }
@@ -292,7 +305,9 @@ function handleAdd(name?: string) {
     return;
   }
 
-  console.error(`\n❌ Unknown item: "${name}".`);
+  const suggestion = suggestSimilar(normalized, [...Object.keys(COMPONENT_MAP), ...Object.keys(BLOCK_MAP)]);
+  console.error(`\n❌ Unknown item: "${name}".${suggestion ? ` Did you mean "${suggestion}"? Try: npx atomsystem add ${suggestion}` : ''}`);
+  process.exitCode = 2;
   handleList();
 }
 
@@ -600,12 +615,349 @@ function handleManifest() {
   console.log('');
 }
 
+/**
+ * `atomsystem plan --check <file> [--json] [--manifest=<path>]`
+ *
+ * Validates a composition-plan JSON file against atom.manifest.json using
+ * the same pure core as the Figma plugin and studio, so an AI (or CI) can
+ * check a design request before it ever reaches Figma. Exit codes:
+ * 0 = valid, 1 = validation errors, 2 = usage / unreadable input.
+ */
+function handlePlan() {
+  const json = args.includes('--json');
+  const manifestArg = args.find((a) => a.startsWith('--manifest='));
+  const file = args.slice(1).find((a) => !a.startsWith('-'));
+  const fail = (code: string, message: string, suggestion?: string) => {
+    if (json) {
+      console.log(JSON.stringify({ ok: false, errors: [{ path: 'request', code, message, suggestion }] }, null, 2));
+    } else {
+      console.error(`\n❌ [${code}] ${message}`);
+      if (suggestion) console.error(`  ↳ 제안: ${suggestion}`);
+      console.error('');
+    }
+    process.exitCode = 2;
+  };
+  if ((!args.includes('--check') && !args.includes('--code') && !args.includes('--figma') && !args.includes('--fix')) || !file) {
+    fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> [--json] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
+    return;
+  }
+  const cwd = process.cwd();
+  const manifestPath = manifestArg
+    ? path.resolve(cwd, manifestArg.slice('--manifest='.length))
+    : path.join(cwd, 'atom.manifest.json');
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+  } catch {
+    fail('manifest-not-found', `manifest를 읽을 수 없습니다: ${manifestPath}`, 'npx atomsystem manifest 로 먼저 생성하세요');
+    return;
+  }
+  let text: string;
+  try {
+    text = fs.readFileSync(path.resolve(cwd, file), 'utf-8');
+  } catch {
+    fail('plan-not-found', `plan 파일을 읽을 수 없습니다: ${file}`);
+    return;
+  }
+  const parsed = parseCompositionPlanJson(text);
+  if (parsed.error) {
+    if (json) console.log(JSON.stringify({ ok: false, errors: [parsed.error] }, null, 2));
+    else console.error(`\n❌ [${parsed.error.code}] ${parsed.error.path}: ${parsed.error.message}\n`);
+    process.exitCode = 1;
+    return;
+  }
+  if (args.includes('--fix')) {
+    // Auto-fix: safe mappings + unique did-you-mean corrections only;
+    // writes the fixed plan (in place, or --out=<path>). Exit 0 when the
+    // fixed plan validates, 1 when errors remain, 2 on usage/IO.
+    const result = fixCompositionPlan(parsed.request, manifest as AtomManifest);
+    const outArg = args.find((a) => a.startsWith('--out='));
+    const outPath = outArg ? path.resolve(cwd, outArg.slice('--out='.length)) : path.resolve(cwd, file);
+    try {
+      fs.writeFileSync(outPath, JSON.stringify(result.fixed, null, 2) + '\n', 'utf-8');
+    } catch {
+      fail('plan-write-failed', `고정된 plan을 쓸 수 없습니다: ${outPath}`);
+      return;
+    }
+    if (json) {
+      console.log(JSON.stringify({ ok: result.ok, fixes: result.fixes, errors: result.report.errors, out: outPath, plan: result.fixed }, null, 2));
+    } else {
+      console.log('');
+      formatPlanFixLines(result, outPath).forEach((line) => console.log(line));
+      console.log('');
+    }
+    if (!result.ok) process.exitCode = 1;
+    return;
+  }
+  const { plan, report } = validateCompositionRequest(parsed.request, manifest);
+  if (args.includes('--figma')) {
+    // Dry-run Figma assembly: which nodes instantiate, which components
+    // still need syncing. --synced lists manifest ids already in Figma.
+    if (!report.ok || !plan) {
+      formatCompositionReportLines(report).forEach((line) => console.error(line));
+      process.exitCode = 1;
+      return;
+    }
+    const syncedArg = args.find((a) => a.startsWith('--synced='));
+    const synced = syncedArg ? syncedArg.slice('--synced='.length).split(',').filter(Boolean) : [];
+    const existing = synced.map((id) => ({ nodeId: `synced:${id}`, name: id, manifestId: id, isComponentSet: true }));
+    const assembly = planCompositionAssembly(plan, manifest as never, existing);
+    if (json) {
+      console.log(JSON.stringify({ ok: true, ready: assembly.ready, missingComponentIds: assembly.missingComponentIds, steps: assembly.steps }, null, 2));
+    } else {
+      console.log(`\n🧩 Figma 조립 dry-run · 노드 ${assembly.steps.length}개 · ${assembly.ready ? '조립 준비 완료' : '동기화 필요'}`);
+      for (const step of assembly.steps) {
+        console.log(`  ${step.action === 'instantiate' ? '✓' : '✗'} ${step.path} ${step.figmaName}${step.variant ? ` variant=${step.variant}` : ''}${step.type ? ` type=${step.type}` : ''}`);
+      }
+      if (assembly.missingComponentIds.length > 0) {
+        console.log(`⚠️ 먼저 동기화할 컴포넌트: ${assembly.missingComponentIds.join(', ')}`);
+      }
+      console.log('');
+    }
+    return;
+  }
+  if (args.includes('--code')) {
+    if (!report.ok || !plan) {
+      formatCompositionReportLines(report).forEach((line) => console.error(line));
+      process.exitCode = 1;
+      return;
+    }
+    console.log(planToReactCode(plan, manifest as AtomManifest));
+    return;
+  }
+  if (json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log('');
+    formatCompositionReportLines(report).forEach((line) => console.log(line));
+    console.log('');
+  }
+  if (!report.ok) process.exitCode = 1;
+}
+
+
+/** `atomsystem tokens --audit [--json] [--manifest=<path>]` */
+function handleTokens() {
+  const json = args.includes('--json');
+  if (args.includes('--export-figma')) {
+    try {
+      const ssot = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+      const exported = exportFigmaVariables(ssot);
+      const outArg = args.find((a) => a.startsWith('--out='));
+      const payload = JSON.stringify(exported, null, 2) + '\n';
+      if (outArg) {
+        const outPath = path.resolve(process.cwd(), outArg.slice('--out='.length));
+        fs.writeFileSync(outPath, payload, 'utf-8');
+        console.log(`\n🎨 Figma variables (DTCG) ${exported.exported.length}개 → ${outPath}\n`);
+      } else {
+        console.log(payload);
+      }
+    } catch { console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
+    return;
+  }
+  if (args.includes('--contrast')) {
+    try {
+      const tokens = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+      const pairs = auditTokenContrast(tokens);
+      if (json) console.log(JSON.stringify(pairs, null, 2));
+      else { console.log(''); formatContrastLines(pairs).forEach((l) => console.log(l)); console.log(''); }
+      if (pairs.some((p) => !p.aa)) process.exitCode = 1;
+    } catch { console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
+    return;
+  }
+  const renameArg = args.find((a) => a.startsWith('--rename='));
+  if (renameArg) {
+    const [oldId, newId] = renameArg.slice('--rename='.length).split('=');
+    if (!oldId || !newId) {
+      console.error('\n❌ 사용법: npx atomsystem tokens --rename=<기존토큰>=<새토큰> [--json] [--manifest=<path>] (dry-run)\n');
+      process.exitCode = 2;
+      return;
+    }
+    const manifestArg = args.find((a) => a.startsWith('--manifest='));
+    const manifestPath = manifestArg
+      ? path.resolve(process.cwd(), manifestArg.slice('--manifest='.length))
+      : path.join(process.cwd(), 'atom.manifest.json');
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as AtomManifest;
+      let ssot: unknown = null;
+      try { ssot = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8')); } catch { /* SSOT optional for impact */ }
+      const impact = planTokenRename(manifest, ssot, oldId, newId);
+      if (json) console.log(JSON.stringify(impact, null, 2));
+      else { console.log(''); formatTokenRenameLines(impact).forEach((l) => console.log(l)); console.log(''); }
+      if (!impact.safe) process.exitCode = 1;
+    } catch {
+      console.error(`\n❌ manifest를 읽을 수 없습니다: ${manifestPath}`);
+      console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
+      process.exitCode = 2;
+    }
+    return;
+  }
+  if (!args.includes('--audit')) {
+    console.error('\n❌ 사용법: npx atomsystem tokens --audit|--contrast|--rename=<기존>=<새>|--export-figma [--json] [--out=<path>] [--manifest=<path>]\n');
+    process.exitCode = 2;
+    return;
+  }
+  const manifestArg = args.find((a) => a.startsWith('--manifest='));
+  const manifestPath = manifestArg
+    ? path.resolve(process.cwd(), manifestArg.slice('--manifest='.length))
+    : path.join(process.cwd(), 'atom.manifest.json');
+  let manifest: AtomManifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as AtomManifest;
+  } catch {
+    console.error(`\n❌ manifest를 읽을 수 없습니다: ${manifestPath}`);
+    console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
+    process.exitCode = 2;
+    return;
+  }
+  const audit = auditTokenUsage(manifest);
+  if (json) console.log(JSON.stringify(audit, null, 2));
+  else { console.log(''); formatTokenAuditLines(audit).forEach((l) => console.log(l)); console.log(''); }
+}
+
+
+/** `atomsystem bundle [--json] [--budget=<gzipKB>] [--manifest=<path>]` */
+function handleBundle() {
+  const json = args.includes('--json');
+  const manifestArg = args.find((a) => a.startsWith('--manifest='));
+  const budgetArg = args.find((a) => a.startsWith('--budget='));
+  const cwd = process.cwd();
+  const manifestPath = manifestArg
+    ? path.resolve(cwd, manifestArg.slice('--manifest='.length))
+    : path.join(cwd, 'atom.manifest.json');
+  let manifest: AtomManifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as AtomManifest;
+  } catch {
+    console.error(`\n❌ manifest를 읽을 수 없습니다: ${manifestPath}`);
+    console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
+    process.exitCode = 2;
+    return;
+  }
+  const files: Array<{ id: string; path: string; source: string }> = [];
+  for (const c of manifest.components as Array<{ id: string; sourcePath?: string | null }>) {
+    if (!c.sourcePath) continue;
+    const file = path.join(cwd, c.sourcePath);
+    if (fs.existsSync(file)) files.push({ id: c.id, path: c.sourcePath, source: fs.readFileSync(file, 'utf-8') });
+  }
+  const report = measureBundle(files);
+  if (json) console.log(JSON.stringify(report, null, 2));
+  else { console.log(''); formatBundleLines(report).forEach((l) => console.log(l)); console.log(''); }
+  if (budgetArg) {
+    const budgetKb = Number(budgetArg.slice('--budget='.length));
+    if (!Number.isFinite(budgetKb) || budgetKb <= 0) { console.error(`\n❌ --budget 값은 양수 KB여야 합니다: ${budgetArg} (예: --budget=50)\n`); process.exitCode = 2; return; }
+    if (report.totalGzipBytes > budgetKb * 1024) {
+      console.error(`❌ gzip 합계 ${(report.totalGzipBytes / 1024).toFixed(1)}KB가 예산 ${budgetKb}KB를 초과합니다.`);
+      process.exitCode = 1;
+    }
+  }
+}
+
+/**
+ * `atomsystem instructions [--target=agents|claude|cursor|gemini|all]
+ *                           [--write | --check] [--manifest=<path>]`
+ *
+ * Renders the AI instruction registry block from atom.manifest.json so
+ * AGENTS.md / CLAUDE.md / .cursorrules / GEMINI.md cannot drift from the
+ * registered components/tokens/templates. Default prints the block;
+ * --write upserts it into the target file(s) preserving hand-written
+ * content; --check exits 1 when a target is missing or stale.
+ */
+function handleInstructions() {
+  const manifestArg = args.find((a) => a.startsWith('--manifest='));
+  const targetArg = args.find((a) => a.startsWith('--target='));
+  const target = targetArg ? targetArg.slice('--target='.length) : 'agents';
+  const targets: AiInstructionTarget[] =
+    target === 'all'
+      ? (Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[])
+      : target in AI_INSTRUCTION_TARGETS
+        ? [target as AiInstructionTarget]
+        : [];
+  if (targets.length === 0) {
+    console.error(`\n❌ 알 수 없는 --target: ${target} (agents|claude|cursor|gemini|all)\n`);
+    process.exitCode = 2;
+    return;
+  }
+  const cwd = process.cwd();
+  const manifestPath = manifestArg
+    ? path.resolve(cwd, manifestArg.slice('--manifest='.length))
+    : path.join(cwd, 'atom.manifest.json');
+  let manifest: AtomManifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as AtomManifest;
+  } catch {
+    console.error(`\n❌ manifest를 읽을 수 없습니다: ${manifestPath}`);
+    console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
+    process.exitCode = 2;
+    return;
+  }
+  const block = renderAiInstructions(manifest);
+  if (!args.includes('--write') && !args.includes('--check')) {
+    console.log(block);
+    return;
+  }
+  for (const t of targets) {
+    const file = path.join(cwd, AI_INSTRUCTION_TARGETS[t]);
+    const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+    if (args.includes('--check')) {
+      if (aiInstructionsInSync(existing, manifest)) {
+        console.log(`✅ ${AI_INSTRUCTION_TARGETS[t]}: generated block in sync`);
+      } else {
+        console.error(`❌ ${AI_INSTRUCTION_TARGETS[t]}: generated block missing or stale — run: npx atomsystem instructions --target=${t} --write`);
+        process.exitCode = 1;
+      }
+    } else {
+      fs.writeFileSync(file, upsertAiInstructions(existing, block));
+      console.log(`✓ ${AI_INSTRUCTION_TARGETS[t]}: generated block updated (manifest ${manifest.contentHash.slice(0, 12)})`);
+    }
+  }
+}
+
 function handleSchema() {
   if (args.includes('--prompt')) {
     console.log(buildAiComponentSubmissionPrompt('요청한 신규 UI 컴포넌트'));
     return;
   }
   console.log(JSON.stringify(AI_COMPONENT_SUBMISSION_TEMPLATE, null, 2));
+}
+
+/** `atomsystem release --check [--json]` — readiness gates only, never publishes. */
+function handleRelease() {
+  const cwd = process.cwd();
+  const read = (rel: string) => { try { return fs.readFileSync(path.join(cwd, rel), 'utf-8'); } catch { return ''; } };
+  let pkg: any = {};
+  try { pkg = JSON.parse(read('package.json')); } catch { /* gate reports it */ }
+  const version = typeof pkg.version === 'string' ? pkg.version : null;
+  const srcVersion = read('src/index.ts').match(/ATOM_VERSION\s*=\s*'([^']+)'/)?.[1] ?? null;
+  const changelog = read('CHANGELOG.md');
+  const { registry } = loadProjectRegistry(cwd);
+  const drift = checkManifestDrift(cwd, registry);
+  let manifest: AtomManifest | null = null;
+  try { manifest = JSON.parse(read('atom.manifest.json')); } catch { /* gate reports it */ }
+  const instructionsInSync = !!manifest && Object.values(AI_INSTRUCTION_TARGETS).every((rel) => {
+    const content = read(rel);
+    return content !== '' && aiInstructionsInSync(content, manifest as AtomManifest);
+  });
+  const docsPresent = REQUIRED_RELEASE_DOCS.filter((d) => fs.existsSync(path.join(cwd, d)));
+  const docsMissing = REQUIRED_RELEASE_DOCS.filter((d) => !docsPresent.includes(d));
+  let testFileCount = 0;
+  try { testFileCount = fs.readdirSync(path.join(cwd, 'tests')).filter((f) => f.endsWith('.test.ts')).length; } catch { /* 0 */ }
+  const report = evaluateReleaseReadiness({
+    packageVersion: version,
+    sourceVersion: srcVersion,
+    changelogHasVersion: !!version && changelog.includes(version),
+    changelogHasUnreleased: /unreleased/i.test(changelog),
+    manifestInSync: drift.ok,
+    instructionsInSync,
+    docsPresent,
+    docsMissing,
+    testScriptPresent: !!pkg.scripts?.test,
+    testFileCount,
+    publishFilesIncludePostinstall: Array.isArray(pkg.files) && pkg.files.includes('scripts/postinstall.mjs'),
+  });
+  if (args.includes('--json')) console.log(JSON.stringify(report, null, 2));
+  else formatReleaseLines(report).forEach((l) => console.log(l));
+  if (!report.ready) process.exitCode = 1;
 }
 
 function showHelp() {
@@ -622,6 +974,15 @@ Commands:
   submit <file>   Register & scaffold an AI component spec JSON into the project SSOT
   sync            Auto-discover components/ui/*.tsx & *.atom.json and recompile SSOT CSS/JSON + manifest
   manifest        Generate atom.manifest.json contract (--check verifies drift & template refs)
+  plan --check <file>  Validate a composition plan JSON against the manifest (--json, --manifest=<path>)
+  plan --code <file>   Emit React JSX from a validated plan (registered components/tokens only)
+  plan --figma <file>  Dry-run Figma assembly report (--synced=id1,id2, --json)
+  plan --fix <file>    Auto-fix safe mappings + unique did-you-mean, write fixed plan (--out=<path>, --json)
+  tokens --audit  Report used/unused tokens and per-component bindings (--json)
+  tokens --contrast  WCAG contrast audit of semantic text/surface pairs (--json)
+  tokens --rename=<old>=<new>  Dry-run rename impact report, changes nothing (--json)
+  tokens --export-figma  Export Figma variables as W3C DTCG JSON (--out=<path>)
+  instructions    Generate AI instruction block from manifest (--target=agents|claude|cursor|gemini|all, --write, --check)
   schema          Print standardized AI Component Submission JSON template (--prompt for AI prompt)
   build:tokens    Compile tokens/tokens.json into zero-runtime css/atom-ui.css
   refactor        Scan & replace hardcoded HEX/px/Tailwind colors with tokens (--fix)
@@ -629,8 +990,12 @@ Commands:
   skill install   Install AI Agent Skill and guidelines (.cursorrules, CLAUDE.md)
   add <name>      Add a component or block directly to your project
   list            List all available components and blocks
-  help            Display this help message
-  version         Print version info
+  bundle          Report component bundle sizes against budget (--json, --budget=<bytes>)
+  release --check Release readiness gates: version/changelog/manifest/instructions/docs/tests (--json)
+  help (-h, --help)   Display this help message
+  version (-v, --version)  Print version info
+
+Aliases: editor=studio, register=submit, compile=build:tokens
 
 Options for refactor:
   --fix           Automatically replace hardcoded values with semantic tokens
@@ -789,6 +1154,21 @@ switch (command) {
   case 'manifest':
     handleManifest();
     break;
+  case 'plan':
+    handlePlan();
+    break;
+  case 'tokens':
+    handleTokens();
+    break;
+  case 'bundle':
+    handleBundle();
+    break;
+  case 'release':
+    handleRelease();
+    break;
+  case 'instructions':
+    handleInstructions();
+    break;
   case 'schema':
     handleSchema();
     break;
@@ -796,9 +1176,14 @@ switch (command) {
   case 'compile':
     handleBuildTokens();
     break;
-  case 'add':
-    handleAdd(targetName);
+  case 'add': {
+    // Dogfood friction: `add bottom-nav sheet tabs` silently installed
+    // only the first component. Install every named item.
+    const names = args.slice(1).filter((a) => !a.startsWith('-'));
+    if (names.length === 0) handleAdd(undefined);
+    for (const name of names) handleAdd(name);
     break;
+  }
   case 'list':
     handleList();
     break;

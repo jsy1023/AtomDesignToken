@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Button } from './Button';
+import { nextNavIndex } from './keyboardNav';
 
 export interface BottomNavItem {
   id: string;
@@ -80,6 +81,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChang
   return (
     <nav
       aria-label="Bottom navigation"
+      onKeyDown={(e) => {
+        const btns = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])'));
+        const current = btns.indexOf(document.activeElement as HTMLElement);
+        const next = current >= 0 ? nextNavIndex(e.key, current, btns.length) : null;
+        if (next !== null) { e.preventDefault(); btns[next].focus(); }
+      }}
       data-component="bottom-nav"
       data-variant={variant}
       data-variable={variant}

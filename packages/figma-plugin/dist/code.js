@@ -267,7 +267,8 @@
         tokenBindings: component.tokenBindings ?? {},
         tokenRefs: component.tokenRefs ?? [],
         tokenValueHash: component.tokenValueHash ?? null,
-        sourceHash: component.sourceHash ?? null
+        sourceHash: component.sourceHash ?? null,
+        slots: component.slots ?? null
       })
     );
   }
@@ -357,8 +358,121 @@
     if (!sceneName) return false;
     return existingName === sceneName || existingName === `${figmaName} (${sceneName})`;
   }
+  function slotHostFrameName(slot) {
+    return `slot:${slot}`;
+  }
+  function planSlotHostFrames(slots, existingDescendantNames = []) {
+    const existing = new Set(existingDescendantNames);
+    const seen = /* @__PURE__ */ new Set();
+    const specs = [];
+    for (const raw of slots ?? []) {
+      const slot = typeof raw === "string" ? raw.trim() : "";
+      if (!slot || seen.has(slot) || /[\s:/]/.test(slot)) continue;
+      seen.add(slot);
+      const present = existing.has(slotHostFrameName(slot)) || existing.has(`slot/${slot}`) || existing.has(`AtomSlot / ${slot}`);
+      specs.push({ slot, frameName: slotHostFrameName(slot), action: present ? "present" : "create" });
+    }
+    return specs;
+  }
+
+  // src/batchSync.ts
+  var DEFAULT_BATCH_SIZE = 8;
+  function planBatchSync(items, options = {}) {
+    const batchSize = Math.max(1, Math.floor(options.batchSize ?? DEFAULT_BATCH_SIZE));
+    const completed = new Set(options.completedIds ?? []);
+    const skippedIds = [];
+    const seen = /* @__PURE__ */ new Set();
+    const pending = [];
+    for (const item of items) {
+      if (seen.has(item.componentId)) continue;
+      seen.add(item.componentId);
+      if (completed.has(item.componentId)) {
+        skippedIds.push(item.componentId);
+      } else {
+        pending.push(item);
+      }
+    }
+    const batches = [];
+    for (let i = 0; i < pending.length; i += batchSize) {
+      batches.push(pending.slice(i, i + batchSize));
+    }
+    return { batches, skippedIds, totalItems: seen.size, batchSize };
+  }
+  function summarizeBatchResults(results) {
+    const counts = {
+      created: 0,
+      updated: 0,
+      unchanged: 0,
+      failed: 0
+    };
+    const failures = [];
+    const completedIds = [];
+    for (const result of results) {
+      counts[result.status]++;
+      if (result.status === "failed") {
+        failures.push({ componentId: result.componentId, error: result.error ?? "unknown error" });
+      } else {
+        completedIds.push(result.componentId);
+      }
+    }
+    return { counts, failures, completedIds, complete: failures.length === 0 };
+  }
+  async function runBatchSync(plan, handler, onProgress) {
+    const results = [];
+    const total = plan.batches.reduce((sum, batch) => sum + batch.length, 0);
+    let done = 0;
+    for (const batch of plan.batches) {
+      for (const item of batch) {
+        try {
+          results.push({ componentId: item.componentId, status: await handler(item) });
+        } catch (error) {
+          results.push({
+            componentId: item.componentId,
+            status: "failed",
+            error: error instanceof Error ? error.message : String(error)
+          });
+        }
+        done++;
+      }
+      onProgress?.(done, total);
+    }
+    return summarizeBatchResults(results);
+  }
+  function batchProgressPercent(done, total) {
+    if (total <= 0) return 100;
+    return Math.min(100, Math.max(0, Math.round(done / total * 100)));
+  }
+  function formatBatchProgressLine(done, total) {
+    return `\u23F3 \uC77C\uAD04 \uB3D9\uAE30\uD654 \uC9C4\uD589 \uC911: ${done}/${total} (${batchProgressPercent(done, total)}%)`;
+  }
 
   // src/compositionPlan.ts
+  function nearestName(input, candidates) {
+    const a = input.toLowerCase();
+    let best = null;
+    let bestDist = Infinity;
+    for (const candidate of candidates) {
+      const b = candidate.toLowerCase();
+      const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+      for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+      }
+      const dist = b.startsWith(a) || a.startsWith(b) ? Math.min(dp[a.length][b.length], 2) : dp[a.length][b.length];
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = candidate;
+      }
+    }
+    const threshold = Math.max(2, Math.floor(a.length / 3));
+    return bestDist <= threshold ? best : null;
+  }
+  function didYouMean(input, candidates) {
+    const near = nearestName(input, candidates);
+    return near ? `did you mean "${near}"?` : void 0;
+  }
   var COMMON_PROPS = [
     "variant",
     "variable",
@@ -452,7 +566,7 @@
         path,
         code: "unknown-component",
         message: `unknown component "${raw}"; only registered manifest components may be used`,
-        suggestion: `registered ids include: ${manifest.components.slice(0, 8).map((c) => c.id).join(", ")}, \u2026`
+        suggestion: didYouMean(raw, manifest.components.map((c) => c.id)) ?? `registered ids include: ${manifest.components.slice(0, 8).map((c) => c.id).join(", ")}, \u2026`
       });
       return null;
     };
@@ -484,7 +598,7 @@
         return null;
       }
       if (!knownTokens.has(ref)) {
-        errors.push({ path, code: "unknown-token", message: `references unknown token "${ref}"` });
+        errors.push({ path, code: "unknown-token", message: `references unknown token "${ref}"`, suggestion: didYouMean(ref, knownTokens) });
         return null;
       }
       usedTokens.add(ref);
@@ -509,7 +623,8 @@
       errors.push({
         path,
         code: `unknown-${label}`,
-        message: `${componentId} uses unknown ${label} "${value}" (known: ${known.join(", ")})`
+        message: `${componentId} uses unknown ${label} "${value}" (known: ${known.join(", ")})`,
+        suggestion: didYouMean(value, known)
       });
       return null;
     };
@@ -554,7 +669,8 @@
           errors.push({
             path: keyPath,
             code: "unknown-prop",
-            message: `${component.id} uses unknown prop "${key}" (registered: ${[...allowed].join(", ")})`
+            message: `${component.id} uses unknown prop "${key}" (registered: ${[...allowed].join(", ")})`,
+            suggestion: didYouMean(key, allowed)
           });
           continue;
         }
@@ -665,6 +781,15 @@
           if (refs.length > 0) out.tokenRefs = [...new Set(refs)];
         }
       }
+      const registeredSlots = component.slots;
+      if (Array.isArray(node.children) && node.children.length > 0 && registeredSlots !== void 0 && !registeredSlots.includes("default")) {
+        errors.push({
+          path: `${path}.children`,
+          code: "no-default-slot",
+          message: `${component.id} has no default slot for child nodes (registered slots: ${registeredSlots.join(", ") || "none"})`,
+          suggestion: "put text in props.children, or nest inside a container/card/modal"
+        });
+      }
       if (node.children !== void 0) {
         if (!Array.isArray(node.children)) {
           errors.push({ path: `${path}.children`, code: "invalid-children", message: "children must be an array of nodes" });
@@ -679,6 +804,15 @@
         } else {
           const slots = {};
           for (const [slot, slotNodes] of Object.entries(node.slots)) {
+            if (registeredSlots !== void 0 && !registeredSlots.includes(slot)) {
+              errors.push({
+                path: `${path}.slots.${slot}`,
+                code: "unknown-slot",
+                message: `${component.id} uses unknown slot "${slot}" (registered slots: ${registeredSlots.join(", ") || "none"})`,
+                suggestion: didYouMean(slot, registeredSlots) ?? (registeredSlots.length ? `use slots.${registeredSlots[0]}` : "use props.children for text")
+              });
+              continue;
+            }
             if (!Array.isArray(slotNodes)) {
               errors.push({ path: `${path}.slots.${slot}`, code: "invalid-slots", message: `slot "${slot}" must be an array of nodes` });
               continue;
@@ -832,6 +966,7 @@
       const match = component ? matchNode(component) : null;
       if (!match) missing.add(node.component);
       const childPaths = [];
+      const slotPlacements = [];
       const step = {
         path,
         componentId: node.component,
@@ -845,20 +980,27 @@
         text: typeof node.props?.children === "string" ? node.props.children : null,
         layout: node.layout ?? {},
         tokenRefs: node.tokenRefs ?? [],
-        childPaths
+        childPaths,
+        slotPlacements
       };
       steps.push(step);
+      const defaultPaths = [];
       (node.children ?? []).forEach((child, i) => {
         const childPath = `${path}.children[${i}]`;
         childPaths.push(childPath);
+        defaultPaths.push(childPath);
         walk(child, childPath);
       });
+      if (defaultPaths.length > 0) slotPlacements.push({ slot: "default", childPaths: defaultPaths });
       for (const [slot, slotNodes] of Object.entries(node.slots ?? {})) {
+        const paths = [];
         slotNodes.forEach((child, i) => {
           const childPath = `${path}.slots.${slot}[${i}]`;
           childPaths.push(childPath);
+          paths.push(childPath);
           walk(child, childPath);
         });
+        if (paths.length > 0) slotPlacements.push({ slot, childPaths: paths });
       }
     };
     walk(plan.root, "root");
@@ -867,6 +1009,35 @@
       missingComponentIds: [...missing].sort(),
       ready: missing.size === 0
     };
+  }
+  function pickVariantByAxes(names, wanted) {
+    const axes = Object.entries(wanted).filter(([, v]) => v);
+    if (names.length === 0) return { index: -1, matched: false };
+    if (axes.length === 0) return { index: 0, matched: true };
+    let best = 0;
+    let bestScore = -1;
+    names.forEach((name, i) => {
+      const parsed = /* @__PURE__ */ new Map();
+      const segments = [];
+      for (const part of name.split(",")) {
+        const eq = part.indexOf("=");
+        if (eq > 0) parsed.set(part.slice(0, eq).trim().toLowerCase(), part.slice(eq + 1).trim().toLowerCase());
+        else segments.push(part.trim().toLowerCase());
+      }
+      let score = 0;
+      for (const [axis, value] of axes) {
+        const v = value.toLowerCase();
+        if (parsed.get(axis.toLowerCase()) === v || segments.includes(v)) score += 1;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    });
+    return { index: best, matched: bestScore === axes.length };
+  }
+  function figmaSlotFrameNames(slot) {
+    return [`slot:${slot}`, `slot/${slot}`, `AtomSlot / ${slot}`];
   }
 
   // src/driftReport.ts
@@ -963,6 +1134,14 @@
       codeEvidence.push(
         `fingerprint changed since last sync (stamp ${shortHash(node.fingerprint)} -> manifest ${shortHash(fingerprint)}); includes token value changes via tokenValueHash`
       );
+    }
+    if (node.slotHostNames && (component.slots?.length ?? 0) > 0) {
+      const missingHosts = planSlotHostFrames(component.slots, node.slotHostNames).filter((spec) => spec.action === "create").map((spec) => spec.frameName);
+      if (missingHosts.length > 0) {
+        codeEvidence.push(
+          `slot host frame(s) missing in Figma: ${missingHosts.join(", ")}; re-sync creates them so plan children land inside instances`
+        );
+      }
     }
     if (node.currentSceneHash && node.sceneHash && node.currentSceneHash !== node.sceneHash) {
       codeEvidence.push(
@@ -1095,6 +1274,20 @@
         });
       }
     }
+    for (const item of snapshot.instructions ?? []) {
+      entries.push({
+        kind: "instructions",
+        id: item.target,
+        status: !item.present ? "never-synced" : item.inSync ? "in-sync" : "code-changed",
+        figmaNodeId: null,
+        figmaName: null,
+        expectedName: item.target,
+        evidence: [
+          !item.present ? "generated AI instruction block is missing" : item.inSync ? "generated AI instruction block matches the manifest" : "generated AI instruction block is stale vs the manifest; run atomsystem instructions --write"
+        ],
+        suggestedAction: item.present && item.inSync ? "none" : "re-sync-from-code"
+      });
+    }
     const counts = {
       "in-sync": 0,
       "code-changed": 0,
@@ -1131,11 +1324,17 @@
     "sync-first-time": "\uCC98\uC74C \uB3D9\uAE30\uD654 \uD544\uC694",
     "inspect-manually": "\uC9C1\uC811 \uD655\uC778 \uD544\uC694 (\uC790\uB3D9 \uC0AD\uC81C\uD558\uC9C0 \uC54A\uC74C)"
   };
+  function summarizeSlotDrift(report) {
+    const missingHostComponentIds = report.entries.filter((e) => e.evidence.some((ev) => ev.includes("slot host frame(s) missing"))).map((e) => e.id);
+    const line = missingHostComponentIds.length === 0 ? "\u{1F9E9} slot host: \uB204\uB77D \uC5C6\uC74C (plan \uC790\uC2DD\uC774 \uC778\uC2A4\uD134\uC2A4 \uC548\uC5D0 \uBC30\uCE58\uB429\uB2C8\uB2E4)" : `\u{1F9E9} slot host \uB204\uB77D ${missingHostComponentIds.length}\uAC1C: ${missingHostComponentIds.join(", ")} \u2014 \uC7AC\uB3D9\uAE30\uD654\uD558\uBA74 \uC0DD\uC131\uB429\uB2C8\uB2E4`;
+    return { missingHostComponentIds, line };
+  }
   function formatDriftReportLines(report) {
     const c = report.counts;
     const lines = [
       `\u{1F9ED} drift \uAC80\uC0AC: \uC77C\uCE58 ${c["in-sync"]} \xB7 \uCF54\uB4DC \uBCC0\uACBD ${c["code-changed"]} \xB7 Figma \uC774\uB984/\uBCC0\uD615 \uBCC0\uACBD ${c["figma-renamed"]} \xB7 Figma\uC5D0\uC11C \uC5C6\uC74C ${c["figma-missing"]} \xB7 manifest\uC5D0\uC11C \uC81C\uAC70\uB428 ${c["removed-from-manifest"]} \xB7 \uBBF8\uB3D9\uAE30\uD654 ${c["never-synced"]} \xB7 \uC54C \uC218 \uC5C6\uB294 stamp ${c["unknown-stamp"]}`
     ];
+    lines.push(summarizeSlotDrift(report).line);
     if (report.clean) {
       lines.push("\u2705 \uBAA8\uB4E0 \uB4F1\uB85D \uCEF4\uD3EC\uB10C\uD2B8\xB7\uD1A0\uD070\uC774 manifest\uC640 \uC77C\uCE58\uD569\uB2C8\uB2E4.");
       return lines;
@@ -1649,6 +1848,35 @@
     }
     return { existing, nodeById };
   }
+  function ensureSlotHostFrames(node, slots) {
+    if (!slots || slots.length === 0) return 0;
+    const variants = node.type === "COMPONENT_SET" ? node.children.filter((c) => c.type === "COMPONENT") : [node];
+    let created = 0;
+    for (const variant of variants) {
+      let names = [];
+      try {
+        names = variant.findAll(() => true).map((n) => n.name);
+      } catch (e) {
+      }
+      for (const spec of planSlotHostFrames(slots, names)) {
+        if (spec.action !== "create") continue;
+        const host = figma.createFrame();
+        host.name = spec.frameName;
+        host.layoutMode = "VERTICAL";
+        host.primaryAxisSizingMode = "AUTO";
+        host.counterAxisSizingMode = "AUTO";
+        host.fills = [];
+        host.strokes = [];
+        try {
+          variant.appendChild(host);
+          created++;
+        } catch (e) {
+          host.remove();
+        }
+      }
+    }
+    return created;
+  }
   function buildVariantComponents(setSpec) {
     const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
     const compNodes = [];
@@ -1827,6 +2055,9 @@
     const createdNodes = [];
     const retainedVariants = [];
     const counts = { created: 0, updated: 0, unchanged: 0, adopted: 0 };
+    let slotHostsCreated = 0;
+    const slotsById = {};
+    for (const c of effectiveManifest.components) slotsById[c.id] = c.slots;
     let totalVariants = 0;
     let setPosY = 0;
     for (const node of Object.values(nodeById)) {
@@ -1834,11 +2065,18 @@
         setPosY = Math.max(setPosY, node.y + node.height + 100);
       }
     }
-    for (const setSpec of sets) {
+    const batchPlan = planBatchSync(
+      sets.map((setSpec) => ({ componentId: setSpec.componentId, setSpec })),
+      {
+        batchSize: typeof payload?.batchSize === "number" ? payload.batchSize : void 0,
+        completedIds: Array.isArray(payload?.completedIds) ? payload.completedIds : void 0
+      }
+    );
+    const batchSummary = await runBatchSync(batchPlan, async ({ setSpec }) => {
       const entry = entryById[setSpec.componentId];
       const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
       totalVariants += variantScenes.length;
-      if (!entry) continue;
+      if (!entry) return "unchanged";
       const sceneHash = sha256Hex(canonicalStringify(variantScenes));
       const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
       if (existingNode && entry.action !== "create") {
@@ -1852,18 +2090,20 @@
             sceneHash,
             variantNamesAfterSync(existingNode, variantScenes)
           );
+          slotHostsCreated += ensureSlotHostFrames(existingNode, slotsById[entry.componentId]);
           counts.unchanged++;
           createdNodes.push(existingNode);
-          continue;
+          return "unchanged";
         }
         const result = updateExistingComponentNode(existingNode, setSpec, entry, manifest, sceneHash);
+        slotHostsCreated += ensureSlotHostFrames(result.node, slotsById[entry.componentId]);
         counts.updated++;
         if (entry.adopt) counts.adopted++;
         for (const name of result.retainedVariants) {
           retainedVariants.push(`${entry.componentId}: ${name}`);
         }
         createdNodes.push(result.node);
-        continue;
+        return "updated";
       }
       const compNodes = buildVariantComponents(setSpec);
       if (compNodes.length > 1) {
@@ -1881,6 +2121,7 @@
           sceneHash,
           variantNamesAfterSync(componentSet, variantScenes)
         );
+        slotHostsCreated += ensureSlotHostFrames(componentSet, slotsById[entry.componentId]);
         createdNodes.push(componentSet);
         counts.created++;
       } else if (compNodes.length === 1) {
@@ -1897,10 +2138,17 @@
           sceneHash,
           variantNamesAfterSync(single, variantScenes)
         );
+        slotHostsCreated += ensureSlotHostFrames(single, slotsById[entry.componentId]);
         createdNodes.push(single);
         counts.created++;
       }
-    }
+      return "created";
+    }, (done, total) => {
+      figma.ui.postMessage({
+        type: "BATCH_SYNC_PROGRESS",
+        payload: { done, total, line: formatBatchProgressLine(done, total) }
+      });
+    });
     if (createdNodes.length > 0) {
       figma.currentPage.selection = createdNodes.filter(
         (node) => node.parent === figma.currentPage
@@ -1917,9 +2165,16 @@
       updated: counts.updated,
       unchanged: counts.unchanged,
       adopted: counts.adopted,
+      slotHostsCreated,
       removedComponents,
       retainedVariants,
       removedVariables: tokenSync.removedVariables,
+      batch: {
+        complete: batchSummary.complete,
+        failures: batchSummary.failures,
+        completedIds: batchSummary.completedIds,
+        skippedIds: batchPlan.skippedIds
+      },
       manifestContentHash: manifest?.contentHash ?? null
     };
   }
@@ -2296,21 +2551,15 @@
   }
   function pickVariantComponent(node, step) {
     if (node.type !== "COMPONENT_SET") return { component: node, matched: true };
-    const wanted = [step.variant, step.type, step.status, step.size].filter(Boolean).map((v) => String(v).toLowerCase());
-    if (wanted.length === 0) return { component: node.defaultVariant, matched: true };
-    let best = null;
-    let bestScore = 0;
-    for (const child of node.children) {
-      if (child.type !== "COMPONENT") continue;
-      const name = child.name.toLowerCase();
-      const score = wanted.filter((v) => name.includes(v)).length;
-      if (score > bestScore) {
-        best = child;
-        bestScore = score;
-      }
-    }
-    if (best && bestScore === wanted.length) return { component: best, matched: true };
-    return { component: best ?? node.defaultVariant, matched: false };
+    const children = node.children.filter((c) => c.type === "COMPONENT");
+    if (children.length === 0) return { component: node.defaultVariant, matched: false };
+    const { index, matched } = pickVariantByAxes(children.map((c) => c.name), {
+      variant: step.variant ?? void 0,
+      type: step.type ?? void 0,
+      status: step.status ?? void 0,
+      size: step.size ?? void 0
+    });
+    return { component: children[index] ?? node.defaultVariant, matched };
   }
   async function applyInstanceText(instance, text) {
     if (!text) return;
@@ -2357,14 +2606,41 @@
     await applyInstanceText(instance, step.text);
     const childEntries = [];
     (node.children ?? []).forEach(
-      (child, i) => childEntries.push({ child, childPath: `${path}.children[${i}]` })
+      (child, i) => childEntries.push({ child, childPath: `${path}.children[${i}]`, slot: "default" })
     );
     for (const [slot, slotNodes] of Object.entries(node.slots ?? {})) {
       slotNodes.forEach(
-        (child, i) => childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]` })
+        (child, i) => childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]`, slot })
       );
     }
     if (childEntries.length === 0) return instance;
+    const assembled = [];
+    for (const { child, childPath, slot } of childEntries) {
+      assembled.push({
+        node: await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings),
+        slot
+      });
+    }
+    const unplaced = [];
+    for (const { node: childNode, slot } of assembled) {
+      const names = figmaSlotFrameNames(slot);
+      const host = instance.findOne(
+        (n) => names.includes(n.name) && "appendChild" in n
+      );
+      let placed = false;
+      if (host) {
+        try {
+          host.appendChild(childNode);
+          placed = true;
+        } catch (e) {
+        }
+      }
+      if (!placed) unplaced.push(childNode);
+    }
+    if (unplaced.length === 0) return instance;
+    warnings.push(
+      `${path} (${step.componentId}): no slot host frame in synced component; ${unplaced.length} child node(s) placed in wrapper frame`
+    );
     const frame = figma.createFrame();
     frame.name = `${step.figmaName} / composition`;
     frame.layoutMode = step.layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
@@ -2380,11 +2656,7 @@
     bindLayoutToken(frame, "paddingLeft", step.layout.paddingToken);
     bindLayoutToken(frame, "paddingRight", step.layout.paddingToken);
     frame.appendChild(instance);
-    for (const { child, childPath } of childEntries) {
-      frame.appendChild(
-        await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings)
-      );
-    }
+    for (const childNode of unplaced) frame.appendChild(childNode);
     if (alignment.stretchChildren) {
       for (const child of frame.children) {
         try {
@@ -2609,7 +2881,23 @@
           // drift degrades to duplicate/empty-set checks only.
           expectedVariantNames: decodeVariantNamesStamp(
             getPluginDataSafe(node, PLUGIN_DATA_KEYS.variantNames)
-          )
+          ),
+          slotHostNames: (() => {
+            try {
+              const hosts = /* @__PURE__ */ new Set();
+              const variants = node.type === "COMPONENT_SET" ? node.children.filter((c) => c.type === "COMPONENT") : [node];
+              for (const variant of variants) {
+                if ("findAll" in variant) {
+                  for (const d of variant.findAll(() => true)) {
+                    if (/^(slot[:/]|AtomSlot \/ )/.test(d.name)) hosts.add(d.name);
+                  }
+                }
+              }
+              return [...hosts];
+            } catch (e) {
+              return void 0;
+            }
+          })()
         });
       }
     }
@@ -2639,7 +2927,9 @@
         ]
       };
     }
-    const report = buildDriftReport(manifest, collectDriftSnapshot());
+    const snapshot = collectDriftSnapshot();
+    if (Array.isArray(payload?.instructions)) snapshot.instructions = payload.instructions;
+    const report = buildDriftReport(manifest, snapshot);
     return { report, reportLines: formatDriftReportLines(report) };
   }
   figma.ui.onmessage = async (msg) => {

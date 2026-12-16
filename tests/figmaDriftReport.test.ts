@@ -288,3 +288,47 @@ describe('figma drift report core', () => {
     expect(lines[lines.length - 1]).toContain('아무것도 바꾸지 않았습니다');
   });
 });
+
+describe('drift: slot hosts + instructions', () => {
+  it('missing slot host is code-changed; present/legacy host is in-sync', () => {
+    const card = button({ id: 'card', name: 'Card', slots: ['default'] });
+    const manifest = manifestWith([card]);
+    const base = syncedButton(manifest, { name: 'AtomSystem / Card', manifestId: 'card' });
+    const missing = buildDriftReport(manifest, {
+      components: [{ ...base, slotHostNames: [] }],
+      variables: [syncedVariable(manifest)],
+    });
+    expect(missing.entries[0].status).toBe('code-changed');
+    expect(missing.entries[0].evidence.join(' ')).toContain('slot:default');
+    for (const hosts of [['slot:default'], ['slot/default'], ['AtomSlot / default']]) {
+      const ok = buildDriftReport(manifest, {
+        components: [{ ...base, slotHostNames: hosts }],
+        variables: [syncedVariable(manifest)],
+      });
+      expect(ok.entries[0].status).toBe('in-sync');
+    }
+    // Not collected (legacy) => no false drift.
+    const legacy = buildDriftReport(manifest, {
+      components: [base],
+      variables: [syncedVariable(manifest)],
+    });
+    expect(legacy.entries[0].status).toBe('in-sync');
+  });
+
+  it('instructions drift entries classify missing/stale/in-sync', () => {
+    const manifest = manifestWith([button()]);
+    const report = buildDriftReport(manifest, {
+      components: [syncedButton(manifest)],
+      variables: [syncedVariable(manifest)],
+      instructions: [
+        { target: 'AGENTS.md', present: true, inSync: true },
+        { target: 'CLAUDE.md', present: true, inSync: false },
+        { target: 'GEMINI.md', present: false, inSync: false },
+      ],
+    });
+    const byId = Object.fromEntries(report.entries.filter((e) => e.kind === 'instructions').map((e) => [e.id, e.status]));
+    expect(byId).toEqual({ 'AGENTS.md': 'in-sync', 'CLAUDE.md': 'code-changed', 'GEMINI.md': 'never-synced' });
+    expect(report.clean).toBe(false);
+    expect(formatDriftReportLines(report).join('\n')).toContain('instructions CLAUDE.md');
+  });
+});

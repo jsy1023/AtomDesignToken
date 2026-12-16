@@ -25,7 +25,7 @@ describe('tailwind + mobile basics', () => {
     const src = fs.readFileSync(path.join(root,'components/ui/BottomNav.tsx'),'utf8');
     expect(src).toContain('safe-area-inset-bottom');
     expect(src).toContain('minHeight: 44');
-    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain("'bottom-nav': 'BottomNav.tsx'");
+    expect(fs.readFileSync(path.join(root,'lib/services/componentDeps.ts'),'utf8')).toContain("'bottom-nav': 'BottomNav.tsx'");
     // Codex P1/P2 (PR #8): items use the shared Button atom (focus/status
     // styling) and the registered variants are actually implemented.
     expect(src).toContain("import { Button } from './Button'");
@@ -37,6 +37,6 @@ describe('tailwind + mobile basics', () => {
     expect(src).toContain('--atom-bottom-nav-${variant}-');
     expect(src).toContain('borderBottom: variant === \'tabs\'');
     expect(src).not.toContain('boxShadow:');
-    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain("'bottom-nav': ['button']");
+    expect(fs.readFileSync(path.join(root,'lib/services/componentDeps.ts'),'utf8')).toContain("'bottom-nav': ['button']");
   });
 });

@@ -188,6 +188,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "borderColor": "--atom-palette-gray-200",
@@ -244,6 +245,9 @@
         "accent-border"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "info": {
           "background": "--atom-palette-blue-50",
@@ -339,6 +343,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "circle": {
           "background": "--atom-palette-blue-50",
@@ -401,6 +406,7 @@
         "solid"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "active": {
           "background": "--atom-color-secondary",
@@ -484,7 +490,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/BottomNav.tsx",
       "installed": true,
-      "sourceHash": "205be29b3c9be00b3e3069cbe1d414d21518324e2d324247262b894a14086705",
+      "sourceHash": "fa1b3edfaaf92add5b3063ddb46a16c135ff5ac57f98b3714696f5ae8824b6c0",
       "props": [
         "variant",
         "variable",
@@ -506,6 +512,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "pills": {
           "activeBackground": "--atom-color-primary",
@@ -596,6 +603,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "activeColor": "--atom-palette-gray-900",
@@ -656,6 +664,7 @@
         "floating-action"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "primary": {
           "background": "--atom-color-primary",
@@ -780,6 +789,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "background": "--atom-palette-white",
@@ -838,6 +848,9 @@
         "accent-border"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "elevated": {
           "background": "--atom-palette-white",
@@ -917,6 +930,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "primary": {
           "borderRadius": "--atom-radius-md",
@@ -1017,6 +1031,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "borderColor": "--atom-palette-gray-300",
@@ -1082,6 +1097,9 @@
         "centered"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "standard": {
           "background": "--atom-palette-white",
@@ -1167,6 +1185,7 @@
         "underlined"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "standard": {
           "background": "--atom-palette-white",
@@ -1245,6 +1264,9 @@
         "app-shell"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "balanced": {
           "background": "--atom-palette-gray-50",
@@ -1330,6 +1352,9 @@
         "default-type"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "standard": {
           "background": "--atom-palette-white",
@@ -1385,6 +1410,9 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "pills": {
           "activeBackground": "--atom-color-primary",
@@ -1476,6 +1504,9 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "default": {
           "activeText": "--atom-color-primary",
@@ -1544,6 +1575,9 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "right-drawer": {
           "activeBackground": "--atom-palette-blue-100",
@@ -1644,6 +1678,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "activeBackground": "--atom-color-primary",
@@ -1706,6 +1741,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "background": "--atom-palette-gray-200",
@@ -1764,6 +1800,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "activeColor": "--atom-color-primary",
@@ -1815,6 +1852,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "background": "--atom-palette-white",
@@ -1870,6 +1908,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "horizontal": {
           "color": "--atom-palette-gray-200"
@@ -1898,7 +1937,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Sheet.tsx",
       "installed": true,
-      "sourceHash": "9a092651bc2fb420ac6d8d3db754f3953661a8bacd54bfbe37d17a01c20594b1",
+      "sourceHash": "804e98a1bbdb4240af86e1412a7067838742450717f77f3565bf9ea664b7af7d",
       "props": [
         "variant",
         "variable",
@@ -1919,6 +1958,9 @@
         "floating-sheet"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "bottom-action": {
           "background": "--atom-palette-white",
@@ -1993,6 +2035,9 @@
         "dark-sidebar"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "default": {
           "activeBackground": "--atom-color-primary",
@@ -2083,6 +2128,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "background": "--atom-palette-gray-200",
@@ -2119,7 +2165,7 @@
       "category": "Form",
       "sourcePath": "components/ui/Slider.tsx",
       "installed": true,
-      "sourceHash": "b6081dec5b24e3c43ba9b5591eb545a4169986a4d3757873ee7d6f507fe08f90",
+      "sourceHash": "caded223032127d913c7e153f2b606c5f7e7594bbd7a2753011289ea06f887a7",
       "props": [
         "variant",
         "variable",
@@ -2138,6 +2184,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "activeTrack": "--atom-color-primary",
@@ -2191,6 +2238,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "brand": {
           "activeBackground": "--atom-palette-blue-500",
@@ -2251,6 +2299,7 @@
         "default-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "standard": {
           "borderColor": "--atom-palette-gray-200",
@@ -2284,7 +2333,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Tabs.tsx",
       "installed": true,
-      "sourceHash": "437513a7ffc6137ef7603b49a9b1503f7aa850b9451355a0d6d398bb4d5de13f",
+      "sourceHash": "032f5cbf3d7b90c2919266696e26004335534e5f556eb5179c01a2424416c296",
       "props": [
         "variant",
         "variable",
@@ -2303,6 +2352,9 @@
         "default-type"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "underlined": {
           "activeIndicator": "--atom-palette-blue-500",
@@ -2363,6 +2415,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "standard": {
           "background": "--atom-palette-white",
@@ -2421,6 +2474,7 @@
         "focus",
         "disabled"
       ],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "background": "--atom-palette-white",
@@ -2479,6 +2533,9 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [
+        "default"
+      ],
       "tokenBindings": {
         "info": {
           "activeBackground": "--atom-palette-blue-100",
@@ -2602,6 +2659,7 @@
         "subtle"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "primary": {
           "background": "--atom-palette-white",
@@ -2675,6 +2733,7 @@
         "outlined-type"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "default": {
           "background": "--atom-palette-gray-900",
@@ -2733,6 +2792,7 @@
         "directory"
       ],
       "statuses": [],
+      "slots": [],
       "tokenBindings": {
         "explorer": {
           "activeBackground": "--atom-palette-blue-50",
@@ -2799,7 +2859,364 @@
         "--atom-space-3",
         "--atom-space-4",
         "--atom-space-6"
-      ]
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "Token -> Component -> Template composition example. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+        "id": "dashboard",
+        "layout": {
+          "backgroundToken": "--atom-color-primary-subtle",
+          "gapToken": "--atom-space-4",
+          "paddingToken": "--atom-space-6"
+        },
+        "name": "Dashboard (대시보드)",
+        "root": {
+          "children": [
+            {
+              "children": [
+                {
+                  "component": "badge",
+                  "props": {
+                    "children": "Active",
+                    "variant": "success"
+                  }
+                },
+                {
+                  "component": "input",
+                  "props": {
+                    "componentType": "outlined",
+                    "variant": "standard"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "저장하기",
+                    "componentType": "solid",
+                    "size": "md",
+                    "variant": "primary"
+                  },
+                  "tokenRefs": [
+                    "--atom-color-primary",
+                    "--atom-radius-md"
+                  ]
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "취소",
+                    "componentType": "outline",
+                    "size": "md",
+                    "variant": "secondary"
+                  }
+                }
+              ],
+              "component": "card",
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "outlined",
+                "variant": "elevated"
+              }
+            }
+          ],
+          "component": "container",
+          "layout": {
+            "gapToken": "--atom-space-4"
+          },
+          "props": {
+            "componentType": "boxed",
+            "variant": "standard"
+          }
+        }
+      }
+    },
+    {
+      "id": "mobile-detail-form",
+      "name": "Mobile Detail Form (모바일 상세·폼)",
+      "path": "templates/mobile-detail-form.template.json",
+      "hash": "bfcab2d9a9bb54e75c8b6336989a486fb8d8ed2d486744d9d2f5b55148eda4bb",
+      "componentRefs": [
+        "bottom-nav",
+        "button",
+        "card",
+        "checkbox",
+        "container",
+        "input",
+        "select",
+        "sheet",
+        "switch",
+        "textarea"
+      ],
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-radius-md",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "Mobile detail/form screen: form fields in a card, bottom-action Sheet for confirm actions, BottomNav. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+        "id": "mobile-detail-form",
+        "layout": {
+          "gapToken": "--atom-space-4",
+          "paddingToken": "--atom-space-4"
+        },
+        "name": "Mobile Detail Form (모바일 상세·폼)",
+        "root": {
+          "children": [
+            {
+              "children": [
+                {
+                  "component": "input",
+                  "props": {
+                    "componentType": "outlined",
+                    "variant": "standard"
+                  }
+                },
+                {
+                  "component": "select",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "default"
+                  }
+                },
+                {
+                  "component": "textarea",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "standard"
+                  }
+                },
+                {
+                  "component": "switch",
+                  "props": {
+                    "children": "알림 받기",
+                    "componentType": "default-type",
+                    "variant": "brand"
+                  }
+                },
+                {
+                  "component": "checkbox",
+                  "props": {
+                    "children": "매일 반복",
+                    "componentType": "default-type",
+                    "variant": "default"
+                  }
+                }
+              ],
+              "component": "card",
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "outlined",
+                "variant": "elevated"
+              }
+            },
+            {
+              "children": [
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "저장하기",
+                    "componentType": "solid",
+                    "size": "md",
+                    "variant": "primary"
+                  },
+                  "tokenRefs": [
+                    "--atom-color-primary",
+                    "--atom-radius-md"
+                  ]
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "삭제하기",
+                    "componentType": "ghost",
+                    "size": "md",
+                    "variant": "destructive"
+                  }
+                }
+              ],
+              "component": "sheet",
+              "layout": {
+                "gapToken": "--atom-space-2",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "bottom-sheet",
+                "variant": "bottom-action"
+              }
+            },
+            {
+              "component": "bottom-nav",
+              "props": {
+                "children": "오늘 / 추가 / 통계",
+                "componentType": "default-type",
+                "variant": "default"
+              }
+            }
+          ],
+          "component": "container",
+          "layout": {
+            "gapToken": "--atom-space-4"
+          },
+          "props": {
+            "componentType": "fluid",
+            "variant": "compact"
+          }
+        }
+      }
+    },
+    {
+      "id": "mobile-list",
+      "name": "Mobile List (모바일 목록)",
+      "path": "templates/mobile-list.template.json",
+      "hash": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
+      "componentRefs": [
+        "avatar",
+        "badge",
+        "bottom-nav",
+        "button",
+        "card",
+        "container",
+        "progress",
+        "separator",
+        "tabs"
+      ],
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-radius-md",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "Mobile list screen: Tabs filter, card list items, BottomNav. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+        "id": "mobile-list",
+        "layout": {
+          "gapToken": "--atom-space-4",
+          "paddingToken": "--atom-space-4"
+        },
+        "name": "Mobile List (모바일 목록)",
+        "root": {
+          "children": [
+            {
+              "component": "tabs",
+              "layout": {
+                "gapToken": "--atom-space-2"
+              },
+              "props": {
+                "children": "전체 / 진행 중 / 완료",
+                "componentType": "default-type",
+                "variant": "pills"
+              }
+            },
+            {
+              "children": [
+                {
+                  "component": "avatar",
+                  "props": {
+                    "children": "습",
+                    "componentType": "outlined-type",
+                    "variant": "circle"
+                  }
+                },
+                {
+                  "component": "badge",
+                  "props": {
+                    "children": "진행 중",
+                    "componentType": "solid",
+                    "variant": "active"
+                  }
+                },
+                {
+                  "component": "progress",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "success"
+                  },
+                  "tokenRefs": [
+                    "--atom-color-primary"
+                  ]
+                }
+              ],
+              "component": "card",
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "outlined",
+                "variant": "elevated"
+              }
+            },
+            {
+              "children": [
+                {
+                  "component": "badge",
+                  "props": {
+                    "children": "완료",
+                    "componentType": "solid",
+                    "variant": "success"
+                  }
+                },
+                {
+                  "component": "separator",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "horizontal"
+                  }
+                }
+              ],
+              "component": "card",
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "flat",
+                "variant": "surface-muted"
+              }
+            },
+            {
+              "component": "button",
+              "props": {
+                "children": "추가하기",
+                "componentType": "floating-action",
+                "size": "md",
+                "variant": "primary"
+              },
+              "tokenRefs": [
+                "--atom-color-primary",
+                "--atom-radius-md"
+              ]
+            },
+            {
+              "component": "bottom-nav",
+              "props": {
+                "children": "오늘 / 추가 / 통계",
+                "componentType": "default-type",
+                "variant": "default"
+              }
+            }
+          ],
+          "component": "container",
+          "layout": {
+            "gapToken": "--atom-space-4"
+          },
+          "props": {
+            "componentType": "fluid",
+            "variant": "compact"
+          }
+        }
+      }
     }
   ],
   "hashes": {
@@ -2807,7 +3224,7 @@
     "components/ui/Alert.tsx": "a3c2ff61a3604451b00aa6a01dfe313b6a18ea288880e0e47409c69804859705",
     "components/ui/Avatar.tsx": "46824c791a2d0f62ae86abcba4ef777e0795206314aa9638073ba5e90e19e1b7",
     "components/ui/Badge.tsx": "5b30a9855afce940372cf7802db3b0a25441832d6c3f22e3a5a2e6b8248b616b",
-    "components/ui/BottomNav.tsx": "205be29b3c9be00b3e3069cbe1d414d21518324e2d324247262b894a14086705",
+    "components/ui/BottomNav.tsx": "fa1b3edfaaf92add5b3063ddb46a16c135ff5ac57f98b3714696f5ae8824b6c0",
     "components/ui/Breadcrumb.tsx": "02fd51c80233f2735021041517053f8e85b1447ab0523f8642b92275046f727a",
     "components/ui/Button.tsx": "118cb641ea7cc49802e6de14d73697590377bd2ec4974ff3175e957ff8c3720b",
     "components/ui/Calendar.tsx": "dfc3fea7ed6cfee5f1ca9002def2e17451a77e23be2e2feec389d3ebfdc2635a",
@@ -2826,23 +3243,25 @@
     "components/ui/Radio.tsx": "7599a72199f96579501c8b9729dd31d4d79c6375d3f768250fcbfc2ca3f5ced4",
     "components/ui/Select.tsx": "b8ed8d7e1db4a9fae48e10d1faf8e94a2b5b8fc2ac48d3777e8bd536ce6b9d54",
     "components/ui/Separator.tsx": "6671bbcb531839121de0550cbebf6e20816a994b879a9a68d27f6672db567eca",
-    "components/ui/Sheet.tsx": "9a092651bc2fb420ac6d8d3db754f3953661a8bacd54bfbe37d17a01c20594b1",
+    "components/ui/Sheet.tsx": "804e98a1bbdb4240af86e1412a7067838742450717f77f3565bf9ea664b7af7d",
     "components/ui/Sidebar.tsx": "f3e13babb3b09f4f8b38377fa8d80c8eb9b80433b132caddc07fd250475e349b",
     "components/ui/Skeleton.tsx": "262219fd384ca5bb82822435c74d6dd041bdab0ea97cef16828271dbc408c47b",
-    "components/ui/Slider.tsx": "b6081dec5b24e3c43ba9b5591eb545a4169986a4d3757873ee7d6f507fe08f90",
+    "components/ui/Slider.tsx": "caded223032127d913c7e153f2b606c5f7e7594bbd7a2753011289ea06f887a7",
     "components/ui/Switch.tsx": "85a615b2ca0a2eae084ce770eb791beae88fa3bbce871e5d2204a94d90e291aa",
     "components/ui/Table.tsx": "1a524e0186dd36c3cd64264c5d8db56e1deee55f88a399209d881807a29dbcca",
-    "components/ui/Tabs.tsx": "437513a7ffc6137ef7603b49a9b1503f7aa850b9451355a0d6d398bb4d5de13f",
+    "components/ui/Tabs.tsx": "032f5cbf3d7b90c2919266696e26004335534e5f556eb5179c01a2424416c296",
     "components/ui/Textarea.tsx": "f33f53eef99eeb43e73d99b41a537d973b8c093079076135a61278af19e98250",
     "components/ui/ThemeSwitcher.tsx": "dbd6d9441159bc735f72ac9ac0c4df25ac013151feb6554f90e2b95565a91cc8",
     "components/ui/Toast.tsx": "3e3c297fc835eb40e4c5786630181de95cdeee2bd0a4e9ad40f13ef902c351f7",
     "components/ui/TokenSelect.tsx": "58d090d15e0899817da91240a505638b053175d8981f06909f601f2713eac143",
     "components/ui/Tooltip.tsx": "99f7be8087f774543f9bb5ed784a60c02c5c785bee938f0f2b2453b1a82f7b8d",
     "components/ui/Tree.tsx": "d04f2b0479fd2a70f95ae4537a0f728e43e13626d0fd59598e5a1a05921c2985",
-    "css/atom-ui.css": "ed662e79b800728eb0cc3a55c61f6f2f22396b8c3df058fb1158e01a1ce590c2",
-    "css/tokens.css": "8ed40fb02353c0b1d5cbc41169a39695f416d8a50f429a1b0b1c1f047e37efa0",
+    "css/atom-ui.css": "2cf180d0ef89b9670996b2fd73f40f5221464ac3e279f775b44ab15c755992f8",
+    "css/tokens.css": "3abf2b3ade38c970495b2e38b804d610f875ee9c5fe58d33e136c786453d3842",
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
+    "templates/mobile-detail-form.template.json": "bfcab2d9a9bb54e75c8b6336989a486fb8d8ed2d486744d9d2f5b55148eda4bb",
+    "templates/mobile-list.template.json": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
     "tokens/tokens.json": "1aebfaf5c2ef71abf7b6a4dd98df58f2c7d134c14c723fa21ce533ee6eaf1a1e"
   },
-  "contentHash": "df7ed19d8099e4abb091a97243136878506b5a1d3f3853757991a34bade74b5a"
+  "contentHash": "aeff90fc70db04ba25ebbcfdf4cdf801cc33e353ad235d7b59df17695c5368dd"
 }

@@ -1,6 +1,7 @@
 {
   "name": "atomsystem-figma-plugin",
   "version": "1.0.0",
+  "type": "module",
   "description": "AtomSystem Universal Design Tokens & Components Importer for Figma",
   "main": "dist/code.js",
   "scripts": {

@@ -74,6 +74,11 @@ npx atomsystem add realtime-chart
 | `npx atomsystem build:tokens` | `tokens/tokens.json` を `css/atom-ui.css` へコンパイル |
 | `npx atomsystem add <name>` | 検証済みコンポーネントやブロックをプロジェクトへ追加 |
 | `npx atomsystem list` | 利用可能なコンポーネント・ブロック一覧を表示 |
+| `npx atomsystem manifest` | `atom.manifest.json` 契約を生成（`--check` で studio/プロジェクトの drift と `templates/*.template.json` 参照を検証） |
+| `npx atomsystem plan --check <file>` | composition plan を manifest に対して検証（`--code` で React JSX 生成、`--figma` で組み立て dry-run、`--fix` で安全なマッピングを自動修正） |
+| `npx atomsystem tokens --audit` | 使用/未使用トークンを報告（`--contrast` WCAG 監査、`--rename=<旧>=<新>` dry-run 影響） |
+| `npx atomsystem bundle` | コンポーネントのソース/gzip サイズを報告（`--budget=<gzipKB>` で予算超過時に失敗） |
+| `npx atomsystem instructions` | manifest から AI 指示ブロックを生成（`--write`、`--check`） |
 
 ---
 

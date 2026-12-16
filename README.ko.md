@@ -80,6 +80,10 @@ npx atomsystem add realtime-chart
 | `npx atomsystem add <name>` | 검증된 컴포넌트 또는 기능형 블록 소스 추가 |
 | `npx atomsystem list` | 사용 가능한 컴포넌트 및 블록 전체 목록 출력 |
 | `npx atomsystem manifest` | `atom.manifest.json` 계약 생성 (`--check`: 스튜디오↔프로젝트 drift와 `templates/*.template.json` 참조 검증) |
+| `npx atomsystem plan --check <file>` | composition plan을 manifest로 검증 (`--code` React JSX 생성, `--figma` 조립 dry-run, `--fix` 안전 매핑 자동 수정) |
+| `npx atomsystem tokens --audit` | 사용/미사용 토큰 보고 (`--contrast` WCAG 감사, `--rename=<기존>=<새>` dry-run 영향) |
+| `npx atomsystem bundle` | 컴포넌트 원본/gzip 크기 보고 (`--budget=<gzipKB>` 초과 시 실패) |
+| `npx atomsystem instructions` | manifest에서 AI 지시문 블록 생성 (`--write`, `--check`) |
 
 ---
 

@@ -337,3 +337,75 @@ describe('figmaAutoLayoutAlignment (Codex P2 regression)', () => {
     });
   });
 });
+
+import { pickVariantByAxes } from '../packages/figma-plugin/src/compositionPlan';
+describe('pickVariantByAxes', () => {
+  it('matches axis assignments exactly, not substrings', () => {
+    const names = ['variant=primary-hover, type=solid', 'variant=primary, type=solid'];
+    expect(pickVariantByAxes(names, { variant: 'primary', type: 'solid' })).toEqual({ index: 1, matched: true });
+  });
+  it('matches plain scene name segments', () => {
+    expect(pickVariantByAxes(['Primary', 'Ghost'], { variant: 'ghost' })).toEqual({ index: 1, matched: true });
+  });
+  it('reports unmatched when an axis is missing', () => {
+    const r = pickVariantByAxes(['variant=primary'], { variant: 'primary', type: 'ghost' });
+    expect(r.matched).toBe(false);
+  });
+});
+
+import { figmaSlotFrameNames } from '../packages/figma-plugin/src/compositionPlan';
+
+describe('slot placement metadata', () => {
+  it('manifest registers default slots only on container-like components', () => {
+    const byId = new Map<string, any>(manifest.components.map((c: any) => [c.id, c]));
+    expect(byId.get('card').slots).toEqual(['default']);
+    expect(byId.get('container').slots).toEqual(['default']);
+    expect(byId.get('button').slots).toEqual([]);
+  });
+
+  it('rejects child nodes under a leaf component and unknown slots', () => {
+    const leaf = validateCompositionRequest(
+      { component: 'button', children: [{ component: 'badge' }] },
+      manifest
+    );
+    expect(leaf.report.ok).toBe(false);
+    expect(leaf.report.errors.some((e) => e.code === 'no-default-slot')).toBe(true);
+
+    const unknownSlot = validateCompositionRequest(
+      { component: 'card', slots: { header: [{ component: 'badge' }] } },
+      manifest
+    );
+    expect(unknownSlot.report.ok).toBe(false);
+    expect(unknownSlot.report.errors.some((e) => e.code === 'unknown-slot')).toBe(true);
+  });
+
+  it('accepts slots.default and groups assembly placements by slot', () => {
+    const { plan, report } = validateCompositionRequest(
+      { component: 'card', slots: { default: [{ component: 'badge', props: { children: 'x' } }] } },
+      manifest
+    );
+    expect(report.ok).toBe(true);
+    const validated = validateAtomManifest(manifest).manifest!;
+    const assembly = planCompositionAssembly(plan!, validated, [
+      { nodeId: '1', name: 'AtomSystem / Card', manifestId: 'card' },
+      { nodeId: '2', name: 'AtomSystem / Badge', manifestId: 'badge' },
+    ] as never);
+    expect(assembly.steps[0].slotPlacements).toEqual([
+      { slot: 'default', childPaths: ['root.slots.default[0]'] },
+    ]);
+    expect(figmaSlotFrameNames('default')).toContain('slot:default');
+  });
+
+  it('template validation rejects unknown slots', () => {
+    const errors = validateTemplate(
+      {
+        id: 'bad-slot', name: 'Bad',
+        root: { component: 'card', slots: { footer: [{ component: 'badge' }] } },
+      } as never,
+      manifest.components,
+      manifest.tokens.ids,
+      'templates/bad-slot.template.json'
+    );
+    expect(errors.some((e) => e.includes('unknown slot "footer"'))).toBe(true);
+  });
+});

@@ -28,6 +28,8 @@ export interface ManifestComponent {
   variants: string[];
   types: string[];
   statuses: string[];
+  /** Registered child slots; 'default' accepts plan/template children. */
+  slots: string[];
   /** variableId -> propertyKey -> token id (e.g. --atom-color-primary) */
   tokenBindings: Record<string, Record<string, string>>;
   tokenRefs: string[];
@@ -51,6 +53,8 @@ export interface ManifestTemplate {
   hash: string;
   componentRefs: string[];
   tokenRefs: string[];
+  /** Template body as a composition plan, so Figma/studio can start from it without reading project files. */
+  plan: AtomTemplateFile;
 }
 
 export interface AtomManifest {
@@ -110,14 +114,83 @@ const COMMON_COMPONENT_PROPS = [
   'className',
 ];
 
+/**
+ * Components whose React API hosts child nodes. Only these may receive
+ * plan/template `children` (default slot) or named `slots`; leaf
+ * components (button, badge, input...) take text via props.children.
+ */
+export const COMPONENT_SLOTS: Record<string, string[]> = {
+  alert: ['default'],
+  card: ['default'],
+  container: ['default'],
+  layout: ['default'],
+  modal: ['default'],
+  nav: ['default'],
+  navbar: ['default'],
+  offcanvas: ['default'],
+  sheet: ['default'],
+  sidebar: ['default'],
+  tabs: ['default'],
+  toast: ['default'],
+};
+
 function sha256(content: string | Buffer): string {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
+// Studio endpoints rebuild the manifest on many requests (~35ms measured,
+// mostly re-reading/hashing tracked files and re-parsing the SSOT). Cache
+// keyed by (path, mtimeMs, size) so unchanged files are not re-read, while
+// any edit (mtime or size change) invalidates immediately.
+interface StatKeyed<T> {
+  mtimeMs: number;
+  size: number;
+  value: T;
+}
+const fileHashCache = new Map<string, StatKeyed<string>>();
+const tokensDocumentCache = new Map<string, StatKeyed<unknown>>();
+export const manifestCacheStats = { hashHits: 0, hashMisses: 0, docHits: 0, docMisses: 0 };
+export function clearManifestCaches(): void {
+  fileHashCache.clear();
+  tokensDocumentCache.clear();
+  manifestCacheStats.hashHits = 0;
+  manifestCacheStats.hashMisses = 0;
+  manifestCacheStats.docHits = 0;
+  manifestCacheStats.docMisses = 0;
+}
+
 function hashFileIfExists(absPath: string): string | null {
   try {
-    if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) return null;
-    return sha256(fs.readFileSync(absPath));
+    const stat = fs.statSync(absPath);
+    if (!stat.isFile()) return null;
+    const cached = fileHashCache.get(absPath);
+    if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+      manifestCacheStats.hashHits += 1;
+      return cached.value;
+    }
+    manifestCacheStats.hashMisses += 1;
+    const hash = sha256(fs.readFileSync(absPath));
+    fileHashCache.set(absPath, { mtimeMs: stat.mtimeMs, size: stat.size, value: hash });
+    return hash;
+  } catch {
+    return null;
+  }
+}
+
+/** Parsed tokens/tokens.json, cached by mtime+size; null when absent/malformed. */
+function readTokensDocument(cwd: string): unknown {
+  const tokensPath = path.join(cwd, 'tokens', 'tokens.json');
+  try {
+    const stat = fs.statSync(tokensPath);
+    const cached = tokensDocumentCache.get(tokensPath);
+    if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+      manifestCacheStats.docHits += 1;
+      return cached.value;
+    }
+    manifestCacheStats.docMisses += 1;
+    const parsed: unknown = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    tokensDocumentCache.set(tokensPath, { mtimeMs: stat.mtimeMs, size: stat.size, value: parsed });
+    return parsed;
   } catch {
     return null;
   }
@@ -172,14 +245,9 @@ function collectTokenIds(cwd: string, registry: StudioRegistry): string[] {
   }
   // Semantic variables (e.g. --atom-color-primary-subtle) live only in the
   // SSOT document, so index every `variable` leaf of tokens/tokens.json.
-  const tokensPath = path.join(cwd, 'tokens', 'tokens.json');
-  if (fs.existsSync(tokensPath)) {
-    try {
-      collectTokenIdsFromDocument(JSON.parse(fs.readFileSync(tokensPath, 'utf-8')), ids);
-    } catch {
-      // Malformed SSOT is reported elsewhere; manifest keeps registry ids.
-    }
-  }
+  const document = readTokensDocument(cwd);
+  if (document) collectTokenIdsFromDocument(document, ids);
+  // Malformed SSOT is reported elsewhere; manifest keeps registry ids.
   return [...ids].sort();
 }
 
@@ -194,14 +262,8 @@ function collectTokenIds(cwd: string, registry: StudioRegistry): string[] {
 export function collectResolvedTokenValues(cwd: string): Map<string, string | null> {
   const byVariable = new Map<string, unknown>();
   const byPath = new Map<string, unknown>();
-  const tokensPath = path.join(cwd, 'tokens', 'tokens.json');
-  if (!fs.existsSync(tokensPath)) return new Map();
-  let document: unknown;
-  try {
-    document = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
-  } catch {
-    return new Map();
-  }
+  const document = readTokensDocument(cwd);
+  if (!document) return new Map();
   const walk = (node: unknown, trail: string[]): void => {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) {
@@ -388,6 +450,19 @@ export function validateTemplate(
     }
     checkLayout(node.layout, where);
     (node.tokenRefs || []).forEach((ref) => checkToken(ref, `${where}.tokenRefs`, true));
+    const registeredSlots = component?.slots ?? [];
+    if (component && (node.children || []).length > 0 && !registeredSlots.includes('default')) {
+      errors.push(
+        `${relPath}: ${where} (${node.component}) has no default slot for children (registered slots: ${registeredSlots.join(', ') || 'none'}); use props.children for text`
+      );
+    }
+    for (const slot of Object.keys(node.slots || {})) {
+      if (component && !registeredSlots.includes(slot)) {
+        errors.push(
+          `${relPath}: ${where} (${node.component}) uses unknown slot "${slot}" (registered slots: ${registeredSlots.join(', ') || 'none'})`
+        );
+      }
+    }
     (node.children || []).forEach((child, i) => visit(child, `${where}.children[${i}]`));
     for (const [slot, slotNodes] of Object.entries(node.slots || {})) {
       (slotNodes || []).forEach((child, i) => visit(child, `${where}.slots.${slot}[${i}]`));
@@ -443,6 +518,7 @@ export function buildAtomManifest(
         variants,
         types,
         statuses: comp.supportedStatuses || [],
+        slots: COMPONENT_SLOTS[comp.id] ?? [],
         tokenBindings,
         tokenRefs: [...tokenRefs].sort(),
         tokenValueHash: sha256(
@@ -481,6 +557,7 @@ export function buildAtomManifest(
       hash: hashFileIfExists(path.join(cwd, relPath)) || '',
       componentRefs: [...componentRefs].sort(),
       tokenRefs: [...tokenRefs].sort(),
+      plan: template,
     });
   }
   templates.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
