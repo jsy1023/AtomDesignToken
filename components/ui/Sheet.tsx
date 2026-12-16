@@ -50,18 +50,14 @@ export const Sheet: React.FC<SheetProps> = ({ isOpen, onClose, title, variable =
   const side = variable === 'side-detail';
   return (
     <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose}
-      className={`fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm ${side ? 'justify-end' : 'items-end justify-center'}`}>
+      className={`atom-sheet-overlay ${side ? 'atom-sheet-overlay-side' : 'atom-sheet-overlay-bottom'}`}>
       <div ref={panelRef} tabIndex={-1} onClick={(e) => e.stopPropagation()}
         style={side ? undefined : { paddingBottom: 'calc(var(--atom-space-4) + env(safe-area-inset-bottom))' }}
-        className={`atom-card w-full bg-[var(--atom-bg-surface)] shadow-2xl flex flex-col gap-[var(--atom-space-3)] p-[var(--atom-space-4)] ${
-          side
-            ? 'max-w-sm h-full rounded-l-[var(--atom-radius-lg)]'
-            : 'max-w-lg max-h-[90dvh] rounded-t-[var(--atom-radius-2xl)]'
-        } ${className}`.trim()}>
-        {!side && <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-[var(--atom-border-strong)]" />}
+        className={`atom-card atom-sheet-panel ${side ? 'atom-sheet-panel-side' : 'atom-sheet-panel-bottom'} ${className}`.trim()}>
+        {!side && <div aria-hidden className="atom-sheet-handle" />}
         {title && (
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-[var(--atom-text-primary)]">{title}</h3>
+          <div className="atom-sheet-header">
+            <h3 className="atom-sheet-title">{title}</h3>
             <Button variant="ghost" size="sm" onClick={onClose} aria-label="닫기">✕</Button>
           </div>
         )}

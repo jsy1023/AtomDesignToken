@@ -6113,3 +6113,38 @@
   padding: var(--atom-bottom-nav-tabs-paddingY, var(--atom-space-2)) var(--atom-bottom-nav-tabs-paddingX, var(--atom-space-4));
 }
 /* === Studio Registered Component Styles End === */
+
+/* Migrated from Tailwind utilities (token-bound, no Tailwind required) */
+.atom-spinner { animation: atom-spin 1s linear infinite; margin-left: calc(var(--atom-space-1) * -1); margin-right: var(--atom-space-2); height: 1rem; width: 1rem; flex-shrink: 0; }
+@keyframes atom-spin { to { transform: rotate(360deg); } }
+.atom-opacity-25 { opacity: 0.25; }
+.atom-opacity-75 { opacity: 0.75; }
+.atom-btn-size-sm { font-size: var(--atom-font-size-sm, 0.875rem); padding: var(--atom-space-1) var(--atom-space-3); }
+.atom-btn-size-lg { font-size: var(--atom-font-size-lg, 1.125rem); padding: var(--atom-space-3) var(--atom-space-5); }
+.atom-btn-icon { padding: var(--atom-space-2); aspect-ratio: 1; display: inline-flex; align-items: center; justify-content: center; }
+.atom-card-interactive { cursor: pointer; }
+.atom-field { width: 100%; display: flex; flex-direction: column; gap: var(--atom-space-1); }
+.atom-field-label { font-size: var(--atom-font-size-sm, 0.875rem); font-weight: 500; color: var(--atom-text-primary); }
+.atom-field-wrap { position: relative; width: 100%; }
+.atom-field-icon { position: absolute; top: 50%; transform: translateY(-50%); color: var(--atom-text-muted); z-index: 10; display: flex; align-items: center; justify-content: center; }
+.atom-field-icon-left { left: var(--atom-space-2); pointer-events: none; }
+.atom-field-icon-right { right: var(--atom-space-2); }
+.atom-field-error { font-size: var(--atom-font-size-xs, 0.75rem); color: var(--atom-color-destructive); }
+.atom-field-help { font-size: var(--atom-font-size-xs, 0.75rem); color: var(--atom-text-secondary); }
+.atom-tabs-list { display: inline-flex; align-items: center; padding: var(--atom-space-1); border-radius: var(--atom-radius-md); background: var(--atom-bg-secondary); font-size: var(--atom-font-size-sm, 0.875rem); border: 1px solid var(--atom-border-subtle); }
+.atom-tabs-trigger { padding: var(--atom-space-1) var(--atom-space-3); border-radius: var(--atom-radius-sm); font-weight: 500; font-size: var(--atom-font-size-sm, 0.875rem); transition: color 0.15s, background-color 0.15s; border: none; background: transparent; cursor: pointer; }
+.atom-tabs-trigger-active { background: var(--atom-bg-primary); color: var(--atom-text-primary); box-shadow: var(--atom-shadow-sm, 0 1px 2px rgb(0 0 0 / 0.05)); font-weight: 600; }
+.atom-tabs-trigger-inactive { color: var(--atom-text-secondary); }
+.atom-tabs-trigger-inactive:hover { color: var(--atom-text-primary); }
+.atom-tabs-content { padding: var(--atom-space-4); border-radius: var(--atom-radius-md); background: var(--atom-bg-primary); border: 1px solid var(--atom-border-subtle); font-size: var(--atom-font-size-sm, 0.875rem); line-height: 1.625; }
+.atom-bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; width: 100%; }
+.atom-bottom-nav-item { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; }
+.atom-sheet-overlay { position: fixed; inset: 0; z-index: 50; display: flex; background: rgb(0 0 0 / 0.5); backdrop-filter: blur(4px); }
+.atom-sheet-overlay-side { justify-content: flex-end; }
+.atom-sheet-overlay-bottom { align-items: flex-end; justify-content: center; }
+.atom-sheet-panel { width: 100%; background: var(--atom-bg-surface, var(--atom-bg-primary)); box-shadow: var(--atom-shadow-xl, 0 25px 50px -12px rgb(0 0 0 / 0.25)); display: flex; flex-direction: column; gap: var(--atom-space-3); padding: var(--atom-space-4); }
+.atom-sheet-panel-side { max-width: 24rem; height: 100%; border-radius: var(--atom-radius-lg) 0 0 var(--atom-radius-lg); }
+.atom-sheet-panel-bottom { max-width: 32rem; max-height: 90dvh; border-radius: var(--atom-radius-2xl, 1rem) var(--atom-radius-2xl, 1rem) 0 0; }
+.atom-sheet-handle { margin: 0 auto; height: var(--atom-space-1); width: 2.5rem; border-radius: var(--atom-radius-full); background: var(--atom-border-strong); }
+.atom-sheet-header { display: flex; align-items: center; justify-content: space-between; }
+.atom-sheet-title { font-size: var(--atom-font-size-lg, 1.125rem); font-weight: 700; color: var(--atom-text-primary); }

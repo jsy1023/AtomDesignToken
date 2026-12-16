@@ -46,7 +46,7 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
         if (next !== null) { e.preventDefault(); tabs[next].focus(); tabs[next].click(); }
         onKeyDown?.(e);
       }}
-      className={`inline-flex items-center p-1 rounded-(--radius) bg-(--bg-secondary) text-sm border border-(--border-subtle) ${className}`}
+      className={`atom-tabs-list ${className}`}
       {...props}
     >
       {children}
@@ -67,11 +67,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       aria-selected={isActive}
       tabIndex={props.tabIndex ?? (isActive || (active === undefined && ctx.value === undefined) ? 0 : -1)}
       onClick={(e) => { if (value !== undefined) ctx.select(value); onClick?.(e); }}
-      className={`px-3 py-1.5 rounded-(--radius-sm) font-medium text-sm transition-colors ${
-        isActive
-          ? 'bg-(--bg-primary) text-(--text-primary) shadow-xs font-semibold'
-          : 'text-(--text-secondary) hover:text-(--text-primary)'
-      } ${className}`}
+      className={`atom-tabs-trigger ${isActive ? 'atom-tabs-trigger-active' : 'atom-tabs-trigger-inactive'} ${className}`}
       {...props}
     >
       {children}
@@ -91,7 +87,7 @@ export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
         ref={ref}
         role="tabpanel"
         tabIndex={0}
-        className={`p-4 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) text-sm leading-relaxed ${className}`}
+        className={`atom-tabs-content ${className}`}
         {...props}
       >
         {children}

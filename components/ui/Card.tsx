@@ -12,7 +12,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         ref={ref}
         data-component="card"
         data-variable={variable}
-        className={`atom-card ${interactive ? 'atom-card-interactive cursor-pointer' : ''} atom-card--${variable} ${className}`}
+        className={`atom-card ${interactive ? 'atom-card-interactive' : ''} atom-card--${variable} ${className}`}
         {...props}
       >
         {children}
