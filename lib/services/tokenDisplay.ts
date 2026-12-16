@@ -5,7 +5,7 @@
 /**
  * Normalize a search string so the ways people actually type a token all
  * match: `var(--atom-color-primary)`, `--atom color primary`,
- * `atom_color_primary`, `#3182F6` and `3182f6` are equivalent.
+ * `atom_color_primary`, a hex value with or without the hash are equivalent.
  */
 export function normalizeTokenSearchText(raw: string): string {
   return raw

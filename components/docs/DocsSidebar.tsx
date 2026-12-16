@@ -99,7 +99,7 @@ export function DocsSidebar({
           </span>
         </div>
         <Badge variant="neutral" className="font-mono text-xs">
-          43종
+          {locale === 'ko' ? '43종' : locale === 'ja' ? '43種' : '43'}
         </Badge>
       </div>
 

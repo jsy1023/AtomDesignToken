@@ -580,7 +580,7 @@ ${refactorAfterComment}
               >
                 <span className="block h-10 rounded-(--radius-sm) border border-(--border-subtle)" style={{ backgroundColor: token.swatch }} />
                 <span className="text-sm font-semibold text-(--text-primary)">{token.name}</span>
-                <code className="text-[11px] font-mono text-(--text-muted) break-all">{copiedToken === token.varName ? '✓ 복사됨' : token.varName}</code>
+                <code className="text-[11px] font-mono text-(--text-muted) break-all">{copiedToken === token.varName ? (locale === 'ko' ? '✓ 복사됨' : locale === 'ja' ? '✓ コピー済み' : '✓ Copied') : token.varName}</code>
               </Button>
             ))}
           </div>

@@ -83,7 +83,7 @@ export function GuideDocsSidebar() {
           <span className="font-bold text-sm text-(--text-primary)">Documentation</span>
         </div>
         <Badge variant="neutral" className="font-mono text-[11px]">
-          43종
+          {locale === 'ko' ? '43종' : locale === 'ja' ? '43種' : '43'}
         </Badge>
       </div>
 
