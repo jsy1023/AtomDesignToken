@@ -25,6 +25,8 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   icon?: React.ReactNode;
   action?: React.ReactNode;
   onClose?: () => void;
+  /** Live region politeness. Defaults: warning/destructive=assertive, others=polite. */
+  live?: 'polite' | 'assertive' | 'off';
 }
 
 const TONE_TOKEN_MAP: Record<string, { color: string; bgVar: string; borderVar: string }> = {
@@ -34,19 +36,19 @@ const TONE_TOKEN_MAP: Record<string, { color: string; bgVar: string; borderVar: 
     borderVar: 'var(--accent-primary, var(--atom-color-primary, var(--accent-primary)))',
   },
   success: {
-    color: 'var(--atom-color-success, #10b981)',
+    color: 'var(--atom-color-success, #047857)',
     bgVar: 'var(--atom-color-success-subtle, rgba(16, 185, 129, 0.08))',
-    borderVar: 'var(--atom-color-success, #10b981)',
+    borderVar: 'var(--atom-color-success, #047857)',
   },
   warning: {
-    color: 'var(--atom-color-warning, #f59e0b)',
+    color: 'var(--atom-color-warning, #b45309)',
     bgVar: 'var(--atom-color-warning-subtle, rgba(245, 158, 11, 0.08))',
-    borderVar: 'var(--atom-color-warning, #f59e0b)',
+    borderVar: 'var(--atom-color-warning, #b45309)',
   },
   destructive: {
-    color: 'var(--atom-color-destructive, var(--atom-color-danger, #ef4444))',
+    color: 'var(--atom-color-destructive, var(--atom-color-danger, #e11d48))',
     bgVar: 'var(--atom-color-danger-subtle, rgba(239, 68, 68, 0.08))',
-    borderVar: 'var(--atom-color-destructive, var(--atom-color-danger, #ef4444))',
+    borderVar: 'var(--atom-color-destructive, var(--atom-color-danger, #e11d48))',
   },
   neutral: {
     color: 'var(--text-primary)',
@@ -56,11 +58,11 @@ const TONE_TOKEN_MAP: Record<string, { color: string; bgVar: string; borderVar: 
 };
 
 const DEFAULT_ICONS: Record<string, React.ReactNode> = {
-  info: <Info className="w-4 h-4 shrink-0" />,
-  success: <CheckCircle2 className="w-4 h-4 shrink-0" />,
-  warning: <AlertTriangle className="w-4 h-4 shrink-0" />,
-  destructive: <AlertCircle className="w-4 h-4 shrink-0" />,
-  neutral: <Bell className="w-4 h-4 shrink-0" />,
+  info: <Info className="atom-icon-4" />,
+  success: <CheckCircle2 className="atom-icon-4" />,
+  warning: <AlertTriangle className="atom-icon-4" />,
+  destructive: <AlertCircle className="atom-icon-4" />,
+  neutral: <Bell className="atom-icon-4" />,
 };
 
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
@@ -75,6 +77,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       icon,
       action,
       onClose,
+      live,
       children,
       className = '',
       style,
@@ -119,41 +122,44 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         };
 
     const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
+    const liveMode = live ?? (activeTone === 'warning' || activeTone === 'destructive' ? 'assertive' : 'polite');
     const iconColor = isSolid ? (activeTone === 'neutral' ? 'var(--bg-primary)' : '#ffffff') : toneMeta.color;
 
     return (
       <div
         ref={ref}
-        role="alert"
+        role={liveMode === 'off' ? undefined : liveMode === 'assertive' ? 'alert' : 'status'}
+        aria-live={liveMode === 'off' ? undefined : liveMode}
+        aria-atomic="true"
         data-component="alert"
         data-type={componentType}
         data-variable={activeTone}
         data-status={status}
-        className={`atom-alert atom-alert--${activeTone} atom-alert--type-${typeKey} ${statusClass} w-full rounded-(--radius) border p-4 flex items-start justify-between gap-3 transition-all ${className}`.trim()}
+        className={`atom-alert atom-alert--${activeTone} atom-alert--type-${typeKey} ${statusClass} atom-alert-layout ${className}`.trim()}
         style={{
           ...computedTypeStyle,
           ...style,
         }}
         {...props}
       >
-        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        <div className="atom-alert-main">
           {resolvedIcon && (
-            <span className="mt-0.5 shrink-0" style={{ color: iconColor }}>
+            <span className="atom-alert-icon" style={{ color: iconColor }} aria-hidden="true">
               {resolvedIcon}
             </span>
           )}
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="atom-alert-text">
             {title && (
-              <div className="font-bold text-sm leading-snug text-inherit">
+              <div className="atom-alert-title">
                 {title}
               </div>
             )}
             {(description || children) && (
-              <div className="text-xs leading-relaxed opacity-90 text-inherit">
+              <div className="atom-alert-body">
                 {description || children}
               </div>
             )}
-            {action && <div className="pt-1.5">{action}</div>}
+            {action && <div className="atom-alert-action">{action}</div>}
           </div>
         </div>
 
@@ -164,9 +170,9 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
             isIconOnly
             onClick={onClose}
             aria-label="닫기"
-            className="h-6 w-6 p-0 shrink-0 text-inherit opacity-70 hover:opacity-100"
+            className="atom-alert-close"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="atom-icon-3-5" />
           </Button>
         )}
       </div>

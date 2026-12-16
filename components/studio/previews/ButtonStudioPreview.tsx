@@ -30,7 +30,7 @@ export function ButtonStudioPreview({
   let borderRadius = getPaletteValue(b.borderRadius || '');
   const borderStyle = 'solid';
   let borderWidth = '1px';
-  let boxShadow = 'var(--shadow-xs, 0 1px 2px rgba(0,0,0,0.05))';
+  let boxShadow = 'var(--, 0 1px 2px rgba(0,0,0,0.05))';
   let backdropFilter: string | undefined = undefined;
   let textDecoration: string | undefined = undefined;
   const backgroundImage: string | undefined = undefined;

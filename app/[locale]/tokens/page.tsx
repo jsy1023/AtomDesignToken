@@ -23,13 +23,14 @@ import {
   atomTokens,
   TokenCategory,
   ColorToken,
-  BASE_COLOR_TOKENS,
+  ALL_COLOR_TOKENS,
   TYPOGRAPHY_TOKENS,
   RADIUS_TOKENS,
   SPACING_TOKENS,
   SHADOW_TOKENS,
   LAYOUT_TOKENS,
 } from '@/lib/data/tokens';
+import { copyTextToClipboard, matchesTokenQuery } from '@/lib/services/tokenDisplay';
 import { LocalOnlyGuard } from '@/components/common/LocalOnlyGuard';
 import { useI18n } from '@/lib/i18n';
 import { Button, Input, Nav, NavItem, NavLink } from '@/components/ui';
@@ -51,7 +52,13 @@ export default function TokensPage() {
 
   const [activeCategory, setActiveCategory] = useState<TokenCategory | 'json'>('color');
   const [jsonLayer, setJsonLayer] = useState<TokenJsonLayerSlice>('all');
-  const [copiedVar, setCopiedVar] = useState<string | null>(null);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [colorTier, setColorTier] = useState<'all' | 'palette' | 'semantic'>('all');
+  const copyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => () => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+  }, []);
   const [copiedJson, setCopiedJson] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -84,16 +91,43 @@ export default function TokensPage() {
       ? JSON.stringify(tokenJsonData, null, 2)
       : JSON.stringify({ [jsonLayer]: tokenJsonData[jsonLayer] }, null, 2);
 
-  const handleCopy = (variable: string) => {
-    navigator.clipboard.writeText(variable);
-    setCopiedVar(variable);
-    setTimeout(() => setCopiedVar(null), 2000);
+  const flashCopied = (apply: () => void, clear: () => void) => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    apply();
+    copyTimer.current = setTimeout(clear, 2000);
   };
 
-  const handleCopyJson = () => {
-    navigator.clipboard.writeText(displayedJsonText);
-    setCopiedJson(true);
-    setTimeout(() => setCopiedJson(false), 2000);
+  const handleCopy = async (text: string) => {
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopyFailed(false);
+      flashCopied(
+        () => setCopiedText(text),
+        () => setCopiedText(null)
+      );
+    } else {
+      setCopiedText(null);
+      flashCopied(
+        () => setCopyFailed(true),
+        () => setCopyFailed(false)
+      );
+    }
+  };
+
+  const handleCopyJson = async () => {
+    const ok = await copyTextToClipboard(displayedJsonText);
+    if (ok) {
+      setCopyFailed(false);
+      flashCopied(
+        () => setCopiedJson(true),
+        () => setCopiedJson(false)
+      );
+    } else {
+      flashCopied(
+        () => setCopyFailed(true),
+        () => setCopyFailed(false)
+      );
+    }
   };
 
   const triggerDownload = (content: string, filename: string, mimeType: string) => {
@@ -122,59 +156,40 @@ export default function TokensPage() {
     triggerDownload(exportToTailwind(theme), 'tailwind.config.ts', 'text/typescript');
   };
 
-  const COLOR_TOKENS: ColorToken[] = BASE_COLOR_TOKENS.map((token) =>
+  const COLOR_TOKENS: ColorToken[] = ALL_COLOR_TOKENS.map((token) =>
     token.variable === '--atom-color-primary' ? { ...token, value: liveBrandColor } : token
   );
 
-  const query = searchQuery.trim().toLowerCase();
-
   const filteredColors = COLOR_TOKENS.filter(
     (item) =>
-      !query ||
-      item.name.toLowerCase().includes(query) ||
-      item.variable.toLowerCase().includes(query) ||
-      item.description.toLowerCase().includes(query)
+      (colorTier === 'all' || item.tier === colorTier) &&
+      matchesTokenQuery(
+        [item.name, item.variable, `var(${item.variable})`, item.value, item.description, item.category, item.tier, item.family, item.reference],
+        searchQuery
+      )
   );
 
-  const filteredTypography = TYPOGRAPHY_TOKENS.filter(
-    (item) =>
-      !query ||
-      item.name.toLowerCase().includes(query) ||
-      item.variable.toLowerCase().includes(query) ||
-      item.sample.toLowerCase().includes(query)
+  const filteredTypography = TYPOGRAPHY_TOKENS.filter((item) =>
+    matchesTokenQuery(
+      [item.name, item.variable, item.fontSize, item.lineHeight, item.weight, item.sample],
+      searchQuery
+    )
   );
 
-  const filteredRadius = RADIUS_TOKENS.filter(
-    (item) =>
-      !query ||
-      item.name.toLowerCase().includes(query) ||
-      item.variable.toLowerCase().includes(query) ||
-      item.description.toLowerCase().includes(query)
+  const filteredRadius = RADIUS_TOKENS.filter((item) =>
+    matchesTokenQuery([item.name, item.variable, item.value, item.description], searchQuery)
   );
 
-  const filteredSpacing = SPACING_TOKENS.filter(
-    (item) =>
-      !query ||
-      item.name.toLowerCase().includes(query) ||
-      item.variable.toLowerCase().includes(query) ||
-      item.value.toLowerCase().includes(query)
+  const filteredSpacing = SPACING_TOKENS.filter((item) =>
+    matchesTokenQuery([item.name, item.variable, item.value, `${item.px}px`], searchQuery)
   );
 
-  const filteredShadow = SHADOW_TOKENS.filter(
-    (item) =>
-      !query ||
-      item.name.toLowerCase().includes(query) ||
-      item.variable.toLowerCase().includes(query) ||
-      item.description.toLowerCase().includes(query)
+  const filteredShadow = SHADOW_TOKENS.filter((item) =>
+    matchesTokenQuery([item.name, item.variable, item.value, item.description], searchQuery)
   );
 
-  const filteredLayout = LAYOUT_TOKENS.filter(
-    (item) =>
-      !query ||
-      item.name.toLowerCase().includes(query) ||
-      item.variable.toLowerCase().includes(query) ||
-      item.description.toLowerCase().includes(query) ||
-      item.value.toLowerCase().includes(query)
+  const filteredLayout = LAYOUT_TOKENS.filter((item) =>
+    matchesTokenQuery([item.name, item.variable, item.value, item.description, item.type], searchQuery)
   );
 
   const TABS: { id: TokenCategory | 'json'; label: string; icon: React.ElementType; count?: number }[] = [
@@ -234,12 +249,35 @@ export default function TokensPage() {
                 })}
               </Nav>
 
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {activeCategory === 'color' && (
+                  <Nav variant="pills" size="sm">
+                    {(
+                      [
+                        ['all', copy('tierAll')],
+                        ['semantic', copy('tierSemantic')],
+                        ['palette', copy('tierPalette')],
+                      ] as const
+                    ).map(([tier, label]) => (
+                      <NavItem key={tier}>
+                        <NavLink
+                          asButton
+                          active={colorTier === tier}
+                          onClick={() => setColorTier(tier)}
+                        >
+                          {label}
+                        </NavLink>
+                      </NavItem>
+                    ))}
+                  </Nav>
+                )}
               <div className="relative w-full sm:w-60">
                 <Input
                   type="text"
                   leftIcon={<Search className="w-3.5 h-3.5 text-(--text-muted)" />}
                   placeholder={t('common.search')}
                   value={searchQuery}
+                  disabled={activeCategory === 'json'}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pr-7 py-1 text-xs h-auto"
                 />
@@ -256,7 +294,15 @@ export default function TokensPage() {
                   </Button>
                 )}
               </div>
+              </div>
             </div>
+            <p aria-live="polite" className={`text-xs min-h-4 ${copyFailed ? 'text-(--atom-color-destructive)' : 'text-(--text-muted)'}`}>
+              {copyFailed
+                ? copy('copyFailed')
+                : copiedText
+                  ? `${copy('copiedAnnouncement')}: ${copiedText}`
+                  : ''}
+            </p>
 
             {activeCategory === 'json' ? (
               <TokensJsonPreviewSection
@@ -280,7 +326,7 @@ export default function TokensPage() {
               <TokensTablePanels
                 locale={locale}
                 activeCategory={activeCategory}
-                copiedVar={copiedVar}
+                copiedText={copiedText}
                 onCopy={handleCopy}
                 filteredColors={filteredColors}
                 filteredTypography={filteredTypography}

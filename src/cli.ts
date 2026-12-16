@@ -41,13 +41,21 @@ import {
 } from '../packages/figma-plugin/src/compositionPlan';
 import { planToReactCode } from '../lib/services/planCodegen';
 import { fixCompositionPlan, formatPlanFixLines } from '../lib/services/planFix';
+import { diffCompositionPlans, formatPlanDiffLines } from '../lib/services/planDiff';
 import { auditTokenUsage, formatTokenAuditLines } from '../lib/services/tokenAudit';
+import { buildTokenCleanupReport, formatTokenCleanupLines, renderTokenCleanupMarkdown } from '../lib/services/tokenCleanup';
 import { formatTokenRenameLines, planTokenRename } from '../lib/services/tokenRename';
-import { auditTokenContrast, formatContrastLines } from '../lib/services/tokenContrast';
+import { auditTokenContrast, formatContrastLines, primaryContrastOptions, formatPrimaryContrastOptions } from '../lib/services/tokenContrast';
 import { exportFigmaVariables } from '../lib/services/figmaVariablesExport';
 import { measureBundle, formatBundleLines } from '../lib/services/bundleSize';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, supportModuleImports } from '../lib/services/componentDeps';
 import { REQUIRED_RELEASE_DOCS, evaluateReleaseReadiness, formatReleaseLines } from '../lib/services/releaseChecklist';
+import { formatJudgmentLines, parseJudgments, summarizeJudgments } from '../lib/services/judgmentFeedback';
+import { generateMigrationGuide } from '../lib/services/migrationGuide';
+import {
+  INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags,
+  previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit,
+} from '../lib/services/initComponentSelection';
 
 function getPkgRoot(): string {
   try {
@@ -95,8 +103,89 @@ async function resolveTailwindChoice(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Terminal side-menu equivalent of the studio selection page: pick a
+ * preset, or browse category-by-category (the side menu) and toggle
+ * components in that category (the main pane), with search and a live
+ * selected/install count. Never dumps all components as one flat list.
+ */
+async function promptComponentSelection(): Promise<string[]> {
+  const { mode } = await inquirer.prompt([{
+    type: 'list', name: 'mode',
+    message: '컴포넌트를 어떻게 시작할까요?',
+    choices: [
+      ...INIT_PRESETS.map((p) => ({
+        name: `${p.labelKo} (${previewSelection(p.components).installOrder.length}개 설치) — ${p.description}`,
+        value: p.id,
+      })),
+      { name: '직접 고르기 — 카테고리별로 선택', value: 'custom' },
+    ],
+    default: 'minimal',
+  }]);
+  if (mode !== 'custom') {
+    return INIT_PRESETS.find((p) => p.id === mode)?.components ?? [];
+  }
+  const selected = new Set<string>(INIT_PRESETS[0].components);
+  for (;;) {
+    const preview = previewSelection([...selected]);
+    const { category } = await inquirer.prompt([{
+      type: 'list', name: 'category',
+      message: `카테고리 선택 (선택 ${preview.selected.length}개 · 의존성 포함 ${preview.installOrder.length}개 설치)`,
+      choices: [
+        ...catalogByCategory().map(({ category: cat, entries }) => {
+          const label = INIT_CATEGORIES.find((c) => c.id === cat)?.labelKo ?? cat;
+          const picked = entries.filter((e) => selected.has(e.id)).length;
+          return { name: `${label}  ${picked}/${entries.length} 선택됨`, value: cat };
+        }),
+        { name: '검색해서 고르기', value: '__search' },
+        { name: '완료 — 이대로 설치', value: '__done' },
+      ],
+    }]);
+    if (category === '__done') break;
+    let entries = catalogByCategory().find((g) => g.category === category)?.entries ?? [];
+    if (category === '__search') {
+      const { query } = await inquirer.prompt([
+        { type: 'input', name: 'query', message: '검색어 (이름·설명·카테고리)' },
+      ]);
+      entries = searchCatalog(String(query ?? ''));
+      if (entries.length === 0) { console.log('  검색 결과가 없어요.'); continue; }
+    }
+    const { picked } = await inquirer.prompt([{
+      type: 'checkbox', name: 'picked',
+      message: '설치할 컴포넌트 (스페이스로 토글, 엔터로 확정)',
+      choices: entries.map((e) => ({
+        name: `${e.name} (${e.id}) — ${e.description}`,
+        value: e.id,
+        checked: selected.has(e.id),
+      })),
+      pageSize: 15,
+    }]);
+    for (const e of entries) selected.delete(e.id);
+    for (const id of picked as string[]) selected.add(id);
+  }
+  return [...selected];
+}
+
+async function resolveInitComponents(): Promise<string[]> {
+  const flags = parseInitSelectionFlags(args);
+  if (flags.error) {
+    console.error(`\n❌ ${flags.error}\n`);
+    process.exitCode = 2;
+    return [];
+  }
+  if (flags.unknown.length > 0) {
+    console.log(`  ⚠ 알 수 없는 컴포넌트 제외: ${flags.unknown.join(', ')} (atomsystem list 참고)`);
+  }
+  const interactive =
+    process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser') &&
+    !flags.preset && !flags.components;
+  const choice = interactive ? await promptComponentSelection() : null;
+  return resolveInitSelection(flags, choice);
+}
+
 async function handleInit() {
   const tailwind = await resolveTailwindChoice();
+  const selectedComponents = await resolveInitComponents();
   const cwd = process.cwd();
   console.log('\n🚀 Initializing AtomSystem Universal Design System...\n');
 
@@ -170,12 +259,19 @@ async function handleInit() {
   // 6. Example template compositions + manifest contract linking
   //    studio <-> project files <-> AI <-> templates <-> Figma names.
   //    Existing user templates are never overwritten.
-  for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form']) {
+  for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail']) {
     const srcTemplate = path.join(PKG_ROOT, 'templates', `${name}.template.json`);
     const destTemplate = path.join(cwd, 'templates', `${name}.template.json`);
     if (fs.existsSync(srcTemplate) && !fs.existsSync(destTemplate)) {
       copyFileSafe(srcTemplate, destTemplate, `Example Template (templates/${name}.template.json)`);
     }
+  }
+  // 6.5 Install the components chosen in the side-menu / preset / flags,
+  //     dependencies first, so the manifest below registers them installed.
+  if (selectedComponents.length > 0) {
+    const preview = previewSelection(selectedComponents);
+    console.log(`\n🧩 컴포넌트 ${preview.selected.length}개 선택 (의존성 포함 ${preview.installOrder.length}개 설치)`);
+    for (const id of preview.installOrder) installUiComponent(cwd, id);
   }
   const initPortArg = args.find((a) => a.startsWith('--port='));
   // No explicit --port: keep the port already persisted in the manifest
@@ -200,15 +296,23 @@ async function handleInit() {
     console.log('  ℹ No-Tailwind mode: components render with atom CSS only (css/atom-ui.css). Migrated components need no Tailwind; check `atomsystem add` warnings for components still using utilities.');
   } else console.log('  ℹ Components use Tailwind CSS utility classes: install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS, otherwise layout utilities will not render.');
 
-  const skipBrowser =
-    args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes');
+  const openStudio = shouldOpenStudioOnInit(args, process.stdin.isTTY, process.stdout.isTTY);
   const portArg = args.find((a) => a.startsWith('--port='));
   // Undefined lets the studio honor the manifest-persisted port.
   const port = portArg ? parseInt(portArg.split('=')[1], 10) : undefined;
 
-  if (skipBrowser) {
-    console.log('\n🎨 Local Token Studio Available:');
-    console.log('  Run "npx atomsystem studio --onboarding" to launch the guided setup in your browser.\n');
+  console.log('\n👉 다음 단계');
+  console.log('  1. 전역 CSS에 추가:  @import "./css/atom-ui.css";');
+  if (selectedComponents.length > 0) {
+    const first = COMPONENT_MAP[selectedComponents[0]]?.replace(/\.tsx$/, '') ?? 'Button';
+    console.log(`  2. 컴포넌트 사용:     import { ${first} } from "./components/ui/${first}";`);
+  } else {
+    console.log('  2. 컴포넌트 추가:     npx atomsystem add button');
+  }
+  console.log('  3. 토큰 스튜디오:     npx atomsystem studio');
+  console.log('  4. 규칙 검증:         npx atomsystem check\n');
+
+  if (!openStudio) {
     return;
   }
 
@@ -660,8 +764,29 @@ function handlePlan() {
     }
     process.exitCode = 2;
   };
-  if ((!args.includes('--check') && !args.includes('--code') && !args.includes('--figma') && !args.includes('--fix')) || !file) {
-    fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> [--json] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
+  if ((!args.includes('--check') && !args.includes('--code') && !args.includes('--figma') && !args.includes('--fix') && !args.includes('--diff')) || !file) {
+    fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> | --diff <a.json> <b.json> [--json] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
+    return;
+  }
+  if (args.includes('--diff')) {
+    const files = args.slice(1).filter((a) => !a.startsWith('-'));
+    if (files.length !== 2) {
+      fail('usage', '사용법: npx atomsystem plan --diff <a.json> <b.json> [--json]');
+      return;
+    }
+    const readPlan = (f: string) => {
+      const parsedPlan = parseCompositionPlanJson(fs.readFileSync(path.resolve(process.cwd(), f), 'utf-8'));
+      if (parsedPlan.error) throw new Error(parsedPlan.error.message);
+      return parsedPlan.request;
+    };
+    try {
+      const entries = diffCompositionPlans(readPlan(files[0]), readPlan(files[1]));
+      if (json) console.log(JSON.stringify({ ok: entries.length === 0, diff: entries }, null, 2));
+      else { console.log(''); formatPlanDiffLines(entries).forEach((line) => console.log(line)); console.log(''); }
+      if (entries.length > 0) process.exitCode = 1;
+    } catch (e) {
+      fail('plan-diff-failed', `plan diff 실패: ${e instanceof Error ? e.message : String(e)}`);
+    }
     return;
   }
   const cwd = process.cwd();
@@ -778,6 +903,15 @@ function handleTokens() {
     } catch { console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
     return;
   }
+  if (args.includes('--contrast-options')) {
+    try {
+      const tokens = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+      const opts = primaryContrastOptions(tokens);
+      if (json) console.log(JSON.stringify(opts, null, 2));
+      else { console.log(''); formatPrimaryContrastOptions(opts).forEach((l) => console.log(l)); console.log(''); }
+    } catch { console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); process.exitCode = 2; }
+    return;
+  }
   if (args.includes('--contrast')) {
     try {
       const tokens = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
@@ -815,8 +949,52 @@ function handleTokens() {
     }
     return;
   }
+  if (args.includes('--cleanup')) {
+    const manifestArg = args.find((a) => a.startsWith('--manifest='));
+    const manifestPath = manifestArg
+      ? path.resolve(process.cwd(), manifestArg.slice('--manifest='.length))
+      : path.join(process.cwd(), 'atom.manifest.json');
+    let manifest: AtomManifest;
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as AtomManifest;
+    } catch {
+      console.error(`\n❌ manifest를 읽을 수 없습니다: ${manifestPath}`);
+      console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
+      process.exitCode = 2;
+      return;
+    }
+    // Scan hand-written source for var(--atom-*) references. Generated
+    // bundles (css/atom-ui.css, css/tokens.css) define every token, so
+    // they must not count as usage.
+    const sources: Array<{ path: string; text: string }> = [];
+    const scanDirs = ['css/base', 'components', 'app', 'lib', 'src'];
+    const walk = (dir: string) => {
+      let entries: fs.Dirent[] = [];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(css|ts|tsx)$/.test(entry.name)) {
+          sources.push({ path: path.relative(process.cwd(), full), text: fs.readFileSync(full, 'utf-8') });
+        }
+      }
+    };
+    for (const dir of scanDirs) walk(path.join(process.cwd(), dir));
+    const report = buildTokenCleanupReport(manifest, sources);
+    const outArg = args.find((a) => a.startsWith('--out='));
+    if (outArg) {
+      const outPath = path.resolve(process.cwd(), outArg.slice('--out='.length));
+      fs.writeFileSync(outPath, renderTokenCleanupMarkdown(report), 'utf-8');
+      console.log(`\n🧹 토큰 정리 리포트 → ${outPath}\n`);
+    } else if (json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(''); formatTokenCleanupLines(report).forEach((l) => console.log(l)); console.log('');
+    }
+    return;
+  }
   if (!args.includes('--audit')) {
-    console.error('\n❌ 사용법: npx atomsystem tokens --audit|--contrast|--rename=<기존>=<새>|--export-figma [--json] [--out=<path>] [--manifest=<path>]\n');
+    console.error('\n❌ 사용법: npx atomsystem tokens --audit|--cleanup|--contrast|--rename=<기존>=<새>|--export-figma [--json] [--out=<path>] [--manifest=<path>]\n');
     process.exitCode = 2;
     return;
   }
@@ -944,10 +1122,39 @@ function handleSchema() {
   console.log(JSON.stringify(AI_COMPONENT_SUBMISSION_TEMPLATE, null, 2));
 }
 
-/** `atomsystem release --check [--json]` — readiness gates only, never publishes. */
+/**
+ * `atomsystem release --check [--json]` — readiness gates, never publishes.
+ * `atomsystem release --migration=<from>..<to> [--out=<md>]` — migration
+ * guide generated from CHANGELOG.md (to may be `unreleased`).
+ */
 function handleRelease() {
   const cwd = process.cwd();
   const read = (rel: string) => { try { return fs.readFileSync(path.join(cwd, rel), 'utf-8'); } catch { return ''; } };
+  const migrationArg = args.find((a) => a.startsWith('--migration='));
+  if (migrationArg) {
+    const [from, to] = migrationArg.slice('--migration='.length).split('..');
+    if (!from || !to) {
+      console.error('\n❌ 사용법: npx atomsystem release --migration=<from>..<to> [--out=<md>] (예: --migration=0.19.0..unreleased)\n');
+      process.exitCode = 2;
+      return;
+    }
+    const changelog = read('CHANGELOG.md');
+    if (!changelog) {
+      console.error('\n❌ CHANGELOG.md를 읽을 수 없습니다.\n');
+      process.exitCode = 2;
+      return;
+    }
+    const guide = generateMigrationGuide(changelog, { from, to });
+    const outArg = args.find((a) => a.startsWith('--out='));
+    if (outArg) {
+      const outPath = path.resolve(cwd, outArg.slice('--out='.length));
+      fs.writeFileSync(outPath, guide.markdown, 'utf-8');
+      console.log(`\n🧭 마이그레이션 가이드 v${guide.from} → ${guide.to} → ${outPath} (breaking 후보 ${guide.breaking.length}건)\n`);
+    } else {
+      console.log(guide.markdown);
+    }
+    return;
+  }
   let pkg: any = {};
   try { pkg = JSON.parse(read('package.json')); } catch { /* gate reports it */ }
   const version = typeof pkg.version === 'string' ? pkg.version : null;
@@ -983,49 +1190,140 @@ function handleRelease() {
   if (!report.ready) process.exitCode = 1;
 }
 
+/**
+ * `atomsystem feedback --report <judgments.json> [--threshold=<n>] [--json]`
+ *
+ * Aggregates human approve/reject judgments (with reasons) into
+ * rule-improvement proposals. Proposals are reported, never auto-applied.
+ */
+function handleFeedback() {
+  const reportIdx = args.indexOf('--report');
+  const file = reportIdx >= 0 ? args[reportIdx + 1] : undefined;
+  if (!file) {
+    console.error('\n❌ 사용법: npx atomsystem feedback --report <judgments.json> [--threshold=<n>] [--json]\n');
+    process.exitCode = 2;
+    return;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), file), 'utf-8'));
+  } catch {
+    console.error(`\n❌ 판정 파일을 읽을 수 없습니다: ${file}\n`);
+    process.exitCode = 2;
+    return;
+  }
+  const { judgments, errors } = parseJudgments(parsed);
+  if (errors.length > 0) {
+    errors.forEach((e) => console.error(`❌ ${e}`));
+    process.exitCode = 2;
+    return;
+  }
+  const thresholdArg = args.find((a) => a.startsWith('--threshold='));
+  const threshold = thresholdArg ? Number(thresholdArg.slice('--threshold='.length)) : undefined;
+  const report = summarizeJudgments(judgments, { threshold });
+  if (args.includes('--json')) console.log(JSON.stringify(report, null, 2));
+  else { console.log(''); formatJudgmentLines(report).forEach((l) => console.log(l)); console.log(''); }
+}
+
 function showHelp() {
+  const all = args.includes('--all');
   console.log(`
 AtomSystem CLI - Universal Design Token & Agentic UI System
 
 Usage:
   npx atomsystem <command> [options]
 
-Commands:
-  init [--tailwind|--no-tailwind] Initialize AI guidelines, tokens/tokens.json SSOT, specs, and CSS
-  studio          Launch Local SSOT Web Studio GUI (Component Registry + AI Submit + Tokens)
-  theme [id]      Switch active theme preset (--list, --set=<id>, --cli, or floating picker)
-  submit <file>   Register & scaffold an AI component spec JSON into the project SSOT
-  sync            Auto-discover components/ui/*.tsx & *.atom.json and recompile SSOT CSS/JSON + manifest
-  manifest        Generate atom.manifest.json contract (--check verifies drift & template refs)
-  plan --check <file>  Validate a composition plan JSON against the manifest (--json, --manifest=<path>)
-  plan --code <file>   Emit React JSX from a validated plan (registered components/tokens only)
-  plan --figma <file>  Dry-run Figma assembly report (--synced=id1,id2, --json)
-  plan --fix <file>    Auto-fix safe mappings + unique did-you-mean, write fixed plan (--out=<path>, --json)
-  tokens --audit  Report used/unused tokens and per-component bindings (--json)
-  tokens --contrast  WCAG contrast audit of semantic text/surface pairs (--json)
-  tokens --rename=<old>=<new>  Dry-run rename impact report, changes nothing (--json)
-  tokens --export-figma  Export Figma variables as W3C DTCG JSON (--out=<path>)
-  instructions    Generate AI instruction block from manifest (--target=agents|claude|cursor|gemini|all, --write, --check)
-  schema          Print standardized AI Component Submission JSON template (--prompt for AI prompt)
-  build:tokens    Compile tokens/tokens.json into zero-runtime css/atom-ui.css
-  refactor        Scan & replace hardcoded HEX/px/Tailwind colors with tokens (--fix)
-  analyze         Analyze existing project code for tokens & component candidates (--import, --json, --prompt)
-  skill install   Install AI Agent Skill and guidelines (.cursorrules, CLAUDE.md)
-  add <name>      Add a component or block directly to your project
-  list            List all available components and blocks
-  bundle          Report component bundle sizes against budget (--json, --budget=<bytes>)
-  release --check Release readiness gates: version/changelog/manifest/instructions/docs/tests (--json)
-  help (-h, --help)   Display this help message
-  version (-v, --version)  Print version info
+Core commands:
+  init [--tailwind|--no-tailwind] [--preset=minimal|mobile|dashboard|all|none] [--components=button,input]
+               Initialize project (interactive: preset or category side-menu component picker)
+  add <name...>  Add components/blocks to your project (see: atomsystem list)
+  studio         Launch Local Token Studio GUI (http://localhost:4000)
+  plan --check <file>  Validate a composition plan (--fix, --code, --figma, --diff)
+  check          Verify manifest + AI instructions are in sync (CI gate)
+  help --all     Show every command (advanced checks, tokens, release, …)
+  version        Print version info`);
+  if (!all) { console.log(''); return; }
+  console.log(`
+Advanced — grouped under check / dev, old names still work as aliases:
+  check manifest|instructions|tokens|bundle|release|feedback [options]
+  dev sync|schema|submit|refactor|analyze|skill|theme|build:tokens|list [options]
 
-Aliases: editor=studio, register=submit, compile=build:tokens
+All commands:
+  init [--tailwind|--no-tailwind] [--preset=...] [--components=...] Initialize AI guidelines, tokens, specs, CSS, chosen components
+  add <name...>  Add a component or block directly to your project
+  list           List all available components and blocks
+  studio         Launch Local SSOT Web Studio GUI (alias: editor)
+  plan --check <file>   Validate a composition plan JSON (--json, --manifest=<path>)
+  plan --code <file>    Emit React JSX from a validated plan
+  plan --figma <file>   Dry-run Figma assembly report (--synced=id1,id2, --json)
+  plan --fix <file>     Auto-fix safe mappings, write fixed plan (--out=<path>, --json)
+  plan --diff <a> <b>   Diff two composition plans; exit 1 when different
+  check          Manifest drift + AI instructions sync gate
+  manifest       Generate atom.manifest.json contract (--check verifies drift)
+  instructions   Generate AI instruction block (--target=agents|claude|cursor|gemini|all, --write, --check)
+  tokens --audit        Token usage audit (--json)
+  tokens --cleanup      Truly-unused token report (--json, --out=<md>)
+  tokens --contrast     WCAG contrast audit; --contrast-options for primary candidates
+  tokens --rename=<old>=<new>  Dry-run rename impact report
+  tokens --export-figma Export Figma variables as W3C DTCG JSON (--out=<path>)
+  bundle         Component bundle sizes vs budget (--json, --budget=<bytes>)
+  release --check       Release readiness gates (--json); --migration=<from>..<to> guide
+  feedback --report <file>  Judgment feedback proposals (--threshold=<n>, --json)
+  sync           Auto-discover components/ui/*.tsx & recompile SSOT + manifest
+  schema         Print AI Component Submission JSON template (--prompt)
+  submit <file>  Register & scaffold an AI component spec (alias: register)
+  refactor       Scan & replace hardcoded colors/spacing with tokens (--fix)
+  analyze        Analyze existing project (--import, --json, --prompt)
+  skill install  Install AI Agent Skill and guidelines
+  theme [id]     Switch theme preset (--list, --set=<id>, --cli)
+  build:tokens   Compile tokens/tokens.json into css/atom-ui.css (alias: compile)
+  editor         Alias of studio
+  register       Alias of submit
+  compile        Alias of build:tokens
+  help (-h, --help) [--all]  This help (core only unless --all)
+  version (-v, --version)    Print version info
 
-Options for refactor:
-  --fix           Automatically replace hardcoded values with semantic tokens
-
-Options for studio:
-  --port=<port>   Port for the local studio server (default: 4000)
+Options:
+  studio --port=<port>   Local studio port (default: 4000)
 `);
+}
+
+/** Umbrella gate: manifest drift + AI instructions sync in one command. */
+function handleCheck() {
+  const sub = args[1];
+  const grouped: Record<string, () => void> = {
+    manifest: () => { if (!args.includes('--check')) args.push('--check'); handleManifest(); },
+    instructions: () => { if (!args.includes('--check')) args.push('--check'); handleInstructions(); },
+    tokens: () => { args.splice(0, 2, 'tokens'); handleTokens(); },
+    bundle: () => handleBundle(),
+    release: () => handleRelease(),
+    feedback: () => handleFeedback(),
+  };
+  if (sub && grouped[sub]) { grouped[sub](); return; }
+  if (sub && !sub.startsWith('-')) {
+    console.error(`\n❌ Unknown check target "${sub}". Use: ${Object.keys(grouped).join(' | ')} (or no target for the full gate)\n`);
+    process.exitCode = 2;
+    return;
+  }
+  if (!args.includes('--check')) args.push('--check');
+  handleManifest();
+  if (!process.exitCode) handleInstructions();
+  if (!process.exitCode) console.log('✅ check 통과: manifest와 AI 지시문이 동기화되어 있어요.\n');
+}
+
+/** Advanced tooling grouped under one verb; legacy names remain aliases. */
+function handleDev() {
+  const sub = args[1];
+  const grouped: Record<string, () => void> = {
+    sync: handleSync, schema: handleSchema, refactor: handleRefactor,
+    analyze: handleAnalyze, skill: handleSkillInstall, list: handleList,
+    'build:tokens': handleBuildTokens, compile: handleBuildTokens,
+    submit: () => handleSubmit(args[1]), register: () => handleSubmit(args[1]),
+    theme: () => { void handleTheme(args[1]); },
+  };
+  if (sub && grouped[sub]) { args.splice(0, 2, sub); grouped[sub](); return; }
+  console.error(`\n❌ 사용법: npx atomsystem dev <${Object.keys(grouped).join('|')}> [options]\n`);
+  process.exitCode = 2;
 }
 
 function showVersion() {
@@ -1177,6 +1475,12 @@ switch (command) {
   case 'manifest':
     handleManifest();
     break;
+  case 'check':
+    handleCheck();
+    break;
+  case 'dev':
+    handleDev();
+    break;
   case 'plan':
     handlePlan();
     break;
@@ -1188,6 +1492,9 @@ switch (command) {
     break;
   case 'release':
     handleRelease();
+    break;
+  case 'feedback':
+    handleFeedback();
     break;
   case 'instructions':
     handleInstructions();

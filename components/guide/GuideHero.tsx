@@ -51,7 +51,7 @@ export function GuideHero() {
         {/* Quick Commands & CTA Buttons */}
         <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3.5">
           {/* CLI Copy 1 */}
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-(--bg-secondary)  text-(--text-primary) border border-(--border-subtle) shadow-md font-mono text-xs">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-(--bg-secondary)  text-(--text-primary) border border-(--border-subtle) font-mono text-xs">
             <div className="flex items-center gap-2">
               <Terminal className="w-4 h-4 text-(--atom-color-success)" />
               <span>npm i atomsystem</span>
@@ -69,7 +69,7 @@ export function GuideHero() {
           </div>
 
           {/* CLI Copy 2 */}
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-(--bg-secondary)  text-(--text-primary) border border-(--border-subtle) shadow-md font-mono text-xs">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-(--bg-secondary)  text-(--text-primary) border border-(--border-subtle) font-mono text-xs">
             <div className="flex items-center gap-2">
               <Terminal className="w-4 h-4 text-(--accent-primary)" />
               <span>npx atomsystem init</span>
@@ -89,7 +89,7 @@ export function GuideHero() {
           {/* Blocks Link */}
           <Link
             href="/blocks"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs text-white shadow-md transition hover:opacity-90 active:scale-95"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs text-white transition hover:opacity-90 active:scale-95"
             style={{ backgroundColor: primaryColor }}
           >
             <span>{locale === 'en' ? 'Explore Design Blocks' : locale === 'ja' ? 'デザインブロックを見る' : '디자인 블록 둘러보기'}</span>

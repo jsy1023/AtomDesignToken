@@ -76,7 +76,7 @@ export function DocsSidebar({
         style={isActive ? { backgroundColor: brandColor, borderRadius: radius } : { borderRadius: radius }}
         className={`px-3 py-2 text-left text-sm font-medium transition flex items-center justify-between ${
           isActive
-            ? 'text-(--bg-primary) bg-(--text-primary) font-semibold shadow-xs'
+            ? 'text-(--bg-primary) bg-(--text-primary) font-semibold'
             : 'text-(--text-secondary) hover:bg-(--bg-secondary) hover:text-(--text-primary)'
         }`}
       >
@@ -99,7 +99,7 @@ export function DocsSidebar({
           </span>
         </div>
         <Badge variant="neutral" className="font-mono text-xs">
-          v0.15.2
+          {locale === 'ko' ? '43종' : locale === 'ja' ? '43種' : '43'}
         </Badge>
       </div>
 
@@ -125,7 +125,7 @@ export function DocsSidebar({
           style={activeId === 'layout-spacing' ? { backgroundColor: brandColor, borderRadius: radius } : { borderRadius: radius }}
           className={`px-3 py-2 text-left text-sm font-medium transition flex items-center justify-between ${
             activeId === 'layout-spacing'
-              ? 'text-(--bg-primary) bg-(--text-primary) font-semibold shadow-xs'
+              ? 'text-(--bg-primary) bg-(--text-primary) font-semibold'
               : 'text-(--text-secondary) hover:bg-(--bg-secondary) hover:text-(--text-primary)'
           }`}
         >
@@ -144,7 +144,7 @@ export function DocsSidebar({
           style={activeId === 'color-status' ? { backgroundColor: brandColor, borderRadius: radius } : { borderRadius: radius }}
           className={`px-3 py-2 text-left text-sm font-medium transition flex items-center justify-between ${
             activeId === 'color-status'
-              ? 'text-(--bg-primary) bg-(--text-primary) font-semibold shadow-xs'
+              ? 'text-(--bg-primary) bg-(--text-primary) font-semibold'
               : 'text-(--text-secondary) hover:bg-(--bg-secondary) hover:text-(--text-primary)'
           }`}
         >
@@ -163,7 +163,7 @@ export function DocsSidebar({
           style={activeId === 'typography' ? { backgroundColor: brandColor, borderRadius: radius } : { borderRadius: radius }}
           className={`px-3 py-2 text-left text-sm font-medium transition flex items-center justify-between ${
             activeId === 'typography'
-              ? 'text-(--bg-primary) bg-(--text-primary) font-semibold shadow-xs'
+              ? 'text-(--bg-primary) bg-(--text-primary) font-semibold'
               : 'text-(--text-secondary) hover:bg-(--bg-secondary) hover:text-(--text-primary)'
           }`}
         >

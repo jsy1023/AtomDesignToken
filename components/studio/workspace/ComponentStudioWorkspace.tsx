@@ -47,7 +47,7 @@ export function ComponentStudioWorkspace() {
               <Button
                 variant="secondary"
                 onClick={() => setIsAddTypeOpen(true)}
-                className="w-full py-4 px-5 border-2 border-dashed border-(--accent-primary)/30 hover:border-(--accent-primary) bg-(--accent-primary)/5 hover:bg-(--accent-primary)/10 text-(--accent-primary) rounded-(--radius) flex items-center justify-center gap-2.5 font-bold transition-all shadow-xs group cursor-pointer"
+                className="w-full py-4 px-5 border-2 border-dashed border-(--accent-primary)/30 hover:border-(--accent-primary) bg-(--accent-primary)/5 hover:bg-(--accent-primary)/10 text-(--accent-primary) rounded-(--radius) flex items-center justify-center gap-2.5 font-bold transition-all group cursor-pointer"
                 title={
                   locale === 'ko'
                     ? '새로운 외형 형태(Type)를 추가하고 아래에 라이브 스테이지 카드를 즉시 생성합니다'

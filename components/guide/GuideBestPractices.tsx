@@ -48,12 +48,12 @@ export function GuideBestPractices() {
             return (
               <div
                 key={item.id}
-                className="group relative rounded-3xl p-6 sm:p-7 border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-(--border-strong) transition-all shadow-xs hover:shadow-md"
+                className="group relative rounded-3xl p-6 sm:p-7 border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-(--border-strong) transition-all"
               >
                 {/* Header row in card */}
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div 
-                    className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-xs transition-transform group-hover:scale-105"
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center text-white transition-transform group-hover:scale-105"
                     style={{ backgroundColor: primaryColor }}
                   >
                     {ICON_MAP[item.icon] || <Sparkles className="w-5 h-5" />}

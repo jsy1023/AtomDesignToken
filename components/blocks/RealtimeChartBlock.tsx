@@ -231,7 +231,7 @@ export function RealtimeChartBlock() {
 
           {hoveredPoint && (
             <div
-              className="absolute top-2 pointer-events-none transform -translate-x-1/2 bg-(--bg-primary) px-2.5 py-1 rounded-(--radius-sm) border border-(--border-strong) shadow-md text-xs"
+              className="absolute top-2 pointer-events-none transform -translate-x-1/2 bg-(--bg-primary) px-2.5 py-1 rounded-(--radius-sm) border border-(--border-strong) text-xs"
               style={{
                 left: `${(data.indexOf(hoveredPoint) / (data.length - 1)) * 100}%`,
               }}

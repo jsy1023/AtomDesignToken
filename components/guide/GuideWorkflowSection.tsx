@@ -55,7 +55,7 @@ export function GuideWorkflowSection() {
           {WORKFLOW_STEPS.map((item, idx) => (
             <div
               key={item.step}
-              className="relative rounded-3xl p-6 sm:p-7 border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+              className="relative rounded-3xl p-6 sm:p-7 border border-[var(--border-subtle)] bg-[var(--bg-card)] transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-5">
@@ -68,7 +68,7 @@ export function GuideWorkflowSection() {
                 </div>
 
                 <div 
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-white mb-4 shadow-xs"
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-white mb-4"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {WORKFLOW_ICONS[item.icon] || <CheckCircle className="w-6 h-6" />}
@@ -108,7 +108,7 @@ export function GuideWorkflowSection() {
         </div>
 
         {/* FAQ & Closing Banner */}
-        <div className="rounded-3xl p-8 sm:p-10 border border-(--border-subtle) bg-(--bg-primary) text-(--text-primary) shadow-2xl relative overflow-hidden">
+        <div className="rounded-3xl p-8 sm:p-10 border border-(--border-subtle) bg-(--bg-primary) text-(--text-primary) relative overflow-hidden">
           <div className="relative z-10 max-w-3xl">
             <div className="flex items-center gap-2 text-xs font-bold text-(--accent-primary) uppercase tracking-wider mb-3">
               <HelpCircle className="w-4 h-4" />

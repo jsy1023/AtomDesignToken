@@ -128,6 +128,18 @@ function applyTokenOverridesToRoot(overrides: TokenOverrides): void {
 }
 
 /**
+ * 마운트 시점의 자동 적용이 사용자가 토글로 정한 색상 모드를 덮어도 되는지.
+ * 루트에 이미 반대 모드(data-theme)가 찍혀 있으면 사용자 선택이 우선한다.
+ * 테마를 직접 고르는 selectTheme 경로는 이 가드를 거치지 않는다.
+ */
+export function canApplyStudioThemeOnMount(
+  rootDataTheme: string | null,
+  themeMode: 'light' | 'dark'
+): boolean {
+  return !rootDataTheme || rootDataTheme === themeMode;
+}
+
+/**
  * Applies a StudioTheme's semantic CSS variables and `data-atom-theme` attribute to `:root`.
  */
 export function applyStudioThemeToRoot(theme: StudioTheme): void {
@@ -136,6 +148,14 @@ export function applyStudioThemeToRoot(theme: StudioTheme): void {
   if (legacyStyle) legacyStyle.remove();
   const root = document.documentElement;
   root.setAttribute('data-atom-theme', theme.id);
+  // 헤더 토글(applyThemeToDOM)과 같은 모드 표식을 유지해야
+  // .dark / [data-theme] 기반 스타일과 실제 표면 색상이 어긋나지 않는다.
+  root.setAttribute('data-theme', theme.mode);
+  if (theme.mode === 'dark') {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
   root.style.colorScheme = theme.mode;
 
   const c = theme.colors;
@@ -310,6 +330,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
     // 프로덕션에서 숨겨지는 floating 스위처가 인라인 변수로 테마를 박으면
     // 헤더 다크 토글이 먹지 않으므로, 보일 때만 적용한다.
     if (variant === 'floating' && !allowInProduction && !isLocalHost) return;
+    // 새로고침·페이지 이동으로 다시 마운트될 때, 헤더 토글로 저장된
+    // 색상 모드를 기본 스튜디오 테마가 덮어쓰지 않게 한다.
+    if (
+      currentTheme &&
+      !canApplyStudioThemeOnMount(document.documentElement.getAttribute('data-theme'), currentTheme.mode)
+    ) {
+      return;
+    }
     if (currentTheme) {
       applyStudioThemeToRoot(currentTheme);
       applyTokenOverridesToRoot(overrides);
@@ -325,16 +353,16 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
         data-component="theme-switcher"
         data-variable="floating"
         style={{ zIndex: 9999 }}
-        className={`fixed bottom-5 right-5 flex flex-col items-end gap-2 ${className}`}
+        className={`atom-u-fixed atom-u-bottom-5 atom-u-right-5 atom-u-flex atom-u-flex-col atom-u-items-end atom-u-gap-2 ${className}`}
       >
         {floatingOpen && (
-          <Card className="w-80 p-3.5 shadow-xl border border-(--border-strong) bg-(--bg-primary) space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-(--border-subtle)">
-              <span className="text-xs font-bold text-(--text-primary) flex items-center gap-1.5">
-                <Palette className="w-3.5 h-3.5 text-(--accent-primary)" />
+          <Card className="atom-u-w-80 atom-u-p-3-5 atom-u- atom-u-border atom-u-border-border-strong atom-u-bg-bg-primary atom-u-space-y-3">
+            <div className="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-pb-2 atom-u-border-b atom-u-border-border-subtle">
+              <span className="atom-u-text-xs atom-u-font-bold atom-u-text-text-primary atom-u-flex atom-u-items-center atom-u-gap-1-5">
+                <Palette className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />
                 <span>{label || 'AtomSystem Studio Bar'}</span>
               </span>
-              <div className="flex items-center gap-1">
+              <div className="atom-u-flex atom-u-items-center atom-u-gap-1">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -342,7 +370,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                   onClick={resetOverrides}
                   title="토큰 초기화"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="atom-u-w-3-5 atom-u-h-3-5" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -351,29 +379,29 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                   onClick={() => setFloatingOpen(false)}
                   title="닫기"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="atom-u-w-3-5 atom-u-h-3-5" />
                 </Button>
               </div>
             </div>
 
-            <TabsList className="w-full grid grid-cols-4 gap-0.5 p-0.5 text-[11px]">
-              <TabsTrigger active={floatingTab === 'theme'} onClick={() => setFloatingTab('theme')} className="px-1.5 py-1 text-[11px]">
+            <TabsList className="atom-u-w-full atom-u-grid atom-u-grid-cols-4 atom-u-gap-0-5 atom-u-p-0-5 atom-u-text-11px">
+              <TabsTrigger active={floatingTab === 'theme'} onClick={() => setFloatingTab('theme')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
                 테마
               </TabsTrigger>
-              <TabsTrigger active={floatingTab === 'space'} onClick={() => setFloatingTab('space')} className="px-1.5 py-1 text-[11px]">
+              <TabsTrigger active={floatingTab === 'space'} onClick={() => setFloatingTab('space')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
                 간격
               </TabsTrigger>
-              <TabsTrigger active={floatingTab === 'font'} onClick={() => setFloatingTab('font')} className="px-1.5 py-1 text-[11px]">
+              <TabsTrigger active={floatingTab === 'font'} onClick={() => setFloatingTab('font')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
                 글씨
               </TabsTrigger>
-              <TabsTrigger active={floatingTab === 'icon'} onClick={() => setFloatingTab('icon')} className="px-1.5 py-1 text-[11px]">
+              <TabsTrigger active={floatingTab === 'icon'} onClick={() => setFloatingTab('icon')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
                 아이콘
               </TabsTrigger>
             </TabsList>
 
             {/* 1. 테마 탭 */}
-            <TabsContent active={floatingTab === 'theme'} className="p-2 border-0 bg-transparent">
-              <div className="flex flex-col gap-1.5 max-h-64 overflow-y-auto">
+            <TabsContent active={floatingTab === 'theme'} className="atom-u-p-2 atom-u-border-0 atom-u-bg-transparent">
+              <div className="atom-u-flex atom-u-flex-col atom-u-gap-1-5 atom-u-max-h-64 atom-u-overflow-y-auto">
                 {availableThemes.map((theme) => {
                   const isActive = theme.id === currentTheme?.id;
                   return (
@@ -382,17 +410,17 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                       variant={isActive ? 'primary' : 'ghost'}
                       size="sm"
                       onClick={() => selectTheme(theme.id)}
-                      className="w-full justify-between px-2.5 py-2 h-auto"
+                      className="atom-u-w-full atom-u-justify-between atom-u-px-2-5 atom-u-py-2 atom-u-h-auto"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="atom-u-flex atom-u-items-center atom-u-gap-2 atom-u-min-w-0">
                         <span
-                          className="w-3 h-3 rounded-full border border-(--border-strong) shrink-0"
+                          className="atom-u-w-3 atom-u-h-3 atom-u-rounded-full atom-u-border atom-u-border-border-strong atom-u-shrink-0"
                           style={{ backgroundColor: theme.brandColor || theme.colors.primary }}
                           aria-hidden="true"
                         />
-                        <span className="truncate text-xs">{theme.name}</span>
+                        <span className="atom-u-truncate atom-u-text-xs">{theme.name}</span>
                       </span>
-                      <span className="text-[11px] opacity-80 shrink-0">
+                      <span className="atom-u-text-11px atom-u-opacity-80 atom-u-shrink-0">
                         {isActive ? '✓' : theme.mode}
                       </span>
                     </Button>
@@ -402,16 +430,16 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
             </TabsContent>
 
             {/* 2. 간격 & 곡률 토큰 탭 */}
-            <TabsContent active={floatingTab === 'space'} className="p-2 border-0 bg-transparent space-y-3">
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-(--text-secondary) flex items-center gap-1">
-                  <Maximize2 className="w-3 h-3" />
+            <TabsContent active={floatingTab === 'space'} className="atom-u-p-2 atom-u-border-0 atom-u-bg-transparent atom-u-space-y-3">
+              <div className="atom-u-space-y-1">
+                <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary atom-u-flex atom-u-items-center atom-u-gap-1">
+                  <Maximize2 className="atom-u-w-3 atom-u-h-3" />
                   <span>모서리 곡률 (--radius)</span>
                 </div>
                 <NativeSelect
                   value={overrides.radius || currentTheme?.borderRadius || '8px'}
                   onChange={(e) => updateOverrides({ radius: e.target.value })}
-                  className="h-8 text-xs"
+                  className="atom-u-h-8 atom-u-text-xs"
                 >
                   {radiusTokens.map((r) => (
                     <option key={r.id} value={r.value}>
@@ -421,14 +449,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                 </NativeSelect>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-(--text-secondary)">
+              <div className="atom-u-space-y-1">
+                <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
                   레이아웃 간격 (--atom-layout-gutter)
                 </div>
                 <NativeSelect
                   value={overrides.spacing || '16px'}
                   onChange={(e) => updateOverrides({ spacing: e.target.value })}
-                  className="h-8 text-xs"
+                  className="atom-u-h-8 atom-u-text-xs"
                 >
                   {spacingTokens.map((s) => (
                     <option key={s.id} value={s.value}>
@@ -440,10 +468,10 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
             </TabsContent>
 
             {/* 4. 글씨(타이포그래피) 토큰 탭 */}
-            <TabsContent active={floatingTab === 'font'} className="p-2 border-0 bg-transparent space-y-3">
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-(--text-secondary) flex items-center gap-1">
-                  <Type className="w-3 h-3" />
+            <TabsContent active={floatingTab === 'font'} className="atom-u-p-2 atom-u-border-0 atom-u-bg-transparent atom-u-space-y-3">
+              <div className="atom-u-space-y-1">
+                <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary atom-u-flex atom-u-items-center atom-u-gap-1">
+                  <Type className="atom-u-w-3 atom-u-h-3" />
                   <span>폰트 패밀리 (--font-sans)</span>
                 </div>
                 <NativeSelect
@@ -452,7 +480,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                     const found = STUDIO_FONT_OPTIONS.find((f) => f.value === e.target.value);
                     updateOverrides({ fontFamily: e.target.value, fontCdnUrl: found?.cdnUrl });
                   }}
-                  className="h-8 text-xs"
+                  className="atom-u-h-8 atom-u-text-xs"
                 >
                   {STUDIO_FONT_OPTIONS.map((f) => (
                     <option key={f.label} value={f.value}>
@@ -462,14 +490,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                 </NativeSelect>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-(--text-secondary)">
+              <div className="atom-u-space-y-1">
+                <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
                   기본 글자 크기 (--atom-typography-base)
                 </div>
                 <NativeSelect
                   value={overrides.fontSize || '16px'}
                   onChange={(e) => updateOverrides({ fontSize: e.target.value })}
-                  className="h-8 text-xs"
+                  className="atom-u-h-8 atom-u-text-xs"
                 >
                   {['14px', '15px', '16px', '17px', '18px'].map((sz) => (
                     <option key={sz} value={sz}>
@@ -481,16 +509,16 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
             </TabsContent>
 
             {/* 5. 아이콘 토큰 탭 */}
-            <TabsContent active={floatingTab === 'icon'} className="p-2 border-0 bg-transparent space-y-3">
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-(--text-secondary) flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" />
+            <TabsContent active={floatingTab === 'icon'} className="atom-u-p-2 atom-u-border-0 atom-u-bg-transparent atom-u-space-y-3">
+              <div className="atom-u-space-y-1">
+                <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary atom-u-flex atom-u-items-center atom-u-gap-1">
+                  <Sparkles className="atom-u-w-3 atom-u-h-3" />
                   <span>아이콘 크기 (--atom-icon-size)</span>
                 </div>
                 <NativeSelect
                   value={overrides.iconSize || ''}
                   onChange={(e) => updateOverrides({ iconSize: e.target.value || undefined })}
-                  className="h-8 text-xs"
+                  className="atom-u-h-8 atom-u-text-xs"
                 >
                   <option value="">기본값 (컴포넌트별 규격)</option>
                   <option value="14px">Small (14px)</option>
@@ -500,14 +528,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                 </NativeSelect>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-(--text-secondary)">
+              <div className="atom-u-space-y-1">
+                <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
                   선 두께 (--atom-icon-stroke)
                 </div>
                 <NativeSelect
                   value={overrides.iconStroke || ''}
                   onChange={(e) => updateOverrides({ iconStroke: e.target.value || undefined })}
-                  className="h-8 text-xs"
+                  className="atom-u-h-8 atom-u-text-xs"
                 >
                   <option value="">기본값 (2)</option>
                   <option value="1.5">Thin (1.5)</option>
@@ -517,14 +545,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                 </NativeSelect>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-(--text-secondary)">
+              <div className="atom-u-space-y-1">
+                <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
                   아이콘 색상 (--atom-icon-color)
                 </div>
                 <NativeSelect
                   value={overrides.iconColor || ''}
                   onChange={(e) => updateOverrides({ iconColor: e.target.value || undefined })}
-                  className="h-8 text-xs"
+                  className="atom-u-h-8 atom-u-text-xs"
                 >
                   <option value="">기본값 (상속)</option>
                   <option value="var(--accent-primary)">브랜드 강조색 (--accent-primary)</option>
@@ -540,10 +568,10 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
           variant="primary"
           size={size === 'lg' ? 'lg' : 'md'}
           onClick={() => setFloatingOpen((prev) => !prev)}
-          className="rounded-full shadow-lg gap-2"
+          className="atom-u-rounded-full atom-u- atom-u-gap-2"
         >
-          <Palette className="w-4 h-4" />
-          <span className="text-xs font-semibold">{currentTheme?.name || 'Theme'}</span>
+          <Palette className="atom-u-w-4 atom-u-h-4" />
+          <span className="atom-u-text-xs atom-u-font-semibold">{currentTheme?.name || 'Theme'}</span>
         </Button>
       </div>
     );
@@ -555,10 +583,10 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
       <div
         data-component="theme-switcher"
         data-variable="pills"
-        className={`flex flex-wrap items-center gap-2 ${className}`}
+        className={`atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-gap-2 ${className}`}
       >
         {label && (
-          <span className="text-xs font-medium text-(--text-secondary) mr-1">{label}</span>
+          <span className="atom-u-text-xs atom-u-font-medium atom-u-text-text-secondary atom-u-mr-1">{label}</span>
         )}
         {availableThemes.map((theme) => {
           const isActive = theme.id === currentTheme?.id;
@@ -568,15 +596,15 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
               variant={isActive ? 'primary' : 'outline'}
               size={btnSize}
               onClick={() => selectTheme(theme.id)}
-              className="gap-1.5"
+              className="atom-u-gap-1-5"
             >
               <span
-                className="w-2.5 h-2.5 rounded-full border border-(--border-strong) shrink-0"
+                className="atom-u-w-2-5 atom-u-h-2-5 atom-u-rounded-full atom-u-border atom-u-border-border-strong atom-u-shrink-0"
                 style={{ backgroundColor: theme.brandColor || theme.colors.primary }}
                 aria-hidden="true"
               />
               <span>{theme.name}</span>
-              {isActive && <Check className="w-3 h-3" />}
+              {isActive && <Check className="atom-u-w-3 atom-u-h-3" />}
             </Button>
           );
         })}
@@ -585,26 +613,26 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
   }
 
   const selectSizeClass =
-    size === 'sm' ? 'h-8 text-xs' : size === 'lg' ? 'h-11 text-sm' : 'h-9 text-xs sm:text-sm';
+    size === 'sm' ? 'atom-u-h-8 atom-u-text-xs' : size === 'lg' ? 'atom-u-h-11 atom-u-text-sm' : 'atom-u-h-9 atom-u-text-xs atom-u-sm-text-sm';
 
   return (
     <div
       data-component="theme-switcher"
       data-variable={variant}
-      className={`inline-flex items-center gap-2 ${className}`}
+      className={`atom-u-inline-flex atom-u-items-center atom-u-gap-2 ${className}`}
     >
       {label && (
-        <span className="text-xs font-medium text-(--text-secondary) whitespace-nowrap">
+        <span className="atom-u-text-xs atom-u-font-medium atom-u-text-text-secondary atom-u-whitespace-nowrap">
           {label}
         </span>
       )}
-      <div className="inline-flex items-center gap-1.5">
-        <Palette className="w-4 h-4 text-(--accent-primary) shrink-0" aria-hidden="true" />
+      <div className="atom-u-inline-flex atom-u-items-center atom-u-gap-1-5">
+        <Palette className="atom-u-w-4 atom-u-h-4 atom-u-text-accent-primary atom-u-shrink-0" aria-hidden="true" />
         <NativeSelect
           value={currentTheme?.id || ''}
           onChange={(e) => selectTheme(e.target.value)}
           aria-label={label || 'Select theme'}
-          className={`w-auto min-w-[160px] ${selectSizeClass}`}
+          className={`atom-u-w-auto atom-u-min-w-160px ${selectSizeClass}`}
         >
           {availableThemes.map((theme) => (
             <option key={theme.id} value={theme.id}>
@@ -614,11 +642,11 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
         </NativeSelect>
       </div>
       {variant === 'dropdown' && showModeBadge && currentTheme && (
-        <Badge variant="neutral" className="inline-flex items-center gap-1 shrink-0">
+        <Badge variant="neutral" className="atom-u-inline-flex atom-u-items-center atom-u-gap-1 atom-u-shrink-0">
           {currentTheme.mode === 'dark' ? (
-            <Moon className="w-3 h-3" />
+            <Moon className="atom-u-w-3 atom-u-h-3" />
           ) : (
-            <Sun className="w-3 h-3" />
+            <Sun className="atom-u-w-3 atom-u-h-3" />
           )}
           <span>{currentTheme.mode}</span>
         </Badge>

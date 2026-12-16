@@ -5,6 +5,7 @@
 
 import type { AtomManifest } from './atomManifest';
 import { auditTokenUsage } from './tokenAudit';
+import { matchesTokenQuery } from './tokenDisplay';
 
 export interface StudioTokenEntry {
   /** CSS variable id, e.g. --atom-color-primary (null when SSOT has none). */
@@ -88,17 +89,19 @@ export function searchStudioTokens(
   query: TokenSearchQuery = {}
 ): TokenSearchResult {
   const all = flattenStudioTokens(ssot, manifest);
-  const terms = (query.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+
   const matches = all.filter((entry) => {
     if (query.tier && entry.tier !== query.tier) return false;
     if (query.type && entry.type !== query.type) return false;
     if (query.family && entry.family !== query.family) return false;
     if (query.used !== undefined && entry.used !== query.used) return false;
-    if (terms.length > 0) {
-      const haystack = [entry.id, entry.path, entry.value, entry.name, entry.family, entry.description, entry.type]
-        .filter(Boolean).join(' ').toLowerCase();
-      if (!terms.every((term) => haystack.includes(term))) return false;
-    }
+    if (
+      !matchesTokenQuery(
+        [entry.id, entry.id ? `var(${entry.id})` : null, entry.path, entry.value, entry.name, entry.family, entry.description, entry.type, entry.tier],
+        query.q ?? ''
+      )
+    )
+      return false;
     return true;
   });
   const facets = { tiers: {} as Record<string, number>, types: {} as Record<string, number>, families: {} as Record<string, number> };

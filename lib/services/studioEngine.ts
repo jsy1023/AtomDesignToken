@@ -114,6 +114,14 @@ export function exportStudioToCSS(
       });
     }
   }
+  if (basePalette?.breakpoint) {
+    Object.values(basePalette.breakpoint).forEach((b) => {
+      if (b.variable && !emittedVars.has(b.variable)) {
+        emittedVars.add(b.variable);
+        css += `  ${b.variable}: ${b.$value}; /* ${b.name || b.variable} */\n`;
+      }
+    });
+  }
 
   // 2. Semantic System State Tokens
   css += `\n  /* === 2. Semantic System State Tokens (상태 토큰) === */\n`;
@@ -288,6 +296,15 @@ export function exportStudioCustomComponentStyles(
   activeTheme?: StudioTheme
 ): string {
   const blocks: string[] = [];
+  // Mirror tokenCompiler's semantic mapping: a raw palette-white surface
+  // must follow the theme (dark mode), not stay white. Without this,
+  // regeneration reverted committed `--atom-bg-primary` fallbacks to
+  // `--atom-palette-white`.
+  const semanticFallback = (propKey: string, paletteId: string): string =>
+    paletteId === '--atom-palette-white' &&
+    (propKey === 'background' || propKey === 'activeBackground' || propKey === 'textColor')
+      ? '--atom-bg-primary'
+      : paletteId;
 
   components.forEach((comp) => {
     if (!BUILTIN_CSS_HANDLED_IDS.has(comp.id)) {
@@ -295,8 +312,8 @@ export function exportStudioCustomComponentStyles(
       comp.variables.forEach((v) => {
         const b = v.tokenBindings || {};
         const lines: string[] = [];
-        if (b.background) lines.push(`  background-color: var(--atom-${comp.id}-${v.id}-background, var(${b.background}));`);
-        if (b.textColor) lines.push(`  color: var(--atom-${comp.id}-${v.id}-textColor, var(${b.textColor}));`);
+        if (b.background) lines.push(`  background-color: var(--atom-${comp.id}-${v.id}-background, var(${semanticFallback('background', b.background)}));`);
+        if (b.textColor) lines.push(`  color: var(--atom-${comp.id}-${v.id}-textColor, var(${semanticFallback('textColor', b.textColor)}));`);
         if (b.borderColor) {
           lines.push(`  border-color: var(--atom-${comp.id}-${v.id}-borderColor, var(${b.borderColor}));`);
           lines.push(`  border-style: solid;`);
@@ -317,7 +334,7 @@ export function exportStudioCustomComponentStyles(
         }
 
         const hoverLines: string[] = [];
-        if (b.hoverBackground) hoverLines.push(`  background-color: var(--atom-${comp.id}-${v.id}-hoverBackground, var(${b.hoverBackground}));`);
+        if (b.hoverBackground) hoverLines.push(`  background-color: var(--atom-${comp.id}-${v.id}-hoverBackground, var(${semanticFallback('background', b.hoverBackground)}));`);
         if (b.hoverTextColor) hoverLines.push(`  color: var(--atom-${comp.id}-${v.id}-hoverTextColor, var(${b.hoverTextColor}));`);
         if (b.hoverBorderColor) hoverLines.push(`  border-color: var(--atom-${comp.id}-${v.id}-hoverBorderColor, var(${b.hoverBorderColor}));`);
         if (hoverLines.length > 0) {

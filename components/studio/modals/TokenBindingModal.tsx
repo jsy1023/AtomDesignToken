@@ -126,7 +126,7 @@ export function TokenBindingModal() {
               </div>
             </div>
 
-            <div className="flex-1 min-h-[200px] rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex items-center justify-center shadow-2xs">
+            <div className="flex-1 min-h-[200px] rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex items-center justify-center-2xs">
               {currentType && draftVariable && (
                 <StudioLivePreview
                   componentId={currentComponent.id}
@@ -248,7 +248,7 @@ export function TokenBindingModal() {
                       }
                       className={`text-[11px] py-1 px-1 h-auto font-semibold whitespace-nowrap text-center ${
                         isCurrent
-                          ? 'bg-(--accent-primary) text-(--bg-primary) shadow-xs font-bold'
+                          ? 'bg-(--accent-primary) text-(--bg-primary) font-bold'
                           : 'bg-(--bg-primary) hover:bg-(--bg-secondary) text-(--text-secondary) border border-(--border-subtle)'
                       }`}
                     >
@@ -284,7 +284,7 @@ export function TokenBindingModal() {
                 return (
                   <div
                     key={prop.key}
-                    className={`p-2.5 rounded-(--radius-sm) bg-(--bg-primary) border space-y-1.5 shadow-2xs ${
+                    className={`p-2.5 rounded-(--radius-sm) bg-(--bg-primary) border space-y-1.5-2xs ${
                       isModified ? 'border-(--accent-primary)' : 'border-(--border-subtle)'
                     }`}
                   >
@@ -295,7 +295,7 @@ export function TokenBindingModal() {
                             style={{
                               backgroundColor: matchedPalette?.value || 'var(--border-subtle)',
                             }}
-                            className="w-3.5 h-3.5 rounded-full border border-(--border-subtle) shrink-0 shadow-2xs"
+                            className="w-3.5 h-3.5 rounded-full border border-(--border-subtle) shrink-0-2xs"
                           />
                         )}
                         <span className="truncate">{formatLocaleText(prop.label, locale)}</span>

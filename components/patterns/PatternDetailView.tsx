@@ -71,7 +71,7 @@ export function PatternDetailView({
           variant="secondary"
           size="sm"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold shadow-sm"
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold"
         >
           <ArrowLeft className="w-4 h-4 text-(--accent-primary)" />
           <span>전체 패턴 목록으로 돌아가기</span>
@@ -82,7 +82,7 @@ export function PatternDetailView({
             variant="primary"
             size="sm"
             onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 font-bold text-xs shadow-md shadow-blue-500/20"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 font-bold text-xs-blue-500/20"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? '복사완료!' : 'AI 지시용 .md 복사'}</span>
@@ -135,7 +135,7 @@ export function PatternDetailView({
         {/* Right: Checklist & Specification Panel */}
         <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-5">
           {/* Best Practices Checklist */}
-          <div className="p-5 rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80  shadow-sm flex flex-col gap-3">
+          <div className="p-5 rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-(--atom-color-success) dark:text-(--atom-color-success) font-bold text-xs uppercase tracking-wider">
               <CheckCircle2 className="w-4 h-4" />
               <span>필수 구현 베스트 프랙티스 (Checklist)</span>
@@ -151,7 +151,7 @@ export function PatternDetailView({
           </div>
 
           {/* Anti-Patterns */}
-          <div className="p-5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 shadow-sm flex flex-col gap-3">
+          <div className="p-5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-(--atom-color-destructive) dark:text-(--atom-color-destructive) font-bold text-xs uppercase tracking-wider">
               <AlertTriangle className="w-4 h-4" />
               <span>치명적 안티패턴 (절대 방지 사항)</span>
@@ -167,7 +167,7 @@ export function PatternDetailView({
           </div>
 
           {/* Recommended Components */}
-          <div className="p-5 rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80  shadow-sm flex flex-col gap-3">
+          <div className="p-5 rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-(--accent-primary) dark:text-(--accent-primary) font-bold text-xs uppercase tracking-wider">
               <Layers className="w-4 h-4" />
               <span>연계 추천 컴포넌트</span>

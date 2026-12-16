@@ -9,6 +9,7 @@ import { GuideBestPractices } from '@/components/guide/GuideBestPractices';
 import { GuideFrameworkTabs } from '@/components/guide/GuideFrameworkTabs';
 import { GuideLocalStudioSection } from '@/components/guide/GuideLocalStudioSection';
 import { GuideInteractivePlayground } from '@/components/guide/GuideInteractivePlayground';
+import { GuideRoleOnboarding } from '@/components/guide/GuideRoleOnboarding';
 
 export async function generateMetadata({
   params,
@@ -53,6 +54,10 @@ export default async function GuidePage({
         {/* Main Docs Content */}
         <main className="flex-1 min-w-0">
           <GuideGettingStarted />
+
+          <div id="role-onboarding" className="scroll-mt-20">
+            <GuideRoleOnboarding />
+          </div>
 
           <div id="local-studio" className="scroll-mt-20">
             <GuideLocalStudioSection />

@@ -12,5 +12,22 @@ describe('token contrast',()=>{
    expect(pairs.length).toBeGreaterThanOrEqual(6);
    const primary=pairs.find(p=>p.foreground==='text.primary'&&p.background==='surface.primary')!;
    expect(primary.aa).toBe(true); expect(primary.ratio).toBeGreaterThan(7);
+   // filled semantic colors are audited too; all pass AA since 2026-12-16
+   for (const bg of ['primary','success','danger','warning']) {
+     const pair=pairs.find(p=>p.foreground==='text.onPrimary'&&p.background===bg)!;
+     expect(pair, bg).toBeTruthy(); expect(pair.aa, bg).toBe(true);
+   }
+ });
+});
+import { primaryContrastOptions } from '../lib/services/tokenContrast';
+describe('primary contrast options',()=>{
+ it('reports AA candidates and marks current primary',()=>{
+   const tokens=JSON.parse(fs.readFileSync(path.join(process.cwd(),'tokens/tokens.json'),'utf-8'));
+   const opts=primaryContrastOptions(tokens);
+   expect(opts.find(o=>o.name==='palette.blue.500')!.aa).toBe(false);
+   expect(opts.find(o=>o.name==='palette.blue.600')!.ratio).toBeGreaterThanOrEqual(4.5);
+   expect(opts.filter(o=>o.aa).length).toBeGreaterThanOrEqual(3);
+   expect(tokens.theme.semantic.primary.$value).toBe('{palette.color.blue.600}');
+   expect(opts.find(o=>o.name==='palette.blue.600')!.note).toContain('현재 primary');
  });
 });

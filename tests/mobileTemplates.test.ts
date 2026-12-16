@@ -12,8 +12,8 @@ function loadTemplate(id: string) {
   );
 }
 
-describe('mobile template examples', () => {
-  it.each(['mobile-list', 'mobile-detail-form'])(
+describe('template examples', () => {
+  it.each(['mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail'])(
     '%s validates against the manifest contract',
     (id) => {
       const template = loadTemplate(id);
@@ -24,15 +24,27 @@ describe('mobile template examples', () => {
     }
   );
 
-  it('registers both templates in the manifest with mobile components', () => {
+  it('registers all templates in the manifest with their components', () => {
     const byId = new Map<string, any>(
       manifest.templates.map((t: any) => [t.id, t])
     );
     expect([...byId.keys()].sort()).toEqual([
       'dashboard',
+      'list-detail',
+      'login',
       'mobile-detail-form',
       'mobile-list',
+      'settings',
     ]);
+    expect(byId.get('login').componentRefs).toEqual(
+      expect.arrayContaining(['card', 'input', 'checkbox', 'button'])
+    );
+    expect(byId.get('settings').componentRefs).toEqual(
+      expect.arrayContaining(['breadcrumb', 'tabs', 'switch', 'alert'])
+    );
+    expect(byId.get('list-detail').componentRefs).toEqual(
+      expect.arrayContaining(['breadcrumb', 'rating', 'stepper', 'pagination'])
+    );
     expect(byId.get('mobile-list').componentRefs).toEqual(
       expect.arrayContaining(['tabs', 'card', 'bottom-nav'])
     );

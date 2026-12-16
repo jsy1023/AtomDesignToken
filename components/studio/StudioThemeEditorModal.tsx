@@ -224,7 +224,7 @@ export function StudioThemeEditorModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) shadow-2xl p-6 flex flex-col gap-5 my-8 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-2xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex flex-col gap-5 my-8 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between border-b border-(--border-subtle) pb-3.5">
           <div>
@@ -511,12 +511,12 @@ export function StudioThemeEditorModal({
                 borderRadius: formBorderRadius,
                 border: `1px solid ${formBorderSubtle}`,
               }}
-              className="p-4 flex flex-wrap items-center justify-between gap-3 shadow-inner transition-all"
+              className="p-4 flex flex-wrap items-center justify-between gap-3 transition-all"
             >
               <Button
                 style={{ backgroundColor: formPrimary, borderRadius: formBorderRadius, color: 'var(--bg-primary)' }}
                 size="sm"
-                className="text-xs font-semibold shadow-xs"
+                className="text-xs font-semibold"
               >
                 Action Button
               </Button>

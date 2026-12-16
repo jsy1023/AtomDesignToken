@@ -91,3 +91,26 @@ describe('studio templates & composition plan linkage', () => {
     expect(html).toContain('/api/studio/plan/validate');
   });
 });
+
+describe('studio plan tab template load UX', () => {
+  it('serves load-template buttons and handler in studio HTML', async () => {
+    const base = await startStudio();
+    const html = await (await fetch(`${base}/`)).text();
+    expect(html).toContain('loadTemplatePlan');
+    expect(html).toContain('plan으로 불러오기');
+    expect(html).toContain('불러와서 검증');
+    expect(html).toContain('templatePlansState');
+  });
+  it('template plan from API validates as a composition plan', async () => {
+    const base = await startStudio();
+    const data = await (await fetch(`${base}/api/studio/templates`)).json();
+    const tpl = data.templates.find((t: { id: string }) => t.id === 'dashboard');
+    expect(tpl.plan).toBeTruthy();
+    const res = await fetch(`${base}/api/studio/plan/validate`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestText: JSON.stringify(tpl.plan) }),
+    });
+    const out = await res.json();
+    expect(out.report.ok).toBe(true);
+  });
+});

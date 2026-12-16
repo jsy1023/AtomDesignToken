@@ -17,7 +17,7 @@ export function PatternCard({ pattern, onSelect }: PatternCardProps) {
   return (
     <div
       onClick={() => onSelect(pattern.id)}
-      className="group cursor-pointer rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80  hover:border-(--accent-primary)/80 dark:hover:border-(--accent-primary)/80 p-4 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/5 hover:-translate-y-1 flex flex-col justify-between"
+      className="group cursor-pointer rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80  hover:border-(--accent-primary)/80 dark:hover:border-(--accent-primary)/80 p-4 transition-all duration-300-blue-500/5 hover:-translate-y-1 flex flex-col justify-between"
     >
       <div>
         {/* 1. Wireframe Graphic Section */}

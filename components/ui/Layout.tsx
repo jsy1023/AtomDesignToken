@@ -35,50 +35,50 @@ export interface SectionProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 const SIDEBAR_WIDTH_MAP = {
-  sm: 'w-48 lg:w-56',
-  md: 'w-60 lg:w-64',
-  lg: 'w-72 lg:w-80',
+  sm: 'atom-layout-sidebar-sm',
+  md: 'atom-layout-sidebar-md',
+  lg: 'atom-layout-sidebar-lg',
 };
 
 const STACK_GAP_MAP: Record<string, string> = {
-  '1': 'gap-[var(--atom-space-1,4px)]',
-  '2': 'gap-[var(--atom-space-2,8px)]',
-  '3': 'gap-[var(--atom-space-3,12px)]',
-  '4': 'gap-[var(--atom-space-4,16px)]',
-  '6': 'gap-[var(--atom-space-6,24px)]',
-  '8': 'gap-[var(--atom-space-8,32px)]',
-  '12': 'gap-[var(--atom-space-12,48px)]',
+  '1': 'atom-gap-1',
+  '2': 'atom-gap-2',
+  '3': 'atom-gap-3',
+  '4': 'atom-gap-4',
+  '6': 'atom-gap-6',
+  '8': 'atom-gap-8',
+  '12': 'atom-gap-12',
 };
 
 const STACK_ALIGN_MAP = {
-  start: 'items-start',
-  center: 'items-center',
-  end: 'items-end',
-  stretch: 'items-stretch',
+  start: 'atom-align-start',
+  center: 'atom-align-center',
+  end: 'atom-align-end',
+  stretch: 'atom-align-stretch',
 };
 
 const STACK_JUSTIFY_MAP = {
-  start: 'justify-start',
-  center: 'justify-center',
-  end: 'justify-end',
-  between: 'justify-between',
-  around: 'justify-around',
+  start: 'atom-justify-start',
+  center: 'atom-justify-center',
+  end: 'atom-justify-end',
+  between: 'atom-justify-between',
+  around: 'atom-justify-around',
 };
 
 const GRID_COLS_MAP = {
-  1: 'grid-cols-1',
-  2: 'grid-cols-1 sm:grid-cols-2',
-  3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
-  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
-  6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6',
-  12: 'grid-cols-12',
+  1: 'atom-grid-cols-1',
+  2: 'atom-grid-cols-2',
+  3: 'atom-grid-cols-3',
+  4: 'atom-grid-cols-4',
+  6: 'atom-grid-cols-6',
+  12: 'atom-grid-cols-12',
 };
 
 const SECTION_SPACING_MAP = {
   none: '',
-  sm: 'py-[var(--atom-space-4,16px)] sm:py-[var(--atom-space-6,24px)]',
-  md: 'py-[var(--atom-space-8,32px)] sm:py-[var(--atom-space-12,48px)]',
-  lg: 'py-[var(--atom-space-12,48px)] sm:py-[var(--atom-space-16,64px)]',
+  sm: 'atom-section-sm',
+  md: 'atom-section-md',
+  lg: 'atom-section-lg',
 };
 
 const LayoutHeader: React.FC<LayoutHeaderProps> = ({
@@ -89,8 +89,8 @@ const LayoutHeader: React.FC<LayoutHeaderProps> = ({
 }) => (
   <header
     className={`${
-      sticky ? 'sticky top-0 z-40 backdrop-blur-md bg-(--bg-primary)/90' : ''
-    } border-b border-(--border-subtle) transition-colors ${className}`.trim()}
+      sticky ? 'atom-layout-header-sticky' : ''
+    } atom-layout-header ${className}`.trim()}
     {...props}
   >
     {children}
@@ -104,7 +104,7 @@ const LayoutSidebar: React.FC<LayoutSidebarProps> = ({
   ...props
 }) => (
   <aside
-    className={`shrink-0 border-r border-(--border-subtle) bg-(--bg-primary) transition-colors ${SIDEBAR_WIDTH_MAP[width]} ${className}`.trim()}
+    className={`atom-layout-sidebar ${SIDEBAR_WIDTH_MAP[width]} ${className}`.trim()}
     {...props}
   >
     {children}
@@ -116,7 +116,7 @@ const LayoutContent: React.FC<LayoutContentProps> = ({
   children,
   ...props
 }) => (
-  <main className={`flex-1 w-full transition-colors ${className}`.trim()} {...props}>
+  <main className={`atom-layout-content ${className}`.trim()} {...props}>
     {children}
   </main>
 );
@@ -127,7 +127,7 @@ const LayoutFooter: React.FC<LayoutFooterProps> = ({
   ...props
 }) => (
   <footer
-    className={`border-t border-(--border-subtle) bg-(--bg-primary) transition-colors ${className}`.trim()}
+    className={`atom-layout-footer ${className}`.trim()}
     {...props}
   >
     {children}
@@ -144,11 +144,11 @@ export const Stack: React.FC<StackProps> = ({
   children,
   ...props
 }) => {
-  const dirClass = direction === 'horizontal' ? 'flex flex-row' : 'flex flex-col';
+  const dirClass = direction === 'horizontal' ? 'atom-stack atom-stack-horizontal' : 'atom-stack atom-stack-vertical';
   const gapClass = STACK_GAP_MAP[gap] || STACK_GAP_MAP['4'];
   const alignClass = STACK_ALIGN_MAP[align] || '';
   const justifyClass = STACK_JUSTIFY_MAP[justify] || '';
-  const wrapClass = wrap ? 'flex-wrap' : 'flex-nowrap';
+  const wrapClass = wrap ? 'atom-stack-wrap' : 'atom-stack-nowrap';
 
   return (
     <div
@@ -170,7 +170,7 @@ export const Grid: React.FC<GridProps> = ({
   const colsClass = GRID_COLS_MAP[cols] || GRID_COLS_MAP[3];
   const gapClass = STACK_GAP_MAP[gap] || STACK_GAP_MAP['4'];
   return (
-    <div className={`grid ${colsClass} ${gapClass} ${className}`.trim()} {...props}>
+    <div className={`atom-grid ${colsClass} ${gapClass} ${className}`.trim()} {...props}>
       {children}
     </div>
   );
@@ -184,7 +184,7 @@ export const Section: React.FC<SectionProps> = ({
 }) => {
   const spacingClass = SECTION_SPACING_MAP[spacing];
   return (
-    <section className={`w-full ${spacingClass} ${className}`.trim()} {...props}>
+    <section className={`atom-section ${spacingClass} ${className}`.trim()} {...props}>
       {children}
     </section>
   );
@@ -201,7 +201,7 @@ export const Layout: React.FC<LayoutProps> & {
 } = ({ as: Component = 'div', className = '', children, ...props }) => {
   return (
     <Component
-      className={`min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col font-sans transition-colors ${className}`.trim()}
+      className={`atom-layout ${className}`.trim()}
       {...props}
     >
       {children}

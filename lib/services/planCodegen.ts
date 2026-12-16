@@ -34,7 +34,7 @@ const SUPPORTS_COMPONENT_TYPE = new Set(['Alert', 'Badge', 'Button', 'Chart', 'I
 const SUPPORTS_VARIANT = new Set(['Alert', 'Badge', 'Button', 'Chart', 'Modal', 'Nav', 'Offcanvas', 'Progress', 'Sidebar', 'ThemeSwitcher', 'Toast', 'TokenSelect']);
 const SUPPORTS_VARIABLE = new Set(['Alert', 'Badge', 'Button', 'Card', 'Input', 'Navbar', 'Sheet', 'Sidebar', 'ThemeSwitcher']);
 const NO_STYLE = new Set(['Avatar', 'BottomNav', 'Progress', 'Select', 'Separator', 'Sheet', 'Switch']);
-const NO_CHILDREN = new Set(['Avatar', 'BottomNav', 'Checkbox', 'Progress', 'Select', 'Separator', 'Switch']);
+const NO_CHILDREN = new Set(['Avatar', 'BottomNav', 'Breadcrumb', 'Checkbox', 'Pagination', 'Progress', 'Rating', 'Select', 'Separator', 'Stepper', 'Switch']);
 
 function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Set<string>): string[] {
   const name = componentName(node.component, manifest);
@@ -65,6 +65,17 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
     const v = node.props?.variant;
     if (v === 'horizontal' || v === 'vertical') attrs.push(`orientation="${v}"`);
   }
+  if (name === 'Breadcrumb') {
+    const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
+    const items = labels.map((label) => `{ label: '${label}' }`).join(', ');
+    attrs.push(`items={[${items}]}`);
+  }
+  if (name === 'Rating') attrs.push('value={0}');
+  if (name === 'Stepper') {
+    const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
+    attrs.push(`steps={[${labels.map((l) => `'${l}'`).join(', ')}]}`, 'current={0}');
+  }
+  if (name === 'Pagination') attrs.push('currentPage={1}', 'totalPages={1}');
   if (name === 'BottomNav') {
     const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
     const items = labels.map((label, i) => `{ id: 'item-${i}', label: '${label}' }`).join(', ');

@@ -5,6 +5,8 @@ import { formatDriftReportLines, summarizeSlotDrift, type DriftReport } from '..
 
 const ui = readFileSync('packages/figma-plugin/src/ui.html', 'utf8');
 const code = readFileSync('packages/figma-plugin/src/code.ts', 'utf8');
+const manualGuide = readFileSync('docs/figma-manual-verification.md', 'utf8');
+const pluginReadme = readFileSync('packages/figma-plugin/README.md', 'utf8');
 
 describe('batch sync progress', () => {
   it('formats percent and line, clamping edges', () => {
@@ -19,6 +21,25 @@ describe('batch sync progress', () => {
     }
     expect(code).toContain("type: 'BATCH_SYNC_PROGRESS'");
     expect(code).toContain('formatBatchProgressLine(done, total)');
+  });
+});
+
+describe('manual Figma verification guide', () => {
+  it('covers the real-Figma-only checks and is linked from the plugin README', () => {
+    for (const s of [
+      'Variables 최초 동기화와 재동기화',
+      '인스턴스, 토큰 값 변경',
+      'slot host 생성',
+      'Composition Plan 검증과 조립',
+      '잘못된 Plan의 원자적 거부',
+      'Drift 검사는 읽기 전용',
+      '일괄 동기화 진행률과 실패 격리',
+    ]) {
+      expect(manualGuide).toContain(s);
+    }
+    expect(pluginReadme).toContain('docs/figma-manual-verification.md');
+    expect(ui).toContain('선택한 컴포넌트 일괄 생성');
+    expect(ui).not.toContain('전체 34개 컴포넌트');
   });
 });
 

@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
-import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
+import { THEME_STORAGE_KEY, useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import {
   ComponentInteractiveStatus,
   ComponentTypeSpec,
@@ -21,7 +21,7 @@ import {
   StudioRegistry,
 } from '@/lib/data/studioData';
 import { INITIAL_STUDIO_THEMES, StudioTheme, studioThemeToThemeConfig } from '@/lib/data/themeData';
-import { applyThemeToDOM, injectWebfontLink } from '@/lib/services/themeEngine';
+import { applyThemeToDOM, canApplyInitialStudioTheme, injectWebfontLink } from '@/lib/services/themeEngine';
 import {
   exportStudioCustomComponentStyles,
   exportStudioToCSS,
@@ -376,9 +376,20 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const initial = themes.find((th) => th.id === selectedThemeId);
     if (initial) {
-      const cfg = studioThemeToThemeConfig(initial, paletteVariables);
-      applyThemeToDOM(cfg);
-      applyFullTheme(cfg);
+      // 새로고침·재진입 시 기본 테마 자동 적용이 사용자가 토글로 저장한
+      // 색상 모드를 덮지 않게 한다 (URL 명시 테마는 그대로 적용).
+      let savedBgPrimary: string | null = null;
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        savedBgPrimary = saved ? (JSON.parse(saved)?.color?.bgPrimary ?? null) : null;
+      } catch {
+        savedBgPrimary = null;
+      }
+      if (canApplyInitialStudioTheme(savedBgPrimary, initial.mode, Boolean(urlTheme))) {
+        const cfg = studioThemeToThemeConfig(initial, paletteVariables);
+        applyThemeToDOM(cfg);
+        applyFullTheme(cfg);
+      }
     }
 
     let cancelled = false;

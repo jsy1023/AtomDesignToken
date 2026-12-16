@@ -137,10 +137,10 @@ export function WireframeGraphic({ wireframeType, platform, className = '' }: Wi
           <div className="relative flex-1 bg-emerald-50 dark:bg-emerald-950/30 rounded border border-emerald-200/60 dark:border-emerald-800/60 overflow-hidden flex flex-col justify-between p-2">
             {/* Map Pin */}
             <div className="flex justify-center pt-1">
-              <div className="w-3.5 h-3.5 rounded-full bg-rose-500 ring-4 ring-rose-500/20 shadow animate-pulse"></div>
+              <div className="w-3.5 h-3.5 rounded-full bg-rose-500 ring-4 ring-rose-500/20 animate-pulse"></div>
             </div>
             {/* Bottom Sheet */}
-            <div className="bg-white  border border-(--border-subtle)  rounded-t-lg p-2 shadow-lg -mx-2 -mb-2">
+            <div className="bg-white  border border-(--border-subtle)  rounded-t-lg p-2 -mx-2 -mb-2">
               <div className="w-6 h-1 bg-neutral-300 dark:bg-neutral-600 rounded-full mx-auto mb-1"></div>
               <div className="h-1.5 w-20 bg-(--bg-secondary) dark:bg-(--bg-tertiary) rounded mb-1"></div>
               <div className="h-1 w-12 bg-(--atom-color-success) rounded"></div>
@@ -337,7 +337,7 @@ export function WireframeGraphic({ wireframeType, platform, className = '' }: Wi
               </div>
             </div>
             {/* Bottom Floating Unsaved Changes Bar */}
-            <div className="h-4 bg-(--bg-secondary) text-white rounded px-2 flex items-center justify-between shadow-xs">
+            <div className="h-4 bg-(--bg-secondary) text-white rounded px-2 flex items-center justify-between">
               <div className="h-1 w-16 bg-neutral-300 rounded"></div>
               <div className="h-2.5 w-8 bg-(--accent-primary) rounded"></div>
             </div>

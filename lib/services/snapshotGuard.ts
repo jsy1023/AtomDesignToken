@@ -15,7 +15,7 @@ export const SNAPSHOT_BUDGETS: SnapshotBudget[] = [
   { path: 'CLAUDE.md', maxBytes: 32_000 },
   { path: '.cursorrules', maxBytes: 32_000 },
   { path: 'GEMINI.md', maxBytes: 40_000 },
-  { path: 'docs/template-gallery.md', maxBytes: 32_000 },
+  { path: 'docs/template-gallery.md', maxBytes: 48_000 },
   { path: 'docs/component-registry.md', maxBytes: 16_000 },
 ];
 

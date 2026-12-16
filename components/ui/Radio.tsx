@@ -33,9 +33,9 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
             onChange={() => onChange?.(opt.value)}
             className="atom-radio"
           />
-          <div className="flex flex-col">
-            <span className="font-semibold">{opt.label}</span>
-            {opt.description && <span className="text-xs text-(--text-secondary)">{opt.description}</span>}
+          <div className="atom-radio-text">
+            <span className="atom-radio-title">{opt.label}</span>
+            {opt.description && <span className="atom-radio-description">{opt.description}</span>}
           </div>
         </label>
       ))}

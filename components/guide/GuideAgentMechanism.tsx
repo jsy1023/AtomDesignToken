@@ -83,7 +83,7 @@ export function GuideAgentMechanism() {
                 }}
                 className={`relative text-left p-5 h-auto rounded-2xl border transition-all cursor-pointer flex flex-col justify-between items-start font-normal ${
                   isSelected
-                    ? 'bg-(--bg-primary) border-(--accent-primary) shadow-md ring-2 ring-(--accent-primary)/20 text-(--text-primary)'
+                    ? 'bg-(--bg-primary) border-(--accent-primary) ring-2 ring-(--accent-primary)/20 text-(--text-primary)'
                     : 'bg-(--bg-primary) border-(--border-subtle) text-(--text-secondary)'
                 }`}
               >
@@ -107,7 +107,7 @@ export function GuideAgentMechanism() {
         </div>
 
         {/* Detailed Breakdown Box for Active Step */}
-        <div className="rounded-3xl border border-(--border-subtle) bg-(--bg-primary) text-(--text-primary) shadow-2xl overflow-hidden">
+        <div className="rounded-3xl border border-(--border-subtle) bg-(--bg-primary) text-(--text-primary) overflow-hidden">
           {/* Top Info Bar */}
           <div className="px-6 py-4 bg-(--bg-secondary) border-b border-(--border-subtle) flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">

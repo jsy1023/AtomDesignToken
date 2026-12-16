@@ -152,12 +152,17 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 | brand | `--atom-color-primary` | `#3182f6` | 핵심 액션 버튼, 링크, 활성 탭 인디케이터, 포커스 하이라이트 |
 | brand | `--atom-color-primary-hover` | `#1b64da` | Primary (주요 브랜드 액션) hover state |
 | brand | `--atom-color-primary-subtle` | `#eff6ff` | Primary (주요 브랜드 액션) subtle surface |
+| brand | `--atom-color-secondary` | `#e2e8f0` | 취소, 닫기 버튼, 보조 배지, 중립 인터랙션 영역 |
+| brand | `--atom-color-secondary-hover` | `#cbd5e1` | Secondary (보조 액션 및 서피스) hover state |
+| brand | `--atom-color-secondary-subtle` | `#f8fafc` | Secondary (보조 액션 및 서피스) subtle surface |
 | surface | `--atom-bg-primary` | `#ffffff` | 웹 전체 페이지의 기본 캔버스 배경 (다크모드: #090a0f) |
 | surface | `--atom-bg-surface` | `#f8fafc` | 카드, 모달 다이얼로그, 패널, 드롭다운 메뉴의 바탕색 |
 | surface | `--atom-bg-muted` | `#f1f5f9` | 비활성화된 폼 필드, 태그 칩, 보조 영역 배경 |
 | text | `--atom-text-primary` | `#0f172a` | 가장 높은 명도 대비를 갖는 핵심 본문 및 헤드라인 텍스트 |
 | text | `--atom-text-secondary` | `#334155` | 설명문, 부가 라벨, 플레이스홀더, 서브 텍스트 |
 | text | `--atom-text-muted` | `#64748b` | 타임스탬프, 비활성화된 라벨, 장식성 힌트 텍스트 |
+| text | `--atom-text-on-primary` | `#ffffff` | Primary·상태 색상 배경 위에 올라가는 전경 텍스트/아이콘 (palette-white 직접 사용 금지) |
+| text | `--atom-text-inverse` | `#ffffff` | 어두운/반전 표면 위에 올라가는 전경 텍스트/아이콘 |
 | border | `--atom-border-subtle` | `#e2e8f0` | 카드 구분선, 리스트 경계선 등 부드러운 분리선 |
 | border | `--atom-border-strong` | `#cbd5e1` | 인풋 필드 외곽선, 명확한 아웃라인 버튼, 모달 경계선 |
 | status | `--atom-color-success` | `#10b981` | 결제/승인 완료 버튼, 상태 성공 배지, 정상 가동 상태 |
@@ -169,9 +174,9 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 | status | `--atom-color-warning` | `#f59e0b` | 주의 환기 버튼, 검토 대기 배지, 만료 임박 알림 |
 | status | `--atom-color-warning-hover` | `#d97706` | Warning (주의 및 대기) hover state |
 | status | `--atom-color-warning-subtle` | `#fffbeb` | Warning (주의 및 대기) subtle surface |
-| status | `--atom-status-success` | `var(--atom-color-success)` | 기존 호환용 상태 토큰 (Success) |
-| status | `--atom-status-danger` | `var(--atom-color-danger)` | 기존 호환용 상태 토큰 (Danger) |
-| status | `--atom-status-warning` | `var(--atom-color-warning)` | 기존 호환용 상태 토큰 (Warning) |
+| status | `--atom-status-success` | `#10b981` | 기존 호환용 상태 토큰 (Success) |
+| status | `--atom-status-danger` | `#ef4444` | 기존 호환용 상태 토큰 (Danger) |
+| status | `--atom-status-warning` | `#f59e0b` | 기존 호환용 상태 토큰 (Warning) |
 
 ### 📐 라운딩 (Border Radius)
 | 토큰 변수명 | 값 | 설명 |
@@ -188,17 +193,20 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 ### 🔲 그림자 (Elevation Shadows)
 | 토큰 변수명 | 값 | 설명 |
 | :--- | :--- | :--- |
-| `--atom-shadow-sm` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` | 기본 카드, 인풋 포커스 상태, 미세한 구분 |
-| `--atom-shadow-md` | `0 4px 6px -1px rgb(0 0 0 / 0.1)` | 호버된 카드, 드롭다운 메뉴, 팝오버 툴팁 |
-| `--atom-shadow-lg` | `0 10px 15px -3px rgb(0 0 0 / 0.1)` | 플로팅 내비게이션 바, 토스트 알림 메시지 |
-| `--atom-shadow-xl` | `0 20px 25px -5px rgb(0 0 0 / 0.15)` | 화면 최상단 레이어의 모달 다이얼로그, 바텀시트 |
+| `--atom-shadow-sm` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` | 스위치 썸 등 미세한 구분 전용 (카드·버튼은 flat, 그림자 없음) |
+| `--atom-shadow-md` | `0 4px 6px -1px rgb(0 0 0 / 0.1)` | 드롭다운·콤보박스 등 오버레이 최소 elevation |
+| `--atom-shadow-lg` | `0 10px 15px -3px rgb(0 0 0 / 0.1)` | 토스트 등 플로팅 오버레이 (명시적 유틸리티 전용 포함) |
+| `--atom-shadow-xl` | `0 20px 25px -5px rgb(0 0 0 / 0.15)` | 모달·시트 등 최상단 오버레이 (기본 컴포넌트는 더 약한 값 사용) |
 
 ### 📏 여백 척도 (Spacing Scale)
 | 토큰 변수명 | 픽셀 | REM |
 | :--- | :--- | :--- |
 | `--atom-space-1` | 4px | 4px |
+| `--atom-space-1-5` | 6px | 6px |
 | `--atom-space-2` | 8px | 8px |
+| `--atom-space-2-5` | 10px | 10px |
 | `--atom-space-3` | 12px | 12px |
+| `--atom-space-3-5` | 14px | 14px |
 | `--atom-space-4` | 16px | 16px |
 | `--atom-space-5` | 20px | 20px |
 | `--atom-space-6` | 24px | 24px |
@@ -206,9 +214,6 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 | `--atom-space-10` | 40px | 40px |
 | `--atom-space-12` | 48px | 48px |
 | `--atom-space-16` | 64px | 64px |
-| `--atom-space-1-5` | 6px | 6px |
-| `--atom-space-2-5` | 10px | 10px |
-| `--atom-space-3-5` | 14px | 14px |
 
 ---
 

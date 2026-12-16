@@ -1,0 +1,148 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "Settings screen: breadcrumb, tabs, profile form card, notification toggles, save actions. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+    "id": "settings",
+    "layout": {
+        "gapToken": "--atom-space-4",
+        "paddingToken": "--atom-space-6"
+    },
+    "name": "Settings (설정)",
+    "root": {
+        "component": "container",
+        "children": [
+            {
+                "component": "breadcrumb",
+                "props": {
+                    "children": "홈 / 설정",
+                    "componentType": "default-type",
+                    "variant": "default"
+                }
+            },
+            {
+                "component": "tabs",
+                "props": {
+                    "children": "프로필 / 알림 / 보안",
+                    "componentType": "default-type",
+                    "variant": "underlined"
+                }
+            },
+            {
+                "component": "card",
+                "children": [
+                    {
+                        "component": "avatar",
+                        "props": {
+                            "children": "정",
+                            "componentType": "outlined-type",
+                            "variant": "circle"
+                        }
+                    },
+                    {
+                        "component": "input",
+                        "props": {
+                            "componentType": "outlined",
+                            "variant": "standard"
+                        }
+                    },
+                    {
+                        "component": "select",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "default"
+                        }
+                    },
+                    {
+                        "component": "textarea",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "standard"
+                        }
+                    }
+                ],
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            },
+            {
+                "component": "card",
+                "children": [
+                    {
+                        "component": "switch",
+                        "props": {
+                            "children": "이메일 알림",
+                            "componentType": "default-type",
+                            "variant": "brand"
+                        }
+                    },
+                    {
+                        "component": "switch",
+                        "props": {
+                            "children": "푸시 알림",
+                            "componentType": "default-type",
+                            "variant": "brand"
+                        }
+                    },
+                    {
+                        "component": "checkbox",
+                        "props": {
+                            "children": "주간 요약 받기",
+                            "componentType": "default-type",
+                            "variant": "default"
+                        }
+                    }
+                ],
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "flat",
+                    "variant": "surface-muted"
+                }
+            },
+            {
+                "component": "alert",
+                "children": [],
+                "props": {
+                    "children": "변경 사항은 저장 후 적용됩니다.",
+                    "componentType": "soft",
+                    "variant": "info"
+                }
+            },
+            {
+                "component": "button",
+                "props": {
+                    "children": "변경 사항 저장",
+                    "componentType": "solid",
+                    "size": "md",
+                    "variant": "primary"
+                },
+                "tokenRefs": [
+                    "--atom-color-primary",
+                    "--atom-radius-md"
+                ]
+            },
+            {
+                "component": "button",
+                "props": {
+                    "children": "취소",
+                    "componentType": "ghost",
+                    "size": "md",
+                    "variant": "secondary"
+                }
+            }
+        ],
+        "layout": {
+            "gapToken": "--atom-space-4"
+        },
+        "props": {
+            "componentType": "boxed",
+            "variant": "standard"
+        }
+    }
+}

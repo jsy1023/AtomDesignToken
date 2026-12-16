@@ -74,7 +74,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
             </Badge>
             <Link
               href={`/components/${component.id}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-white bg-(--atom-color-primary,var(--accent-primary)) hover:opacity-90 active:scale-95 rounded-lg transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-white bg-(--atom-color-primary,var(--accent-primary)) hover:opacity-90 active:scale-95 rounded-lg transition"
             >
               <span>{locale === 'en' ? 'Detailed Guide & Cases' : locale === 'ja' ? '詳細ガイド＆ケース' : '상세 가이드 & 케이스'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -117,7 +117,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
         <span className="text-xs font-bold text-(--text-secondary) uppercase tracking-wider flex items-center gap-1.5">
           <span>{locale === 'en' ? 'Interactive Live Preview' : locale === 'ja' ? 'インタラクティブライブプレビュー' : '인터랙티브 라이브 프리뷰'}</span>
         </span>
-        <div className="w-full min-h-[140px] p-6 rounded-2xl bg-neutral-50  border border-(--border-subtle)/80  flex items-center justify-center shadow-inner overflow-hidden">
+        <div className="w-full min-h-[140px] p-6 rounded-2xl bg-neutral-50  border border-(--border-subtle)/80  flex items-center justify-center overflow-hidden">
           {renderPreview()}
         </div>
       </div>

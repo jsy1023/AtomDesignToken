@@ -22,7 +22,7 @@ export function ModalStudioPreview({ variable, getPaletteValue, b }: StudioPrevi
         borderRadius: getPaletteValue(b.borderRadius || ''),
         padding: getPaletteValue(b.padding || ''),
       }}
-      className="w-full max-w-sm flex flex-col gap-3 shadow-lg"
+      className="w-full max-w-sm flex flex-col gap-3"
     >
       <h4 className="font-bold text-sm text-(--text-primary)">Dialog Modal Window</h4>
       <p className="text-xs text-(--text-secondary)">
@@ -103,7 +103,7 @@ export function TooltipStudioPreview({ variable, getPaletteValue, locale, b }: S
           color: getPaletteValue(b.textColor || ''),
           borderRadius: getPaletteValue(b.borderRadius || ''),
         }}
-        className="px-3 py-1.5 text-xs font-mono shadow-md flex items-center gap-1.5 animate-bounce"
+        className="px-3 py-1.5 text-xs font-mono flex items-center gap-1.5 animate-bounce"
       >
         <span>💡 {variable?.name || 'Tooltip Message'}</span>
       </div>
@@ -450,7 +450,7 @@ export function SheetStudioPreview({
             ? '현재 컨텍스트를 유지한 채 추가 옵션을 선택합니다.'
             : 'Select options while keeping current view context.'
         }
-        className={activeTypeId.includes('floating') ? 'shadow-2xl m-1' : ''}
+        className={activeTypeId.includes('floating') ? ' m-1' : ''}
         style={{
           backgroundColor: bg,
           borderColor: border,
@@ -533,7 +533,7 @@ export function GenericStudioPreview({
           paddingBottom: genPadY,
           ...(size === 'sm' ? { transform: 'scale(0.94)' } : size === 'lg' ? { transform: 'scale(1.06)' } : {}),
         }}
-        className="w-full transition-all shadow-xs flex items-center justify-between gap-3"
+        className="w-full transition-all flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {iconSlot !== 'right' && <Sparkles className="w-4 h-4 shrink-0" />}

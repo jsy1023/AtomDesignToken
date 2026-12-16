@@ -85,6 +85,14 @@ silently overwritten and removed items are never deleted. See
 `docs/figma-drift.md`; core in `src/driftReport.ts`, tests in
 `tests/figmaDriftReport.test.ts`.
 
+## Manual verification in Figma
+
+Automated tests cover the pure cores, but node identity, instances, slot
+hosts, plan assembly, drift, and batch progress inside a real Figma file
+still need a human pass. Follow the checklist in
+[`docs/figma-manual-verification.md`](../../docs/figma-manual-verification.md)
+on a copied/test file and record pass/fail per scenario.
+
 ## Develop
 
 ```bash

@@ -4,10 +4,10 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className = '', children, ...props }, ref) => (
-    <div className="w-full overflow-auto rounded-(--radius) border border-(--border-subtle)">
+    <div className="atom-table-wrap">
       <table
         ref={ref}
-        className={`w-full caption-bottom text-sm text-left ${className}`}
+        className={`atom-table ${className}`}
         {...props}
       >
         {children}
@@ -23,7 +23,7 @@ export const TableHeader = React.forwardRef<
 >(({ className = '', children, ...props }, ref) => (
   <thead
     ref={ref}
-    className={`bg-(--bg-secondary)/60 border-b border-(--border-subtle) font-semibold text-(--text-secondary) ${className}`}
+    className={`atom-table-head ${className}`}
     {...props}
   >
     {children}
@@ -37,7 +37,7 @@ export const TableBody = React.forwardRef<
 >(({ className = '', children, ...props }, ref) => (
   <tbody
     ref={ref}
-    className={`divide-y divide-(--border-subtle) bg-(--bg-primary) ${className}`}
+    className={`atom-table-body ${className}`}
     {...props}
   >
     {children}
@@ -51,7 +51,7 @@ export const TableRow = React.forwardRef<
 >(({ className = '', children, ...props }, ref) => (
   <tr
     ref={ref}
-    className={`hover:bg-(--bg-secondary)/40 transition-colors ${className}`}
+    className={`atom-table-row ${className}`}
     {...props}
   >
     {children}
@@ -65,7 +65,7 @@ export const TableHead = React.forwardRef<
 >(({ className = '', children, ...props }, ref) => (
   <th
     ref={ref}
-    className={`p-3 text-left font-medium text-(--text-secondary) ${className}`}
+    className={`atom-table-header-cell ${className}`}
     {...props}
   >
     {children}
@@ -79,7 +79,7 @@ export const TableCell = React.forwardRef<
 >(({ className = '', children, ...props }, ref) => (
   <td
     ref={ref}
-    className={`p-3 text-(--text-primary) align-middle ${className}`}
+    className={`atom-table-cell ${className}`}
     {...props}
   >
     {children}

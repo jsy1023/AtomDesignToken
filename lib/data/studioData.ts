@@ -18,8 +18,8 @@ export const INITIAL_SEMANTIC_STATUS_TOKENS: SemanticStatusToken[] = [
     key: 'primary',
     name: 'Primary (주요 브랜드 액션)',
     description: '핵심 액션 버튼, 링크, 활성 탭 인디케이터, 포커스 하이라이트',
-    paletteId: '--atom-palette-blue-500',
-    hoverPaletteId: '--atom-palette-blue-600',
+    paletteId: '--atom-palette-blue-600',
+    hoverPaletteId: '--atom-palette-blue-700',
     subtlePaletteId: '--atom-palette-blue-50',
   },
   {
@@ -36,8 +36,8 @@ export const INITIAL_SEMANTIC_STATUS_TOKENS: SemanticStatusToken[] = [
     key: 'success',
     name: 'Success (성공 및 긍정 지표)',
     description: '결제/승인 완료 버튼, 상태 성공 배지, 정상 가동 상태',
-    paletteId: '--atom-palette-emerald-500',
-    hoverPaletteId: '--atom-palette-emerald-600',
+    paletteId: '--atom-palette-emerald-700',
+    hoverPaletteId: '--atom-palette-emerald-800',
     subtlePaletteId: '--atom-palette-emerald-50',
   },
   {
@@ -45,8 +45,8 @@ export const INITIAL_SEMANTIC_STATUS_TOKENS: SemanticStatusToken[] = [
     key: 'danger',
     name: 'Danger / Destructive (위험 및 에러)',
     description: '영구 삭제/취소 버튼, 폼 유효성 에러 보더, 치명적 경고 배지',
-    paletteId: '--atom-palette-rose-500',
-    hoverPaletteId: '--atom-palette-rose-600',
+    paletteId: '--atom-palette-rose-600',
+    hoverPaletteId: '--atom-palette-rose-700',
     subtlePaletteId: '--atom-palette-rose-50',
   },
   {
@@ -54,8 +54,8 @@ export const INITIAL_SEMANTIC_STATUS_TOKENS: SemanticStatusToken[] = [
     key: 'warning',
     name: 'Warning (주의 및 대기)',
     description: '주의 환기 버튼, 검토 대기 배지, 만료 임박 알림',
-    paletteId: '--atom-palette-amber-500',
-    hoverPaletteId: '--atom-palette-amber-600',
+    paletteId: '--atom-palette-amber-700',
+    hoverPaletteId: '--atom-palette-amber-800',
     subtlePaletteId: '--atom-palette-amber-50',
   },
 ];
@@ -923,11 +923,11 @@ export const INITIAL_PALETTE_VARIABLES: PaletteVariable[] = [
   // ==========================================
   // 0. SEMANTIC SYSTEM STATUS TOKENS
   // ==========================================
-  { id: '--atom-color-primary', name: 'Primary (주요 브랜드 액션)', category: 'status', value: 'var(--atom-palette-blue-500)', description: '전체 시스템 Primary 액션, 포커스링, 탭 대표 색상', family: 'status' },
+  { id: '--atom-color-primary', name: 'Primary (주요 브랜드 액션)', category: 'status', value: 'var(--atom-palette-blue-600)', description: '전체 시스템 Primary 액션, 포커스링, 탭 대표 색상', family: 'status' },
   { id: '--atom-color-secondary', name: 'Secondary (보조 액션)', category: 'status', value: 'var(--atom-palette-gray-200)', description: '전체 시스템 Secondary 보조 버튼 및 중립 배지 색상', family: 'status' },
-  { id: '--atom-color-success', name: 'Success (성공/완료)', category: 'status', value: 'var(--atom-palette-emerald-500)', description: '성공 완료 버튼, 승인 배지, 긍정 지표 색상', family: 'status' },
-  { id: '--atom-color-danger', name: 'Danger (위험/오류)', category: 'status', value: 'var(--atom-palette-rose-500)', description: '위험 삭제 버튼, 에러 인풋 보더, 치명적 경고 색상', family: 'status' },
-  { id: '--atom-color-warning', name: 'Warning (주의/대기)', category: 'status', value: 'var(--atom-palette-amber-500)', description: '주의 경고 버튼, 대기 배지, 보류 상태 색상', family: 'status' },
+  { id: '--atom-color-success', name: 'Success (성공/완료)', category: 'status', value: 'var(--atom-palette-emerald-700)', description: '성공 완료 버튼, 승인 배지, 긍정 지표 색상', family: 'status' },
+  { id: '--atom-color-danger', name: 'Danger (위험/오류)', category: 'status', value: 'var(--atom-palette-rose-600)', description: '위험 삭제 버튼, 에러 인풋 보더, 치명적 경고 색상', family: 'status' },
+  { id: '--atom-color-warning', name: 'Warning (주의/대기)', category: 'status', value: 'var(--atom-palette-amber-700)', description: '주의 경고 버튼, 대기 배지, 보류 상태 색상', family: 'status' },
 
   // ==========================================
   // 1. COLOR PALETTES (50 ~ 900 Full Scale)
@@ -1083,10 +1083,10 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
     description: '사용자 인터랙션을 유도하는 핵심 액션 컴포넌트',
     types: DEFAULT_COMPONENT_TYPES['button'],
     properties: [
-      { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-blue-500' },
+      { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-blue-600' },
       { key: 'hoverBackground', label: '호버 배경 (Hover BG)', category: 'color', defaultPaletteId: '--atom-palette-blue-600' },
       { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-white' },
-      { key: 'borderColor', label: '테두리 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-blue-500' },
+      { key: 'borderColor', label: '테두리 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-blue-600' },
       { key: 'borderRadius', label: '모서리 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-md' },
       { key: 'paddingX', label: '좌우 패딩 (Padding X)', category: 'spacing', defaultPaletteId: '--atom-space-4' },
       { key: 'paddingY', label: '상하 패딩 (Padding Y)', category: 'spacing', defaultPaletteId: '--atom-space-2' },
@@ -1173,10 +1173,10 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         description: '시스템 알림 및 가이드에 사용하는 정보 시스템 토큰',
         variableRole: 'info',
         tokenBindings: {
-          background: '--atom-palette-blue-500',
+          background: '--atom-palette-blue-600',
           hoverBackground: '--atom-palette-blue-600',
           textColor: '--atom-palette-white',
-          borderColor: '--atom-palette-blue-500',
+          borderColor: '--atom-palette-blue-600',
           borderRadius: '--atom-radius-md',
           paddingX: '--atom-space-4',
           paddingY: '--atom-space-2',
@@ -1329,7 +1329,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
     properties: [
       { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-white' },
       { key: 'borderColor', label: '테두리 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-300' },
-      { key: 'focusBorderColor', label: '포커스 테두리 (Focus Border)', category: 'color', defaultPaletteId: '--atom-palette-blue-500' },
+      { key: 'focusBorderColor', label: '포커스 테두리 (Focus Border)', category: 'color', defaultPaletteId: '--atom-palette-blue-600' },
       { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
       { key: 'borderRadius', label: '모서리 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-md' },
       { key: 'paddingX', label: '좌우 패딩 (Padding X)', category: 'spacing', defaultPaletteId: '--atom-space-3' },
@@ -1343,7 +1343,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         tokenBindings: {
           background: '--atom-palette-white',
           borderColor: '--atom-palette-gray-300',
-          focusBorderColor: '--atom-palette-blue-500',
+          focusBorderColor: '--atom-palette-blue-600',
           textColor: '--atom-palette-gray-900',
           borderRadius: '--atom-radius-md',
           paddingX: '--atom-space-3',
@@ -1357,7 +1357,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         tokenBindings: {
           background: '--atom-palette-gray-100',
           borderColor: '--atom-palette-gray-200',
-          focusBorderColor: '--atom-palette-blue-500',
+          focusBorderColor: '--atom-palette-blue-600',
           textColor: '--atom-palette-gray-900',
           borderRadius: '--atom-radius-full',
           paddingX: '--atom-space-4',
@@ -1401,7 +1401,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
     category: 'Form',
     description: '온/오프 바이너리 설정을 즉시 변경하는 스위치',
     properties: [
-      { key: 'activeBackground', label: '활성 배경 (Active BG)', category: 'color', defaultPaletteId: '--atom-palette-blue-500' },
+      { key: 'activeBackground', label: '활성 배경 (Active BG)', category: 'color', defaultPaletteId: '--atom-palette-blue-600' },
       { key: 'inactiveBackground', label: '비활성 배경 (Inactive BG)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
       { key: 'thumbColor', label: '원형 손잡이 색상 (Thumb Color)', category: 'color', defaultPaletteId: '--atom-palette-white' },
       { key: 'borderRadius', label: '모서리 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-full' },
@@ -1412,7 +1412,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         name: '브랜드 스위치 (Brand Primary)',
         description: '시그니처 블루 토글',
         tokenBindings: {
-          activeBackground: '--atom-palette-blue-500',
+          activeBackground: '--atom-palette-blue-600',
           inactiveBackground: '--atom-palette-gray-200',
           thumbColor: '--atom-palette-white',
           borderRadius: '--atom-radius-full',
@@ -1423,7 +1423,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         name: '에코 에메랄드 스위치 (Emerald Active)',
         description: '자연스러운 성공 감성의 녹색 토글',
         tokenBindings: {
-          activeBackground: '--atom-palette-emerald-500',
+          activeBackground: '--atom-palette-emerald-700',
           inactiveBackground: '--atom-palette-gray-200',
           thumbColor: '--atom-palette-white',
           borderRadius: '--atom-radius-full',
@@ -1439,8 +1439,8 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
     category: 'Navigation',
     description: '동일 화면 내에서 연관된 뷰를 전환하는 탭 바',
     properties: [
-      { key: 'activeIndicator', label: '활성 인디케이터 (Active Line/BG)', category: 'color', defaultPaletteId: '--atom-palette-blue-500' },
-      { key: 'activeText', label: '활성 텍스트 (Active Text)', category: 'color', defaultPaletteId: '--atom-palette-blue-500' },
+      { key: 'activeIndicator', label: '활성 인디케이터 (Active Line/BG)', category: 'color', defaultPaletteId: '--atom-palette-blue-600' },
+      { key: 'activeText', label: '활성 텍스트 (Active Text)', category: 'color', defaultPaletteId: '--atom-palette-blue-600' },
       { key: 'inactiveText', label: '비활성 텍스트 (Inactive Text)', category: 'color', defaultPaletteId: '--atom-palette-gray-700' },
       { key: 'borderRadius', label: '모서리 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-md' },
     ],
@@ -1450,8 +1450,8 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         name: '언더라인 탭 (Underlined)',
         description: '하단 경계선 인디케이터가 따라다니는 클래식 탭',
         tokenBindings: {
-          activeIndicator: '--atom-palette-blue-500',
-          activeText: '--atom-palette-blue-500',
+          activeIndicator: '--atom-palette-blue-600',
+          activeText: '--atom-palette-blue-600',
           inactiveText: '--atom-palette-gray-700',
           borderRadius: '--atom-radius-none',
         },
@@ -1461,7 +1461,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         name: '알약 세그먼트 탭 (Pill Segments)',
         description: '박스 배경이 활성화되는 모던 세그먼트 컨트롤',
         tokenBindings: {
-          activeIndicator: '--atom-palette-blue-500',
+          activeIndicator: '--atom-palette-blue-600',
           activeText: '--atom-palette-white',
           inactiveText: '--atom-palette-gray-700',
           borderRadius: '--atom-radius-full',
@@ -1887,7 +1887,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         description: '성공 상태 녹색 진행 바',
         tokenBindings: {
           background: '--atom-palette-gray-200',
-          fillColor: '--atom-palette-emerald-500',
+          fillColor: '--atom-palette-emerald-700',
           borderRadius: '--atom-radius-full',
         },
       },
@@ -2146,7 +2146,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         description: '주가 상승, 수익률 증가, 긍정적 지표를 나타내는 에메랄드 그린 차트',
         tokenBindings: {
           strokeColor: '--atom-color-success',
-          fillColor: '--atom-palette-emerald-500',
+          fillColor: '--atom-palette-emerald-700',
           gridColor: '--atom-palette-gray-200',
           hoverColor: '--atom-color-success-hover',
           borderRadius: '--atom-radius-md',
@@ -2159,7 +2159,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         description: '오류 발생률, 손실 지표, 임계치 초과를 경고하는 로즈 레드 차트',
         tokenBindings: {
           strokeColor: '--atom-color-danger',
-          fillColor: '--atom-palette-rose-500',
+          fillColor: '--atom-palette-rose-600',
           gridColor: '--atom-palette-gray-200',
           hoverColor: '--atom-color-danger-hover',
           borderRadius: '--atom-radius-md',

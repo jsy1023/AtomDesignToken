@@ -24,9 +24,11 @@ import {
   ATOM_MANIFEST_REL_PATH,
   buildAtomManifest,
   checkManifestDrift,
+  collectResolvedTokenValues,
   resolveManifestPaths,
   writeAtomManifest,
 } from '../lib/services/atomManifest';
+import { buildComponentTokenUsage } from '../lib/services/componentTokenUsage';
 import {
   EXAMPLE_COMPOSITION_PLAN,
   parseCompositionPlanJson,
@@ -38,6 +40,9 @@ import {
 } from '../lib/services/aiInstructions';
 import { buildComponentPreviewList } from '../lib/services/studioPreviews';
 import { parseTokenSearchQuery, searchStudioTokens } from '../lib/services/studioTokenSearch';
+import { COMPONENT_MAP, supportModuleImports } from '../lib/services/componentDeps';
+import { previewSelection } from '../lib/services/initComponentSelection';
+import { ensureUiBarrelExport } from '../lib/services/componentScaffold';
 
 function readProjectFile(cwd: string, file: string): string | null {
   try { return fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { return null; }
@@ -285,6 +290,39 @@ export function startLocalTokenStudio(
       return;
     }
 
+    // 0.7 Per-component token usage from manifest bindings: token name,
+    // resolved SSOT value, and where used (variant · property sites).
+    // ?component=<id> narrows to one component (404 when unknown).
+    if (url.pathname === '/api/studio/component-tokens' && req.method === 'GET') {
+      try {
+        const { registry } = loadProjectRegistry(cwd);
+        const { manifest } = buildAtomManifest(cwd, registry);
+        const all = buildComponentTokenUsage(manifest, collectResolvedTokenValues(cwd));
+        const componentId = url.searchParams.get('component');
+        if (componentId) {
+          const component = all.find((c) => c.id === componentId);
+          if (!component) {
+            sendJson(res, 404, { success: false, error: `Unknown component: ${componentId}` });
+            return;
+          }
+          sendJson(res, 200, {
+            success: true,
+            components: [component],
+            manifestContentHash: manifest.contentHash,
+          });
+          return;
+        }
+        sendJson(res, 200, {
+          success: true,
+          components: all,
+          manifestContentHash: manifest.contentHash,
+        });
+      } catch (err: unknown) {
+        sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+      }
+      return;
+    }
+
     // 1. SSOT Studio Registry API
     if (url.pathname === '/api/studio/registry' && req.method === 'GET') {
       try {
@@ -350,6 +388,45 @@ export function startLocalTokenStudio(
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Invalid component JSON';
         sendJson(res, 400, { success: false, errors: [msg] });
+      }
+      return;
+    }
+
+
+    // 3.5 Install components chosen in the onboarding side-menu selection.
+    if (url.pathname === '/api/studio/install-components' && req.method === 'POST') {
+      try {
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || '{}') as { ids?: unknown };
+        const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === 'string') : [];
+        const preview = previewSelection(ids);
+        const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+        const uiDir = path.join(cwd, 'components', 'ui');
+        fs.mkdirSync(uiDir, { recursive: true });
+        const installed: string[] = [];
+        for (const id of preview.installOrder) {
+          const fileName = COMPONENT_MAP[id];
+          const src = path.join(pkgRoot, 'components', 'ui', fileName);
+          if (!fs.existsSync(src)) continue;
+          let code = fs.readFileSync(src, 'utf-8');
+          if (path.resolve(cwd) !== path.resolve(pkgRoot)) {
+            code = code.replace(/from\s+['"]\.\.\/\.\.\/lib\/[^'"]+['"]/g, "from 'atomsystem'");
+          }
+          fs.writeFileSync(path.join(uiDir, fileName), code, 'utf-8');
+          for (const supportFile of supportModuleImports(code)) {
+            const supportSrc = path.join(pkgRoot, 'components', 'ui', supportFile);
+            if (fs.existsSync(supportSrc)) fs.copyFileSync(supportSrc, path.join(uiDir, supportFile));
+          }
+          ensureUiBarrelExport(uiDir, fileName.replace(/\.tsx$/i, ''));
+          installed.push(id);
+        }
+        const loaded = loadProjectRegistry(cwd);
+        saveProjectRegistry(cwd, loaded.registry);
+        writeAtomManifest(cwd, loaded.registry);
+        refreshInstructionsFor(cwd);
+        sendJson(res, 200, { success: true, installed, addedDeps: preview.addedDeps });
+      } catch (err: unknown) {
+        sendJson(res, 400, { success: false, error: err instanceof Error ? err.message : 'Install failed' });
       }
       return;
     }
@@ -698,6 +775,18 @@ function getStudioHtml(): string {
       box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 99;
     }
     .hidden { display: none; }
+    .token-usage-wrap { overflow-x: auto; margin-top: 12px; }
+    .token-usage-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .token-usage-table th, .token-usage-table td {
+      text-align: left; vertical-align: top; padding: 7px 9px;
+      border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    .token-usage-table th { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .token-usage-table td { font-family: monospace; word-break: break-all; }
+    .token-swatch {
+      display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+      border: 1px solid var(--border); margin-right: 6px; vertical-align: -1px;
+    }
   </style>
 </head>
 <body>
@@ -827,6 +916,40 @@ function getStudioHtml(): string {
     const AI_PROMPT = ${aiPromptText};
     let registryState = null;
     let selectedCompId = 'button';
+    let tokenUsageState = null;
+    let tokenUsageLoading = false;
+
+    async function loadTokenUsage() {
+      if (tokenUsageState || tokenUsageLoading) return;
+      tokenUsageLoading = true;
+      try {
+        const res = await fetch('/api/studio/component-tokens');
+        const data = await res.json();
+        if (data.success) {
+          tokenUsageState = {};
+          (data.components || []).forEach((c) => { tokenUsageState[c.id] = c; });
+          renderComponentDetail();
+        }
+      } catch (e) { /* detail keeps the loading note; bindings above still show */ }
+      tokenUsageLoading = false;
+    }
+
+    function tokenUsageHtml(compId) {
+      const usage = tokenUsageState && tokenUsageState[compId];
+      if (!usage) return '<p class="desc" style="margin-top:8px;">manifest 바인딩 불러오는 중…</p>';
+      if (!usage.tokens.length) return '<p class="desc" style="margin-top:8px;">등록된 토큰 바인딩이 없어요.</p>';
+      const rows = usage.tokens.map((t) => {
+        const isColor = t.value && (/^#[0-9a-f]{3,8}$/i.test(t.value) || /^(rgb|hsl|oklch)\\([0-9a-z.,%\\s/-]+\\)$/i.test(t.value));
+        const swatch = isColor ? '<span class="token-swatch" style="background:' + esc(t.value) + '"></span>' : '';
+        const where = t.usages.length
+          ? t.usages.map((u) => esc(u.variant) + ' · ' + esc(u.property)).join('<br>')
+          : '— (tokenRefs만 있음)';
+        return '<tr><td>' + esc(t.token) + '</td><td>' + swatch + esc(t.value == null ? '—' : t.value) + '</td><td>' + where + '</td></tr>';
+      }).join('');
+      return '<p class="desc" style="margin-top:6px;">토큰 ' + usage.tokenCount + '개 · 바인딩 ' + usage.bindingCount + '곳 (manifest tokenBindings 기준)</p>' +
+        '<div class="token-usage-wrap"><table class="token-usage-table"><thead><tr><th>토큰</th><th>값</th><th>사용 위치 (variant · property)</th></tr></thead><tbody>' +
+        rows + '</tbody></table></div>';
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -844,15 +967,21 @@ function getStudioHtml(): string {
     }
 
     let examplePlanState = null;
+    let templatePlansState = {};
     async function loadTemplates() {
       const res = await fetch('/api/studio/templates');
       const data = await res.json();
       examplePlanState = data.examplePlan;
+      templatePlansState = {};
+      (data.templates || []).forEach((t) => { templatePlansState[t.id] = t.plan; });
       const el = document.getElementById('template-list');
       el.innerHTML = (data.templates || []).map((t) =>
         '<div class="spec-card"><div class="spec-title">' + esc(t.name) + '</div>' +
         '<div class="meta-mono" style="margin-top:6px;">' + esc(t.path) + '<br>컴포넌트: ' +
         esc((t.componentRefs || []).join(', ')) + '<br>토큰: ' + esc((t.tokenRefs || []).join(', ')) +
+        '</div><div style="margin-top:10px; display:flex; gap:8px;">' +
+        '<button class="btn" onclick="loadTemplatePlan(\\'' + esc(t.id) + '\\')">📋 plan으로 불러오기</button>' +
+        '<button class="btn btn-primary" onclick="loadTemplatePlan(\\'' + esc(t.id) + '\\', true)">불러와서 검증</button>' +
         '</div></div>').join('') || '<p class="desc">등록된 템플릿이 없어요.</p>';
       const prev = await (await fetch('/api/studio/component-previews')).json();
       document.getElementById('preview-counts').textContent =
@@ -873,6 +1002,18 @@ function getStudioHtml(): string {
 
     function loadExamplePlan() {
       if (examplePlanState) document.getElementById('plan-json').value = JSON.stringify(examplePlanState, null, 2);
+    }
+
+    function loadTemplatePlan(id, validate) {
+      const plan = templatePlansState[id];
+      if (!plan) { document.getElementById('plan-status').textContent = '❌ 템플릿을 찾을 수 없어요: ' + id; return; }
+      const box = document.getElementById('plan-json');
+      box.value = JSON.stringify(plan, null, 2);
+      document.getElementById('plan-report').textContent = '';
+      document.getElementById('plan-status').textContent = '📋 ' + id + ' 템플릿을 plan으로 불러왔어요. 수정 후 검증하세요.';
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.focus();
+      if (validate) validatePlan();
     }
 
     async function validatePlan() {
@@ -969,7 +1110,7 @@ function getStudioHtml(): string {
 
       const varsHtml = (comp.variables || []).map((v) =>
         '<div class="spec-card"><div class="spec-title">' + esc(v.name) + '</div><div class="meta-mono">variable="' + esc(v.id) + '"</div><div class="meta-mono" style="margin-top:6px;">' +
-          Object.entries(v.tokenBindings || {}).slice(0, 4).map(([k, val]) => esc(k) + ': ' + esc(val)).join('<br>') +
+          Object.entries(v.tokenBindings || {}).map(([k, val]) => esc(k) + ': ' + esc(val)).join('<br>') +
         '</div></div>'
       ).join('');
 
@@ -982,7 +1123,10 @@ function getStudioHtml(): string {
         '<h3 style="font-size:13px; margin-top:16px;">1. Types (' + ((comp.types || []).length) + ')</h3>' +
         '<div class="cards">' + typesHtml + '</div>' +
         '<h3 style="font-size:13px; margin-top:18px;">2. Variables &amp; Token Bindings (' + ((comp.variables || []).length) + ')</h3>' +
-        '<div class="cards">' + varsHtml + '</div>';
+        '<div class="cards">' + varsHtml + '</div>' +
+        '<h3 style="font-size:13px; margin-top:18px;">3. 토큰 사용 (이름 · 값 · 사용 위치)</h3>' +
+        tokenUsageHtml(comp.id);
+      loadTokenUsage();
     }
 
     async function syncRegistry() {
@@ -990,6 +1134,7 @@ function getStudioHtml(): string {
       const data = await res.json();
       if (data.success) {
         registryState = data.registry;
+        tokenUsageState = null;
         document.getElementById('comp-count').textContent = registryState.components.length;
         renderComponentList();
         renderComponentDetail();
@@ -1005,7 +1150,7 @@ function getStudioHtml(): string {
         body: JSON.stringify({ registry: registryState }),
       });
       const data = await res.json();
-      if (data.success) showToast('✓ SSOT 레지스트리 및 CSS 저장 완료');
+      if (data.success) { tokenUsageState = null; renderComponentDetail(); showToast('✓ SSOT 레지스트리 및 CSS 저장 완료'); }
     }
 
     function copyAiPrompt() {
@@ -1033,6 +1178,7 @@ function getStudioHtml(): string {
           return;
         }
         registryState = data.registry;
+        tokenUsageState = null;
         selectedCompId = data.component.id;
         document.getElementById('comp-count').textContent = registryState.components.length;
         renderComponentList();
@@ -1053,7 +1199,7 @@ function getStudioHtml(): string {
       cur.color.brand['color-primary'] = { $value: document.getElementById('quick-primary').value, variable: '--atom-color-primary' };
       const res = await fetch('/api/tokens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cur) });
       const d = await res.json();
-      if (d.success) showToast('✓ tokens.json & atom-ui.css 재컴파일 완료');
+      if (d.success) { tokenUsageState = null; renderComponentDetail(); showToast('✓ tokens.json & atom-ui.css 재컴파일 완료'); }
     }
 
     resetSampleJson();

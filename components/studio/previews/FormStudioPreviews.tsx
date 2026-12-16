@@ -129,14 +129,14 @@ export function SwitchStudioPreview({
           borderStyle: 'solid',
           borderRadius: trackRadius,
         }}
-        className={`${trackDimensions} p-0.5 flex items-center justify-end cursor-pointer shadow-xs transition-colors`}
+        className={`${trackDimensions} p-0.5 flex items-center justify-end cursor-pointer transition-colors`}
       >
         <div
           style={{
             backgroundColor: isOutline || isSoft ? activeBg : thumbColor,
             borderRadius: trackRadius,
           }}
-          className={`${thumbDimensions} shadow-xs`}
+          className={`${thumbDimensions}`}
         />
       </div>
       <span className="text-xs font-semibold text-(--text-primary)">{variable?.name}</span>

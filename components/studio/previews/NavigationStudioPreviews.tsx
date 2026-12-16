@@ -69,7 +69,7 @@ export function NavbarStudioPreview({ getPaletteValue, b }: StudioPreviewItemPro
           border: `1px solid ${getPaletteValue(b.borderColor || '')}`,
           borderRadius: getPaletteValue(b.borderRadius || ''),
         }}
-        className="shadow-xs transition-all overflow-hidden"
+        className=" transition-all overflow-hidden"
       >
         <NavbarBrand>
           <span
@@ -143,7 +143,7 @@ export function SidebarStudioPreview({ getPaletteValue, locale, b }: StudioPrevi
           border: `1px solid ${getPaletteValue(b.borderColor || '')}`,
           borderRadius: getPaletteValue(b.borderRadius || ''),
         }}
-        className="h-auto p-4 flex flex-col gap-3 shadow-xs transition-all overflow-hidden"
+        className="h-auto p-4 flex flex-col gap-3 transition-all overflow-hidden"
       >
         <SidebarHeader className="h-auto pb-3 px-0 border-b border-(--border-subtle)">
           <div className="flex items-center gap-2">
@@ -168,7 +168,7 @@ export function SidebarStudioPreview({ getPaletteValue, locale, b }: StudioPrevi
               color: getPaletteValue(b.activeText || ''),
               borderRadius: getPaletteValue(b.borderRadius || ''),
             }}
-            className="px-3 py-2 text-xs font-semibold flex items-center justify-between shadow-xs"
+            className="px-3 py-2 text-xs font-semibold flex items-center justify-between"
           >
             <span>{locale === 'ko' ? '개요' : 'Overview'}</span>
             <Badge variant="primary" className="text-[10px] py-0 px-1.5">
@@ -318,7 +318,7 @@ export function TreeStudioPreview({
           borderRadius: radius,
           padding,
         }}
-        className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'} shadow-2xs ${
+        className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'}-2xs ${
           activeTypeId.includes('compact') ? 'text-xs' : ''
         }`}
       >

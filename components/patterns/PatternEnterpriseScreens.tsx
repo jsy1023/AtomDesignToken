@@ -56,7 +56,7 @@ export function DeveloperDocsScreen() {
               size="sm"
               onClick={() => setActiveDocNav(item.id)}
               className={`w-full justify-start text-left px-2.5 py-1.5 h-auto font-medium ${
-                activeDocNav === item.id ? 'font-bold shadow-xs' : 'text-(--text-secondary)'
+                activeDocNav === item.id ? 'font-bold' : 'text-(--text-secondary)'
               }`}
             >
               {item.label}
@@ -77,7 +77,7 @@ export function DeveloperDocsScreen() {
               size="sm"
               onClick={() => setActiveDocNav(item.id)}
               className={`w-full justify-start text-left px-2.5 py-1.5 h-auto font-medium ${
-                activeDocNav === item.id ? 'font-bold shadow-xs' : 'text-(--text-secondary)'
+                activeDocNav === item.id ? 'font-bold' : 'text-(--text-secondary)'
               }`}
             >
               {item.label}
@@ -489,7 +489,7 @@ export function ComplexFormSettingsScreen() {
       </div>
 
       <div
-        className={`absolute bottom-0 left-0 right-0 p-3 bg-(--bg-secondary)/95 rounded-xl shadow-2xl border border-(--border-strong) flex items-center justify-between transition-all duration-300 backdrop-blur-md ${
+        className={`absolute bottom-0 left-0 right-0 p-3 bg-(--bg-secondary)/95 rounded-xl border border-(--border-strong) flex items-center justify-between transition-all duration-300 backdrop-blur-md ${
           isFormDirty ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-12 opacity-0 pointer-events-none'
         }`}
       >

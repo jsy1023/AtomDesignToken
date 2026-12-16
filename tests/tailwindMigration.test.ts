@@ -22,7 +22,7 @@ export function countTailwindUtilities(file: string): number {
   return classTokens(src).filter((t) => UTILITY.test(t) && !t.startsWith('atom-')).length;
 }
 
-const MIGRATED = ['Button', 'Input', 'Card', 'Tabs', 'BottomNav', 'Sheet'];
+const MIGRATED = ['Button', 'Input', 'Card', 'Tabs', 'BottomNav', 'Sheet', 'Switch', 'Checkbox', 'Select', 'Textarea', 'Radio', 'Alert', 'Layout', 'Modal', 'Table', 'Navbar', 'Toast', 'Chart', 'Nav', 'Sidebar', 'Offcanvas', 'ThemeSwitcher', 'TokenSelect'];
 
 describe('tailwind migration', () => {
   it('migrated components have zero Tailwind utilities', () => {
@@ -38,8 +38,8 @@ describe('tailwind migration', () => {
       .filter((f) => f.endsWith('.tsx'))
       .reduce((sum, f) => sum + countTailwindUtilities(path.join(dir, f)), 0);
     // Baseline after first migration batch; lower this as components migrate.
-    expect(total).toBeLessThanOrEqual(1195);
-    expect(total).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(0);
+    expect(total).toBe(0);
   });
 
   it('migrated atom classes are defined in base CSS', () => {

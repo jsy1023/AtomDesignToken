@@ -30,13 +30,44 @@ export function auditTokenContrast(tokens: any): ContrastPair[] {
   const out: ContrastPair[] = [];
   for (const [f,b] of pairs) { const fg=get(f), bg=get(b); if(!fg||!bg) continue;
     const ratio=contrastRatio(fg,bg); out.push({foreground:f,background:b,fg,bg,ratio,aa:ratio>=4.5,aaa:ratio>=7}); }
-  const primary=get('primary');
-  if (primary) { const ratio=contrastRatio('#ffffff',primary);
-    out.push({foreground:'white(on-primary)',background:'primary',fg:'#ffffff',bg:primary,ratio,aa:ratio>=4.5,aaa:ratio>=7}); }
+  const onPrimary=get('text.onPrimary') ?? '#ffffff';
+  // Filled buttons/badges put onPrimary text on every semantic fill, not just primary.
+  for (const bg of ['primary','success','danger','warning']) {
+    const hex=get(bg); if (!hex) continue;
+    const ratio=contrastRatio(onPrimary,hex);
+    out.push({foreground:'text.onPrimary',background:bg,fg:onPrimary,bg:hex,ratio,aa:ratio>=4.5,aaa:ratio>=7});
+  }
   return out;
 }
 export function formatContrastLines(pairs: ContrastPair[]): string[] {
   const lines=[`🎨 토큰 대비 (WCAG) · ${pairs.length}쌍`];
   for (const p of pairs) lines.push(`  ${p.aa?'✅':'⚠️'} ${p.foreground} on ${p.background}: ${p.ratio}:1 (AA ${p.aa?'통과':'미달'}${p.aaa?', AAA 통과':''})`);
+  return lines;
+}
+
+export interface PrimaryContrastOption { name: string; hex: string; onPrimary: string; ratio: number; aa: boolean; aaa: boolean; note: string }
+/** White-on-primary contrast for each palette step, marking the step the
+ *  semantic primary token currently points at. Report only. */
+export function primaryContrastOptions(tokens: any): PrimaryContrastOption[] {
+  const blue = tokens?.palette?.color?.blue ?? {};
+  const white = '#ffffff'; const dark = '#0f172a';
+  const currentRef = String(tokens?.theme?.semantic?.primary?.$value ?? '');
+  const currentStep = currentRef.match(/blue\.(\d+)/)?.[1];
+  const opts: PrimaryContrastOption[] = [];
+  for (const step of ['500','600','700','800']) {
+    const hex = blue[step]?.$value; if (!hex) continue;
+    const ratio = contrastRatio(white, hex);
+    opts.push({ name: `palette.blue.${step}`, hex, onPrimary: white, ratio, aa: ratio>=4.5, aaa: ratio>=7,
+      note: step===currentStep ? `현재 primary (${ratio>=4.5?'AA 통과':'AA 미달'})` : '대안 단계' });
+  }
+  const current = currentStep ? blue[currentStep]?.$value : undefined;
+  if (current) { const ratio = contrastRatio(dark, current);
+    opts.push({ name: `palette.blue.${currentStep} + dark text`, hex: current, onPrimary: dark, ratio, aa: ratio>=4.5, aaa: ratio>=7,
+      note: 'primary 유지, on-primary만 어두운 글자로' }); }
+  return opts;
+}
+export function formatPrimaryContrastOptions(opts: PrimaryContrastOption[]): string[] {
+  const lines = ['🎨 primary 대비 후보 (리포트, 변경 없음)'];
+  for (const o of opts) lines.push(`  ${o.aa?'✅':'⚠️'} ${o.name} ${o.hex} + 글자 ${o.onPrimary}: ${o.ratio}:1${o.aaa?' (AAA)':o.aa?' (AA)':' (AA 미달)'} — ${o.note}`);
   return lines;
 }

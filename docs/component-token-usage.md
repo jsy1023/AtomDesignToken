@@ -1,0 +1,610 @@
+# Component Token Usage (컴포넌트별 토큰 사용)
+
+<!-- Generated from atom.manifest.json tokenBindings + tokens/tokens.json resolved values by lib/services/componentTokenUsage.ts. Do not edit by hand. -->
+
+Each row is one token bound by the component: its name, its resolved
+SSOT value, and where it is used (`variant · property` binding sites
+from the manifest). The same data is served by the local studio at
+`GET /api/studio/component-tokens` and shown in the component detail.
+
+Registered components: **43** · bindings: **482**
+
+## `accordion` Accordion (아코디언 접기)
+
+Source: `components/ui/Accordion.tsx` · tokens: **3** · bindings: **3**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · borderColor` |
+| `--atom-palette-gray-600` | `#475569` | `default · contentColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `default · textColor` |
+
+## `alert` Alert (알림 콜아웃)
+
+Source: `components/ui/Alert.tsx` · tokens: **15** · bindings: **24**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-danger` | `#e11d48` | `destructive · iconColor` |
+| `--atom-color-primary` | `#1b64da` | `info · iconColor` |
+| `--atom-color-success` | `#047857` | `success · iconColor` |
+| `--atom-color-warning` | `#b45309` | `warning · iconColor` |
+| `--atom-palette-amber-200` | `#fde68a` | `warning · borderColor` |
+| `--atom-palette-amber-50` | `#fffbeb` | `warning · background` |
+| `--atom-palette-blue-200` | `#bfdbfe` | `info · borderColor` |
+| `--atom-palette-blue-50` | `#eff6ff` | `info · background` |
+| `--atom-palette-emerald-200` | `#a7f3d0` | `success · borderColor` |
+| `--atom-palette-emerald-50` | `#ecfdf5` | `success · background` |
+| `--atom-palette-gray-900` | `#0f172a` | `destructive · textColor`, `info · textColor`, `success · textColor`, `warning · textColor` |
+| `--atom-palette-rose-200` | `#fecdd3` | `destructive · borderColor` |
+| `--atom-palette-rose-50` | `#fff1f2` | `destructive · background` |
+| `--atom-radius-md` | `8px` | `destructive · borderRadius`, `info · borderRadius`, `success · borderRadius`, `warning · borderRadius` |
+| `--atom-space-4` | `16px` | `destructive · padding`, `info · padding`, `success · padding`, `warning · padding` |
+
+## `avatar` Avatar (프로필 아바타)
+
+Source: `components/ui/Avatar.tsx` · tokens: **6** · bindings: **6**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-50` | `#eff6ff` | `circle · background` |
+| `--atom-palette-blue-600` | `#1b64da` | `circle · textColor` |
+| `--atom-palette-purple-50` | `#faf5ff` | `rounded-square · background` |
+| `--atom-palette-purple-500` | `#8b5cf6` | `rounded-square · textColor` |
+| `--atom-radius-full` | `9999px` | `circle · borderRadius` |
+| `--atom-radius-lg` | `12px` | `rounded-square · borderRadius` |
+
+## `badge` Badge (배지)
+
+Source: `components/ui/Badge.tsx` · tokens: **16** · bindings: **30**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-danger` | `#e11d48` | `destructive · borderColor`, `destructive · textColor` |
+| `--atom-color-danger-subtle` | `#fff1f2` | `destructive · background` |
+| `--atom-color-primary` | `#1b64da` | `active · textColor` |
+| `--atom-color-primary-subtle` | `#eff6ff` | `active · borderColor` |
+| `--atom-color-secondary` | `#e2e8f0` | `active · background` |
+| `--atom-color-success` | `#047857` | `success · borderColor`, `success · textColor` |
+| `--atom-color-success-subtle` | `#ecfdf5` | `success · background` |
+| `--atom-color-warning` | `#b45309` | `warning · borderColor`, `warning · textColor` |
+| `--atom-color-warning-subtle` | `#fffbeb` | `warning · background` |
+| `--atom-palette-gray-100` | `#f1f5f9` | `sharp-neutral · background` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `sharp-neutral · borderColor` |
+| `--atom-palette-gray-700` | `#334155` | `sharp-neutral · textColor` |
+| `--atom-radius-full` | `9999px` | `active · borderRadius`, `destructive · borderRadius`, `success · borderRadius`, `warning · borderRadius` |
+| `--atom-radius-sm` | `4px` | `sharp-neutral · borderRadius` |
+| `--atom-space-1` | `4px` | `active · paddingY`, `destructive · paddingY`, `sharp-neutral · paddingY`, `success · paddingY`, `warning · paddingY` |
+| `--atom-space-2` | `8px` | `active · paddingX`, `destructive · paddingX`, `sharp-neutral · paddingX`, `success · paddingX`, `warning · paddingX` |
+
+## `bottom-nav` BottomNav (모바일 하단 내비게이션)
+
+Source: `components/ui/BottomNav.tsx` · tokens: **12** · bindings: **24**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `pills · activeBackground`, `segmented · activeBackground`, `tabs · activeText` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · activeBackground` |
+| `--atom-palette-gray-600` | `#475569` | `default · textColor`, `pills · textColor`, `segmented · textColor`, `tabs · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `default · activeText` |
+| `--atom-palette-white` | `#ffffff` | `pills · activeText`, `segmented · activeText`, `tabs · activeBackground` |
+| `--atom-radius-full` | `9999px` | `pills · borderRadius` |
+| `--atom-radius-none` | `0px` | `tabs · borderRadius` |
+| `--atom-radius-sm` | `4px` | `default · borderRadius`, `segmented · borderRadius` |
+| `--atom-space-1` | `4px` | `default · paddingY`, `pills · paddingY`, `segmented · paddingY` |
+| `--atom-space-2` | `8px` | `tabs · paddingY` |
+| `--atom-space-3` | `12px` | `default · paddingX`, `pills · paddingX`, `segmented · paddingX` |
+| `--atom-space-4` | `16px` | `tabs · paddingX` |
+
+## `breadcrumb` Breadcrumb (경로 탐색)
+
+Source: `components/ui/Breadcrumb.tsx` · tokens: **3** · bindings: **3**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-400` | `#94a3b8` | `default · separatorColor` |
+| `--atom-palette-gray-500` | `#64748b` | `default · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `default · activeColor` |
+
+## `button` Button (버튼)
+
+Source: `components/ui/Button.tsx` · tokens: **18** · bindings: **42**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-danger` | `#e11d48` | `destructive · background`, `destructive · borderColor` |
+| `--atom-color-danger-hover` | `#be123c` | `destructive · hoverBackground` |
+| `--atom-color-primary` | `#1b64da` | `primary · background`, `primary · borderColor` |
+| `--atom-color-primary-hover` | `#1d4ed8` | `primary · hoverBackground` |
+| `--atom-color-secondary` | `#e2e8f0` | `secondary · background`, `secondary · borderColor` |
+| `--atom-color-secondary-hover` | `#cbd5e1` | `secondary · hoverBackground` |
+| `--atom-color-success` | `#047857` | `success · background`, `success · borderColor` |
+| `--atom-color-success-hover` | `#065f46` | `success · hoverBackground` |
+| `--atom-color-warning` | `#b45309` | `warning · background`, `warning · borderColor` |
+| `--atom-color-warning-hover` | `#92400e` | `warning · hoverBackground` |
+| `--atom-palette-blue-500` | `#3182f6` | `info · background`, `info · borderColor` |
+| `--atom-palette-blue-600` | `#1b64da` | `info · hoverBackground` |
+| `--atom-palette-gray-900` | `#0f172a` | `secondary · textColor` |
+| `--atom-palette-white` | `#ffffff` | `destructive · textColor`, `info · textColor`, `primary · textColor`, `success · textColor`, `warning · textColor` |
+| `--atom-radius-md` | `8px` | `destructive · borderRadius`, `info · borderRadius`, `secondary · borderRadius`, `success · borderRadius`, `warning · borderRadius` |
+| `--atom-radius-sm` | `4px` | `primary · borderRadius` |
+| `--atom-space-2` | `8px` | `destructive · paddingY`, `info · paddingY`, `primary · paddingY`, `secondary · paddingY`, `success · paddingY`, `warning · paddingY` |
+| `--atom-space-4` | `16px` | `destructive · paddingX`, `info · paddingX`, `primary · paddingX`, `secondary · paddingX`, `success · paddingX`, `warning · paddingX` |
+
+## `calendar` Calendar (달력)
+
+Source: `components/ui/Calendar.tsx` · tokens: **4** · bindings: **5**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `default · selectedBackground` |
+| `--atom-palette-gray-800` | `#1e293b` | `default · textColor` |
+| `--atom-palette-white` | `#ffffff` | `default · background`, `default · selectedText` |
+| `--atom-radius-md` | `8px` | `default · borderRadius` |
+
+## `card` Card (카드)
+
+Source: `components/ui/Card.tsx` · tokens: **10** · bindings: **12**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-50` | `#eff6ff` | `accent-brand · background` |
+| `--atom-palette-blue-500` | `#3182f6` | `accent-brand · borderColor` |
+| `--atom-palette-gray-100` | `#f1f5f9` | `surface-muted · borderColor` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `elevated · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `surface-muted · background` |
+| `--atom-palette-white` | `#ffffff` | `elevated · background` |
+| `--atom-radius-lg` | `12px` | `accent-brand · borderRadius`, `elevated · borderRadius` |
+| `--atom-radius-xl` | `16px` | `surface-muted · borderRadius` |
+| `--atom-space-4` | `16px` | `elevated · padding` |
+| `--atom-space-6` | `24px` | `accent-brand · padding`, `surface-muted · padding` |
+
+## `chart` Chart (차트)
+
+Source: `components/ui/Chart.tsx` · tokens: **12** · bindings: **30**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-danger` | `#e11d48` | `danger · strokeColor` |
+| `--atom-color-danger-hover` | `#be123c` | `danger · hoverColor` |
+| `--atom-color-primary` | `#1b64da` | `area-volume · strokeColor`, `bar-metric · fillColor`, `bar-metric · strokeColor`, `primary · fillColor`, `primary · strokeColor` |
+| `--atom-color-primary-hover` | `#1d4ed8` | `area-volume · hoverColor`, `bar-metric · hoverColor`, `primary · hoverColor` |
+| `--atom-color-success` | `#047857` | `success · strokeColor` |
+| `--atom-color-success-hover` | `#065f46` | `success · hoverColor` |
+| `--atom-palette-blue-500` | `#3182f6` | `area-volume · fillColor` |
+| `--atom-palette-emerald-500` | `#10b981` | `success · fillColor` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `area-volume · gridColor`, `bar-metric · gridColor`, `danger · gridColor`, `primary · gridColor`, `success · gridColor` |
+| `--atom-palette-rose-500` | `#ef4444` | `danger · fillColor` |
+| `--atom-radius-md` | `8px` | `area-volume · borderRadius`, `bar-metric · borderRadius`, `danger · borderRadius`, `primary · borderRadius`, `success · borderRadius` |
+| `--atom-space-4` | `16px` | `area-volume · padding`, `bar-metric · padding`, `danger · padding`, `primary · padding`, `success · padding` |
+
+## `checkbox` Checkbox (체크박스)
+
+Source: `components/ui/Checkbox.tsx` · tokens: **5** · bindings: **8**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `default · checkedBackground`, `rounded · checkedBackground` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `default · borderColor`, `rounded · borderColor` |
+| `--atom-palette-gray-800` | `#1e293b` | `default · textColor`, `rounded · textColor` |
+| `--atom-radius-full` | `9999px` | `rounded · borderRadius` |
+| `--atom-radius-sm` | `4px` | `default · borderRadius` |
+
+## `combobox` Combobox (콤보박스)
+
+Source: `components/ui/Combobox.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · color` |
+
+## `command-palette` CommandPalette (명령 팔레트)
+
+Source: `components/ui/CommandPalette.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · color` |
+
+## `container` Container (컨테이너)
+
+Source: `components/ui/Container.tsx` · tokens: **12** · bindings: **18**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-200` | `#bfdbfe` | `compact · borderColor` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `standard · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `surface · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `surface · background` |
+| `--atom-palette-gray-900` | `#0f172a` | `compact · textColor`, `standard · textColor`, `surface · textColor` |
+| `--atom-palette-white` | `#ffffff` | `compact · background`, `standard · background` |
+| `--atom-radius-lg` | `12px` | `standard · borderRadius` |
+| `--atom-radius-md` | `8px` | `compact · borderRadius` |
+| `--atom-radius-xl` | `16px` | `surface · borderRadius` |
+| `--atom-space-4` | `16px` | `compact · paddingX`, `compact · paddingY`, `standard · paddingY` |
+| `--atom-space-6` | `24px` | `standard · paddingX`, `surface · paddingY` |
+| `--atom-space-8` | `32px` | `surface · paddingX` |
+
+## `date-picker` DatePicker (날짜 선택)
+
+Source: `components/ui/DatePicker.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · color` |
+
+## `dropdown-menu` DropdownMenu (드롭다운 메뉴)
+
+Source: `components/ui/DropdownMenu.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · color` |
+
+## `input` Input (입력 필드)
+
+Source: `components/ui/Input.tsx` · tokens: **11** · bindings: **14**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-500` | `#3182f6` | `pill-search · focusBorderColor`, `standard · focusBorderColor` |
+| `--atom-palette-gray-100` | `#f1f5f9` | `pill-search · background` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `pill-search · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `standard · borderColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `pill-search · textColor`, `standard · textColor` |
+| `--atom-palette-white` | `#ffffff` | `standard · background` |
+| `--atom-radius-full` | `9999px` | `pill-search · borderRadius` |
+| `--atom-radius-md` | `8px` | `standard · borderRadius` |
+| `--atom-space-2` | `8px` | `pill-search · paddingY`, `standard · paddingY` |
+| `--atom-space-3` | `12px` | `standard · paddingX` |
+| `--atom-space-4` | `16px` | `pill-search · paddingX` |
+
+## `layout` Layout & Stack (레이아웃 & 스택)
+
+Source: `components/ui/Layout.tsx` · tokens: **15** · bindings: **18**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-200` | `#bfdbfe` | `spacious · borderColor` |
+| `--atom-palette-blue-50` | `#eff6ff` | `spacious · background` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `balanced · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `dense · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `balanced · background` |
+| `--atom-palette-gray-800` | `#1e293b` | `balanced · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `dense · textColor`, `spacious · textColor` |
+| `--atom-palette-white` | `#ffffff` | `dense · background` |
+| `--atom-radius-lg` | `12px` | `spacious · borderRadius` |
+| `--atom-radius-md` | `8px` | `balanced · borderRadius` |
+| `--atom-radius-sm` | `4px` | `dense · borderRadius` |
+| `--atom-space-2` | `8px` | `dense · gap` |
+| `--atom-space-3` | `12px` | `dense · padding` |
+| `--atom-space-4` | `16px` | `balanced · gap`, `balanced · padding` |
+| `--atom-space-6` | `24px` | `spacious · gap`, `spacious · padding` |
+
+## `modal` Modal (모달 다이얼로그)
+
+Source: `components/ui/Modal.tsx` · tokens: **4** · bindings: **4**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `standard · borderColor` |
+| `--atom-palette-white` | `#ffffff` | `standard · background` |
+| `--atom-radius-xl` | `16px` | `standard · borderRadius` |
+| `--atom-space-6` | `24px` | `standard · padding` |
+
+## `nav` Nav & NavItem (유니버설 탐색)
+
+Source: `components/ui/Nav.tsx` · tokens: **12** · bindings: **24**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `pills · activeBackground`, `segmented · activeBackground`, `tabs · activeText` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · activeBackground` |
+| `--atom-palette-gray-600` | `#475569` | `default · textColor`, `pills · textColor`, `segmented · textColor`, `tabs · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `default · activeText` |
+| `--atom-palette-white` | `#ffffff` | `pills · activeText`, `segmented · activeText`, `tabs · activeBackground` |
+| `--atom-radius-full` | `9999px` | `pills · borderRadius` |
+| `--atom-radius-none` | `0px` | `tabs · borderRadius` |
+| `--atom-radius-sm` | `4px` | `default · borderRadius`, `segmented · borderRadius` |
+| `--atom-space-1` | `4px` | `default · paddingY`, `pills · paddingY`, `segmented · paddingY` |
+| `--atom-space-2` | `8px` | `tabs · paddingY` |
+| `--atom-space-3` | `12px` | `default · paddingX`, `pills · paddingX`, `segmented · paddingX` |
+| `--atom-space-4` | `16px` | `tabs · paddingX` |
+
+## `navbar` Navbar (글로벌 네비게이션)
+
+Source: `components/ui/Navbar.tsx` · tokens: **7** · bindings: **10**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `default · activeText`, `floating · activeText` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `floating · borderColor` |
+| `--atom-palette-gray-700` | `#334155` | `default · textColor`, `floating · textColor` |
+| `--atom-palette-white` | `#ffffff` | `default · background`, `floating · background` |
+| `--atom-radius-full` | `9999px` | `floating · borderRadius` |
+| `--atom-radius-none` | `0px` | `default · borderRadius` |
+
+## `offcanvas` Offcanvas (오프캔버스 / 서랍)
+
+Source: `components/ui/Offcanvas.tsx` · tokens: **13** · bindings: **32**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-100` | `#dbeafe` | `bottom-sheet · activeBackground`, `right-drawer · activeBackground`, `settings-panel · activeBackground` |
+| `--atom-palette-blue-50` | `#eff6ff` | `bottom-sheet · hoverBackground`, `right-drawer · hoverBackground`, `settings-panel · hoverBackground` |
+| `--atom-palette-gray-100` | `#f1f5f9` | `left-nav · textColor` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `bottom-sheet · borderColor`, `right-drawer · borderColor`, `settings-panel · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `bottom-sheet · headerBackground`, `right-drawer · headerBackground`, `settings-panel · headerBackground` |
+| `--atom-palette-gray-700` | `#334155` | `left-nav · activeBackground` |
+| `--atom-palette-gray-800` | `#1e293b` | `bottom-sheet · textColor`, `left-nav · borderColor`, `left-nav · hoverBackground`, `right-drawer · textColor`, `settings-panel · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `left-nav · background` |
+| `--atom-palette-gray-950` | `#020617` | `left-nav · headerBackground` |
+| `--atom-palette-white` | `#ffffff` | `bottom-sheet · background`, `right-drawer · background`, `settings-panel · background` |
+| `--atom-radius-lg` | `12px` | `left-nav · borderRadius`, `right-drawer · borderRadius`, `settings-panel · borderRadius` |
+| `--atom-radius-xl` | `16px` | `bottom-sheet · borderRadius` |
+| `--atom-space-4` | `16px` | `bottom-sheet · padding`, `left-nav · padding`, `right-drawer · padding`, `settings-panel · padding` |
+
+## `pagination` Pagination (페이지네이션)
+
+Source: `components/ui/Pagination.tsx` · tokens: **5** · bindings: **8**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `default · activeBackground`, `rounded · activeBackground` |
+| `--atom-palette-gray-700` | `#334155` | `default · textColor`, `rounded · textColor` |
+| `--atom-palette-white` | `#ffffff` | `default · activeText`, `rounded · activeText` |
+| `--atom-radius-full` | `9999px` | `rounded · borderRadius` |
+| `--atom-radius-sm` | `4px` | `default · borderRadius` |
+
+## `progress` Progress (진행 상태 바)
+
+Source: `components/ui/Progress.tsx` · tokens: **4** · bindings: **6**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `default · fillColor` |
+| `--atom-palette-emerald-500` | `#10b981` | `success · fillColor` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · background`, `success · background` |
+| `--atom-radius-full` | `9999px` | `default · borderRadius`, `success · borderRadius` |
+
+## `radio` Radio (라디오 버튼)
+
+Source: `components/ui/Radio.tsx` · tokens: **3** · bindings: **3**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `default · activeColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `default · borderColor` |
+| `--atom-palette-gray-800` | `#1e293b` | `default · textColor` |
+
+## `rating` Rating (별점)
+
+Source: `components/ui/Rating.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · color` |
+
+## `select` Select (선택 상자)
+
+Source: `components/ui/Select.tsx` · tokens: **5** · bindings: **5**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-300` | `#cbd5e1` | `default · borderColor` |
+| `--atom-palette-gray-800` | `#1e293b` | `default · textColor` |
+| `--atom-palette-white` | `#ffffff` | `default · background` |
+| `--atom-radius-sm` | `4px` | `default · borderRadius` |
+| `--atom-space-2` | `8px` | `default · padding` |
+
+## `separator` Separator (구분선)
+
+Source: `components/ui/Separator.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `horizontal · color` |
+
+## `sheet` Sheet (바텀시트 & 드로어)
+
+Source: `components/ui/Sheet.tsx` · tokens: **9** · bindings: **12**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `bottom-action · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `side-detail · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `bottom-action · headerBackground`, `side-detail · headerBackground` |
+| `--atom-palette-gray-900` | `#0f172a` | `bottom-action · textColor`, `side-detail · textColor` |
+| `--atom-palette-white` | `#ffffff` | `bottom-action · background`, `side-detail · background` |
+| `--atom-radius-lg` | `12px` | `side-detail · borderRadius` |
+| `--atom-radius-xl` | `16px` | `bottom-action · borderRadius` |
+| `--atom-space-4` | `16px` | `bottom-action · padding` |
+| `--atom-space-5` | `20px` | `side-detail · padding` |
+
+## `sidebar` Sidebar & SideMenu (사이드바 / 사이드메뉴)
+
+Source: `components/ui/Sidebar.tsx` · tokens: **10** · bindings: **24**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `bordered · activeText`, `default · activeBackground`, `floating · activeBackground`, `pills · activeBackground` |
+| `--atom-palette-blue-50` | `#eff6ff` | `bordered · activeBackground` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `bordered · borderColor`, `default · borderColor`, `pills · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `floating · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `bordered · background`, `default · background` |
+| `--atom-palette-gray-700` | `#334155` | `bordered · textColor`, `default · textColor`, `floating · textColor`, `pills · textColor` |
+| `--atom-palette-white` | `#ffffff` | `default · activeText`, `floating · activeText`, `floating · background`, `pills · activeText`, `pills · background` |
+| `--atom-radius-full` | `9999px` | `pills · borderRadius` |
+| `--atom-radius-lg` | `12px` | `floating · borderRadius` |
+| `--atom-radius-sm` | `4px` | `bordered · borderRadius`, `default · borderRadius` |
+
+## `skeleton` Skeleton (스켈레톤 로더)
+
+Source: `components/ui/Skeleton.tsx` · tokens: **3** · bindings: **4**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `circle · background`, `default · background` |
+| `--atom-radius-full` | `9999px` | `circle · borderRadius` |
+| `--atom-radius-sm` | `4px` | `default · borderRadius` |
+
+## `slider` Slider (범위 슬라이더)
+
+Source: `components/ui/Slider.tsx` · tokens: **3** · bindings: **4**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `default · activeTrack`, `default · thumbBorder` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · trackBackground` |
+| `--atom-palette-white` | `#ffffff` | `default · thumbBackground` |
+
+## `stepper` Stepper (단계 표시)
+
+Source: `components/ui/Stepper.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · color` |
+
+## `switch` Switch (토글 스위치)
+
+Source: `components/ui/Switch.tsx` · tokens: **5** · bindings: **8**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-500` | `#3182f6` | `brand · activeBackground` |
+| `--atom-palette-emerald-500` | `#10b981` | `emerald · activeBackground` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `brand · inactiveBackground`, `emerald · inactiveBackground` |
+| `--atom-palette-white` | `#ffffff` | `brand · thumbColor`, `emerald · thumbColor` |
+| `--atom-radius-full` | `9999px` | `brand · borderRadius`, `emerald · borderRadius` |
+
+## `table` Table (데이터 테이블)
+
+Source: `components/ui/Table.tsx` · tokens: **4** · bindings: **4**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `standard · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `standard · headerBackground` |
+| `--atom-radius-lg` | `12px` | `standard · borderRadius` |
+| `--atom-space-3` | `12px` | `standard · cellPadding` |
+
+## `tabs` Tabs (탭 네비게이션)
+
+Source: `components/ui/Tabs.tsx` · tokens: **5** · bindings: **8**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-blue-500` | `#3182f6` | `pills · activeIndicator`, `underlined · activeIndicator`, `underlined · activeText` |
+| `--atom-palette-gray-700` | `#334155` | `pills · inactiveText`, `underlined · inactiveText` |
+| `--atom-palette-white` | `#ffffff` | `pills · activeText` |
+| `--atom-radius-full` | `9999px` | `pills · borderRadius` |
+| `--atom-radius-none` | `0px` | `underlined · borderRadius` |
+
+## `textarea` Textarea (다중행 입력)
+
+Source: `components/ui/Textarea.tsx` · tokens: **4** · bindings: **4**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-300` | `#cbd5e1` | `standard · borderColor` |
+| `--atom-palette-white` | `#ffffff` | `standard · background` |
+| `--atom-radius-md` | `8px` | `standard · borderRadius` |
+| `--atom-space-3` | `12px` | `standard · padding` |
+
+## `theme-switcher` ThemeSwitcher (theme-switcher)
+
+Source: `components/ui/ThemeSwitcher.tsx` · tokens: **5** · bindings: **5**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · borderColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `default · textColor` |
+| `--atom-palette-white` | `#ffffff` | `default · background` |
+| `--atom-radius-md` | `8px` | `default · borderRadius` |
+| `--atom-space-4` | `16px` | `default · padding` |
+
+## `toast` Toast (토스트 알림)
+
+Source: `components/ui/Toast.tsx` · tokens: **24** · bindings: **40**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-danger` | `#e11d48` | `danger · iconColor` |
+| `--atom-color-primary` | `#1b64da` | `info · iconColor` |
+| `--atom-color-success` | `#047857` | `success · iconColor` |
+| `--atom-color-warning` | `#b45309` | `warning · iconColor` |
+| `--atom-palette-amber-100` | `#fef3c7` | `warning · activeBackground` |
+| `--atom-palette-amber-200` | `#fde68a` | `warning · borderColor` |
+| `--atom-palette-amber-50` | `#fffbeb` | `warning · hoverBackground` |
+| `--atom-palette-blue-100` | `#dbeafe` | `info · activeBackground` |
+| `--atom-palette-blue-200` | `#bfdbfe` | `info · borderColor` |
+| `--atom-palette-blue-400` | `#60a5fa` | `action-undo · iconColor` |
+| `--atom-palette-blue-50` | `#eff6ff` | `info · hoverBackground` |
+| `--atom-palette-emerald-100` | `#d1fae5` | `success · activeBackground` |
+| `--atom-palette-emerald-200` | `#a7f3d0` | `success · borderColor` |
+| `--atom-palette-emerald-50` | `#ecfdf5` | `success · hoverBackground` |
+| `--atom-palette-gray-100` | `#f1f5f9` | `action-undo · textColor` |
+| `--atom-palette-gray-700` | `#334155` | `action-undo · activeBackground` |
+| `--atom-palette-gray-800` | `#1e293b` | `action-undo · borderColor`, `action-undo · hoverBackground` |
+| `--atom-palette-gray-900` | `#0f172a` | `action-undo · background`, `danger · textColor`, `info · textColor`, `success · textColor`, `warning · textColor` |
+| `--atom-palette-rose-100` | `#ffe4e6` | `danger · activeBackground` |
+| `--atom-palette-rose-200` | `#fecdd3` | `danger · borderColor` |
+| `--atom-palette-rose-50` | `#fff1f2` | `danger · hoverBackground` |
+| `--atom-palette-white` | `#ffffff` | `danger · background`, `info · background`, `success · background`, `warning · background` |
+| `--atom-radius-md` | `8px` | `action-undo · borderRadius`, `danger · borderRadius`, `info · borderRadius`, `success · borderRadius`, `warning · borderRadius` |
+| `--atom-space-4` | `16px` | `action-undo · padding`, `danger · padding`, `info · padding`, `success · padding`, `warning · padding` |
+
+## `toggle-group` ToggleGroup (토글 그룹)
+
+Source: `components/ui/ToggleGroup.tsx` · tokens: **1** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · color` |
+
+## `token-select` TokenSelect (토큰 검색 드롭다운)
+
+Source: `components/ui/TokenSelect.tsx` · tokens: **11** · bindings: **12**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `primary · focusBorderColor`, `subtle-surface · focusBorderColor` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `subtle-surface · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | `primary · borderColor` |
+| `--atom-palette-gray-50` | `#f8fafc` | `subtle-surface · background` |
+| `--atom-palette-gray-800` | `#1e293b` | `subtle-surface · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `primary · textColor` |
+| `--atom-palette-white` | `#ffffff` | `primary · background` |
+| `--atom-radius-md` | `8px` | `subtle-surface · borderRadius` |
+| `--atom-radius-sm` | `4px` | `primary · borderRadius` |
+| `--atom-space-2-5` | `10px` | `primary · paddingX` |
+| `--atom-space-3` | `12px` | `subtle-surface · paddingX` |
+
+## `tooltip` Tooltip (툴팁 말풍선)
+
+Source: `components/ui/Tooltip.tsx` · tokens: **4** · bindings: **6**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-palette-gray-800` | `#1e293b` | `light · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `default · background` |
+| `--atom-palette-white` | `#ffffff` | `default · textColor`, `light · background` |
+| `--atom-radius-sm` | `4px` | `default · borderRadius`, `light · borderRadius` |
+
+## `tree` Tree View (트리 뷰)
+
+Source: `components/ui/Tree.tsx` · tokens: **9** · bindings: **14**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-color-primary` | `#1b64da` | `explorer · activeText` |
+| `--atom-palette-blue-50` | `#eff6ff` | `explorer · activeBackground` |
+| `--atom-palette-blue-600` | `#1b64da` | `dark-sidebar · activeBackground` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `dark-sidebar · textColor`, `explorer · borderColor` |
+| `--atom-palette-gray-800` | `#1e293b` | `dark-sidebar · borderColor`, `explorer · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `dark-sidebar · background` |
+| `--atom-palette-white` | `#ffffff` | `dark-sidebar · activeText`, `explorer · background` |
+| `--atom-radius-md` | `8px` | `dark-sidebar · borderRadius`, `explorer · borderRadius` |
+| `--atom-space-3` | `12px` | `dark-sidebar · padding`, `explorer · padding` |

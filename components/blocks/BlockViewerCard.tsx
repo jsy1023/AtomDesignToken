@@ -56,7 +56,7 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
       id={block.id}
       className="scroll-mt-20 overflow-hidden"
     >
-      {/* 1. Shadcn Block Toolbar */}
+      {/* 1. Block Toolbar */}
       <div className="px-5 py-3 border-b border-(--border-subtle) bg-(--bg-secondary)/40 flex flex-wrap items-center justify-between gap-3">
         {/* Left: ID & Title */}
         <div className="flex items-center gap-3">
@@ -184,7 +184,7 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
           <div
             className={`w-full transition-all duration-300 mx-auto ${getViewportMaxWidth()} ${
               viewport !== 'desktop'
-                ? 'border border-(--border-strong) rounded-lg p-2 bg-(--bg-primary) shadow-sm'
+                ? 'border border-(--border-strong) rounded-lg p-2 bg-(--bg-primary)'
                 : ''
             }`}
           >

@@ -28,6 +28,11 @@ const GUIDE_SECTIONS: GuideSectionLink[] = [
     icon: BookOpen,
   },
   {
+    id: 'role-onboarding',
+    label: { ko: '역할별 시작하기', en: 'Start by Role', ja: '役割別スタート' },
+    icon: BookOpen,
+  },
+  {
     id: 'cli-reference',
     label: { ko: 'CLI 명령어 레퍼런스', en: 'CLI Reference', ja: 'CLI リファレンス' },
     icon: Terminal,
@@ -78,7 +83,7 @@ export function GuideDocsSidebar() {
           <span className="font-bold text-sm text-(--text-primary)">Documentation</span>
         </div>
         <Badge variant="neutral" className="font-mono text-[11px]">
-          v0.15.2
+          {locale === 'ko' ? '43종' : locale === 'ja' ? '43種' : '43'}
         </Badge>
       </div>
 

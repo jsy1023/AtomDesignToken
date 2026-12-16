@@ -17,6 +17,7 @@ export * from '../components/ui';
 
 // 2. Theme / Studio Engines & Utilities
 export * from '../lib/services/themeEngine';
+export * from '../lib/services/breakpoints';
 export * from '../lib/services/studioEngine';
 export * from '../lib/utils';
 export * from './refactorEngine';

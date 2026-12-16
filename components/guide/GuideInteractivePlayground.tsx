@@ -67,7 +67,7 @@ export function GuideInteractivePlayground() {
         {/* Playground Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1: Buttons & Badges */}
-          <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between">
+          <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h4 className="text-sm font-bold text-(--text-primary) ">
@@ -120,7 +120,7 @@ export function GuideInteractivePlayground() {
           </div>
 
           {/* Card 2: Interactive Input & Form */}
-          <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between">
+          <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h4 className="text-sm font-bold text-(--text-primary) ">
@@ -181,7 +181,7 @@ export function GuideInteractivePlayground() {
               </h4>
               <p className="atom-body-2 text-(--text-secondary) dark:text-(--text-muted) text-xs leading-relaxed">
                 {locale === 'en'
-                  ? 'Hovering triggers smooth elevation shadow and border highlight with a single semantic class.'
+                  ? 'Hovering triggers smooth elevation and border highlight with a single semantic class.'
                   : locale === 'ja'
                   ? 'ホバー時に滑らかなシャドウ上昇とボーダーハイライトが発動します。追加CSSなしでクラス1つで完成します。'
                   : '마우스를 올리면 부드러운 섀도우 상승과 테두리 하이라이트가 발동됩니다. 추가 CSS 코딩 없이 클래스 하나로 완성됩니다.'}

@@ -78,7 +78,7 @@ export const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProp
     return (
       <select
         ref={ref}
-        className={['w-full text-xs p-2 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-primary) text-(--text-primary) cursor-pointer focus:outline-none focus:border-(--accent-primary) focus:ring-1 focus:ring-(--accent-primary) transition', className].filter(Boolean).join(' ')}
+        className={['atom-native-select', className].filter(Boolean).join(' ')}
         {...props}
       >
         {children}

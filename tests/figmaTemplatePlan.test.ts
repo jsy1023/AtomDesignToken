@@ -13,7 +13,7 @@ const uiHtml = readFileSync('packages/figma-plugin/src/ui.html', 'utf8');
 describe('manifest templates as starting plans', () => {
   it('embeds a plan body for every template and each validates', () => {
     const plans = templatePlansFromManifest(manifest);
-    expect(plans.map((p) => p.id)).toEqual(['dashboard', 'mobile-detail-form', 'mobile-list']);
+    expect(plans.map((p) => p.id)).toEqual(['dashboard', 'list-detail', 'login', 'mobile-detail-form', 'mobile-list', 'settings']);
     for (const plan of plans) {
       expect(validateCompositionRequest(plan, manifest).report.ok).toBe(true);
     }

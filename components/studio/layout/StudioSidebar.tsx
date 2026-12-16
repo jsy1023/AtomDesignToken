@@ -107,7 +107,7 @@ export function StudioSidebar() {
               aria-label={item.title}
               className={`w-full flex items-center justify-start py-2 px-3 h-auto gap-2.5 text-xs font-semibold rounded-(--radius-sm) ${
                 isActive
-                  ? 'bg-(--text-primary) text-(--bg-primary) shadow-2xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary)-2xs'
                   : 'text-(--text-secondary) hover:text-(--text-primary)'
               }`}
             >
@@ -143,7 +143,7 @@ export function StudioSidebar() {
                   onClick={() => handleSelectComponent(comp.id)}
                   className={`w-full !justify-between text-left px-2.5 py-1.5 h-auto text-xs font-medium ${
                     isSelected
-                      ? 'bg-(--text-primary) text-(--bg-primary) font-semibold shadow-xs'
+                      ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
                       : 'hover:bg-(--bg-secondary) text-(--text-primary)'
                   }`}
                 >
@@ -185,7 +185,7 @@ export function StudioSidebar() {
               onClick={() => setPaletteCategoryFilter('status')}
               className={`w-full !justify-between text-left p-2.5 h-auto text-xs font-medium ${
                 paletteCategoryFilter === 'status'
-                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold shadow-xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
                   : 'hover:bg-(--bg-secondary) text-(--text-primary)'
               }`}
             >
@@ -205,7 +205,7 @@ export function StudioSidebar() {
               }}
               className={`w-full !justify-between text-left p-2.5 h-auto text-xs font-medium ${
                 paletteCategoryFilter === 'color' && colorFamilyFilter === 'all'
-                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold shadow-xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
                   : 'hover:bg-(--bg-secondary) text-(--text-primary)'
               }`}
             >
@@ -231,7 +231,7 @@ export function StudioSidebar() {
                     <span className="flex items-center gap-2 truncate">
                       <span
                         style={{ backgroundColor: fam.color }}
-                        className="w-2 h-2 rounded-full shrink-0 shadow-xs"
+                        className="w-2 h-2 rounded-full shrink-0"
                       />
                       <span className="truncate">{formatLocaleText(fam.label, locale)}</span>
                     </span>
@@ -247,7 +247,7 @@ export function StudioSidebar() {
               onClick={() => setPaletteCategoryFilter('size')}
               className={`w-full !justify-between text-left p-2.5 h-auto text-xs font-medium ${
                 paletteCategoryFilter === 'size'
-                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold shadow-xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
                   : 'hover:bg-(--bg-secondary) text-(--text-primary)'
               }`}
             >
@@ -269,7 +269,7 @@ export function StudioSidebar() {
               onClick={() => setPaletteCategoryFilter('radius')}
               className={`w-full !justify-between text-left p-2.5 h-auto text-xs font-medium ${
                 paletteCategoryFilter === 'radius'
-                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold shadow-xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
                   : 'hover:bg-(--bg-secondary) text-(--text-primary)'
               }`}
             >
@@ -288,7 +288,7 @@ export function StudioSidebar() {
               onClick={() => setPaletteCategoryFilter('typography')}
               className={`w-full !justify-between text-left p-2.5 h-auto text-xs font-medium ${
                 paletteCategoryFilter === 'typography'
-                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold shadow-xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
                   : 'hover:bg-(--bg-secondary) text-(--text-primary)'
               }`}
             >
@@ -307,7 +307,7 @@ export function StudioSidebar() {
               onClick={() => setPaletteCategoryFilter('all')}
               className={`w-full !justify-between text-left p-2.5 h-auto text-xs font-medium ${
                 paletteCategoryFilter === 'all'
-                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold shadow-xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
                   : 'hover:bg-(--bg-secondary) text-(--text-primary)'
               }`}
             >

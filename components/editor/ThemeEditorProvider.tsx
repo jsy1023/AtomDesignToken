@@ -49,7 +49,8 @@ interface ThemeEditorContextValue {
 
 const ThemeEditorContext = createContext<ThemeEditorContextValue | null>(null);
 
-const STORAGE_KEY = 'atom_design_system_theme_v2';
+export const THEME_STORAGE_KEY = 'atom_design_system_theme_v2';
+const STORAGE_KEY = THEME_STORAGE_KEY;
 const BRAND_STORAGE_KEY = 'atom_design_system_brand_v1';
 
 export function ThemeEditorProvider({ children }: { children: React.ReactNode }) {
@@ -133,7 +134,24 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
         }
         setTheme(parsed);
         applyThemeToDOM(parsed);
-        return;
+      } else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+        // 저장된 선택이 없을 때만 시스템 테마를 초기값으로 따른다.
+        // 저장하지 않으므로 사용자가 토글하면 그 선택이 우선한다.
+        const systemDark: ThemeConfig = {
+          ...DEFAULT_THEME_CONFIG,
+          color: {
+            ...DEFAULT_THEME_CONFIG.color,
+            bgPrimary: '#0a0a0a',
+            bgSecondary: '#141414',
+            textPrimary: '#ededed',
+            textSecondary: '#a0a0a0',
+            textMuted: '#71717a',
+            borderSubtle: '#222222',
+            borderStrong: '#333333',
+          },
+        };
+        setTheme(systemDark);
+        applyThemeToDOM(systemDark);
       }
     } catch {
       // ignore parse error
@@ -316,12 +334,15 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
 
   const applyFullTheme = useCallback(
     (newTheme: ThemeConfig) => {
+      // 상태까지 갱신해야 colorMode 표시와 다음 토글이 실제 테마를 기준으로 동작한다.
+      setTheme(newTheme);
       persistAndApply(newTheme);
     },
     [persistAndApply]
   );
 
   const resetTheme = useCallback(() => {
+    setTheme(DEFAULT_THEME_CONFIG);
     persistAndApply(DEFAULT_THEME_CONFIG);
   }, [persistAndApply]);
 

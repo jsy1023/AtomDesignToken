@@ -56,7 +56,7 @@ export function BadgeStudioPreview({
         paddingBottom: getPaletteValue(b.paddingY || ''),
         ...statusWrapperStyle,
       }}
-      className="text-xs font-mono font-bold inline-flex items-center gap-1.5 shadow-2xs transition-all"
+      className="text-xs font-mono font-bold inline-flex items-center gap-1.5-2xs transition-all"
     >
       {isLoading && <Loader2 className="w-3 h-3 animate-spin" />}
       <span>{formatLocaleText(variable?.name, locale)}</span>
@@ -98,7 +98,7 @@ export function CardStudioPreview({
         padding: getPaletteValue(b.padding || ''),
         ...statusWrapperStyle,
       }}
-      className="w-full max-w-sm flex flex-col gap-2 shadow-xs transition-all"
+      className="w-full max-w-sm flex flex-col gap-2 transition-all"
     >
       <div className="flex items-center justify-between">
         <h4 className="font-bold text-sm text-(--text-primary)">
@@ -160,7 +160,7 @@ export function AvatarStudioPreview({ getPaletteValue, b }: StudioPreviewItemPro
         color: getPaletteValue(b.textColor || ''),
         borderRadius: getPaletteValue(b.borderRadius || ''),
       }}
-      className="w-14 h-14 flex items-center justify-center font-bold text-base shadow-xs"
+      className="w-14 h-14 flex items-center justify-center font-bold text-base"
     >
       AT
     </div>
@@ -210,7 +210,7 @@ export function CalendarStudioPreview({ getPaletteValue, b }: StudioPreviewItemP
         backgroundColor: getPaletteValue(b.background || ''),
         borderRadius: getPaletteValue(b.borderRadius || ''),
       }}
-      className="p-3 border border-(--border-subtle) shadow-xs"
+      className="p-3 border border-(--border-subtle)"
     >
       <Calendar selected={new Date()} onSelect={() => {}} />
     </div>
@@ -308,7 +308,7 @@ export function ContainerStudioPreview({
             paddingTop: py,
             paddingBottom: py,
           }}
-          className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'} shadow-2xs transition-all`}
+          className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'}-2xs transition-all`}
         >
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-(--border-subtle)/60">
             <span className="font-mono text-[11px] font-bold text-(--accent-primary)">
@@ -350,7 +350,7 @@ export function LayoutStudioPreview({
     <div className="w-full max-w-lg transition-all" style={statusWrapperStyle}>
       {isAppShell ? (
         <div
-          className="border overflow-hidden shadow-2xs"
+          className="border overflow-hidden-2xs"
           style={{ borderColor: border, borderRadius: radius, backgroundColor: bg, color: text }}
         >
           <div
@@ -387,7 +387,7 @@ export function LayoutStudioPreview({
             <div
               key={n}
               style={{ borderColor: border, borderRadius: radius }}
-              className="p-3 bg-(--bg-primary) border text-center font-mono text-xs font-semibold shadow-2xs"
+              className="p-3 bg-(--bg-primary) border text-center font-mono text-xs font-semibold-2xs"
             >
               Grid #{n}
             </div>
@@ -403,7 +403,7 @@ export function LayoutStudioPreview({
             <div
               key={label}
               style={{ borderColor: border, borderRadius: radius }}
-              className="flex-1 px-3 py-2 bg-(--bg-primary) border text-center font-mono text-xs font-semibold shadow-2xs"
+              className="flex-1 px-3 py-2 bg-(--bg-primary) border text-center font-mono text-xs font-semibold-2xs"
             >
               {label}
             </div>
