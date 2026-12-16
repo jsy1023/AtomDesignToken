@@ -10,6 +10,8 @@ import {
   encodeVariantNamesStamp,
   figmaComponentSetName,
   planManifestSync,
+  planSlotHostFrames,
+  slotHostFrameName,
   planRemovedVariables,
   sha256Hex,
   validateAtomManifest,
@@ -267,5 +269,39 @@ describe('variant names stamp', () => {
     expect(
       decodeVariantNamesStamp(JSON.stringify({ v: 1, names: many }))
     ).toBeUndefined();
+  });
+});
+
+describe('slot host frames', () => {
+  it('plans a slot:<name> host per registered slot', () => {
+    expect(planSlotHostFrames(['default', 'header'])).toEqual([
+      { slot: 'default', frameName: 'slot:default', action: 'create' },
+      { slot: 'header', frameName: 'slot:header', action: 'create' },
+    ]);
+    expect(slotHostFrameName('default')).toBe('slot:default');
+  });
+
+  it('treats existing hosts in any legacy spelling as present', () => {
+    const specs = planSlotHostFrames(
+      ['default', 'header', 'footer'],
+      ['slot:default', 'slot/header', 'AtomSlot / footer', 'Title']
+    );
+    expect(specs.every((s) => s.action === 'present')).toBe(true);
+  });
+
+  it('drops duplicates and invalid slot names, tolerates absent slots', () => {
+    expect(planSlotHostFrames(undefined)).toEqual([]);
+    expect(planSlotHostFrames([])).toEqual([]);
+    expect(planSlotHostFrames(['default', 'default', ' bad name ', 'a/b', ''])).toEqual([
+      { slot: 'default', frameName: 'slot:default', action: 'create' },
+    ]);
+  });
+
+  it('slot changes alter the fingerprint so existing components update', () => {
+    const leaf = componentFingerprint(button({ slots: [] }));
+    const container = componentFingerprint(button({ slots: ['default'] }));
+    const legacy = componentFingerprint(button());
+    expect(container).not.toBe(leaf);
+    expect(leaf).not.toBe(legacy);
   });
 });

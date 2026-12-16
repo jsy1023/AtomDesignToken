@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { nextNavIndex } from './keyboardNav';
 
 export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   value?: string;
@@ -34,9 +35,17 @@ export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
-  ({ className = '', children, ...props }, ref) => (
+  ({ className = '', children, onKeyDown, ...props }, ref) => (
     <div
       ref={ref}
+      role="tablist"
+      onKeyDown={(e) => {
+        const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled])'));
+        const current = tabs.indexOf(document.activeElement as HTMLElement);
+        const next = current >= 0 ? nextNavIndex(e.key, current, tabs.length) : null;
+        if (next !== null) { e.preventDefault(); tabs[next].focus(); tabs[next].click(); }
+        onKeyDown?.(e);
+      }}
       className={`inline-flex items-center p-1 rounded-(--radius) bg-(--bg-secondary) text-sm border border-(--border-subtle) ${className}`}
       {...props}
     >
@@ -56,6 +65,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       type="button"
       role="tab"
       aria-selected={isActive}
+      tabIndex={props.tabIndex ?? (isActive || (active === undefined && ctx.value === undefined) ? 0 : -1)}
       onClick={(e) => { if (value !== undefined) ctx.select(value); onClick?.(e); }}
       className={`px-3 py-1.5 rounded-(--radius-sm) font-medium text-sm transition-colors ${
         isActive
@@ -79,6 +89,8 @@ export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
     return (
       <div
         ref={ref}
+        role="tabpanel"
+        tabIndex={0}
         className={`p-4 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) text-sm leading-relaxed ${className}`}
         {...props}
       >

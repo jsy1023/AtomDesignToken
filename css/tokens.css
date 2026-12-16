@@ -143,6 +143,11 @@
   --accent-primary-hover: var(--atom-color-primary-hover);
   --font-sans: var(--atom-font-sans);
   --font-mono: var(--atom-font-mono);
+  --radius: var(--atom-radius-md);
+  --radius-sm: var(--atom-radius-sm);
+  --radius-md: var(--atom-radius-md);
+  --radius-lg: var(--atom-radius-lg);
+  --radius-full: var(--atom-radius-full);
 
   /* Active Theme Preset (ocean-blue) */
   --atom-color-primary: var(--atom-palette-blue-500);
@@ -171,8 +176,15 @@
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
@@ -205,8 +217,15 @@
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
@@ -238,8 +257,15 @@
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -271,8 +297,15 @@
   --atom-border-strong: var(--atom-palette-gray-600);
   --border-strong: var(--atom-palette-gray-600);
   --atom-color-success: var(--atom-palette-emerald-400);
-  --atom-color-destructive: var(--atom-palette-rose-400);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-400) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-400) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-400);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-400) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-400) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-400);
+  --atom-color-danger: var(--atom-palette-rose-400);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-400) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-400) 12%, transparent);
   --radius: 10px;
   color-scheme: dark;
 }
@@ -304,8 +337,15 @@
   --atom-border-strong: var(--atom-palette-gray-700);
   --border-strong: var(--atom-palette-gray-700);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: 6px;
   color-scheme: dark;
 }
@@ -337,8 +377,15 @@
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -370,8 +417,15 @@
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: 14px;
   color-scheme: light;
 }
@@ -403,8 +457,15 @@
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: var(--atom-radius-xl);
   color-scheme: light;
 }
@@ -436,8 +497,15 @@
   --atom-border-strong: var(--atom-palette-gray-800);
   --border-strong: var(--atom-palette-gray-800);
   --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
   --atom-color-warning: var(--atom-palette-amber-500);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-500);
+  --atom-color-danger: var(--atom-palette-rose-500);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
@@ -469,8 +537,15 @@
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -502,8 +577,15 @@
   --atom-border-strong: #c1c1c1;
   --border-strong: #c1c1c1;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 14px;
   color-scheme: light;
 }
@@ -535,8 +617,15 @@
   --atom-border-strong: #9297a0;
   --border-strong: #9297a0;
   --atom-color-success: #006400;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #006400 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #006400 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 10px;
   color-scheme: light;
 }
@@ -568,8 +657,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 10px;
   color-scheme: light;
 }
@@ -601,8 +697,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 11px;
   color-scheme: light;
 }
@@ -634,8 +737,15 @@
   --atom-border-strong: #cdd1d6;
   --border-strong: #cdd1d6;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: light;
 }
@@ -667,8 +777,15 @@
   --atom-border-strong: #cccccc;
   --border-strong: #cccccc;
   --atom-color-success: #22c55e;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #22c55e 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #22c55e 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -700,8 +817,15 @@
   --atom-border-strong: #262626;
   --border-strong: #262626;
   --atom-color-success: #0fa336;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #0fa336 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #0fa336 12%, transparent);
   --atom-color-warning: #f4b400;
+  --atom-color-warning-hover: color-mix(in srgb, #f4b400 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f4b400 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: dark;
 }
@@ -733,8 +857,15 @@
   --atom-border-strong: #3a3a3a;
   --border-strong: #3a3a3a;
   --atom-color-success: #5fa657;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #5fa657 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #5fa657 12%, transparent);
   --atom-color-warning: #d4a017;
+  --atom-color-warning-hover: color-mix(in srgb, #d4a017 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #d4a017 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: dark;
 }
@@ -766,8 +897,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -799,8 +937,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #5db872;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #5db872 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #5db872 12%, transparent);
   --atom-color-warning: #d4a017;
+  --atom-color-warning-hover: color-mix(in srgb, #d4a017 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #d4a017 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -832,8 +977,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #22c55e;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #22c55e 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #22c55e 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -865,8 +1017,15 @@
   --atom-border-strong: #3a3a3a;
   --border-strong: #3a3a3a;
   --atom-color-success: #22c55e;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #22c55e 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #22c55e 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -898,8 +1057,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-xl);
   color-scheme: light;
 }
@@ -931,8 +1097,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -964,8 +1137,15 @@
   --atom-border-strong: #333333;
   --border-strong: #333333;
   --atom-color-success: #33d17a;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #33d17a 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #33d17a 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -997,8 +1177,15 @@
   --atom-border-strong: #cfcdc4;
   --border-strong: #cfcdc4;
   --atom-color-success: #1f8a65;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #1f8a65 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #1f8a65 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1030,8 +1217,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -1063,8 +1257,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1096,8 +1297,15 @@
   --atom-border-strong: #d6d3d1;
   --border-strong: #d6d3d1;
   --atom-color-success: #16a34a;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #16a34a 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #16a34a 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1129,8 +1337,15 @@
   --atom-border-strong: #dcdee0;
   --border-strong: #dcdee0;
   --atom-color-success: #16a34a;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #16a34a 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #16a34a 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1162,8 +1377,15 @@
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
   --atom-color-success: #03904a;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #03904a 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #03904a 12%, transparent);
   --atom-color-warning: #f13a2c;
+  --atom-color-warning-hover: color-mix(in srgb, #f13a2c 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f13a2c 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: dark;
 }
@@ -1195,8 +1417,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #1ea64a;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #1ea64a 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #1ea64a 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1228,8 +1457,15 @@
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
   --atom-color-success: #22c55e;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #22c55e 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #22c55e 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 10px;
   color-scheme: dark;
 }
@@ -1261,8 +1497,15 @@
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
   --atom-color-success: #00ca8e;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #00ca8e 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #00ca8e 12%, transparent);
   --atom-color-warning: #ffcf25;
+  --atom-color-warning-hover: color-mix(in srgb, #ffcf25 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #ffcf25 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -1294,8 +1537,15 @@
   --atom-border-strong: #c2c2c2;
   --border-strong: #c2c2c2;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
@@ -1327,8 +1577,15 @@
   --atom-border-strong: #161616;
   --border-strong: #161616;
   --atom-color-success: #24a148;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #24a148 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #24a148 12%, transparent);
   --atom-color-warning: #f1c21b;
+  --atom-color-warning-hover: color-mix(in srgb, #f1c21b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f1c21b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: light;
 }
@@ -1360,8 +1617,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #0bdf50;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #0bdf50 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #0bdf50 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1393,8 +1657,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-xl);
   color-scheme: light;
 }
@@ -1426,8 +1697,15 @@
   --atom-border-strong: #34343a;
   --border-strong: #34343a;
   --atom-color-success: #27a644;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #27a644 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #27a644 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -1459,8 +1737,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -1492,8 +1777,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #31a24c;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #31a24c 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #31a24c 12%, transparent);
   --atom-color-warning: #f7b928;
+  --atom-color-warning-hover: color-mix(in srgb, #f7b928 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f7b928 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: light;
 }
@@ -1525,8 +1817,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1558,8 +1857,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1591,8 +1897,15 @@
   --atom-border-strong: #c7cad5;
   --border-strong: #c7cad5;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1624,8 +1937,15 @@
   --atom-border-strong: #c7c7c7;
   --border-strong: #c7c7c7;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1657,8 +1977,15 @@
   --atom-border-strong: #c1ccd6;
   --border-strong: #c1ccd6;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1690,8 +2017,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1723,8 +2057,15 @@
   --atom-border-strong: #d8d9da;
   --border-strong: #d8d9da;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: light;
 }
@@ -1756,8 +2097,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #007d48;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #007d48 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #007d48 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-2xl);
   color-scheme: light;
 }
@@ -1789,8 +2137,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: light;
 }
@@ -1822,8 +2177,15 @@
   --atom-border-strong: #c8c4be;
   --border-strong: #c8c4be;
   --atom-color-success: #1aae39;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #1aae39 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #1aae39 12%, transparent);
   --atom-color-warning: #dd5b00;
+  --atom-color-warning-hover: color-mix(in srgb, #dd5b00 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #dd5b00 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1855,8 +2217,15 @@
   --atom-border-strong: #5e5e5e;
   --border-strong: #5e5e5e;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #df6500;
+  --atom-color-warning-hover: color-mix(in srgb, #df6500 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #df6500 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-xs);
   color-scheme: light;
 }
@@ -1888,8 +2257,15 @@
   --atom-border-strong: #d4d4d4;
   --border-strong: #d4d4d4;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1921,8 +2297,15 @@
   --atom-border-strong: #646262;
   --border-strong: #646262;
   --atom-color-success: #30d158;
-  --atom-color-destructive: #ff3b30;
+  --atom-color-success-hover: color-mix(in srgb, #30d158 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #30d158 12%, transparent);
   --atom-color-warning: #ff9f0a;
+  --atom-color-warning-hover: color-mix(in srgb, #ff9f0a 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #ff9f0a 12%, transparent);
+  --atom-color-destructive: #ff3b30;
+  --atom-color-danger: #ff3b30;
+  --atom-color-danger-hover: color-mix(in srgb, #ff3b30 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #ff3b30 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
@@ -1954,8 +2337,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -1987,8 +2377,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -2020,8 +2417,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-xl);
   color-scheme: light;
 }
@@ -2053,8 +2457,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #c81b3a;
+  --atom-color-warning-hover: color-mix(in srgb, #c81b3a 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #c81b3a 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2086,8 +2497,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: light;
 }
@@ -2119,8 +2537,15 @@
   --atom-border-strong: rgba(255,255,255,0.16);
   --border-strong: rgba(255,255,255,0.16);
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -2152,8 +2577,15 @@
   --atom-border-strong: #000000;
   --border-strong: #000000;
   --atom-color-success: #8dc572;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #8dc572 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #8dc572 12%, transparent);
   --atom-color-warning: #f0ad4e;
+  --atom-color-warning-hover: color-mix(in srgb, #f0ad4e 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f0ad4e 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
@@ -2185,8 +2617,15 @@
   --atom-border-strong: #202020;
   --border-strong: #202020;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 10px;
   color-scheme: light;
 }
@@ -2218,8 +2657,15 @@
   --atom-border-strong: rgba(255,255,255,0.14);
   --border-strong: rgba(255,255,255,0.14);
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -2251,8 +2697,15 @@
   --atom-border-strong: #191c1f;
   --border-strong: #191c1f;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -2284,8 +2737,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2317,8 +2777,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2350,8 +2817,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2383,8 +2857,15 @@
   --atom-border-strong: #000000;
   --border-strong: #000000;
   --atom-color-success: #007a5a;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #007a5a 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #007a5a 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2416,8 +2897,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-xl);
   color-scheme: light;
 }
@@ -2449,8 +2937,15 @@
   --atom-border-strong: #a8c3de;
   --border-strong: #a8c3de;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #ea2261;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #9b6829;
+  --atom-color-warning-hover: color-mix(in srgb, #9b6829 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #9b6829 12%, transparent);
+  --atom-color-destructive: #ea2261;
+  --atom-color-danger: #ea2261;
+  --atom-color-danger-hover: color-mix(in srgb, #ea2261 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #ea2261 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2482,8 +2977,15 @@
   --atom-border-strong: #c7c7c7;
   --border-strong: #c7c7c7;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2515,8 +3017,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2548,8 +3057,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2581,8 +3097,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2614,8 +3137,15 @@
   --atom-border-strong: #a1a1a1;
   --border-strong: #a1a1a1;
   --atom-color-success: #0070f3;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #0070f3 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #0070f3 12%, transparent);
   --atom-color-warning: #f5a623;
+  --atom-color-warning-hover: color-mix(in srgb, #f5a623 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f5a623 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2647,8 +3177,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: 6px;
   color-scheme: light;
 }
@@ -2680,8 +3217,15 @@
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -2713,8 +3257,15 @@
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: dark;
 }
@@ -2746,8 +3297,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
@@ -2779,8 +3337,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -2812,8 +3377,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #ffd11a;
+  --atom-color-warning-hover: color-mix(in srgb, #ffd11a 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #ffd11a 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -2845,8 +3417,15 @@
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: dark;
 }
@@ -2878,8 +3457,15 @@
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
-  --atom-color-destructive: #f43f5e;
+  --atom-color-success-hover: color-mix(in srgb, #10b981 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #10b981 12%, transparent);
   --atom-color-warning: #f59e0b;
+  --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
+  --atom-color-destructive: #f43f5e;
+  --atom-color-danger: #f43f5e;
+  --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -3666,4 +4252,44 @@
   --atom-theme-switcher-default-borderColor: var(--atom-border-subtle);
   --atom-theme-switcher-default-borderRadius: var(--atom-radius-md);
   --atom-theme-switcher-default-padding: var(--atom-space-4);
+}
+
+[data-component="bottom-nav"][data-variable="pills"],
+.atom-bottom-nav--pills {
+  --atom-bottom-nav-pills-activeBackground: var(--atom-color-primary);
+  --atom-bottom-nav-pills-activeText: var(--atom-palette-white);
+  --atom-bottom-nav-pills-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-pills-borderRadius: var(--atom-radius-full);
+  --atom-bottom-nav-pills-paddingX: var(--atom-space-3);
+  --atom-bottom-nav-pills-paddingY: var(--atom-space-1);
+}
+
+[data-component="bottom-nav"][data-variable="segmented"],
+.atom-bottom-nav--segmented {
+  --atom-bottom-nav-segmented-activeBackground: var(--atom-color-primary);
+  --atom-bottom-nav-segmented-activeText: var(--atom-palette-white);
+  --atom-bottom-nav-segmented-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-segmented-borderRadius: var(--atom-radius-sm);
+  --atom-bottom-nav-segmented-paddingX: var(--atom-space-3);
+  --atom-bottom-nav-segmented-paddingY: var(--atom-space-1);
+}
+
+[data-component="bottom-nav"][data-variable="default"],
+.atom-bottom-nav--default {
+  --atom-bottom-nav-default-activeBackground: var(--atom-palette-gray-200);
+  --atom-bottom-nav-default-activeText: var(--atom-text-primary);
+  --atom-bottom-nav-default-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-default-borderRadius: var(--atom-radius-sm);
+  --atom-bottom-nav-default-paddingX: var(--atom-space-3);
+  --atom-bottom-nav-default-paddingY: var(--atom-space-1);
+}
+
+[data-component="bottom-nav"][data-variable="tabs"],
+.atom-bottom-nav--tabs {
+  --atom-bottom-nav-tabs-activeBackground: var(--atom-bg-primary);
+  --atom-bottom-nav-tabs-activeText: var(--atom-color-primary);
+  --atom-bottom-nav-tabs-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-tabs-borderRadius: var(--atom-radius-none);
+  --atom-bottom-nav-tabs-paddingX: var(--atom-space-4);
+  --atom-bottom-nav-tabs-paddingY: var(--atom-space-2);
 }

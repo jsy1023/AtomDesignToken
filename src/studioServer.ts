@@ -27,6 +27,27 @@ import {
   resolveManifestPaths,
   writeAtomManifest,
 } from '../lib/services/atomManifest';
+import {
+  EXAMPLE_COMPOSITION_PLAN,
+  parseCompositionPlanJson,
+  validateCompositionRequest,
+} from '../packages/figma-plugin/src/compositionPlan';
+import {
+  aiInstructionsStatus,
+  refreshAiInstructions,
+} from '../lib/services/aiInstructions';
+import { buildComponentPreviewList } from '../lib/services/studioPreviews';
+import { parseTokenSearchQuery, searchStudioTokens } from '../lib/services/studioTokenSearch';
+
+function readProjectFile(cwd: string, file: string): string | null {
+  try { return fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { return null; }
+}
+function refreshInstructionsFor(cwd: string) {
+  const { registry } = loadProjectRegistry(cwd);
+  const { manifest } = buildAtomManifest(cwd, registry);
+  return refreshAiInstructions(manifest, (f) => readProjectFile(cwd, f),
+    (f, content) => fs.writeFileSync(path.join(cwd, f), content));
+}
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10MB guard
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
@@ -80,7 +101,11 @@ function readRequestBody(req: http.IncomingMessage): Promise<string> {
 }
 
 function sendJson(res: http.ServerResponse, statusCode: number, data: unknown) {
-  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+  });
   res.end(JSON.stringify(data));
 }
 
@@ -133,9 +158,28 @@ export function startLocalTokenStudio(
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://localhost:${port}`);
-    const isCodeWriteEndpoint =
-      url.pathname === '/api/studio/components' || url.pathname === '/api/studio/import';
-    const allowFigmaNull = !isCodeWriteEndpoint;
+    // Origin "null" (Figma plugin, but also any sandboxed iframe on any
+    // site) is only trusted for reads and plan validation. Every endpoint
+    // that writes project files requires a localhost origin (or none).
+    const isFigmaNullAllowed =
+      req.method === 'GET' || url.pathname === '/api/studio/plan/validate';
+    const allowFigmaNull = isFigmaNullAllowed;
+
+    // DNS-rebinding guard: a public hostname resolving to 127.0.0.1 must
+    // not reach the studio. Only loopback Host headers (or the explicitly
+    // configured bind host) are accepted.
+    const hostHeader = (req.headers.host || '').toLowerCase();
+    const hostName = hostHeader.startsWith('[')
+      ? hostHeader.slice(0, hostHeader.indexOf(']') + 1)
+      : hostHeader.split(':')[0];
+    const allowedHosts = new Set(['localhost', '127.0.0.1', '[::1]', host.toLowerCase()]);
+    if (hostHeader && !allowedHosts.has(hostName)) {
+      sendJson(res, 403, {
+        success: false,
+        error: 'Forbidden: Local Studio only accepts loopback Host headers.',
+      });
+      return;
+    }
 
     if (!applyCorsHeaders(req, res, allowFigmaNull)) {
       sendJson(res, 403, {
@@ -161,6 +205,82 @@ export function startLocalTokenStudio(
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error';
         sendJson(res, 500, { success: false, error: msg });
+      }
+      return;
+    }
+
+    if (url.pathname === '/api/studio/instructions' && req.method === 'GET') {
+      try {
+        const { registry } = loadProjectRegistry(cwd);
+        const { manifest } = buildAtomManifest(cwd, registry);
+        sendJson(res, 200, {
+          success: true,
+          instructions: aiInstructionsStatus(manifest, (f) => readProjectFile(cwd, f)),
+          manifestContentHash: manifest.contentHash,
+        });
+      } catch (err: unknown) {
+        sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+      }
+      return;
+    }
+
+    // 0.5 Templates from manifest + composition plan validation (studio <-> AI plan)
+    if (url.pathname === '/api/studio/templates' && req.method === 'GET') {
+      try {
+        const { registry } = loadProjectRegistry(cwd);
+        const { manifest, templateErrors } = buildAtomManifest(cwd, registry);
+        sendJson(res, 200, {
+          success: true,
+          templates: manifest.templates,
+          templateErrors,
+          examplePlan: EXAMPLE_COMPOSITION_PLAN,
+          manifestContentHash: manifest.contentHash,
+        });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error';
+        sendJson(res, 500, { success: false, error: msg });
+      }
+      return;
+    }
+
+    if (url.pathname === '/api/studio/plan/validate' && req.method === 'POST') {
+      try {
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || '{}') as { request?: unknown; requestText?: unknown };
+        let request: unknown = body.request;
+        if (typeof body.requestText === 'string') {
+          const parsed = parseCompositionPlanJson(body.requestText);
+          if (parsed.error) {
+            sendJson(res, 400, { success: false, error: parsed.error.message, issue: parsed.error });
+            return;
+          }
+          request = parsed.request;
+        }
+        if (request === undefined) {
+          sendJson(res, 400, { success: false, error: 'Missing request or requestText.' });
+          return;
+        }
+        const { registry } = loadProjectRegistry(cwd);
+        const { manifest } = buildAtomManifest(cwd, registry);
+        const result = validateCompositionRequest(request, manifest);
+        sendJson(res, 200, { success: true, plan: result.plan, report: result.report });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Invalid JSON payload';
+        sendJson(res, 400, { success: false, error: msg });
+      }
+      return;
+    }
+
+    // 0.6 Token search/filter over the SSOT (q, tier, type, family, used, limit, offset)
+    if (url.pathname === '/api/studio/tokens' && req.method === 'GET') {
+      try {
+        const ssot = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+        const { registry } = loadProjectRegistry(cwd);
+        const { manifest } = buildAtomManifest(cwd, registry);
+        const result = searchStudioTokens(ssot, manifest, parseTokenSearchQuery(url.searchParams));
+        sendJson(res, 200, { success: true, ...result, manifestContentHash: manifest.contentHash });
+      } catch (err: unknown) {
+        sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
       }
       return;
     }
@@ -206,6 +326,7 @@ export function startLocalTokenStudio(
             filesWritten: result.filesWritten,
             registry: result.registry,
             templateErrors: result.templateErrors,
+            instructions: refreshInstructionsFor(cwd),
           });
           return;
         }
@@ -245,6 +366,7 @@ export function startLocalTokenStudio(
           filesWritten: saved.filesWritten,
           registry: saved.registry,
           templateErrors: saved.templateErrors,
+          instructions: refreshInstructionsFor(cwd),
         });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Sync failed';
@@ -327,6 +449,20 @@ export function startLocalTokenStudio(
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Import failed';
         sendJson(res, 400, { success: false, errors: [msg] });
+      }
+      return;
+    }
+
+    if (url.pathname === '/api/studio/component-previews' && req.method === 'GET') {
+      try {
+        const { registry } = loadProjectRegistry(cwd);
+        const { manifest } = buildAtomManifest(cwd, registry);
+        sendJson(res, 200, {
+          success: true,
+          ...buildComponentPreviewList(manifest, (id) => resolveProjectComponentFile(cwd, id)),
+        });
+      } catch (err: unknown) {
+        sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
       }
       return;
     }
@@ -584,6 +720,7 @@ function getStudioHtml(): string {
       <button class="tab-btn active" id="tab-btn-components" onclick="switchTab('components')">🧩 컴포넌트 레지스트리 (<span id="comp-count">0</span>)</button>
       <button class="tab-btn" id="tab-btn-submit" onclick="switchTab('submit')">🤖 AI 컴포넌트 양식 제출</button>
       <button class="tab-btn" id="tab-btn-tokens" onclick="switchTab('tokens')">🎛️ 빠른 토큰 &amp; CSS</button>
+      <button class="tab-btn" id="tab-btn-templates" onclick="switchTab('templates')">🧱 템플릿 &amp; Composition Plan</button>
     </div>
 
     <!-- TAB 1: Component Registry Inspector -->
@@ -637,6 +774,13 @@ function getStudioHtml(): string {
             <input type="text" id="quick-radius" value="8px" />
           </div>
           <button class="btn btn-primary" onclick="saveQuickTokens()">토큰 저장 및 CSS 재컴파일</button>
+          <div class="field" style="margin-top:18px;">
+            <label>토큰 검색 (id·경로·값·설명, tier/type/family/used 필터는 API 쿼리)</label>
+            <input type="text" id="token-search-q" placeholder="예: primary, space, blue" />
+          </div>
+          <button class="btn" onclick="searchTokens()">🔍 토큰 검색</button>
+          <span class="meta-mono" id="token-search-status"></span>
+          <div id="token-search-results" class="cards" style="margin-top:10px;"></div>
         </div>
         <div>
           <div class="spec-card">
@@ -650,6 +794,29 @@ function getStudioHtml(): string {
           </div>
         </div>
       </div>
+    </section>
+    <!-- TAB 4: Templates & Composition Plan -->
+    <section id="tab-templates" class="panel hidden">
+      <h2 style="font-size:15px; font-weight:800; margin-bottom:6px;">템플릿 (manifest 등록)</h2>
+      <p class="desc">atom.manifest.json에 등록된 templates/*.template.json 목록이에요.</p>
+      <div id="template-list" class="cards"></div>
+      <h2 style="font-size:15px; font-weight:800; margin:20px 0 6px;">컴포넌트 미리보기 (manifest 등록)</h2>
+      <p class="desc" id="preview-counts">등록 컴포넌트와 로컬 미리보기 가능 여부예요.</p>
+      <div id="preview-list" class="cards"></div>
+      <h2 style="font-size:15px; font-weight:800; margin:20px 0 6px;">AI 지시문 상태</h2>
+      <p class="desc">토큰을 저장하면 manifest 기준으로 자동 재생성돼요.</p>
+      <div id="instructions-status" class="meta-mono"></div>
+      <h2 style="font-size:15px; font-weight:800; margin:20px 0 6px;">Composition Plan 검증</h2>
+      <p class="desc">AI가 만든 plan JSON을 붙여넣으면 manifest 기준으로 검증해요. 등록 안 된 컴포넌트·raw 값은 거부돼요.</p>
+      <div class="field"><textarea id="plan-json"></textarea></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <span class="meta-mono" id="plan-status"></span>
+        <span style="display:flex; gap:8px;">
+          <button class="btn" onclick="loadExamplePlan()">✨ 예제 plan 채우기</button>
+          <button class="btn btn-primary" onclick="validatePlan()">검증하기</button>
+        </span>
+      </div>
+      <pre id="plan-report" class="meta-mono" style="white-space:pre-wrap; margin-top:12px;"></pre>
     </section>
   </div>
 
@@ -669,10 +836,78 @@ function getStudioHtml(): string {
     }
 
     function switchTab(name) {
-      ['components', 'submit', 'tokens'].forEach((t) => {
+      ['components', 'submit', 'tokens', 'templates'].forEach((t) => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
         document.getElementById('tab-btn-' + t).classList.toggle('active', t === name);
       });
+      if (name === 'templates') loadTemplates();
+    }
+
+    let examplePlanState = null;
+    async function loadTemplates() {
+      const res = await fetch('/api/studio/templates');
+      const data = await res.json();
+      examplePlanState = data.examplePlan;
+      const el = document.getElementById('template-list');
+      el.innerHTML = (data.templates || []).map((t) =>
+        '<div class="spec-card"><div class="spec-title">' + esc(t.name) + '</div>' +
+        '<div class="meta-mono" style="margin-top:6px;">' + esc(t.path) + '<br>컴포넌트: ' +
+        esc((t.componentRefs || []).join(', ')) + '<br>토큰: ' + esc((t.tokenRefs || []).join(', ')) +
+        '</div></div>').join('') || '<p class="desc">등록된 템플릿이 없어요.</p>';
+      const prev = await (await fetch('/api/studio/component-previews')).json();
+      document.getElementById('preview-counts').textContent =
+        '등록 ' + prev.counts.total + '개 · 설치됨 ' + prev.counts.installed + '개 · 미리보기 가능 ' + prev.counts.previewAvailable + '개';
+      document.getElementById('preview-list').innerHTML = (prev.previews || []).map((p) =>
+        '<div class="spec-card"><div class="spec-title">' + esc(p.name) + '</div>' +
+        '<div class="meta-mono" style="margin-top:6px;">' + esc(p.id) + ' · ' + esc(p.figmaComponentSetName) +
+        '<br>' + (p.previewAvailable ? '🖼 ' + esc(p.previewRelPath) : '⬜ 미리보기 없음 (add ' + esc(p.id) + ')') +
+        (p.variants.length ? '<br>variant: ' + esc(p.variants.join(', ')) : '') +
+        '</div></div>').join('');
+      const ins = await (await fetch('/api/studio/instructions')).json();
+      document.getElementById('instructions-status').textContent =
+        (ins.instructions || []).map((i) => (i.inSync ? '✅ ' : i.present ? '🔄 ' : '⬜ ') + i.file).join('  ·  ');
+      if (data.templateErrors && data.templateErrors.length) {
+        document.getElementById('plan-status').textContent = '템플릿 오류: ' + data.templateErrors.join(' / ');
+      }
+    }
+
+    function loadExamplePlan() {
+      if (examplePlanState) document.getElementById('plan-json').value = JSON.stringify(examplePlanState, null, 2);
+    }
+
+    async function validatePlan() {
+      const text = document.getElementById('plan-json').value;
+      const res = await fetch('/api/studio/plan/validate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestText: text }),
+      });
+      const data = await res.json();
+      const reportEl = document.getElementById('plan-report');
+      if (!data.success) {
+        document.getElementById('plan-status').textContent = '❌ ' + data.error;
+        reportEl.textContent = '';
+        return;
+      }
+      const r = data.report;
+      document.getElementById('plan-status').textContent = r.ok
+        ? '✅ 검증 통과 · 노드 ' + r.nodeCount + '개'
+        : '❌ 검증 실패 · 오류 ' + r.errors.length + '건';
+      reportEl.textContent = JSON.stringify(r, null, 2);
+    }
+
+    async function searchTokens() {
+      const q = document.getElementById('token-search-q').value.trim();
+      const res = await fetch('/api/studio/tokens?limit=30' + (q ? '&q=' + encodeURIComponent(q) : ''));
+      const data = await res.json();
+      document.getElementById('token-search-status').textContent = data.success
+        ? '총 ' + data.total + '개 중 ' + data.tokens.length + '개 표시'
+        : '❌ ' + data.error;
+      document.getElementById('token-search-results').innerHTML = (data.tokens || []).map((t) =>
+        '<div class="spec-card"><div class="spec-title">' + esc(t.id || t.path) + '</div>' +
+        '<div class="meta-mono" style="margin-top:6px;">' + esc(t.path) + ' · ' + esc(t.tier) +
+        (t.type ? ' · ' + esc(t.type) : '') + '<br>' + esc(t.value) +
+        (t.used ? '<br>사용 중: ' + esc(t.usedByComponents.join(', ')) : '<br>미사용') +
+        '</div></div>').join('');
     }
 
     async function loadRegistry() {

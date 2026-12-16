@@ -6,6 +6,7 @@ export interface SliderProps {
   max?: number;
   step?: number;
   onChange?: (val: number) => void;
+  'aria-label'?: string;
   className?: string;
 }
 
@@ -15,6 +16,7 @@ export const Slider: React.FC<SliderProps> = ({
   max = 100,
   step = 1,
   onChange,
+  'aria-label': ariaLabel,
   className = '',
 }) => {
   return (
@@ -26,6 +28,7 @@ export const Slider: React.FC<SliderProps> = ({
         step={step}
         value={value}
         onChange={(e) => onChange?.(Number(e.target.value))}
+        aria-label={ariaLabel}
         className="atom-slider-input"
       />
     </div>

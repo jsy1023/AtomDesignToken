@@ -11,6 +11,7 @@ import {
   encodeVariantNamesStamp,
   pascalCaseId,
   planManifestSync,
+  planSlotHostFrames,
   planRemovedVariables,
   sha256Hex,
   validateAtomManifest,
@@ -19,11 +20,14 @@ import {
   type ExistingFigmaComponent,
   type ManifestSyncPlanEntry,
 } from './manifestSync';
+import { formatBatchProgressLine, planBatchSync, runBatchSync, type BatchItemStatus } from './batchSync';
 import {
   compositionCanAssemble,
   figmaAutoLayoutAlignment,
+  figmaSlotFrameNames,
   formatCompositionReportLines,
   parseCompositionPlanJson,
+  pickVariantByAxes,
   planCompositionAssembly,
   validateCompositionRequest,
   type AssemblyStep,
@@ -682,6 +686,49 @@ function collectExistingFigmaComponents(): {
   return { existing, nodeById };
 }
 
+
+/**
+ * Ensures every registered slot has a `slot:<name>` host frame inside each
+ * variant component, so composition assembly can place children inside
+ * instances instead of the wrapper fallback. Idempotent: existing hosts
+ * (any legacy spelling) are kept, missing ones are appended as empty
+ * auto-layout frames. Returns how many hosts were created.
+ */
+function ensureSlotHostFrames(
+  node: ComponentSetNode | ComponentNode,
+  slots: string[] | undefined
+): number {
+  if (!slots || slots.length === 0) return 0;
+  const variants: ComponentNode[] =
+    node.type === 'COMPONENT_SET'
+      ? (node.children.filter((c) => c.type === 'COMPONENT') as ComponentNode[])
+      : [node as ComponentNode];
+  let created = 0;
+  for (const variant of variants) {
+    let names: string[] = [];
+    try {
+      names = variant.findAll(() => true).map((n: SceneNode) => n.name);
+    } catch (e) {}
+    for (const spec of planSlotHostFrames(slots, names)) {
+      if (spec.action !== 'create') continue;
+      const host = figma.createFrame();
+      host.name = spec.frameName;
+      host.layoutMode = 'VERTICAL';
+      host.primaryAxisSizingMode = 'AUTO';
+      host.counterAxisSizingMode = 'AUTO';
+      host.fills = [];
+      host.strokes = [];
+      try {
+        variant.appendChild(host);
+        created++;
+      } catch (e) {
+        host.remove();
+      }
+    }
+  }
+  return created;
+}
+
 function buildVariantComponents(setSpec: any): ComponentNode[] {
   const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
   const compNodes: ComponentNode[] = [];
@@ -902,6 +949,9 @@ async function renderCapturedComponents(payload: any) {
   const createdNodes: SceneNode[] = [];
   const retainedVariants: string[] = [];
   const counts = { created: 0, updated: 0, unchanged: 0, adopted: 0 };
+  let slotHostsCreated = 0;
+  const slotsById: Record<string, string[] | undefined> = {};
+  for (const c of effectiveManifest.components) slotsById[c.id] = c.slots;
   let totalVariants = 0;
 
   // New sets go below whatever AtomSystem content is already on this page.
@@ -912,11 +962,18 @@ async function renderCapturedComponents(payload: any) {
     }
   }
 
-  for (const setSpec of sets) {
+  const batchPlan = planBatchSync<{ componentId: string; setSpec: any }>(
+    sets.map((setSpec: any) => ({ componentId: setSpec.componentId, setSpec })),
+    {
+      batchSize: typeof payload?.batchSize === 'number' ? payload.batchSize : undefined,
+      completedIds: Array.isArray(payload?.completedIds) ? payload.completedIds : undefined,
+    }
+  );
+  const batchSummary = await runBatchSync(batchPlan, async ({ setSpec }): Promise<BatchItemStatus> => {
     const entry = entryById[setSpec.componentId];
     const variantScenes = Array.isArray(setSpec.variants) ? setSpec.variants : [];
     totalVariants += variantScenes.length;
-    if (!entry) continue;
+    if (!entry) return 'unchanged';
     const sceneHash = sha256Hex(canonicalStringify(variantScenes));
     const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
 
@@ -933,18 +990,20 @@ async function renderCapturedComponents(payload: any) {
           sceneHash,
           variantNamesAfterSync(existingNode, variantScenes)
         );
+        slotHostsCreated += ensureSlotHostFrames(existingNode, slotsById[entry.componentId]);
         counts.unchanged++;
         createdNodes.push(existingNode);
-        continue;
+        return 'unchanged';
       }
       const result = updateExistingComponentNode(existingNode, setSpec, entry, manifest, sceneHash);
+      slotHostsCreated += ensureSlotHostFrames(result.node as ComponentSetNode | ComponentNode, slotsById[entry.componentId]);
       counts.updated++;
       if (entry.adopt) counts.adopted++;
       for (const name of result.retainedVariants) {
         retainedVariants.push(`${entry.componentId}: ${name}`);
       }
       createdNodes.push(result.node);
-      continue;
+      return 'updated';
     }
 
     const compNodes = buildVariantComponents(setSpec);
@@ -963,6 +1022,7 @@ async function renderCapturedComponents(payload: any) {
         sceneHash,
         variantNamesAfterSync(componentSet, variantScenes)
       );
+      slotHostsCreated += ensureSlotHostFrames(componentSet, slotsById[entry.componentId]);
       createdNodes.push(componentSet);
       counts.created++;
     } else if (compNodes.length === 1) {
@@ -979,10 +1039,17 @@ async function renderCapturedComponents(payload: any) {
         sceneHash,
         variantNamesAfterSync(single, variantScenes)
       );
+      slotHostsCreated += ensureSlotHostFrames(single, slotsById[entry.componentId]);
       createdNodes.push(single);
       counts.created++;
     }
-  }
+    return 'created';
+  }, (done, total) => {
+    figma.ui.postMessage({
+      type: 'BATCH_SYNC_PROGRESS',
+      payload: { done, total, line: formatBatchProgressLine(done, total) },
+    });
+  });
 
   if (createdNodes.length > 0) {
     figma.currentPage.selection = createdNodes.filter(
@@ -1006,9 +1073,16 @@ async function renderCapturedComponents(payload: any) {
     updated: counts.updated,
     unchanged: counts.unchanged,
     adopted: counts.adopted,
+    slotHostsCreated,
     removedComponents,
     retainedVariants,
     removedVariables: tokenSync.removedVariables,
+    batch: {
+      complete: batchSummary.complete,
+      failures: batchSummary.failures,
+      completedIds: batchSummary.completedIds,
+      skippedIds: batchPlan.skippedIds,
+    },
     manifestContentHash: manifest?.contentHash ?? null,
   };
 }
@@ -1478,23 +1552,12 @@ function pickVariantComponent(
   step: AssemblyStep
 ): { component: ComponentNode; matched: boolean } {
   if (node.type !== 'COMPONENT_SET') return { component: node, matched: true };
-  const wanted = [step.variant, step.type, step.status, step.size]
-    .filter(Boolean)
-    .map((v) => String(v).toLowerCase());
-  if (wanted.length === 0) return { component: node.defaultVariant, matched: true };
-  let best: ComponentNode | null = null;
-  let bestScore = 0;
-  for (const child of node.children) {
-    if (child.type !== 'COMPONENT') continue;
-    const name = child.name.toLowerCase();
-    const score = wanted.filter((v) => name.includes(v)).length;
-    if (score > bestScore) {
-      best = child;
-      bestScore = score;
-    }
-  }
-  if (best && bestScore === wanted.length) return { component: best, matched: true };
-  return { component: best ?? node.defaultVariant, matched: false };
+  const children = node.children.filter((c) => c.type === 'COMPONENT') as ComponentNode[];
+  if (children.length === 0) return { component: node.defaultVariant, matched: false };
+  const { index, matched } = pickVariantByAxes(children.map((c) => c.name), {
+    variant: step.variant ?? undefined, type: step.type ?? undefined, status: step.status ?? undefined, size: step.size ?? undefined,
+  });
+  return { component: children[index] ?? node.defaultVariant, matched };
 }
 
 async function applyInstanceText(instance: InstanceNode, text: string | null) {
@@ -1549,20 +1612,49 @@ async function assembleCompositionNode(
   instance.name = step.figmaName;
   await applyInstanceText(instance, step.text);
 
-  const childEntries: { child: CompositionNode; childPath: string }[] = [];
+  const childEntries: { child: CompositionNode; childPath: string; slot: string }[] = [];
   (node.children ?? []).forEach((child, i) =>
-    childEntries.push({ child, childPath: `${path}.children[${i}]` })
+    childEntries.push({ child, childPath: `${path}.children[${i}]`, slot: 'default' })
   );
   for (const [slot, slotNodes] of Object.entries(node.slots ?? {})) {
     slotNodes.forEach((child, i) =>
-      childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]` })
+      childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]`, slot })
     );
   }
   if (childEntries.length === 0) return instance;
 
-  // Instances cannot host arbitrary children, so a node with children is
-  // assembled as an auto-layout wrapper frame holding the component
-  // instance plus its child assemblies. Gap/padding bind to the plan's
+  // Slot placement first: if the synced component carries a slot host
+  // frame (named slot:<name>), children go inside the instance there.
+  // Anything that cannot be placed falls back to the wrapper frame below.
+  const assembled: { node: SceneNode; slot: string }[] = [];
+  for (const { child, childPath, slot } of childEntries) {
+    assembled.push({
+      node: await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings),
+      slot,
+    });
+  }
+  const unplaced: SceneNode[] = [];
+  for (const { node: childNode, slot } of assembled) {
+    const names = figmaSlotFrameNames(slot);
+    const host = instance.findOne(
+      (n: SceneNode) => names.includes(n.name) && 'appendChild' in n
+    ) as (SceneNode & ChildrenMixin) | null;
+    let placed = false;
+    if (host) {
+      try {
+        host.appendChild(childNode);
+        placed = true;
+      } catch (e) {}
+    }
+    if (!placed) unplaced.push(childNode);
+  }
+  if (unplaced.length === 0) return instance;
+  warnings.push(
+    `${path} (${step.componentId}): no slot host frame in synced component; ${unplaced.length} child node(s) placed in wrapper frame`
+  );
+
+  // Wrapper fallback: auto-layout frame holding the component instance
+  // plus unplaced child assemblies. Gap/padding bind to the plan's
   // layout token variables when they exist in the file.
   const frame = figma.createFrame();
   frame.name = `${step.figmaName} / composition`;
@@ -1579,11 +1671,7 @@ async function assembleCompositionNode(
   bindLayoutToken(frame, 'paddingLeft', step.layout.paddingToken);
   bindLayoutToken(frame, 'paddingRight', step.layout.paddingToken);
   frame.appendChild(instance);
-  for (const { child, childPath } of childEntries) {
-    frame.appendChild(
-      await assembleCompositionNode(child, stepByPath, nodeById, childPath, warnings)
-    );
-  }
+  for (const childNode of unplaced) frame.appendChild(childNode);
   if (alignment.stretchChildren) {
     for (const child of frame.children) {
       try {
@@ -1836,6 +1924,25 @@ function collectDriftSnapshot(): FigmaDriftSnapshot {
         expectedVariantNames: decodeVariantNamesStamp(
           getPluginDataSafe(node, PLUGIN_DATA_KEYS.variantNames)
         ),
+        slotHostNames: (() => {
+          try {
+            const hosts = new Set<string>();
+            const variants =
+              node.type === 'COMPONENT_SET'
+                ? (node as ComponentSetNode).children.filter((c) => c.type === 'COMPONENT')
+                : [node];
+            for (const variant of variants as SceneNode[]) {
+              if ('findAll' in variant) {
+                for (const d of (variant as FrameNode).findAll(() => true)) {
+                  if (/^(slot[:/]|AtomSlot \/ )/.test(d.name)) hosts.add(d.name);
+                }
+              }
+            }
+            return [...hosts];
+          } catch (e) {
+            return undefined;
+          }
+        })(),
       });
     }
   }
@@ -1866,7 +1973,9 @@ function checkDrift(payload: any) {
       ],
     };
   }
-  const report = buildDriftReport(manifest, collectDriftSnapshot());
+  const snapshot = collectDriftSnapshot();
+  if (Array.isArray(payload?.instructions)) snapshot.instructions = payload.instructions;
+  const report = buildDriftReport(manifest, snapshot);
   return { report, reportLines: formatDriftReportLines(report) };
 }
 

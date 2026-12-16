@@ -67,6 +67,34 @@ export interface CompositionResult {
   report: CompositionReport;
 }
 
+
+/** Nearest registered name by edit distance, for did-you-mean suggestions. */
+export function nearestName(input: string, candidates: Iterable<string>): string | null {
+  const a = input.toLowerCase();
+  let best: string | null = null;
+  let bestDist = Infinity;
+  for (const candidate of candidates) {
+    const b = candidate.toLowerCase();
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+    }
+    // Prefix/substring matches (buton -> button, primar -> primary) count as near.
+    const dist = b.startsWith(a) || a.startsWith(b) ? Math.min(dp[a.length][b.length], 2) : dp[a.length][b.length];
+    if (dist < bestDist) { bestDist = dist; best = candidate; }
+  }
+  const threshold = Math.max(2, Math.floor(a.length / 3));
+  return bestDist <= threshold ? best : null;
+}
+
+function didYouMean(input: string, candidates: Iterable<string>): string | undefined {
+  const near = nearestName(input, candidates);
+  return near ? `did you mean "${near}"?` : undefined;
+}
+
 const COMMON_PROPS = [
   'variant',
   'variable',
@@ -205,7 +233,7 @@ export function validateCompositionRequest(
       path,
       code: 'unknown-component',
       message: `unknown component "${raw}"; only registered manifest components may be used`,
-      suggestion: `registered ids include: ${manifest.components.slice(0, 8).map((c) => c.id).join(', ')}, …`,
+      suggestion: didYouMean(raw, manifest.components.map((c) => c.id)) ?? `registered ids include: ${manifest.components.slice(0, 8).map((c) => c.id).join(', ')}, …`,
     });
     return null;
   };
@@ -240,7 +268,7 @@ export function validateCompositionRequest(
       return null;
     }
     if (!knownTokens.has(ref)) {
-      errors.push({ path, code: 'unknown-token', message: `references unknown token "${ref}"` });
+      errors.push({ path, code: 'unknown-token', message: `references unknown token "${ref}"`, suggestion: didYouMean(ref, knownTokens) });
       return null;
     }
     usedTokens.add(ref);
@@ -273,6 +301,7 @@ export function validateCompositionRequest(
       path,
       code: `unknown-${label}`,
       message: `${componentId} uses unknown ${label} "${value}" (known: ${known.join(', ')})`,
+      suggestion: didYouMean(value, known),
     });
     return null;
   };
@@ -330,6 +359,7 @@ export function validateCompositionRequest(
           path: keyPath,
           code: 'unknown-prop',
           message: `${component.id} uses unknown prop "${key}" (registered: ${[...allowed].join(', ')})`,
+          suggestion: didYouMean(key, allowed),
         });
         continue;
       }
@@ -451,6 +481,18 @@ export function validateCompositionRequest(
         if (refs.length > 0) out.tokenRefs = [...new Set(refs)];
       }
     }
+    const registeredSlots = component.slots;
+    if (
+      Array.isArray(node.children) && node.children.length > 0 &&
+      registeredSlots !== undefined && !registeredSlots.includes('default')
+    ) {
+      errors.push({
+        path: `${path}.children`,
+        code: 'no-default-slot',
+        message: `${component.id} has no default slot for child nodes (registered slots: ${registeredSlots.join(', ') || 'none'})`,
+        suggestion: 'put text in props.children, or nest inside a container/card/modal',
+      });
+    }
     if (node.children !== undefined) {
       if (!Array.isArray(node.children)) {
         errors.push({ path: `${path}.children`, code: 'invalid-children', message: 'children must be an array of nodes' });
@@ -467,6 +509,15 @@ export function validateCompositionRequest(
       } else {
         const slots: Record<string, CompositionNode[]> = {};
         for (const [slot, slotNodes] of Object.entries(node.slots)) {
+          if (registeredSlots !== undefined && !registeredSlots.includes(slot)) {
+            errors.push({
+              path: `${path}.slots.${slot}`,
+              code: 'unknown-slot',
+              message: `${component.id} uses unknown slot "${slot}" (registered slots: ${registeredSlots.join(', ') || 'none'})`,
+              suggestion: didYouMean(slot, registeredSlots) ?? (registeredSlots.length ? `use slots.${registeredSlots[0]}` : 'use props.children for text'),
+            });
+            continue;
+          }
           if (!Array.isArray(slotNodes)) {
             errors.push({ path: `${path}.slots.${slot}`, code: 'invalid-slots', message: `slot "${slot}" must be an array of nodes` });
             continue;
@@ -692,6 +743,8 @@ export interface AssemblyStep {
   layout: Record<string, string>;
   tokenRefs: string[];
   childPaths: string[];
+  /** Children grouped by target slot ('default' for plain children). */
+  slotPlacements: { slot: string; childPaths: string[] }[];
 }
 
 export interface AssemblyPlan {
@@ -734,6 +787,7 @@ export function planCompositionAssembly(
     const match = component ? matchNode(component) : null;
     if (!match) missing.add(node.component);
     const childPaths: string[] = [];
+    const slotPlacements: { slot: string; childPaths: string[] }[] = [];
     const step: AssemblyStep = {
       path,
       componentId: node.component,
@@ -753,19 +807,26 @@ export function planCompositionAssembly(
       layout: node.layout ?? {},
       tokenRefs: node.tokenRefs ?? [],
       childPaths,
+      slotPlacements,
     };
     steps.push(step);
+    const defaultPaths: string[] = [];
     (node.children ?? []).forEach((child, i) => {
       const childPath = `${path}.children[${i}]`;
       childPaths.push(childPath);
+      defaultPaths.push(childPath);
       walk(child, childPath);
     });
+    if (defaultPaths.length > 0) slotPlacements.push({ slot: 'default', childPaths: defaultPaths });
     for (const [slot, slotNodes] of Object.entries(node.slots ?? {})) {
+      const paths: string[] = [];
       slotNodes.forEach((child, i) => {
         const childPath = `${path}.slots.${slot}[${i}]`;
         childPaths.push(childPath);
+        paths.push(childPath);
         walk(child, childPath);
       });
+      if (paths.length > 0) slotPlacements.push({ slot, childPaths: paths });
     }
   };
 
@@ -776,3 +837,95 @@ export function planCompositionAssembly(
     ready: missing.size === 0,
   };
 }
+
+/**
+ * Axis-exact variant selection. Figma variant names are axis assignments
+ * ("variant=primary, type=solid") or plain scene names ("Primary").
+ * Substring matching false-positives (wanted "primary" matching
+ * "variant=primary-hover"), so each wanted axis value must equal a parsed
+ * axis value or a whole name segment. Returns the best-scoring index and
+ * whether every wanted axis matched.
+ */
+export function pickVariantByAxes(
+  names: string[],
+  wanted: { variant?: string; type?: string; status?: string; size?: string }
+): { index: number; matched: boolean } {
+  const axes = Object.entries(wanted).filter(([, v]) => v) as [string, string][];
+  if (names.length === 0) return { index: -1, matched: false };
+  if (axes.length === 0) return { index: 0, matched: true };
+  let best = 0;
+  let bestScore = -1;
+  names.forEach((name, i) => {
+    const parsed = new Map<string, string>();
+    const segments: string[] = [];
+    for (const part of name.split(',')) {
+      const eq = part.indexOf('=');
+      if (eq > 0) parsed.set(part.slice(0, eq).trim().toLowerCase(), part.slice(eq + 1).trim().toLowerCase());
+      else segments.push(part.trim().toLowerCase());
+    }
+    let score = 0;
+    for (const [axis, value] of axes) {
+      const v = value.toLowerCase();
+      if (parsed.get(axis.toLowerCase()) === v || segments.includes(v)) score += 1;
+    }
+    if (score > bestScore) { bestScore = score; best = i; }
+  });
+  return { index: best, matched: bestScore === axes.length };
+}
+
+/**
+ * Frame names inside a synced component that mark a slot host. Assembly
+ * places child nodes into a descendant frame named `slot:<name>` (or
+ * `slot/default` style) when the component provides one; otherwise it
+ * falls back to the wrapper frame and warns.
+ */
+export function figmaSlotFrameNames(slot: string): string[] {
+  return [`slot:${slot}`, `slot/${slot}`, `AtomSlot / ${slot}`];
+}
+
+/** Templates embedded in the manifest, as starting composition plans. */
+export function templatePlansFromManifest(manifest: unknown): CompositionPlan[] {
+  if (!isRecord(manifest) || !Array.isArray(manifest.templates)) return [];
+  const plans: CompositionPlan[] = [];
+  for (const entry of manifest.templates) {
+    if (!isRecord(entry) || !isRecord(entry.plan) || !isRecord(entry.plan.root)) continue;
+    const plan = entry.plan as unknown as CompositionPlan;
+    plans.push(JSON.parse(JSON.stringify(plan)) as CompositionPlan);
+  }
+  return plans;
+}
+
+export function templatePlanFromManifest(manifest: unknown, id: string): CompositionPlan | null {
+  return templatePlansFromManifest(manifest).find((p) => p.id === id) ?? null;
+}
+
+/** Slot-aware example: children addressed to named slots explicitly. */
+export const SLOT_EXAMPLE_COMPOSITION_PLAN: CompositionPlan = {
+  id: 'slot-example',
+  name: 'Slot 예시',
+  layout: { backgroundToken: '--atom-color-primary-subtle', gapToken: '--atom-space-4' },
+  root: {
+    component: 'container',
+    props: { componentType: 'boxed', variant: 'standard' },
+    layout: { direction: 'vertical', gapToken: '--atom-space-4' },
+    slots: {
+      default: [
+        {
+          component: 'card',
+          props: { componentType: 'outlined', variant: 'elevated' },
+          layout: { gapToken: '--atom-space-3', paddingToken: '--atom-space-4' },
+          slots: {
+            default: [
+              { component: 'badge', props: { children: 'Active', variant: 'success' } },
+              {
+                component: 'button',
+                props: { children: '저장하기', componentType: 'solid', size: 'md', variant: 'primary' },
+                tokenRefs: ['--atom-color-primary', '--atom-radius-md'],
+              },
+            ],
+          },
+        },
+      ],
+    },
+  },
+};

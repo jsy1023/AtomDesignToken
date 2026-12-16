@@ -106,6 +106,8 @@ export interface ManifestComponentLike {
   variants?: string[];
   types?: string[];
   statuses?: string[];
+  /** Registered child slots; absent in older manifests (unrestricted). */
+  slots?: string[];
   tokenBindings?: Record<string, Record<string, string>>;
   tokenRefs?: string[];
   /** Hash of resolved SSOT values for tokenRefs; absent in older manifests. */
@@ -327,6 +329,7 @@ export function componentFingerprint(component: ManifestComponentLike): string {
       tokenRefs: component.tokenRefs ?? [],
       tokenValueHash: component.tokenValueHash ?? null,
       sourceHash: component.sourceHash ?? null,
+      slots: component.slots ?? null,
     })
   );
 }
@@ -495,4 +498,44 @@ export function variantNameMatches(
 ): boolean {
   if (!sceneName) return false;
   return existingName === sceneName || existingName === `${figmaName} (${sceneName})`;
+}
+
+/** Canonical frame name marking a slot host inside a synced component. */
+export function slotHostFrameName(slot: string): string {
+  return `slot:${slot}`;
+}
+
+export interface SlotHostFrameSpec {
+  slot: string;
+  frameName: string;
+  action: 'create' | 'present';
+}
+
+/**
+ * Plans slot host frames for one synced component variant. Registered
+ * slots (manifest `slots`) each get a `slot:<name>` host frame so
+ * composition assembly can place children inside instances; legacy
+ * spellings (`slot/<name>`, `AtomSlot / <name>`) count as present and are
+ * never duplicated. Invalid/duplicate slot names are dropped. Pure: the
+ * adapter supplies existing descendant names and creates the missing
+ * frames.
+ */
+export function planSlotHostFrames(
+  slots: string[] | undefined,
+  existingDescendantNames: string[] = []
+): SlotHostFrameSpec[] {
+  const existing = new Set(existingDescendantNames);
+  const seen = new Set<string>();
+  const specs: SlotHostFrameSpec[] = [];
+  for (const raw of slots ?? []) {
+    const slot = typeof raw === 'string' ? raw.trim() : '';
+    if (!slot || seen.has(slot) || /[\s:/]/.test(slot)) continue;
+    seen.add(slot);
+    const present =
+      existing.has(slotHostFrameName(slot)) ||
+      existing.has(`slot/${slot}`) ||
+      existing.has(`AtomSlot / ${slot}`);
+    specs.push({ slot, frameName: slotHostFrameName(slot), action: present ? 'present' : 'create' });
+  }
+  return specs;
 }

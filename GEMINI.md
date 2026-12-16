@@ -111,3 +111,77 @@ components/ (Presentation Layer)
 - [ ] `<button>`, `<input>`, `<select>`, `<table>` 등 원시 태그를 쓰지 않고 `@/components/ui` 컴포넌트만을 사용했는가?
 - [ ] `npm run lint:components` 명령을 실행하여 원시 태그 0건을 통과했는가?
 - [ ] `npx tsc --noEmit` 명령으로 타입 무결성을 확인했는가?
+
+<!-- BEGIN atomsystem:generated (do not edit; run: npx atomsystem instructions --write) -->
+
+## AtomSystem registry (generated from atom.manifest.json)
+
+- Manifest contentHash: `aeff90fc70db04ba25ebbcfdf4cdf801cc33e353ad235d7b59df17695c5368dd` · schema v1 · studio port 4000
+- SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
+- Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
+- Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
+- If this block is stale, regenerate it: `npx atomsystem manifest && npx atomsystem instructions --write` (CI: `npx atomsystem instructions --check`).
+
+### Registered components (36)
+
+| id | name | installed | props | variants | types | statuses | slots |
+|---|---|---|---|---|---|---|---|
+| `accordion` | Accordion (아코디언 접기) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `alert` | Alert (알림 콜아웃) | yes | variant, variable, componentType, type, size, status, children, className | info, success, warning, destructive | soft, outlined, solid, accent-border | — | default |
+| `avatar` | Avatar (프로필 아바타) | yes | variant, variable, componentType, type, size, status, children, className | circle, rounded-square | outlined-type | — | — |
+| `badge` | Badge (배지) | yes | variant, variable, componentType, type, size, status, children, className | active, success, warning, destructive, sharp-neutral | solid | — | — |
+| `bottom-nav` | BottomNav (모바일 하단 내비게이션) | yes | variant, variable, componentType, type, size, status, children, className | pills, segmented, default, tabs | default-type, outlined-type | — | — |
+| `breadcrumb` | Breadcrumb (경로 탐색) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `button` | Button (버튼) | yes | variant, variable, componentType, type, size, status, children, className | primary, secondary, destructive, warning, success, info | solid, outline, ghost, soft, link, floating-action | — | — |
+| `calendar` | Calendar (달력) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `card` | Card (카드) | yes | variant, variable, componentType, type, size, status, children, className | elevated, surface-muted, accent-brand | outlined, elevated, flat, accent-border | — | default |
+| `chart` | Chart (차트) | yes | variant, variable, componentType, type, size, status, children, className | primary, area-volume, success, danger, bar-metric | default-type, outlined-type | — | — |
+| `checkbox` | Checkbox (체크박스) | yes | variant, variable, componentType, type, size, status, children, className | default, rounded | default-type, outlined-type | — | — |
+| `container` | Container (컨테이너) | yes | variant, variable, componentType, type, size, status, children, className | standard, surface, compact | boxed, fluid, bordered, centered | — | default |
+| `input` | Input (입력 필드) | yes | variant, variable, componentType, type, size, status, children, className | standard, pill-search | outlined, filled, underlined | — | — |
+| `layout` | Layout & Stack (레이아웃 & 스택) | yes | variant, variable, componentType, type, size, status, children, className | balanced, dense, spacious | stack-vertical, stack-horizontal, grid-3col, app-shell | — | default |
+| `modal` | Modal (모달 다이얼로그) | yes | variant, variable, componentType, type, size, status, children, className | standard | default-type | — | default |
+| `nav` | Nav & NavItem (유니버설 탐색) | yes | variant, variable, componentType, type, size, status, children, className | pills, segmented, default, tabs | default-type, outlined-type | — | default |
+| `navbar` | Navbar (글로벌 네비게이션) | yes | variant, variable, componentType, type, size, status, children, className | default, floating | default-type, outlined-type | — | default |
+| `offcanvas` | Offcanvas (오프캔버스 / 서랍) | yes | variant, variable, componentType, type, size, status, children, className | right-drawer, left-nav, bottom-sheet, settings-panel | default-type, outlined-type | — | default |
+| `pagination` | Pagination (페이지네이션) | yes | variant, variable, componentType, type, size, status, children, className | default, rounded | default-type, outlined-type | — | — |
+| `progress` | Progress (진행 상태 바) | yes | variant, variable, componentType, type, size, status, children, className | default, success | default-type, outlined-type | — | — |
+| `radio` | Radio (라디오 버튼) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `select` | Select (선택 상자) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `separator` | Separator (구분선) | yes | variant, variable, componentType, type, size, status, children, className | horizontal | default-type, outlined-type | — | — |
+| `sheet` | Sheet (바텀시트 & 드로어) | yes | variant, variable, componentType, type, size, status, children, className | bottom-action, side-detail | bottom-sheet, side-drawer, floating-sheet | — | default |
+| `sidebar` | Sidebar & SideMenu (사이드바 / 사이드메뉴) | yes | variant, variable, componentType, type, size, status, children, className | default, pills, bordered, floating | default-type, dark-side, dark-sidebar | — | default |
+| `skeleton` | Skeleton (스켈레톤 로더) | yes | variant, variable, componentType, type, size, status, children, className | default, circle | default-type, outlined-type | — | — |
+| `slider` | Slider (범위 슬라이더) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `switch` | Switch (토글 스위치) | yes | variant, variable, componentType, type, size, status, children, className | brand, emerald | default-type, outlined-type | — | — |
+| `table` | Table (데이터 테이블) | yes | variant, variable, componentType, type, size, status, children, className | standard | default-type | — | — |
+| `tabs` | Tabs (탭 네비게이션) | yes | variant, variable, componentType, type, size, status, children, className | underlined, pills | default-type | — | default |
+| `textarea` | Textarea (다중행 입력) | yes | variant, variable, componentType, type, size, status, children, className | standard | default-type, outlined-type | — | — |
+| `theme-switcher` | ThemeSwitcher (theme-switcher) | yes | variant, variable, componentType, type, size, status, children, className | default | standard | default, hover, active, focus, disabled | — |
+| `toast` | Toast (토스트 알림) | yes | variant, variable, componentType, type, size, status, children, className | info, success, warning, danger, action-undo | default-type, outlined-type | — | default |
+| `token-select` | TokenSelect (토큰 검색 드롭다운) | yes | variant, variable, componentType, type, size, status, children, className | primary, subtle-surface | outlined, filled, subtle | — | — |
+| `tooltip` | Tooltip (툴팁 말풍선) | yes | variant, variable, componentType, type, size, status, children, className | default, light | default-type, outlined-type | — | — |
+| `tree` | Tree View (트리 뷰) | yes | variant, variable, componentType, type, size, status, children, className | explorer, dark-sidebar | directory | — | — |
+
+### Registered tokens (140)
+
+- **bg** (3): `--atom-bg-muted`, `--atom-bg-primary`, `--atom-bg-surface`
+- **border** (2): `--atom-border-strong`, `--atom-border-subtle`
+- **color** (15): `--atom-color-danger`, `--atom-color-danger-hover`, `--atom-color-danger-subtle`, `--atom-color-primary`, `--atom-color-primary-hover`, `--atom-color-primary-subtle`, `--atom-color-secondary`, `--atom-color-secondary-hover`, `--atom-color-secondary-subtle`, `--atom-color-success`, `--atom-color-success-hover`, `--atom-color-success-subtle`, `--atom-color-warning`, `--atom-color-warning-hover`, `--atom-color-warning-subtle`
+- **container** (6): `--atom-container-2xl`, `--atom-container-full`, `--atom-container-lg`, `--atom-container-md`, `--atom-container-sm`, `--atom-container-xl`
+- **font** (12): `--atom-font-body-1`, `--atom-font-body-2`, `--atom-font-display`, `--atom-font-mono`, `--atom-font-sans`, `--atom-font-title-1`, `--atom-font-title-2`, `--atom-font-title-3`, `--atom-font-weight-bold`, `--atom-font-weight-medium`, `--atom-font-weight-regular`, `--atom-font-weight-semibold`
+- **layout** (3): `--atom-layout-gap`, `--atom-layout-gutter`, `--atom-layout-gutter-lg`
+- **palette** (63): `--atom-palette-amber-100`, `--atom-palette-amber-200`, `--atom-palette-amber-300`, `--atom-palette-amber-400`, `--atom-palette-amber-50`, `--atom-palette-amber-500`, `--atom-palette-amber-600`, `--atom-palette-amber-700`, `--atom-palette-amber-800`, `--atom-palette-amber-900`, `--atom-palette-black`, `--atom-palette-blue-100`, `--atom-palette-blue-200`, `--atom-palette-blue-300`, `--atom-palette-blue-400`, `--atom-palette-blue-50`, `--atom-palette-blue-500`, `--atom-palette-blue-600`, `--atom-palette-blue-700`, `--atom-palette-blue-800`, `--atom-palette-blue-900`, `--atom-palette-emerald-100`, `--atom-palette-emerald-200`, `--atom-palette-emerald-300`, `--atom-palette-emerald-400`, `--atom-palette-emerald-50`, `--atom-palette-emerald-500`, `--atom-palette-emerald-600`, `--atom-palette-emerald-700`, `--atom-palette-emerald-800`, `--atom-palette-emerald-900`, `--atom-palette-gray-100`, `--atom-palette-gray-200`, `--atom-palette-gray-300`, `--atom-palette-gray-400`, `--atom-palette-gray-50`, `--atom-palette-gray-500`, `--atom-palette-gray-600`, `--atom-palette-gray-700`, `--atom-palette-gray-800`, `--atom-palette-gray-900`, `--atom-palette-gray-950`, `--atom-palette-purple-100`, `--atom-palette-purple-200`, `--atom-palette-purple-300`, `--atom-palette-purple-400`, `--atom-palette-purple-50`, `--atom-palette-purple-500`, `--atom-palette-purple-600`, `--atom-palette-purple-700`, `--atom-palette-purple-800`, `--atom-palette-purple-900`, `--atom-palette-rose-100`, `--atom-palette-rose-200`, `--atom-palette-rose-300`, `--atom-palette-rose-400`, `--atom-palette-rose-50`, `--atom-palette-rose-500`, `--atom-palette-rose-600`, `--atom-palette-rose-700`, `--atom-palette-rose-800`, `--atom-palette-rose-900`, `--atom-palette-white`
+- **radius** (8): `--atom-radius-2xl`, `--atom-radius-full`, `--atom-radius-lg`, `--atom-radius-md`, `--atom-radius-none`, `--atom-radius-sm`, `--atom-radius-xl`, `--atom-radius-xs`
+- **shadow** (4): `--atom-shadow-lg`, `--atom-shadow-md`, `--atom-shadow-sm`, `--atom-shadow-xl`
+- **space** (13): `--atom-space-1`, `--atom-space-1-5`, `--atom-space-10`, `--atom-space-12`, `--atom-space-16`, `--atom-space-2`, `--atom-space-2-5`, `--atom-space-3`, `--atom-space-3-5`, `--atom-space-4`, `--atom-space-5`, `--atom-space-6`, `--atom-space-8`
+- **text** (3): `--atom-text-muted`, `--atom-text-primary`, `--atom-text-secondary`
+- **typography** (8): `--atom-typography-2xl`, `--atom-typography-3xl`, `--atom-typography-4xl`, `--atom-typography-base`, `--atom-typography-lg`, `--atom-typography-sm`, `--atom-typography-xl`, `--atom-typography-xs`
+
+### Registered templates (3)
+
+- `dashboard` (templates/dashboard.template.json) — components: badge, button, card, container, input; tokens: --atom-color-primary, --atom-color-primary-subtle, --atom-radius-md, --atom-space-3, --atom-space-4, --atom-space-6
+- `mobile-detail-form` (templates/mobile-detail-form.template.json) — components: bottom-nav, button, card, checkbox, container, input, select, sheet, switch, textarea; tokens: --atom-color-primary, --atom-radius-md, --atom-space-2, --atom-space-3, --atom-space-4
+- `mobile-list` (templates/mobile-list.template.json) — components: avatar, badge, bottom-nav, button, card, container, progress, separator, tabs; tokens: --atom-color-primary, --atom-radius-md, --atom-space-2, --atom-space-3, --atom-space-4
+
+<!-- END atomsystem:generated -->

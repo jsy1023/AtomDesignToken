@@ -110,6 +110,11 @@ npx atomsystem add realtime-chart
 | `npx atomsystem add <name>` | Add verified UI components or blocks into your project |
 | `npx atomsystem list` | List all available components and blocks |
 | `npx atomsystem manifest` | Generate the `atom.manifest.json` contract (`--check` verifies studio/project drift and `templates/*.template.json` references) |
+| `npx atomsystem plan --check <file>` | Validate a composition plan against the manifest (`--code` emits React JSX, `--figma` dry-runs assembly, `--fix` auto-fixes safe mappings) |
+| `npx atomsystem tokens --audit` | Report used/unused tokens (`--contrast` WCAG audit, `--rename=<old>=<new>` dry-run impact, `--export-figma` DTCG variables JSON) |
+| `npx atomsystem bundle` | Report component source/gzip sizes (`--budget=<gzipKB>` fails over budget) |
+| `npx atomsystem release --check` | Release readiness gates (version/changelog/manifest/instructions/docs/tests, `--json`) |
+| `npx atomsystem instructions` | Generate AI instruction block from manifest (`--write`, `--check`) |
 
 ---
 
