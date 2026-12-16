@@ -35,7 +35,8 @@ describe('tailwind + mobile basics', () => {
     // Registry-scoped token variables + tabs active underline (Codex P2).
     expect(src).toContain('data-variable={variant}');
     expect(src).toContain('--atom-bottom-nav-${variant}-');
-    expect(src).toContain('inset 0 -2px 0');
+    expect(src).toContain('borderBottom: variant === \'tabs\'');
+    expect(src).not.toContain('boxShadow:');
     expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain("'bottom-nav': ['button']");
   });
 });

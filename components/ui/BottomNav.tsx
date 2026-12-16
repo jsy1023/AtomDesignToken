@@ -119,8 +119,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChang
               paddingTop: scoped('paddingY', tokens.paddingY),
               paddingBottom: scoped('paddingY', tokens.paddingY),
               // tabs variant advertises an active underline indicator.
-              boxShadow: active && variant === 'tabs'
-                ? `inset 0 -2px 0 ${scoped('activeText', tokens.activeText)}`
+              // borderBottom (not boxShadow) so the Button focus-visible
+              // ring stays visible for keyboard users.
+              borderBottom: variant === 'tabs'
+                ? `2px solid ${active ? scoped('activeText', tokens.activeText) : 'transparent'}`
                 : undefined,
               cursor: 'pointer',
             }}
