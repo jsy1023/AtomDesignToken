@@ -108,7 +108,7 @@ Source: `components/ui/Breadcrumb.tsx` · tokens: **3** · bindings: **3**
 
 ## `button` Button (버튼)
 
-Source: `components/ui/Button.tsx` · tokens: **18** · bindings: **42**
+Source: `components/ui/Button.tsx` · tokens: **17** · bindings: **42**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -122,8 +122,7 @@ Source: `components/ui/Button.tsx` · tokens: **18** · bindings: **42**
 | `--atom-color-success-hover` | `#065f46` | `success · hoverBackground` |
 | `--atom-color-warning` | `#b45309` | `warning · background`, `warning · borderColor` |
 | `--atom-color-warning-hover` | `#92400e` | `warning · hoverBackground` |
-| `--atom-palette-blue-500` | `#3182f6` | `info · background`, `info · borderColor` |
-| `--atom-palette-blue-600` | `#1b64da` | `info · hoverBackground` |
+| `--atom-palette-blue-600` | `#1b64da` | `info · background`, `info · borderColor`, `info · hoverBackground` |
 | `--atom-palette-gray-900` | `#0f172a` | `secondary · textColor` |
 | `--atom-palette-white` | `#ffffff` | `destructive · textColor`, `info · textColor`, `primary · textColor`, `success · textColor`, `warning · textColor` |
 | `--atom-radius-md` | `8px` | `destructive · borderRadius`, `info · borderRadius`, `secondary · borderRadius`, `success · borderRadius`, `warning · borderRadius` |
@@ -172,9 +171,9 @@ Source: `components/ui/Chart.tsx` · tokens: **12** · bindings: **30**
 | `--atom-color-success` | `#047857` | `success · strokeColor` |
 | `--atom-color-success-hover` | `#065f46` | `success · hoverColor` |
 | `--atom-palette-blue-500` | `#3182f6` | `area-volume · fillColor` |
-| `--atom-palette-emerald-500` | `#10b981` | `success · fillColor` |
+| `--atom-palette-emerald-700` | `#047857` | `success · fillColor` |
 | `--atom-palette-gray-200` | `#e2e8f0` | `area-volume · gridColor`, `bar-metric · gridColor`, `danger · gridColor`, `primary · gridColor`, `success · gridColor` |
-| `--atom-palette-rose-500` | `#ef4444` | `danger · fillColor` |
+| `--atom-palette-rose-600` | `#e11d48` | `danger · fillColor` |
 | `--atom-radius-md` | `8px` | `area-volume · borderRadius`, `bar-metric · borderRadius`, `danger · borderRadius`, `primary · borderRadius`, `success · borderRadius` |
 | `--atom-space-4` | `16px` | `area-volume · padding`, `bar-metric · padding`, `danger · padding`, `primary · padding`, `success · padding` |
 
@@ -247,7 +246,7 @@ Source: `components/ui/Input.tsx` · tokens: **11** · bindings: **14**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
-| `--atom-palette-blue-500` | `#3182f6` | `pill-search · focusBorderColor`, `standard · focusBorderColor` |
+| `--atom-palette-blue-600` | `#1b64da` | `pill-search · focusBorderColor`, `standard · focusBorderColor` |
 | `--atom-palette-gray-100` | `#f1f5f9` | `pill-search · background` |
 | `--atom-palette-gray-200` | `#e2e8f0` | `pill-search · borderColor` |
 | `--atom-palette-gray-300` | `#cbd5e1` | `standard · borderColor` |
@@ -364,7 +363,7 @@ Source: `components/ui/Progress.tsx` · tokens: **4** · bindings: **6**
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-color-primary` | `#1b64da` | `default · fillColor` |
-| `--atom-palette-emerald-500` | `#10b981` | `success · fillColor` |
+| `--atom-palette-emerald-700` | `#047857` | `success · fillColor` |
 | `--atom-palette-gray-200` | `#e2e8f0` | `default · background`, `success · background` |
 | `--atom-radius-full` | `9999px` | `default · borderRadius`, `success · borderRadius` |
 
@@ -473,8 +472,8 @@ Source: `components/ui/Switch.tsx` · tokens: **5** · bindings: **8**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
-| `--atom-palette-blue-500` | `#3182f6` | `brand · activeBackground` |
-| `--atom-palette-emerald-500` | `#10b981` | `emerald · activeBackground` |
+| `--atom-palette-blue-600` | `#1b64da` | `brand · activeBackground` |
+| `--atom-palette-emerald-700` | `#047857` | `emerald · activeBackground` |
 | `--atom-palette-gray-200` | `#e2e8f0` | `brand · inactiveBackground`, `emerald · inactiveBackground` |
 | `--atom-palette-white` | `#ffffff` | `brand · thumbColor`, `emerald · thumbColor` |
 | `--atom-radius-full` | `9999px` | `brand · borderRadius`, `emerald · borderRadius` |
@@ -496,7 +495,7 @@ Source: `components/ui/Tabs.tsx` · tokens: **5** · bindings: **8**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
-| `--atom-palette-blue-500` | `#3182f6` | `pills · activeIndicator`, `underlined · activeIndicator`, `underlined · activeText` |
+| `--atom-palette-blue-600` | `#1b64da` | `pills · activeIndicator`, `underlined · activeIndicator`, `underlined · activeText` |
 | `--atom-palette-gray-700` | `#334155` | `pills · inactiveText`, `underlined · inactiveText` |
 | `--atom-palette-white` | `#ffffff` | `pills · activeText` |
 | `--atom-radius-full` | `9999px` | `pills · borderRadius` |

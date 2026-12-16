@@ -128,8 +128,12 @@ export class ThemeTokenLayer {
     for (const key of THEME_TOKEN_KEYS) {
       const leaf = preset.tokens?.[key];
       if (!leaf) continue;
+      // $value alias is the SSOT; targetVariable is a derived cache. A stale
+      // targetVariable (e.g. left at blue-500 after $value moved to blue.600
+      // for AA contrast) must not win, or the next registry save rewrites
+      // $value back to the stale step.
       const targetVar =
-        leaf.targetVariable || this.resolver.getVariableByPath(leaf.$value);
+        this.resolver.getVariableByPath(leaf.$value) || leaf.targetVariable;
       if (targetVar && targetVar.startsWith('--')) {
         paletteBindings[key] = targetVar;
       }

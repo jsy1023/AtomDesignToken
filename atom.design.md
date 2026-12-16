@@ -149,8 +149,8 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 ### 🎨 시맨틱 컬러 토큰
 | 분류 | 토큰 변수명 | 기본값 | 용도 및 설명 |
 | :--- | :--- | :--- | :--- |
-| brand | `--atom-color-primary` | `#3182f6` | 핵심 액션 버튼, 링크, 활성 탭 인디케이터, 포커스 하이라이트 |
-| brand | `--atom-color-primary-hover` | `#1b64da` | Primary (주요 브랜드 액션) hover state |
+| brand | `--atom-color-primary` | `#1b64da` | 핵심 액션 버튼, 링크, 활성 탭 인디케이터, 포커스 하이라이트 |
+| brand | `--atom-color-primary-hover` | `#1d4ed8` | Primary (주요 브랜드 액션) hover state |
 | brand | `--atom-color-primary-subtle` | `#eff6ff` | Primary (주요 브랜드 액션) subtle surface |
 | brand | `--atom-color-secondary` | `#e2e8f0` | 취소, 닫기 버튼, 보조 배지, 중립 인터랙션 영역 |
 | brand | `--atom-color-secondary-hover` | `#cbd5e1` | Secondary (보조 액션 및 서피스) hover state |
@@ -165,18 +165,18 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 | text | `--atom-text-inverse` | `#ffffff` | 어두운/반전 표면 위에 올라가는 전경 텍스트/아이콘 |
 | border | `--atom-border-subtle` | `#e2e8f0` | 카드 구분선, 리스트 경계선 등 부드러운 분리선 |
 | border | `--atom-border-strong` | `#cbd5e1` | 인풋 필드 외곽선, 명확한 아웃라인 버튼, 모달 경계선 |
-| status | `--atom-color-success` | `#10b981` | 결제/승인 완료 버튼, 상태 성공 배지, 정상 가동 상태 |
-| status | `--atom-color-success-hover` | `#059669` | Success (성공 및 긍정 지표) hover state |
+| status | `--atom-color-success` | `#047857` | 결제/승인 완료 버튼, 상태 성공 배지, 정상 가동 상태 |
+| status | `--atom-color-success-hover` | `#065f46` | Success (성공 및 긍정 지표) hover state |
 | status | `--atom-color-success-subtle` | `#ecfdf5` | Success (성공 및 긍정 지표) subtle surface |
-| status | `--atom-color-danger` | `#ef4444` | 영구 삭제/취소 버튼, 폼 유효성 에러 보더, 치명적 경고 배지 |
-| status | `--atom-color-danger-hover` | `#e11d48` | Danger / Destructive (위험 및 에러) hover state |
+| status | `--atom-color-danger` | `#e11d48` | 영구 삭제/취소 버튼, 폼 유효성 에러 보더, 치명적 경고 배지 |
+| status | `--atom-color-danger-hover` | `#be123c` | Danger / Destructive (위험 및 에러) hover state |
 | status | `--atom-color-danger-subtle` | `#fff1f2` | Danger / Destructive (위험 및 에러) subtle surface |
-| status | `--atom-color-warning` | `#f59e0b` | 주의 환기 버튼, 검토 대기 배지, 만료 임박 알림 |
-| status | `--atom-color-warning-hover` | `#d97706` | Warning (주의 및 대기) hover state |
+| status | `--atom-color-warning` | `#b45309` | 주의 환기 버튼, 검토 대기 배지, 만료 임박 알림 |
+| status | `--atom-color-warning-hover` | `#92400e` | Warning (주의 및 대기) hover state |
 | status | `--atom-color-warning-subtle` | `#fffbeb` | Warning (주의 및 대기) subtle surface |
-| status | `--atom-status-success` | `#10b981` | 기존 호환용 상태 토큰 (Success) |
-| status | `--atom-status-danger` | `#ef4444` | 기존 호환용 상태 토큰 (Danger) |
-| status | `--atom-status-warning` | `#f59e0b` | 기존 호환용 상태 토큰 (Warning) |
+| status | `--atom-status-success` | `#047857` | 기존 호환용 상태 토큰 (Success) |
+| status | `--atom-status-danger` | `#e11d48` | 기존 호환용 상태 토큰 (Danger) |
+| status | `--atom-status-warning` | `#b45309` | 기존 호환용 상태 토큰 (Warning) |
 
 ### 📐 라운딩 (Border Radius)
 | 토큰 변수명 | 값 | 설명 |
@@ -218,7 +218,7 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 ---
 
 ## 3. 브랜드 프리셋 (Presets)
-- **오션 블루 (Ocean Blue) (`ocean-blue`)**: 메인 색상 `#3182f6`, 기본 곡률 `4px` — 신뢰감을 주는 모던 시그니처 블루와 정갈한 백색 서피스, 8px 소프트 라운딩
-- **웜 오렌지 (Warm Orange) (`warm-orange`)**: 메인 색상 `#f59e0b`, 기본 곡률 `12px` — 따뜻하고 친근한 감성의 비비드 앰버 오렌지와 크리미한 서피스, 12px 소프트 라운딩
+- **오션 블루 (Ocean Blue) (`ocean-blue`)**: 메인 색상 `#1b64da`, 기본 곡률 `4px` — 신뢰감을 주는 모던 시그니처 블루와 정갈한 백색 서피스, 8px 소프트 라운딩
+- **웜 오렌지 (Warm Orange) (`warm-orange`)**: 메인 색상 `#b45309`, 기본 곡률 `12px` — 따뜻하고 친근한 감성의 비비드 앰버 오렌지와 크리미한 서피스, 12px 소프트 라운딩
 - **모던 바이올렛 (Modern Violet) (`violet-tech`)**: 메인 색상 `#8b5cf6`, 기본 곡률 `8px` — B2B SaaS 및 개발자 플랫폼에 최적화된 감각적인 퍼플과 징크(Zinc) 서피스
-- **포레스트 에코 (Forest Eco) (`emerald-eco`)**: 메인 색상 `#10b981`, 기본 곡률 `14px` — 자연 감성의 깊은 딥그린과 편안한 웰니스 핀테크 인터페이스, 14px 라운딩
+- **포레스트 에코 (Forest Eco) (`emerald-eco`)**: 메인 색상 `#047857`, 기본 곡률 `14px` — 자연 감성의 깊은 딥그린과 편안한 웰니스 핀테크 인터페이스, 14px 라운딩

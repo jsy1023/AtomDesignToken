@@ -231,7 +231,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Alert.tsx",
       "installed": true,
-      "sourceHash": "a98fe855562aaad2f95502cb59372ae770505517e1468d20a19ea561c93983b7",
+      "sourceHash": "a01dda0c09a912cf737457146540137eb1e6024025e4bad701a74a42797d3bd3",
       "props": [
         "variant",
         "variable",
@@ -722,8 +722,8 @@
           "textColor": "--atom-palette-white"
         },
         "info": {
-          "background": "--atom-palette-blue-500",
-          "borderColor": "--atom-palette-blue-500",
+          "background": "--atom-palette-blue-600",
+          "borderColor": "--atom-palette-blue-600",
           "borderRadius": "--atom-radius-md",
           "hoverBackground": "--atom-palette-blue-600",
           "paddingX": "--atom-space-4",
@@ -742,7 +742,6 @@
         "--atom-color-success-hover",
         "--atom-color-warning",
         "--atom-color-warning-hover",
-        "--atom-palette-blue-500",
         "--atom-palette-blue-600",
         "--atom-palette-gray-900",
         "--atom-palette-white",
@@ -751,7 +750,7 @@
         "--atom-space-2",
         "--atom-space-4"
       ],
-      "tokenValueHash": "048089bb38982d731bb05eca07901b7e58ea56091b4997b5c4ef3c216240697d",
+      "tokenValueHash": "75646cfbd6426186cd941754a7011221c1408b22c98817afb53e60c17c04b641",
       "figma": {
         "componentSetName": "Button",
         "variantProperties": {
@@ -960,7 +959,7 @@
         },
         "success": {
           "borderRadius": "--atom-radius-md",
-          "fillColor": "--atom-palette-emerald-500",
+          "fillColor": "--atom-palette-emerald-700",
           "gridColor": "--atom-palette-gray-200",
           "hoverColor": "--atom-color-success-hover",
           "padding": "--atom-space-4",
@@ -968,7 +967,7 @@
         },
         "danger": {
           "borderRadius": "--atom-radius-md",
-          "fillColor": "--atom-palette-rose-500",
+          "fillColor": "--atom-palette-rose-600",
           "gridColor": "--atom-palette-gray-200",
           "hoverColor": "--atom-color-danger-hover",
           "padding": "--atom-space-4",
@@ -991,13 +990,13 @@
         "--atom-color-success",
         "--atom-color-success-hover",
         "--atom-palette-blue-500",
-        "--atom-palette-emerald-500",
+        "--atom-palette-emerald-700",
         "--atom-palette-gray-200",
-        "--atom-palette-rose-500",
+        "--atom-palette-rose-600",
         "--atom-radius-md",
         "--atom-space-4"
       ],
-      "tokenValueHash": "604c71cac8e58e9bab32bb3c126367dc75c7cf7095fcff3da0d00daa0fd870ff",
+      "tokenValueHash": "809d59d12a4a06968dc1505a9b52facbc9652da6b6f0f84a120d4af58500af5b",
       "figma": {
         "componentSetName": "Chart",
         "variantProperties": {
@@ -1393,7 +1392,7 @@
           "background": "--atom-palette-white",
           "borderColor": "--atom-palette-gray-300",
           "borderRadius": "--atom-radius-md",
-          "focusBorderColor": "--atom-palette-blue-500",
+          "focusBorderColor": "--atom-palette-blue-600",
           "paddingX": "--atom-space-3",
           "paddingY": "--atom-space-2",
           "textColor": "--atom-palette-gray-900"
@@ -1402,14 +1401,14 @@
           "background": "--atom-palette-gray-100",
           "borderColor": "--atom-palette-gray-200",
           "borderRadius": "--atom-radius-full",
-          "focusBorderColor": "--atom-palette-blue-500",
+          "focusBorderColor": "--atom-palette-blue-600",
           "paddingX": "--atom-space-4",
           "paddingY": "--atom-space-2",
           "textColor": "--atom-palette-gray-900"
         }
       },
       "tokenRefs": [
-        "--atom-palette-blue-500",
+        "--atom-palette-blue-600",
         "--atom-palette-gray-100",
         "--atom-palette-gray-200",
         "--atom-palette-gray-300",
@@ -1421,7 +1420,7 @@
         "--atom-space-3",
         "--atom-space-4"
       ],
-      "tokenValueHash": "e9e8b7ac3fb66cf6886dae24d5c1c2bd25017b04f48d546094931fab698b4795",
+      "tokenValueHash": "407ff79f7a8e8947b8f40337225afdec05f2f11896f5363b3388a33345daf08e",
       "figma": {
         "componentSetName": "Input",
         "variantProperties": {
@@ -1953,16 +1952,16 @@
         "success": {
           "background": "--atom-palette-gray-200",
           "borderRadius": "--atom-radius-full",
-          "fillColor": "--atom-palette-emerald-500"
+          "fillColor": "--atom-palette-emerald-700"
         }
       },
       "tokenRefs": [
         "--atom-color-primary",
-        "--atom-palette-emerald-500",
+        "--atom-palette-emerald-700",
         "--atom-palette-gray-200",
         "--atom-radius-full"
       ],
-      "tokenValueHash": "b666132d7f0328bfcfb90d9b04d6ca3c9fc24f555eafb5b2daeeab6355652063",
+      "tokenValueHash": "e0d1058ebe9e889da4131795f353a07f23dca6a7ccb16016136893eb3a8da321",
       "figma": {
         "componentSetName": "Progress",
         "variantProperties": {
@@ -2539,26 +2538,26 @@
       "slots": [],
       "tokenBindings": {
         "brand": {
-          "activeBackground": "--atom-palette-blue-500",
+          "activeBackground": "--atom-palette-blue-600",
           "borderRadius": "--atom-radius-full",
           "inactiveBackground": "--atom-palette-gray-200",
           "thumbColor": "--atom-palette-white"
         },
         "emerald": {
-          "activeBackground": "--atom-palette-emerald-500",
+          "activeBackground": "--atom-palette-emerald-700",
           "borderRadius": "--atom-radius-full",
           "inactiveBackground": "--atom-palette-gray-200",
           "thumbColor": "--atom-palette-white"
         }
       },
       "tokenRefs": [
-        "--atom-palette-blue-500",
-        "--atom-palette-emerald-500",
+        "--atom-palette-blue-600",
+        "--atom-palette-emerald-700",
         "--atom-palette-gray-200",
         "--atom-palette-white",
         "--atom-radius-full"
       ],
-      "tokenValueHash": "d63be3a8ff0e40b39cee24f4464dda5f08e147f7cd90242cc83d8856abe47f6b",
+      "tokenValueHash": "f65f5741570c1184557d832628d2018b013cc53769fbb0b88a7b68b5b7e5909d",
       "figma": {
         "componentSetName": "Switch",
         "variantProperties": {
@@ -2655,26 +2654,26 @@
       ],
       "tokenBindings": {
         "underlined": {
-          "activeIndicator": "--atom-palette-blue-500",
-          "activeText": "--atom-palette-blue-500",
+          "activeIndicator": "--atom-palette-blue-600",
+          "activeText": "--atom-palette-blue-600",
           "borderRadius": "--atom-radius-none",
           "inactiveText": "--atom-palette-gray-700"
         },
         "pills": {
-          "activeIndicator": "--atom-palette-blue-500",
+          "activeIndicator": "--atom-palette-blue-600",
           "activeText": "--atom-palette-white",
           "borderRadius": "--atom-radius-full",
           "inactiveText": "--atom-palette-gray-700"
         }
       },
       "tokenRefs": [
-        "--atom-palette-blue-500",
+        "--atom-palette-blue-600",
         "--atom-palette-gray-700",
         "--atom-palette-white",
         "--atom-radius-full",
         "--atom-radius-none"
       ],
-      "tokenValueHash": "2c97454c99cb589bc94127555f3b76359ecdc431d7d4dc6c073a88463cd38034",
+      "tokenValueHash": "42faf06c3c6b006f8a200ef5ec57657607e493e7133b3577d748db9fd8b499bb",
       "figma": {
         "componentSetName": "Tabs",
         "variantProperties": {
@@ -2808,7 +2807,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Toast.tsx",
       "installed": true,
-      "sourceHash": "47894ab605cef64ca8521823d776d58f220db76c76846d2c5dca32fe5e326dde",
+      "sourceHash": "e93c3224ea19f7804c5b3616329cce8efe8a70273a6e8aac23fe91fd49495c5e",
       "props": [
         "variant",
         "variable",
@@ -4062,7 +4061,7 @@
   ],
   "hashes": {
     "components/ui/Accordion.tsx": "67172d8908fba649aa0e87056b7de209af1af833bed43deb6f99dbedd2432f3f",
-    "components/ui/Alert.tsx": "a98fe855562aaad2f95502cb59372ae770505517e1468d20a19ea561c93983b7",
+    "components/ui/Alert.tsx": "a01dda0c09a912cf737457146540137eb1e6024025e4bad701a74a42797d3bd3",
     "components/ui/Avatar.tsx": "46824c791a2d0f62ae86abcba4ef777e0795206314aa9638073ba5e90e19e1b7",
     "components/ui/Badge.tsx": "5b30a9855afce940372cf7802db3b0a25441832d6c3f22e3a5a2e6b8248b616b",
     "components/ui/BottomNav.tsx": "a0b559117a6852c475da88efb77e216cd3878a7bf896d881812eeb73c9600081",
@@ -4099,12 +4098,12 @@
     "components/ui/Tabs.tsx": "782642f9ee46c61b1551111af00756996474b73d47f08ae0c618ade3db2a45ab",
     "components/ui/Textarea.tsx": "42accd797fee6edcc90aabdececcb3862dc2aa739cc8b0087ba84d0b9e208893",
     "components/ui/ThemeSwitcher.tsx": "9bf2f846bd2593b972019b916933305b0b8dc63e9f3c3481fb7aa7cd39d1605d",
-    "components/ui/Toast.tsx": "47894ab605cef64ca8521823d776d58f220db76c76846d2c5dca32fe5e326dde",
+    "components/ui/Toast.tsx": "e93c3224ea19f7804c5b3616329cce8efe8a70273a6e8aac23fe91fd49495c5e",
     "components/ui/ToggleGroup.tsx": "3092f6bfb126f73acd1ecd77530caefc4f7f3348e4ccf7d8f63bd8269b6e68fb",
     "components/ui/TokenSelect.tsx": "2fb010ea469f9bf951c52faa484ccdef3bc4fe97d6b549b64ea510841ea07be4",
     "components/ui/Tooltip.tsx": "99f7be8087f774543f9bb5ed784a60c02c5c785bee938f0f2b2453b1a82f7b8d",
     "components/ui/Tree.tsx": "d04f2b0479fd2a70f95ae4537a0f728e43e13626d0fd59598e5a1a05921c2985",
-    "css/atom-ui.css": "c88a7a9227b6bfebda323153209a19fc59b86d28ffffe80bb6dd5b366646a31b",
+    "css/atom-ui.css": "975ab2a37718c6b25afc8ca53373f720cdf5b234f8779b9b9f7934fd0050f2a2",
     "css/tokens.css": "d6e78e8a9a9e1d3d90cbcf7b72d9da32dda4532ecd1f934eb2069bde13b1cc83",
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
     "templates/list-detail.template.json": "65b02fa28e4881b15ab2add3c48458707eee4165bb6c5ba0a73b55dd3a39ad75",
@@ -4112,7 +4111,7 @@
     "templates/mobile-detail-form.template.json": "bfcab2d9a9bb54e75c8b6336989a486fb8d8ed2d486744d9d2f5b55148eda4bb",
     "templates/mobile-list.template.json": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
     "templates/settings.template.json": "85f9968674602fadf7e81f00c042776cbc42c61b3c09fc4d744d40af28017cc8",
-    "tokens/tokens.json": "de99d4bea690ac59d6141a9123cb9161716bae69b15848aaa73428ae94551348"
+    "tokens/tokens.json": "4610c122cffb5a21f03fad8c899141c95f6b1ba7e1308fa6049b66fbc24d39de"
   },
-  "contentHash": "6244fe09e71d91688e9ae0a77be735d2833f9a67c6dcfe77a7a42107b4fe9e56"
+  "contentHash": "b4b79e7bb6a945c96415cdc23cea14b2563299a49112bdb657b2defabf78d5ab"
 }
