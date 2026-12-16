@@ -53,9 +53,11 @@ export class ComponentTokenLayer {
     const binding = this.raw[componentId]?.variables?.[variableId]?.tokens?.[propKey];
     if (!binding) return undefined;
 
+    // $value alias is the SSOT; targetVariable is a derived cache and may
+    // be stale (see ThemeTokens.hydratePreset).
     const targetVariable =
-      binding.targetVariable ||
       this.resolver.getVariableByPath(binding.$value) ||
+      binding.targetVariable ||
       '';
     const resolvedValue =
       this.resolver.resolveValue(binding.$value) || binding.resolvedValue || '';
@@ -78,8 +80,8 @@ export class ComponentTokenLayer {
           const tokenBindings: Record<string, string> = {};
           for (const [propKey, binding] of Object.entries(vNode.tokens || {})) {
             tokenBindings[propKey] =
-              binding.targetVariable ||
               this.resolver.getVariableByPath(binding.$value) ||
+              binding.targetVariable ||
               this.resolver.resolveValue(binding.$value);
           }
 

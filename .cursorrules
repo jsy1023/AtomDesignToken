@@ -52,7 +52,7 @@
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `6244fe09e71d91688e9ae0a77be735d2833f9a67c6dcfe77a7a42107b4fe9e56` · schema v1 · studio port 4000
+- Manifest contentHash: `b4b79e7bb6a945c96415cdc23cea14b2563299a49112bdb657b2defabf78d5ab` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
