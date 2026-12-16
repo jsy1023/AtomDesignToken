@@ -239,6 +239,26 @@ describe('atom.manifest.json contract', () => {
     expect(checkManifestDrift(proj, reloaded.registry).ok).toBe(true);
   });
 
+  it('repeated registry saves are byte-identical and refresh AI instructions', () => {
+    // Regression: saveProjectRegistry stamped updatedAt=now on every save,
+    // so build:lib on a clean CI checkout rewrote tokens.json, changed the
+    // manifest contentHash, and left AGENTS.md etc. stale (release gate).
+    const proj = createGeneralProject();
+    fs.writeFileSync(path.join(proj, 'AGENTS.md'), '# Fixture\n', 'utf-8');
+    const first = saveProjectRegistry(proj, loadProjectRegistry(proj).registry);
+    const snapshot = () =>
+      ['tokens/tokens.json', 'atom.manifest.json', 'css/atom-ui.css', 'AGENTS.md'].map((f) =>
+        fs.readFileSync(path.join(proj, f), 'utf-8')
+      );
+    const before = snapshot();
+    expect(before[3]).toContain('AtomSystem registry (generated from atom.manifest.json)');
+    expect(first.filesWritten).toContain('AGENTS.md');
+
+    const second = saveProjectRegistry(proj, loadProjectRegistry(proj).registry);
+    expect(snapshot()).toEqual(before);
+    expect(second.filesWritten).not.toContain('AGENTS.md');
+  });
+
   it('exposes manifest and drift status from the studio server', async () => {
     const proj = createGeneralProject();
     const { registry } = loadProjectRegistry(proj);
