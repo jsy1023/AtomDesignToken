@@ -37,7 +37,11 @@ test.describe('전체 페이지 렌더링 및 다국어/네비게이션 E2E 스�
 
   test('4. 컴포넌트 문서(/ko/components/button) 상세 페이지 렌더링', async ({ page }) => {
     await page.goto('/ko/components', { waitUntil: 'domcontentloaded' });
-    await page.waitForURL('**/ko/components/button');
+    const galleryH1 = page.locator('h1');
+    await expect(galleryH1).toBeVisible();
+    await expect(galleryH1).toContainText(/라이브 프리뷰/);
+
+    await page.goto('/ko/components/button', { waitUntil: 'domcontentloaded' });
     const h1 = page.locator('h1');
     await expect(h1).toBeVisible();
     await expect(h1).toContainText(/버튼|Button/i);
