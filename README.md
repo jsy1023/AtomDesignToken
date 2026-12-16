@@ -35,7 +35,17 @@ AI coding assistants (Cursor, Claude Code, Antigravity, Windsurf) build fast—b
 
 ## ⚠️ Prerequisite: Tailwind CSS
 
-Components use Tailwind utility classes for layout. Install `tailwindcss` and `@tailwindcss/postcss`, and add `@import "tailwindcss";` to your global CSS — without it, components render unstyled. `npx atomsystem init` prints this reminder too.
+Components use Tailwind utility classes for layout. Install `tailwindcss` and `@tailwindcss/postcss`, enable the PostCSS plugin, and add `@import "tailwindcss";` to your global CSS — without all three steps, components render unstyled. `npx atomsystem init` prints this reminder too.
+
+If your project has no Tailwind PostCSS setup yet, add `postcss.config.mjs` at the project root (installing the package alone does not enable it):
+
+```js
+export default {
+  plugins: {
+    "@tailwindcss/postcss": {},
+  },
+};
+```
 
 ## ⚡ Quick Start (30 Seconds)
 
