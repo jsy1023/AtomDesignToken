@@ -12,9 +12,13 @@ describe('tailwind + mobile basics', () => {
     expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('"@tailwindcss/postcss": {}');
     expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain('postcss.config.mjs');
   });
-  it('accepts Button ghost/outline variant vocabulary in template validation', () => {
-    const src = fs.readFileSync(path.join(root,'lib/services/atomManifest.ts'),'utf8');
-    expect(src).toContain('!component.types.includes(value)');
+  it('accepts Button ghost/outline variant aliases but not type IDs as variant', async () => {
+    const { validateTemplate } = await import('../lib/services/atomManifest');
+    const button = { id: 'button', name: 'Button', category: 'x', sourcePath: null, installed: true, sourceHash: null, props: ['variant', 'componentType'], variants: ['primary'], types: ['solid', 'ghost', 'outline'], statuses: [], slots: [], tokenBindings: {}, tokenRefs: [], figma: { componentSetName: 'Button', variantProperties: {} } } as any;
+    const tpl = (variant: string) => ({ id: 't', name: 't', root: { component: 'button', props: { variant } } }) as any;
+    expect(validateTemplate(tpl('ghost'), [button], [])).toEqual([]);
+    expect(validateTemplate(tpl('outline'), [button], [])).toEqual([]);
+    expect(validateTemplate(tpl('solid'), [button], []).join(' ')).toContain('unknown variant "solid"');
   });
   it('ships BottomNav with safe-area and touch targets, registered for add', () => {
     expect(BottomNav).toBeTruthy();
@@ -28,6 +32,10 @@ describe('tailwind + mobile basics', () => {
     expect(src).not.toContain('<button');
     for (const v of ['default', 'pills', 'segmented', 'tabs']) expect(src).toContain(v);
     expect(src).toContain('variant?: BottomNavVariant');
+    // Registry-scoped token variables + tabs active underline (Codex P2).
+    expect(src).toContain('data-variable={variant}');
+    expect(src).toContain('--atom-bottom-nav-${variant}-');
+    expect(src).toContain('inset 0 -2px 0');
     expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain("'bottom-nav': ['button']");
   });
 });

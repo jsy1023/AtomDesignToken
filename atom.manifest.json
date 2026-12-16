@@ -484,7 +484,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/BottomNav.tsx",
       "installed": true,
-      "sourceHash": "239ef434ea60cdb92d0793734dfbb95a940930339a94d508580c6e19cb14d384",
+      "sourceHash": "a2f2c9b2eb3214dffdc7bbadab372b6fd9907cb7a76d473bbd6f3ef7879fb548",
       "props": [
         "variant",
         "variable",
@@ -2807,7 +2807,7 @@
     "components/ui/Alert.tsx": "a3c2ff61a3604451b00aa6a01dfe313b6a18ea288880e0e47409c69804859705",
     "components/ui/Avatar.tsx": "46824c791a2d0f62ae86abcba4ef777e0795206314aa9638073ba5e90e19e1b7",
     "components/ui/Badge.tsx": "5b30a9855afce940372cf7802db3b0a25441832d6c3f22e3a5a2e6b8248b616b",
-    "components/ui/BottomNav.tsx": "239ef434ea60cdb92d0793734dfbb95a940930339a94d508580c6e19cb14d384",
+    "components/ui/BottomNav.tsx": "a2f2c9b2eb3214dffdc7bbadab372b6fd9907cb7a76d473bbd6f3ef7879fb548",
     "components/ui/Breadcrumb.tsx": "02fd51c80233f2735021041517053f8e85b1447ab0523f8642b92275046f727a",
     "components/ui/Button.tsx": "118cb641ea7cc49802e6de14d73697590377bd2ec4974ff3175e957ff8c3720b",
     "components/ui/Calendar.tsx": "dfc3fea7ed6cfee5f1ca9002def2e17451a77e23be2e2feec389d3ebfdc2635a",
@@ -2844,5 +2844,5 @@
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
     "tokens/tokens.json": "1aebfaf5c2ef71abf7b6a4dd98df58f2c7d134c14c723fa21ce533ee6eaf1a1e"
   },
-  "contentHash": "429a66604130c5a2b1a073c7caa9ff1317b9b6a1c7a7e78c4b132e6e308ddd96"
+  "contentHash": "78390ca2bc574e4f569e9e4713dc12aae59b768f7fc32b9801080a75abe1b7ff"
 }

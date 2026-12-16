@@ -72,11 +72,17 @@ const VARIANT_TOKENS: Record<BottomNavVariant, {
  */
 export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChange, variant = 'default', className = '' }) => {
   const tokens = VARIANT_TOKENS[variant];
+  // Registry-scoped variables (generated CSS scopes edited bindings under
+  // [data-component="bottom-nav"][data-variable="<variant>"]); fall back to
+  // the semantic token map before that CSS is generated.
+  const scoped = (key: string, fallback: string) =>
+    `var(--atom-bottom-nav-${variant}-${key}, ${fallback})`;
   return (
     <nav
       aria-label="Bottom navigation"
       data-component="bottom-nav"
       data-variant={variant}
+      data-variable={variant}
       className={`fixed bottom-0 left-1/2 flex w-full -translate-x-1/2 ${className}`}
       style={{
         maxWidth: 'var(--atom-container-md, 430px)',
@@ -102,16 +108,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChang
             style={{
               minHeight: 44,
               gap: 'var(--atom-space-1)',
-              color: active ? tokens.activeText : tokens.textColor,
+              color: active ? scoped('activeText', tokens.activeText) : scoped('textColor', tokens.textColor),
               fontSize: 'var(--atom-font-size-sm, 0.875rem)',
               fontWeight: active ? 600 : 400,
-              background: active ? tokens.activeBackground : 'transparent',
+              background: active ? scoped('activeBackground', tokens.activeBackground) : 'transparent',
               border: 'none',
-              borderRadius: tokens.borderRadius,
-              paddingLeft: tokens.paddingX,
-              paddingRight: tokens.paddingX,
-              paddingTop: tokens.paddingY,
-              paddingBottom: tokens.paddingY,
+              borderRadius: scoped('borderRadius', tokens.borderRadius),
+              paddingLeft: scoped('paddingX', tokens.paddingX),
+              paddingRight: scoped('paddingX', tokens.paddingX),
+              paddingTop: scoped('paddingY', tokens.paddingY),
+              paddingBottom: scoped('paddingY', tokens.paddingY),
+              // tabs variant advertises an active underline indicator.
+              boxShadow: active && variant === 'tabs'
+                ? `inset 0 -2px 0 ${scoped('activeText', tokens.activeText)}`
+                : undefined,
               cursor: 'pointer',
             }}
           >
