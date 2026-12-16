@@ -1,6 +1,15 @@
 import type { PaletteVariable, SemanticStatusToken } from '../data/studioData';
+import { BREAKPOINTS } from '../services/breakpoints';
 import type { TokenReferenceResolver } from './TokenReferenceResolver';
 import type { PaletteTokenTree, TokenLeaf, W3CTokenType } from './types';
+
+const BREAKPOINT_DESCRIPTIONS: Record<string, string> = {
+  sm: '반응형 브레이크포인트 sm — 모바일 가로·작은 태블릿',
+  md: '반응형 브레이크포인트 md — 태블릿',
+  lg: '반응형 브레이크포인트 lg — 작은 랩탑',
+  xl: '반응형 브레이크포인트 xl — 데스크톱',
+  '2xl': '반응형 브레이크포인트 2xl — 와이드 데스크톱',
+};
 
 function stripVarPrefix(id: string, prefixes: string[]): string {
   for (const prefix of prefixes) {
@@ -70,6 +79,10 @@ export class PaletteTokenLayer {
 
   getLayout(group: 'container' | 'gutter' | 'gap', key: string): TokenLeaf<string> | undefined {
     return this.raw.layout?.[group]?.[key];
+  }
+
+  getBreakpoint(key: string): TokenLeaf<string> | undefined {
+    return this.raw.breakpoint?.[key];
   }
 
   byVariable(cssVar: string): TokenLeaf<string> | undefined {
@@ -145,7 +158,9 @@ export class PaletteTokenLayer {
 
   /**
    * Builds a structured `PaletteTokenTree` from Studio's `PaletteVariable[]` list,
-   * preserving shadow, layout, and composite typography scale nodes from `basePalette`.
+   * preserving shadow, layout, breakpoint, and composite typography scale
+   * nodes from `basePalette` (breakpoints are seeded from `BREAKPOINTS`
+   * when the base document has none, so regeneration never drops them).
    */
   static fromPaletteVariables(
     vars: PaletteVariable[],
@@ -169,6 +184,21 @@ export class PaletteTokenLayer {
             gap: { ...(basePalette.layout.gap || {}) },
           }
         : { container: {}, gutter: {}, gap: {} },
+      breakpoint:
+        basePalette?.breakpoint && Object.keys(basePalette.breakpoint).length > 0
+          ? { ...basePalette.breakpoint }
+          : Object.fromEntries(
+              Object.entries(BREAKPOINTS).map(([name, px]) => [
+                name,
+                {
+                  $value: `${px}px`,
+                  $type: 'dimension' as const,
+                  $description: BREAKPOINT_DESCRIPTIONS[name] || `반응형 브레이크포인트 ${name}`,
+                  name: `Breakpoint ${name.toUpperCase()} (${px}px)`,
+                  variable: `--atom-breakpoint-${name}`,
+                },
+              ])
+            ),
     };
 
     for (const p of vars) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useId } from 'react';
+import React, { useState } from 'react';
 
 export interface ChartDataPoint {
   label: string;
@@ -51,7 +51,6 @@ export const Chart: React.FC<ChartProps> = ({
   style,
   ...rest
 }) => {
-  const gradientId = useId();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   // Variant color mapping fallbacks
@@ -70,12 +69,12 @@ export const Chart: React.FC<ChartProps> = ({
   if (loading) {
     return (
       <div
-        className={`w-full flex flex-col items-center justify-center p-6 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) animate-pulse ${className}`}
+        className={`atom-u-w-full atom-u-flex atom-u-flex-col atom-u-items-center atom-u-justify-center atom-u-p-6 atom-u-rounded-radius atom-u-bg-bg-secondary-40 atom-u-border atom-u-border-border-subtle atom-u-animate-pulse ${className}`}
         style={{ height, ...style }}
         {...rest}
       >
-        <div className="w-8 h-8 rounded-full border-2 border-(--border-subtle) border-t-(--accent-primary) animate-spin mb-2" />
-        <span className="text-xs font-mono text-(--text-muted)">Loading chart...</span>
+        <div className="atom-u-w-8 atom-u-h-8 atom-u-rounded-full atom-u-border-2 atom-u-border-border-subtle atom-u-border-t-accent-primary atom-u-animate-spin atom-u-mb-2" />
+        <span className="atom-u-text-xs atom-u-font-mono atom-u-text-text-muted">Loading chart...</span>
       </div>
     );
   }
@@ -83,7 +82,7 @@ export const Chart: React.FC<ChartProps> = ({
   if (!data || data.length === 0) {
     return (
       <div
-        className={`w-full flex items-center justify-center p-6 rounded-(--radius) bg-(--bg-secondary)/30 border border-(--border-subtle) text-xs text-(--text-muted) ${className}`}
+        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-center atom-u-p-6 atom-u-rounded-radius atom-u-bg-bg-secondary-30 atom-u-border atom-u-border-border-subtle atom-u-text-xs atom-u-text-text-muted ${className}`}
         style={{ height, ...style }}
         {...rest}
       >
@@ -129,7 +128,7 @@ export const Chart: React.FC<ChartProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-2 overflow-hidden transition-all ${disabled ? 'opacity-40 pointer-events-none' : ''} ${className}`}
+      className={`atom-u-relative atom-u-w-full atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-p-2 atom-u-overflow-hidden atom-u-transition-all ${disabled ? 'atom-u-opacity-40 atom-u-pointer-events-none' : ''} ${className}`}
       style={style}
       role="graphics-document"
       aria-label="Interactive Data Chart"
@@ -140,15 +139,9 @@ export const Chart: React.FC<ChartProps> = ({
     >
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="w-full h-auto overflow-visible select-none"
+        className="atom-u-w-full atom-u-h-auto atom-u-overflow-visible atom-u-select-none"
         style={{ maxHeight: height }}
       >
-        <defs>
-          <linearGradient id={`chart-grad-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={activeFill} stopOpacity="0.32" />
-            <stop offset="100%" stopColor={activeFill} stopOpacity="0.0" />
-          </linearGradient>
-        </defs>
 
         {/* 1. Horizontal Grid Lines */}
         {showGrid &&
@@ -200,7 +193,7 @@ export const Chart: React.FC<ChartProps> = ({
                   rx="3"
                   fill={isHovered ? activeStroke : activeFill}
                   opacity={isHovered ? 1 : 0.85}
-                  className="transition-all duration-150 cursor-pointer"
+                  className="atom-u-transition-all atom-u-duration-150 atom-u-cursor-pointer"
                   onMouseEnter={() => setHoveredIndex(i)}
                   onMouseLeave={() => setHoveredIndex(null)}
                 />
@@ -208,9 +201,9 @@ export const Chart: React.FC<ChartProps> = ({
             );
           })}
 
-        {/* 3. Area Chart Gradient Fill */}
+        {/* 3. Area Chart Flat Fill */}
         {type === 'area' && (
-          <path d={areaPath} fill={`url(#chart-grad-${gradientId})`} />
+          <path d={areaPath} fill={activeFill} fillOpacity="0.14" />
         )}
 
         {/* 4. Line Chart Stroke */}
@@ -233,7 +226,7 @@ export const Chart: React.FC<ChartProps> = ({
             const isHovered = hoveredIndex === i;
 
             return (
-              <g key={i} className="cursor-pointer" onMouseEnter={() => setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)}>
+              <g key={i} className="atom-u-cursor-pointer" onMouseEnter={() => setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)}>
                 {/* Invisible large hit area */}
                 <circle cx={cx} cy={cy} r="14" fill="transparent" />
 
@@ -246,7 +239,7 @@ export const Chart: React.FC<ChartProps> = ({
                     fill="var(--bg-primary)"
                     stroke={activeStroke}
                     strokeWidth={isHovered ? '2.5' : '2'}
-                    className="transition-all duration-150 shadow-xs"
+                    className="atom-u-transition-all atom-u-duration-150 atom-u-"
                   />
                 )}
               </g>
@@ -269,7 +262,7 @@ export const Chart: React.FC<ChartProps> = ({
                 fontSize="10"
                 fill={isHovered ? 'var(--text-primary)' : 'var(--text-muted)'}
                 fontWeight={isHovered ? 'bold' : 'normal'}
-                className="transition-colors select-none"
+                className="atom-u-transition-colors atom-u-select-none"
               >
                 {d.label}
               </text>
@@ -280,14 +273,14 @@ export const Chart: React.FC<ChartProps> = ({
       {/* Floating Tooltip */}
       {showTooltip && hoveredItem && hoveredIndex !== null && (
         <div
-          className="absolute z-10 px-2.5 py-1.5 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-strong) text-[11px] shadow-lg pointer-events-none transform -translate-x-1/2 -translate-y-full transition-all duration-75"
+          className="atom-u-absolute atom-u-z-10 atom-u-px-2-5 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-bg-bg-primary atom-u-border atom-u-border-border-strong atom-u-text-11px atom-u- atom-u-pointer-events-none atom-u-transform atom-u-translate-x-1-2 atom-u-translate-y-full atom-u-transition-all atom-u-duration-75"
           style={{
             left: `${(getX(hoveredIndex) / svgWidth) * 100}%`,
             top: `${(getY(hoveredItem.value) / svgHeight) * 100 - 8}%`,
           }}
         >
-          <div className="font-semibold text-(--text-primary)">{hoveredItem.label}</div>
-          <div className="font-mono font-bold" style={{ color: activeStroke }}>
+          <div className="atom-u-font-semibold atom-u-text-text-primary">{hoveredItem.label}</div>
+          <div className="atom-u-font-mono atom-u-font-bold" style={{ color: activeStroke }}>
             {hoveredItem.value.toLocaleString()}
           </div>
         </div>

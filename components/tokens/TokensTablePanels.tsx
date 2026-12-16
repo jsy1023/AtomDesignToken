@@ -21,12 +21,13 @@ import {
   LayoutToken,
 } from '@/lib/data/tokens';
 import { getTokensCopy, SupportedLocale } from './tokensCopy';
+import { formatTokenValue, swatchStyle } from '@/lib/services/tokenDisplay';
 
 interface TokensTablePanelsProps {
   locale: SupportedLocale;
   activeCategory: TokenCategory;
-  copiedVar: string | null;
-  onCopy: (variable: string) => void;
+  copiedText: string | null;
+  onCopy: (text: string) => void;
   filteredColors: ColorToken[];
   filteredTypography: TypographyToken[];
   filteredRadius: RadiusToken[];
@@ -35,36 +36,48 @@ interface TokensTablePanelsProps {
   filteredLayout: LayoutToken[];
 }
 
-function CopyVarButton({
-  variable,
-  copiedVar,
+function CopyTextButton({
+  text,
+  label,
+  copiedText,
   title,
   onCopy,
+  className = '',
 }: {
-  variable: string;
-  copiedVar: string | null;
+  text: string;
+  label?: string;
+  copiedText: string | null;
   title: string;
   onCopy: (v: string) => void;
+  className?: string;
 }) {
-  const cssVar = `var(${variable})`;
-  const isCopied = copiedVar === cssVar;
-
+  const isCopied = copiedText === text;
   return (
     <Button
       variant="ghost"
       size="sm"
-      onClick={() => onCopy(cssVar)}
-      className="inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] h-auto"
+      onClick={() => onCopy(text)}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] h-auto ${className}`}
       title={title}
+      aria-label={`${title}: ${text}`}
     >
       {isCopied ? (
         <Check className="w-3 h-3 text-(--atom-color-success)" />
       ) : (
         <Copy className="w-3 h-3 text-(--text-muted) group-hover:text-(--text-primary)" />
       )}
-      <span>{cssVar}</span>
+      <span>{label ?? text}</span>
     </Button>
   );
+}
+
+function CopyVarButton(props: {
+  variable: string;
+  copiedText: string | null;
+  title: string;
+  onCopy: (v: string) => void;
+}) {
+  return <CopyTextButton {...props} text={`var(${props.variable})`} />;
 }
 
 function EmptyState({ text }: { text: string }) {
@@ -74,7 +87,7 @@ function EmptyState({ text }: { text: string }) {
 export function TokensTablePanels({
   locale,
   activeCategory,
-  copiedVar,
+  copiedText,
   onCopy,
   filteredColors,
   filteredTypography,
@@ -97,6 +110,7 @@ export function TokensTablePanels({
             <TableHead className="py-2.5 px-3 font-medium">{copy('colCssVarCopy')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colRawValue')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium hidden md:table-cell">{copy('colUsageDesc')}</TableHead>
+            <TableHead className="py-2.5 px-3 font-medium">{copy('colTier')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium text-right">{copy('colCategory')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -104,24 +118,51 @@ export function TokensTablePanels({
           {filteredColors.map((token) => (
             <TableRow key={token.variable} className="hover:bg-(--bg-secondary)/60 transition-colors group">
               <TableCell className="py-2.5 px-3">
-                <div
-                  className="w-6 h-6 rounded border border-black/10 dark:border-white/10 shrink-0"
-                  style={{ backgroundColor: token.value }}
-                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isIconOnly
+                  onClick={() => onCopy(formatTokenValue(token.value))}
+                  className="p-0 h-auto shrink-0"
+                  title={`${copy('copyValue')}: ${formatTokenValue(token.value)}`}
+                  aria-label={`${copy('copyValue')}: ${token.name} ${formatTokenValue(token.value)}`}
+                >
+                  <span
+                    className="block w-6 h-6 rounded border border-(--border-strong)"
+                    style={swatchStyle(token.value)}
+                  />
+                </Button>
               </TableCell>
-              <TableCell className="py-2.5 px-3 font-semibold text-(--text-primary)">{token.name}</TableCell>
+              <TableCell className="py-2.5 px-3 font-semibold text-(--text-primary)">
+                {token.name}
+                {token.reference && (
+                  <span className="block font-mono text-[11px] font-normal text-(--text-muted)">
+                    {token.reference}
+                  </span>
+                )}
+              </TableCell>
               <TableCell className="py-2.5 px-3">
-                <CopyVarButton variable={token.variable} copiedVar={copiedVar} title={copyTitle} onCopy={onCopy} />
+                <CopyVarButton variable={token.variable} copiedText={copiedText} title={copyTitle} onCopy={onCopy} />
               </TableCell>
-              <TableCell className="py-2.5 px-3 font-mono text-[11px] text-(--text-muted) uppercase">
-                {token.value}
+              <TableCell className="py-2.5 px-3">
+                <CopyTextButton
+                  text={formatTokenValue(token.value)}
+                  copiedText={copiedText}
+                  title={copy('copyValue')}
+                  onCopy={onCopy}
+                />
               </TableCell>
               <TableCell className="py-2.5 px-3 text-(--text-secondary) hidden md:table-cell max-w-sm">
                 {token.description}
               </TableCell>
+              <TableCell className="py-2.5 px-3">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle) whitespace-nowrap">
+                  {token.tier === 'palette' ? copy('tierPalette') : copy('tierSemantic')}
+                </span>
+              </TableCell>
               <TableCell className="py-2.5 px-3 text-right">
                 <span className="text-[11px] uppercase font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
-                  {token.category}
+                  {token.family ?? token.category}
                 </span>
               </TableCell>
             </TableRow>
@@ -148,14 +189,18 @@ export function TokensTablePanels({
             <TableRow key={token.variable} className="hover:bg-(--bg-secondary)/60 transition-colors group">
               <TableCell className="py-3 px-3 font-semibold text-(--text-primary)">{token.name}</TableCell>
               <TableCell className="py-3 px-3 font-mono text-[11px] text-(--text-muted)">
-                {token.fontSize} · {token.weight}
+                {token.fontSize} · {token.weight} · LH {token.lineHeight}
               </TableCell>
               <TableCell className="py-3 px-3">
-                <CopyVarButton variable={token.variable} copiedVar={copiedVar} title={copyTitle} onCopy={onCopy} />
+                <CopyVarButton variable={token.variable} copiedText={copiedText} title={copyTitle} onCopy={onCopy} />
               </TableCell>
               <TableCell
                 className="py-3 px-3 text-(--text-primary) font-sans tracking-tight"
-                style={{ fontSize: token.fontSize.split(' ')[0] }}
+                style={{
+                  fontSize: token.fontSize.split(' ')[0],
+                  fontWeight: parseInt(token.weight, 10) || undefined,
+                  lineHeight: token.lineHeight,
+                }}
               >
                 {token.sample}
               </TableCell>
@@ -195,7 +240,7 @@ export function TokensTablePanels({
                 {token.value}
               </TableCell>
               <TableCell className="py-2.5 px-3">
-                <CopyVarButton variable={token.variable} copiedVar={copiedVar} title={copyTitle} onCopy={onCopy} />
+                <CopyVarButton variable={token.variable} copiedText={copiedText} title={copyTitle} onCopy={onCopy} />
               </TableCell>
               <TableCell className="py-2.5 px-3 text-(--text-secondary) hidden sm:table-cell">
                 {token.description}
@@ -226,7 +271,7 @@ export function TokensTablePanels({
                 <div className="h-3.5 bg-(--atom-color-success)/15 border border-(--atom-color-success)/30 rounded flex items-center">
                   <div
                     className="h-full bg-(--atom-color-success) rounded-xs"
-                    style={{ width: `${Math.min(token.px * 2.5, 160)}px` }}
+                    style={{ width: `${Math.max(2, Math.min((token.px / 64) * 160, 160))}px` }}
                   />
                 </div>
               </TableCell>
@@ -235,7 +280,7 @@ export function TokensTablePanels({
                 {token.value} ({token.px}px)
               </TableCell>
               <TableCell className="py-2.5 px-3">
-                <CopyVarButton variable={token.variable} copiedVar={copiedVar} title={copyTitle} onCopy={onCopy} />
+                <CopyVarButton variable={token.variable} copiedText={copiedText} title={copyTitle} onCopy={onCopy} />
               </TableCell>
             </TableRow>
           ))}
@@ -270,10 +315,16 @@ export function TokensTablePanels({
               </TableCell>
               <TableCell className="py-2.5 px-3 font-semibold text-(--text-primary)">{token.name}</TableCell>
               <TableCell className="py-2.5 px-3">
-                <CopyVarButton variable={token.variable} copiedVar={copiedVar} title={copyTitle} onCopy={onCopy} />
+                <CopyVarButton variable={token.variable} copiedText={copiedText} title={copyTitle} onCopy={onCopy} />
               </TableCell>
-              <TableCell className="py-2.5 px-3 font-mono text-[11px] text-(--text-muted) max-w-xs truncate">
-                {token.value}
+              <TableCell className="py-2.5 px-3 max-w-xs">
+                <CopyTextButton
+                  text={token.value}
+                  copiedText={copiedText}
+                  title={copy('copyValue')}
+                  onCopy={onCopy}
+                  className="max-w-full [&>span:last-child]:truncate"
+                />
               </TableCell>
               <TableCell className="py-2.5 px-3 text-(--text-secondary) hidden md:table-cell">
                 {token.description}
@@ -308,7 +359,7 @@ export function TokensTablePanels({
             </TableCell>
             <TableCell className="py-2.5 px-3 font-semibold text-(--text-primary)">{token.name}</TableCell>
             <TableCell className="py-2.5 px-3">
-              <CopyVarButton variable={token.variable} copiedVar={copiedVar} title={copyTitle} onCopy={onCopy} />
+              <CopyVarButton variable={token.variable} copiedText={copiedText} title={copyTitle} onCopy={onCopy} />
             </TableCell>
             <TableCell className="py-2.5 px-3 font-mono text-[11px] text-(--text-muted)">
               {token.value}

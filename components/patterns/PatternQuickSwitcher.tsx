@@ -25,7 +25,7 @@ export function PatternQuickSwitcher({
   const nextItem = currentIndex < filteredList.length - 1 ? filteredList[currentIndex + 1] : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) shadow-xs">
+    <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle)">
       {/* Left: Back button or Breadcrumb */}
       <div className="flex items-center gap-2">
         {onBackToGrid && (

@@ -29,7 +29,7 @@ import {
 
 const CLI_COMMANDS = [
   {
-    cmd: 'npx atomsystem init [--tailwind | --no-tailwind]',
+    cmd: 'npx atomsystem init [--preset=minimal|mobile|dashboard] [--components=button,input]',
     desc: {
       ko: '프로젝트에 AI 지침(AGENTS.md, CLAUDE.md, .cursorrules), W3C 토큰(tokens/tokens.json), CSS(css/atom-ui.css)를 일괄 생성합니다.',
       en: 'Provisions AI rules (AGENTS.md, CLAUDE.md, .cursorrules), W3C tokens (tokens/tokens.json), and CSS (css/atom-ui.css).',
@@ -47,9 +47,9 @@ const CLI_COMMANDS = [
   {
     cmd: 'npx atomsystem list',
     desc: {
-      ko: 'add 명령어로 추가 가능한 전체 UI 컴포넌트(36종)와 디자인 블록(7종) 목록을 출력합니다.',
-      en: 'Lists all 36 UI components and 7 design blocks available via `add`.',
-      ja: 'addコマンドで追加可能な全UIコンポーネント（36種）とデザインブロック（7種）を一覧表示します。',
+      ko: 'add 명령어로 추가 가능한 전체 UI 컴포넌트(43종)와 디자인 블록(7종) 목록을 출력합니다.',
+      en: 'Lists all 43 UI components and 7 design blocks available via `add`.',
+      ja: 'addコマンドで追加可能な全UIコンポーネント（43種）とデザインブロック（7種）を一覧表示します。',
     },
   },
   {
@@ -110,7 +110,7 @@ const CLI_COMMANDS = [
     },
   },
   {
-    cmd: 'npx atomsystem manifest [--check]',
+    cmd: 'npx atomsystem check manifest',
     desc: {
       ko: '토큰·컴포넌트·템플릿 계약(atom.manifest.json)을 생성하거나 drift를 검사합니다.',
       en: 'Generates or checks the token/component/template contract (atom.manifest.json) for drift.',
@@ -126,7 +126,15 @@ const CLI_COMMANDS = [
     },
   },
   {
-    cmd: 'npx atomsystem tokens --audit',
+    cmd: 'npx atomsystem check',
+    desc: {
+      ko: '핵심 검증 게이트: manifest drift와 AI 지시문 동기화를 한 번에 검사합니다. 고급 검사는 check tokens|bundle|release, 전체 목록은 help --all.',
+      en: 'Core verification gate: manifest drift + AI instructions sync in one run. Advanced: check tokens|bundle|release; full list: help --all.',
+      ja: '核心検証ゲート：manifest driftとAI指示同期を一括検査。高度な検査は check tokens|bundle|release、全一覧は help --all。',
+    },
+  },
+  {
+    cmd: 'npx atomsystem check tokens --audit',
     desc: {
       ko: '토큰 사용 감사, WCAG 대비 검사(--contrast), rename 영향 분석, Figma 변수 export를 제공합니다.',
       en: 'Token usage audit, WCAG contrast check (--contrast), rename impact, and Figma variables export.',
@@ -134,7 +142,7 @@ const CLI_COMMANDS = [
     },
   },
   {
-    cmd: 'npx atomsystem instructions [--check]',
+    cmd: 'npx atomsystem check instructions',
     desc: {
       ko: 'manifest에서 AI 지시문 블록을 생성해 AGENTS.md·CLAUDE.md 등에 동기화합니다.',
       en: 'Generates AI instruction blocks from the manifest into AGENTS.md, CLAUDE.md, and friends.',
@@ -142,7 +150,7 @@ const CLI_COMMANDS = [
     },
   },
   {
-    cmd: 'npx atomsystem bundle / release --check',
+    cmd: 'npx atomsystem check bundle / check release --check',
     desc: {
       ko: '컴포넌트 번들 크기 예산과 릴리스 준비 게이트를 검사합니다.',
       en: 'Checks component bundle size budget and release-readiness gates.',
@@ -165,7 +173,7 @@ export function GuideGettingStarted() {
   const cliModeSnippet = `# 1. Initialize project (Tokens + CSS + AI rules)
 npx atomsystem init
 
-# 2. Copy components or blocks into your project (shadcn-style)
+# 2. Copy components or blocks into your project
 npx atomsystem add button
 npx atomsystem add realtime-chart
 
@@ -274,7 +282,7 @@ import { Button, Card, Badge } from 'atomsystem';`;
                   ? 'Copies source into components/ui/ so you can customize freely.'
                   : locale === 'ja'
                   ? 'components/ui/ にソースをコピーして自由にカスタマイズできます。'
-                  : 'shadcn/ui처럼 컴포넌트 소스를 components/ui/에 복사해 자유롭게 커스텀합니다.'}
+                  : '컴포넌트 소스를 components/ui/에 복사해 자유롭게 커스텀합니다.'}
               </span>
               <Button
                 variant="ghost"

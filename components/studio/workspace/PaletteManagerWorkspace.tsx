@@ -148,7 +148,7 @@ export function PaletteManagerWorkspace() {
 
                         <div
                           style={{ backgroundColor: pal?.value || 'var(--accent-primary)' }}
-                          className={`w-full h-12 rounded border border-black/10 shadow-xs flex items-center justify-center font-mono text-xs font-bold ${
+                          className={`w-full h-12 rounded border border-black/10 flex items-center justify-center font-mono text-xs font-bold ${
                             isLightHexColor(pal?.value)
                               ? 'text-(--atom-palette-gray-900)'
                               : 'text-(--atom-palette-white)'
@@ -196,13 +196,13 @@ export function PaletteManagerWorkspace() {
                         return (
                           <div
                             key={pal.id}
-                            className="group relative rounded-(--radius-sm) border border-(--border-subtle) overflow-hidden bg-(--bg-primary) hover:shadow-md transition-all flex flex-col"
+                            className="group relative rounded-(--radius-sm) border border-(--border-subtle) overflow-hidden bg-(--bg-primary) transition-all flex flex-col"
                           >
                             <div
                               style={{ backgroundColor: pal.value }}
                               className="h-16 w-full flex items-center justify-center relative"
                             >
-                              <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 p-1 flex items-center gap-1 rounded shadow-xs">
+                              <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 p-1 flex items-center gap-1 rounded">
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -526,7 +526,7 @@ export function PaletteManagerWorkspace() {
                       {pal.category === 'color' && (
                         <span
                           style={{ backgroundColor: pal.value }}
-                          className="w-4 h-4 rounded border border-(--border-subtle) shrink-0 shadow-xs"
+                          className="w-4 h-4 rounded border border-(--border-subtle) shrink-0"
                         />
                       )}
                       <span className="font-mono font-semibold text-(--text-primary)">

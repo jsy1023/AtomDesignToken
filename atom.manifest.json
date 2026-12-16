@@ -28,6 +28,11 @@
       "--atom-bg-surface",
       "--atom-border-strong",
       "--atom-border-subtle",
+      "--atom-breakpoint-2xl",
+      "--atom-breakpoint-lg",
+      "--atom-breakpoint-md",
+      "--atom-breakpoint-sm",
+      "--atom-breakpoint-xl",
       "--atom-color-danger",
       "--atom-color-danger-hover",
       "--atom-color-danger-subtle",
@@ -152,7 +157,9 @@
       "--atom-space-5",
       "--atom-space-6",
       "--atom-space-8",
+      "--atom-text-inverse",
       "--atom-text-muted",
+      "--atom-text-on-primary",
       "--atom-text-primary",
       "--atom-text-secondary",
       "--atom-typography-2xl",
@@ -224,7 +231,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Alert.tsx",
       "installed": true,
-      "sourceHash": "a3c2ff61a3604451b00aa6a01dfe313b6a18ea288880e0e47409c69804859705",
+      "sourceHash": "a98fe855562aaad2f95502cb59372ae770505517e1468d20a19ea561c93983b7",
       "props": [
         "variant",
         "variable",
@@ -302,7 +309,7 @@
         "--atom-radius-md",
         "--atom-space-4"
       ],
-      "tokenValueHash": "b12161b4c337ad92576061b7fe7c3789b8016f7d76810c06ea2ceb069497c1ea",
+      "tokenValueHash": "a2a69de26e9dd41bb67a18e15dd93fe5d8fa2540341b338f0a29eb1d19c44367",
       "figma": {
         "componentSetName": "Alert",
         "variantProperties": {
@@ -470,7 +477,7 @@
         "--atom-space-1",
         "--atom-space-2"
       ],
-      "tokenValueHash": "4fa75063b81fde48eeace7a7b5c7b281b0e92cd9bd6ef3b366b89d2d40317575",
+      "tokenValueHash": "6fff43e5bd8391adc56095d04877ad98992d3aa39cb40aafd67d71c626078106",
       "figma": {
         "componentSetName": "Badge",
         "variantProperties": {
@@ -564,7 +571,7 @@
         "--atom-space-3",
         "--atom-space-4"
       ],
-      "tokenValueHash": "bfb00b60cc20f2202ab92335c4b2af102e915533544ba00e3302fd4e84cb4a32",
+      "tokenValueHash": "7bea0f49d7e8965167f60f5a549ff1548e3ce2d08dc72aefab7468e5f6810b9d",
       "figma": {
         "componentSetName": "BottomNav",
         "variantProperties": {
@@ -744,7 +751,7 @@
         "--atom-space-2",
         "--atom-space-4"
       ],
-      "tokenValueHash": "b9fd73009c9fd8bd88ed09c1c7d9c0f025b3bfe9b749ef69175131a8dfb66951",
+      "tokenValueHash": "048089bb38982d731bb05eca07901b7e58ea56091b4997b5c4ef3c216240697d",
       "figma": {
         "componentSetName": "Button",
         "variantProperties": {
@@ -808,7 +815,7 @@
         "--atom-palette-white",
         "--atom-radius-md"
       ],
-      "tokenValueHash": "1648b0c9f17e17d84180b603561d3ec4f82f838f18acfe5660ad419c5f492c43",
+      "tokenValueHash": "1020d98190cec0e8194125fb24206f9e8d0e9296ab529c1a4629ccf2a8a23b4a",
       "figma": {
         "componentSetName": "Calendar",
         "variantProperties": {
@@ -828,7 +835,7 @@
       "category": "Layout",
       "sourcePath": "components/ui/Card.tsx",
       "installed": true,
-      "sourceHash": "617c222f6c6f646fe63d815017cd0350d3d36fd41a8547b93081f38915a7506b",
+      "sourceHash": "fc914784641cab4f3372d2bde4622f96c3907cbd25bf875afb14c32b3ba0fcd3",
       "props": [
         "variant",
         "variable",
@@ -910,7 +917,7 @@
       "category": "Data",
       "sourcePath": "components/ui/Chart.tsx",
       "installed": true,
-      "sourceHash": "116f1bf569edd6bfa9f081b0d0a5bc88f30e0b154ffb968723daf25f5441102c",
+      "sourceHash": "df0dea676cfbf4d1432fdd5c1b5fc2e1a379d28b688d854be2ae40669ee17985",
       "props": [
         "variant",
         "variable",
@@ -990,7 +997,7 @@
         "--atom-radius-md",
         "--atom-space-4"
       ],
-      "tokenValueHash": "dd091a96138445232ec4d788ee7901d801987bf422ab2e6b1b36e732ac7c6d4f",
+      "tokenValueHash": "604c71cac8e58e9bab32bb3c126367dc75c7cf7095fcff3da0d00daa0fd870ff",
       "figma": {
         "componentSetName": "Chart",
         "variantProperties": {
@@ -1014,7 +1021,7 @@
       "category": "Form",
       "sourcePath": "components/ui/Checkbox.tsx",
       "installed": true,
-      "sourceHash": "b2250cd7ce04e36b92765cf7f38ba7a43f7078ebe7ece65244ddc8c5f115e351",
+      "sourceHash": "2ae14eb824c51a0fc3d45039e66aca2737bd56229c8a343fed56959025fbee29",
       "props": [
         "variant",
         "variable",
@@ -1056,13 +1063,109 @@
         "--atom-radius-full",
         "--atom-radius-sm"
       ],
-      "tokenValueHash": "6ef10c072cb4414dcfee4870510864ea3c2442b2f51b490a7aba8aafaa943037",
+      "tokenValueHash": "99de72ba2a8ba1b99c81c8cf0b5eceb4eae9bcfc2d55afc095edac9979e642f6",
       "figma": {
         "componentSetName": "Checkbox",
         "variantProperties": {
           "variant": [
             "default",
             "rounded"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "combobox",
+      "name": "Combobox (콤보박스)",
+      "category": "Forms",
+      "sourcePath": "components/ui/Combobox.tsx",
+      "installed": true,
+      "sourceHash": "8271e0b29fd0cf5757dfd276f88aa91edafa24da8466b1b9a38c74e4324c148f",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "tokenValueHash": "480807867f5d22b79c60d212efbba6404eb77c125652c15fb49827131b5ea195",
+      "figma": {
+        "componentSetName": "Combobox",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "command-palette",
+      "name": "CommandPalette (명령 팔레트)",
+      "category": "Overlay",
+      "sourcePath": "components/ui/CommandPalette.tsx",
+      "installed": true,
+      "sourceHash": "d4894a8b7d26d88c64d791a72425c171367c1c5eab039e63952a133e44eb1506",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "tokenValueHash": "480807867f5d22b79c60d212efbba6404eb77c125652c15fb49827131b5ea195",
+      "figma": {
+        "componentSetName": "CommandPalette",
+        "variantProperties": {
+          "variant": [
+            "default"
           ],
           "type": [
             "default-type",
@@ -1162,6 +1265,102 @@
       }
     },
     {
+      "id": "date-picker",
+      "name": "DatePicker (날짜 선택)",
+      "category": "Forms",
+      "sourcePath": "components/ui/DatePicker.tsx",
+      "installed": true,
+      "sourceHash": "90f8f7fc843d91e1fe24373bf1af756887542c48df03293568b435465c2169f7",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "tokenValueHash": "480807867f5d22b79c60d212efbba6404eb77c125652c15fb49827131b5ea195",
+      "figma": {
+        "componentSetName": "DatePicker",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dropdown-menu",
+      "name": "DropdownMenu (드롭다운 메뉴)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/DropdownMenu.tsx",
+      "installed": true,
+      "sourceHash": "b3e09e0af617218c9c14994a326831a4efcb0ea01464488cf48cc1bfc23f4920",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "tokenValueHash": "480807867f5d22b79c60d212efbba6404eb77c125652c15fb49827131b5ea195",
+      "figma": {
+        "componentSetName": "DropdownMenu",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "input",
       "name": "Input (입력 필드)",
       "category": "Form",
@@ -1244,7 +1443,7 @@
       "category": "Layout",
       "sourcePath": "components/ui/Layout.tsx",
       "installed": true,
-      "sourceHash": "060591a5ce5ed83f1ac90c860e47a6dc042d1edf0f92a7dad20b69cbaccbd5fa",
+      "sourceHash": "ffc6b489b43d66c1d27278f23c37cdc94e02213c9ec2d86acb766bd2f9b30c76",
       "props": [
         "variant",
         "variable",
@@ -1337,7 +1536,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Modal.tsx",
       "installed": true,
-      "sourceHash": "bec5aaad2e8888612492c9cb4aff59adbb1e9f8f23bd3c4cf66ab3901715aa26",
+      "sourceHash": "cac3416388cb0b52f88e3363247fc821c64df888ca827443a608601043eb41e8",
       "props": [
         "variant",
         "variable",
@@ -1391,7 +1590,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Nav.tsx",
       "installed": true,
-      "sourceHash": "e0e18b4609357d80803f8db78aa71784e3c3b786155af68b39d5d57912aebf9c",
+      "sourceHash": "5bf8aea858ca33d46dfd888a1f91b3349fd372340a1aa9968629edc7b3d16f4f",
       "props": [
         "variant",
         "variable",
@@ -1464,7 +1663,7 @@
         "--atom-space-3",
         "--atom-space-4"
       ],
-      "tokenValueHash": "bfb00b60cc20f2202ab92335c4b2af102e915533544ba00e3302fd4e84cb4a32",
+      "tokenValueHash": "7bea0f49d7e8965167f60f5a549ff1548e3ce2d08dc72aefab7468e5f6810b9d",
       "figma": {
         "componentSetName": "Nav",
         "variantProperties": {
@@ -1487,7 +1686,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Navbar.tsx",
       "installed": true,
-      "sourceHash": "25c78d7640fee61064e3445d843cf8100714962b0895a600757a4ae193a337a0",
+      "sourceHash": "ace6fec32b3beb2f15d0f847fc5c4166c0f05e0b1d2800f18032293955ebc7af",
       "props": [
         "variant",
         "variable",
@@ -1535,7 +1734,7 @@
         "--atom-radius-full",
         "--atom-radius-none"
       ],
-      "tokenValueHash": "b8fec2c19ee7217409e94ca22f46d19b28b7215dd589df5548b1021706c4bd8d",
+      "tokenValueHash": "620bcd711cd510af6851decd1de1e6b8d4598e49a59c65995ac7645bb15a304c",
       "figma": {
         "componentSetName": "Navbar",
         "variantProperties": {
@@ -1556,7 +1755,7 @@
       "category": "Layout",
       "sourcePath": "components/ui/Offcanvas.tsx",
       "installed": true,
-      "sourceHash": "9a23dd5795efec328f864d55175ca03abf1ff1c19b2a1c5ad5e9c62a222364bb",
+      "sourceHash": "7886cb1dd6d9deec291dc0c81adf07af39546cda13031f6d941a1560c95dbaab",
       "props": [
         "variant",
         "variable",
@@ -1703,7 +1902,7 @@
         "--atom-radius-full",
         "--atom-radius-sm"
       ],
-      "tokenValueHash": "5388b2c875f03e775f06e66e509c3b099964147968ec58f8cd627c617f0a323b",
+      "tokenValueHash": "c63c52a76852e62677dcb2e36a9d50079ff6ad56758d39ba3de9990e402af9d3",
       "figma": {
         "componentSetName": "Pagination",
         "variantProperties": {
@@ -1763,7 +1962,7 @@
         "--atom-palette-gray-200",
         "--atom-radius-full"
       ],
-      "tokenValueHash": "13d36a7606b50cd78d77cda61fa1b4d2a3503f3a2456eaeaf71e2fcff4b33bea",
+      "tokenValueHash": "b666132d7f0328bfcfb90d9b04d6ca3c9fc24f555eafb5b2daeeab6355652063",
       "figma": {
         "componentSetName": "Progress",
         "variantProperties": {
@@ -1784,7 +1983,7 @@
       "category": "Form",
       "sourcePath": "components/ui/Radio.tsx",
       "installed": true,
-      "sourceHash": "7599a72199f96579501c8b9729dd31d4d79c6375d3f768250fcbfc2ca3f5ced4",
+      "sourceHash": "4a4be1028c5bc34059a41d6c513ca3d370499f09f0f3be6c6bfda11effabdc26",
       "props": [
         "variant",
         "variable",
@@ -1816,9 +2015,57 @@
         "--atom-palette-gray-300",
         "--atom-palette-gray-800"
       ],
-      "tokenValueHash": "55ea99d0b896891c5b34fa52b9500d5c728a90a15e4938a7ea80fb0f14b3ba3d",
+      "tokenValueHash": "250e8ec9e0ed4f1f574a22dbc2b252275b35c0b472506834b48147ec075be23e",
       "figma": {
         "componentSetName": "Radio",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rating",
+      "name": "Rating (별점)",
+      "category": "Forms",
+      "sourcePath": "components/ui/Rating.tsx",
+      "installed": true,
+      "sourceHash": "9fec721c872261bcb2702d29fb89b7aaaef2fa1571aa8e8ccd18cdbed5932bda",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "tokenValueHash": "480807867f5d22b79c60d212efbba6404eb77c125652c15fb49827131b5ea195",
+      "figma": {
+        "componentSetName": "Rating",
         "variantProperties": {
           "variant": [
             "default"
@@ -1836,7 +2083,7 @@
       "category": "Form",
       "sourcePath": "components/ui/Select.tsx",
       "installed": true,
-      "sourceHash": "b8ed8d7e1db4a9fae48e10d1faf8e94a2b5b8fc2ac48d3777e8bd536ce6b9d54",
+      "sourceHash": "264128e33108cc6ed047a2dbb99e3784650f203c908671c4dfd72fdb8accfd85",
       "props": [
         "variant",
         "variable",
@@ -2015,7 +2262,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Sidebar.tsx",
       "installed": true,
-      "sourceHash": "f3e13babb3b09f4f8b38377fa8d80c8eb9b80433b132caddc07fd250475e349b",
+      "sourceHash": "7e7a69bd17877620679ec1eef8b85c7d2551bf0f2db803393746d28d7c16dc60",
       "props": [
         "variant",
         "variable",
@@ -2087,7 +2334,7 @@
         "--atom-radius-lg",
         "--atom-radius-sm"
       ],
-      "tokenValueHash": "429c8c7ddab06c95838408e25f5d365bfd5cf71a6ff71f3b0f201d38d49cf2fb",
+      "tokenValueHash": "5f9f1eee52cb45d042e9fdf9bcc7e0281b41397b659e99c7187216aa8c02574d",
       "figma": {
         "componentSetName": "Sidebar",
         "variantProperties": {
@@ -2111,7 +2358,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Skeleton.tsx",
       "installed": true,
-      "sourceHash": "262219fd384ca5bb82822435c74d6dd041bdab0ea97cef16828271dbc408c47b",
+      "sourceHash": "3d7b83bba1f5fe46645bdaf694223b98079a7e73f3431d1d5aaf9c4a501da5f7",
       "props": [
         "variant",
         "variable",
@@ -2201,9 +2448,57 @@
         "--atom-palette-gray-200",
         "--atom-palette-white"
       ],
-      "tokenValueHash": "34ac01e6c62ec2d2f43f1583b48963bd353689612ed23427ca76e0333e5956e1",
+      "tokenValueHash": "2195fb340e9902486b2289d182ce1fe7c1293ac39d2c1d54e3dd57a2f47e84ab",
       "figma": {
         "componentSetName": "Slider",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stepper",
+      "name": "Stepper (단계 표시)",
+      "category": "Navigation",
+      "sourcePath": "components/ui/Stepper.tsx",
+      "installed": true,
+      "sourceHash": "0f7ed5108d7db76c62ce49230f469f52b757121a9a31ed8ae7bcb50c22a08e87",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "tokenValueHash": "480807867f5d22b79c60d212efbba6404eb77c125652c15fb49827131b5ea195",
+      "figma": {
+        "componentSetName": "Stepper",
         "variantProperties": {
           "variant": [
             "default"
@@ -2221,7 +2516,7 @@
       "category": "Form",
       "sourcePath": "components/ui/Switch.tsx",
       "installed": true,
-      "sourceHash": "85a615b2ca0a2eae084ce770eb791beae88fa3bbce871e5d2204a94d90e291aa",
+      "sourceHash": "f1f60802d686ab786c700f60172dfebdf5cfe89359a936adf25c7813e840416f",
       "props": [
         "variant",
         "variable",
@@ -2284,7 +2579,7 @@
       "category": "Data",
       "sourcePath": "components/ui/Table.tsx",
       "installed": true,
-      "sourceHash": "1a524e0186dd36c3cd64264c5d8db56e1deee55f88a399209d881807a29dbcca",
+      "sourceHash": "f3915fc98931cdf7505201a73545103977fe5139df14ddd755f5a718e77887b6",
       "props": [
         "variant",
         "variable",
@@ -2399,7 +2694,7 @@
       "category": "Form",
       "sourcePath": "components/ui/Textarea.tsx",
       "installed": true,
-      "sourceHash": "f33f53eef99eeb43e73d99b41a537d973b8c093079076135a61278af19e98250",
+      "sourceHash": "42accd797fee6edcc90aabdececcb3862dc2aa739cc8b0087ba84d0b9e208893",
       "props": [
         "variant",
         "variable",
@@ -2453,7 +2748,7 @@
       "category": "Form",
       "sourcePath": "components/ui/ThemeSwitcher.tsx",
       "installed": true,
-      "sourceHash": "f639483f35083f02268a03ae8f63fec0dbadf33614fa1461125a8080dea48fc3",
+      "sourceHash": "9bf2f846bd2593b972019b916933305b0b8dc63e9f3c3481fb7aa7cd39d1605d",
       "props": [
         "variant",
         "variable",
@@ -2513,7 +2808,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Toast.tsx",
       "installed": true,
-      "sourceHash": "3e3c297fc835eb40e4c5786630181de95cdeee2bd0a4e9ad40f13ef902c351f7",
+      "sourceHash": "47894ab605cef64ca8521823d776d58f220db76c76846d2c5dca32fe5e326dde",
       "props": [
         "variant",
         "variable",
@@ -2617,7 +2912,7 @@
         "--atom-radius-md",
         "--atom-space-4"
       ],
-      "tokenValueHash": "54daddb230b607072ac523d9ed98887f601b75227242f07148fa6da2350bfead",
+      "tokenValueHash": "a36b7866dcb01e264bf68e193ca667d685906d2ab3fe8279a657e1849d1c9dc8",
       "figma": {
         "componentSetName": "Toast",
         "variantProperties": {
@@ -2636,12 +2931,60 @@
       }
     },
     {
+      "id": "toggle-group",
+      "name": "ToggleGroup (토글 그룹)",
+      "category": "Forms",
+      "sourcePath": "components/ui/ToggleGroup.tsx",
+      "installed": true,
+      "sourceHash": "3092f6bfb126f73acd1ecd77530caefc4f7f3348e4ccf7d8f63bd8269b6e68fb",
+      "props": [
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "color": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-palette-gray-200"
+      ],
+      "tokenValueHash": "480807867f5d22b79c60d212efbba6404eb77c125652c15fb49827131b5ea195",
+      "figma": {
+        "componentSetName": "ToggleGroup",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "token-select",
       "name": "TokenSelect (토큰 검색 드롭다운)",
       "category": "Form",
       "sourcePath": "components/ui/TokenSelect.tsx",
       "installed": true,
-      "sourceHash": "58d090d15e0899817da91240a505638b053175d8981f06909f601f2713eac143",
+      "sourceHash": "2fb010ea469f9bf951c52faa484ccdef3bc4fe97d6b549b64ea510841ea07be4",
       "props": [
         "variant",
         "variable",
@@ -2694,7 +3037,7 @@
         "--atom-space-2-5",
         "--atom-space-3"
       ],
-      "tokenValueHash": "80b9ef1f42816b6ac28e8235bad95aabcb633a701826c7e4a3965d4deeb0d3a6",
+      "tokenValueHash": "1a019015bb96ab7ef66a0d0b8c04181b9dc51ddefc4518644f29566f1be2b854",
       "figma": {
         "componentSetName": "TokenSelect",
         "variantProperties": {
@@ -2827,7 +3170,7 @@
         "--atom-radius-md",
         "--atom-space-3"
       ],
-      "tokenValueHash": "3f83bfd639e5417b69bba1de5352872344dfe433baeff8d75dacbddb48d99bae",
+      "tokenValueHash": "1584bb39c1ec483476aa49038b62df2a2e861b5329e6692ba045819c8ab30384",
       "figma": {
         "componentSetName": "Tree",
         "variantProperties": {
@@ -2931,6 +3274,326 @@
           },
           "props": {
             "componentType": "boxed",
+            "variant": "standard"
+          }
+        }
+      }
+    },
+    {
+      "id": "list-detail",
+      "name": "List Detail (목록·상세)",
+      "path": "templates/list-detail.template.json",
+      "hash": "65b02fa28e4881b15ab2add3c48458707eee4165bb6c5ba0a73b55dd3a39ad75",
+      "componentRefs": [
+        "avatar",
+        "badge",
+        "breadcrumb",
+        "button",
+        "card",
+        "container",
+        "input",
+        "pagination",
+        "progress",
+        "rating",
+        "separator",
+        "stepper",
+        "tabs"
+      ],
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-radius-md",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "List-detail screen: search, filter tabs, list card, detail card with rating/stepper, pagination. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+        "id": "list-detail",
+        "layout": {
+          "gapToken": "--atom-space-4",
+          "paddingToken": "--atom-space-6"
+        },
+        "name": "List Detail (목록·상세)",
+        "root": {
+          "component": "container",
+          "children": [
+            {
+              "component": "breadcrumb",
+              "props": {
+                "children": "목록 / 상세",
+                "componentType": "default-type",
+                "variant": "default"
+              }
+            },
+            {
+              "component": "input",
+              "props": {
+                "componentType": "outlined",
+                "variant": "pill-search"
+              }
+            },
+            {
+              "component": "tabs",
+              "props": {
+                "children": "전체 / 진행 중 / 완료",
+                "componentType": "default-type",
+                "variant": "pills"
+              }
+            },
+            {
+              "component": "card",
+              "children": [
+                {
+                  "component": "avatar",
+                  "props": {
+                    "children": "습",
+                    "componentType": "outlined-type",
+                    "variant": "circle"
+                  }
+                },
+                {
+                  "component": "badge",
+                  "props": {
+                    "children": "진행 중",
+                    "componentType": "solid",
+                    "variant": "active"
+                  }
+                },
+                {
+                  "component": "progress",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "success"
+                  },
+                  "tokenRefs": [
+                    "--atom-color-primary"
+                  ]
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "상세 보기",
+                    "componentType": "soft",
+                    "size": "sm",
+                    "variant": "primary"
+                  }
+                }
+              ],
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "outlined",
+                "variant": "elevated"
+              }
+            },
+            {
+              "component": "card",
+              "children": [
+                {
+                  "component": "badge",
+                  "props": {
+                    "children": "상세",
+                    "componentType": "solid",
+                    "variant": "success"
+                  }
+                },
+                {
+                  "component": "separator",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "horizontal"
+                  }
+                },
+                {
+                  "component": "rating",
+                  "props": {
+                    "children": "평점",
+                    "componentType": "default-type",
+                    "variant": "default"
+                  }
+                },
+                {
+                  "component": "stepper",
+                  "props": {
+                    "children": "접수 / 진행 / 완료",
+                    "componentType": "default-type",
+                    "variant": "default"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "수정하기",
+                    "componentType": "solid",
+                    "size": "md",
+                    "variant": "primary"
+                  },
+                  "tokenRefs": [
+                    "--atom-color-primary",
+                    "--atom-radius-md"
+                  ]
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "삭제하기",
+                    "componentType": "ghost",
+                    "size": "md",
+                    "variant": "destructive"
+                  }
+                }
+              ],
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "outlined",
+                "variant": "elevated"
+              }
+            },
+            {
+              "component": "pagination",
+              "props": {
+                "children": "1 2 3",
+                "componentType": "default-type",
+                "variant": "default"
+              }
+            }
+          ],
+          "layout": {
+            "gapToken": "--atom-space-4"
+          },
+          "props": {
+            "componentType": "fluid",
+            "variant": "standard"
+          }
+        }
+      }
+    },
+    {
+      "id": "login",
+      "name": "Login (로그인)",
+      "path": "templates/login.template.json",
+      "hash": "7f9db569de45d4973970e52c549a8e0964de07b11aedd7edd4fe7319c83ccee9",
+      "componentRefs": [
+        "badge",
+        "button",
+        "card",
+        "checkbox",
+        "container",
+        "input",
+        "separator"
+      ],
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-radius-md",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "Login screen: centered card with credential inputs, remember-me checkbox, primary action and signup link. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+        "id": "login",
+        "layout": {
+          "gapToken": "--atom-space-4",
+          "paddingToken": "--atom-space-6"
+        },
+        "name": "Login (로그인)",
+        "root": {
+          "component": "container",
+          "children": [
+            {
+              "component": "card",
+              "children": [
+                {
+                  "component": "badge",
+                  "props": {
+                    "children": "AtomSystem",
+                    "componentType": "solid",
+                    "variant": "active"
+                  }
+                },
+                {
+                  "component": "input",
+                  "props": {
+                    "componentType": "outlined",
+                    "variant": "standard"
+                  }
+                },
+                {
+                  "component": "input",
+                  "props": {
+                    "componentType": "outlined",
+                    "variant": "standard"
+                  }
+                },
+                {
+                  "component": "checkbox",
+                  "props": {
+                    "children": "로그인 상태 유지",
+                    "componentType": "default-type",
+                    "variant": "default"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "로그인",
+                    "componentType": "solid",
+                    "size": "md",
+                    "variant": "primary"
+                  },
+                  "tokenRefs": [
+                    "--atom-color-primary",
+                    "--atom-radius-md"
+                  ]
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "비밀번호를 잊으셨나요?",
+                    "componentType": "link",
+                    "size": "sm",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "separator",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "horizontal"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "회원가입",
+                    "componentType": "outline",
+                    "size": "md",
+                    "variant": "secondary"
+                  }
+                }
+              ],
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-6"
+              },
+              "props": {
+                "componentType": "outlined",
+                "variant": "elevated"
+              }
+            }
+          ],
+          "layout": {
+            "gapToken": "--atom-space-4"
+          },
+          "props": {
+            "componentType": "centered",
             "variant": "standard"
           }
         }
@@ -3220,51 +3883,236 @@
           }
         }
       }
+    },
+    {
+      "id": "settings",
+      "name": "Settings (설정)",
+      "path": "templates/settings.template.json",
+      "hash": "85f9968674602fadf7e81f00c042776cbc42c61b3c09fc4d744d40af28017cc8",
+      "componentRefs": [
+        "alert",
+        "avatar",
+        "breadcrumb",
+        "button",
+        "card",
+        "checkbox",
+        "container",
+        "input",
+        "select",
+        "switch",
+        "tabs",
+        "textarea"
+      ],
+      "tokenRefs": [
+        "--atom-color-primary",
+        "--atom-radius-md",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "Settings screen: breadcrumb, tabs, profile form card, notification toggles, save actions. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+        "id": "settings",
+        "layout": {
+          "gapToken": "--atom-space-4",
+          "paddingToken": "--atom-space-6"
+        },
+        "name": "Settings (설정)",
+        "root": {
+          "component": "container",
+          "children": [
+            {
+              "component": "breadcrumb",
+              "props": {
+                "children": "홈 / 설정",
+                "componentType": "default-type",
+                "variant": "default"
+              }
+            },
+            {
+              "component": "tabs",
+              "props": {
+                "children": "프로필 / 알림 / 보안",
+                "componentType": "default-type",
+                "variant": "underlined"
+              }
+            },
+            {
+              "component": "card",
+              "children": [
+                {
+                  "component": "avatar",
+                  "props": {
+                    "children": "정",
+                    "componentType": "outlined-type",
+                    "variant": "circle"
+                  }
+                },
+                {
+                  "component": "input",
+                  "props": {
+                    "componentType": "outlined",
+                    "variant": "standard"
+                  }
+                },
+                {
+                  "component": "select",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "default"
+                  }
+                },
+                {
+                  "component": "textarea",
+                  "props": {
+                    "componentType": "default-type",
+                    "variant": "standard"
+                  }
+                }
+              ],
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "outlined",
+                "variant": "elevated"
+              }
+            },
+            {
+              "component": "card",
+              "children": [
+                {
+                  "component": "switch",
+                  "props": {
+                    "children": "이메일 알림",
+                    "componentType": "default-type",
+                    "variant": "brand"
+                  }
+                },
+                {
+                  "component": "switch",
+                  "props": {
+                    "children": "푸시 알림",
+                    "componentType": "default-type",
+                    "variant": "brand"
+                  }
+                },
+                {
+                  "component": "checkbox",
+                  "props": {
+                    "children": "주간 요약 받기",
+                    "componentType": "default-type",
+                    "variant": "default"
+                  }
+                }
+              ],
+              "layout": {
+                "gapToken": "--atom-space-3",
+                "paddingToken": "--atom-space-4"
+              },
+              "props": {
+                "componentType": "flat",
+                "variant": "surface-muted"
+              }
+            },
+            {
+              "component": "alert",
+              "children": [],
+              "props": {
+                "children": "변경 사항은 저장 후 적용됩니다.",
+                "componentType": "soft",
+                "variant": "info"
+              }
+            },
+            {
+              "component": "button",
+              "props": {
+                "children": "변경 사항 저장",
+                "componentType": "solid",
+                "size": "md",
+                "variant": "primary"
+              },
+              "tokenRefs": [
+                "--atom-color-primary",
+                "--atom-radius-md"
+              ]
+            },
+            {
+              "component": "button",
+              "props": {
+                "children": "취소",
+                "componentType": "ghost",
+                "size": "md",
+                "variant": "secondary"
+              }
+            }
+          ],
+          "layout": {
+            "gapToken": "--atom-space-4"
+          },
+          "props": {
+            "componentType": "boxed",
+            "variant": "standard"
+          }
+        }
+      }
     }
   ],
   "hashes": {
     "components/ui/Accordion.tsx": "67172d8908fba649aa0e87056b7de209af1af833bed43deb6f99dbedd2432f3f",
-    "components/ui/Alert.tsx": "a3c2ff61a3604451b00aa6a01dfe313b6a18ea288880e0e47409c69804859705",
+    "components/ui/Alert.tsx": "a98fe855562aaad2f95502cb59372ae770505517e1468d20a19ea561c93983b7",
     "components/ui/Avatar.tsx": "46824c791a2d0f62ae86abcba4ef777e0795206314aa9638073ba5e90e19e1b7",
     "components/ui/Badge.tsx": "5b30a9855afce940372cf7802db3b0a25441832d6c3f22e3a5a2e6b8248b616b",
     "components/ui/BottomNav.tsx": "a0b559117a6852c475da88efb77e216cd3878a7bf896d881812eeb73c9600081",
     "components/ui/Breadcrumb.tsx": "02fd51c80233f2735021041517053f8e85b1447ab0523f8642b92275046f727a",
     "components/ui/Button.tsx": "4e23b8ef65dce7680bca1c9556d600c7a147d5479707eb876662cce29cca9b46",
     "components/ui/Calendar.tsx": "dfc3fea7ed6cfee5f1ca9002def2e17451a77e23be2e2feec389d3ebfdc2635a",
-    "components/ui/Card.tsx": "617c222f6c6f646fe63d815017cd0350d3d36fd41a8547b93081f38915a7506b",
-    "components/ui/Chart.tsx": "116f1bf569edd6bfa9f081b0d0a5bc88f30e0b154ffb968723daf25f5441102c",
-    "components/ui/Checkbox.tsx": "b2250cd7ce04e36b92765cf7f38ba7a43f7078ebe7ece65244ddc8c5f115e351",
+    "components/ui/Card.tsx": "fc914784641cab4f3372d2bde4622f96c3907cbd25bf875afb14c32b3ba0fcd3",
+    "components/ui/Chart.tsx": "df0dea676cfbf4d1432fdd5c1b5fc2e1a379d28b688d854be2ae40669ee17985",
+    "components/ui/Checkbox.tsx": "2ae14eb824c51a0fc3d45039e66aca2737bd56229c8a343fed56959025fbee29",
+    "components/ui/Combobox.tsx": "8271e0b29fd0cf5757dfd276f88aa91edafa24da8466b1b9a38c74e4324c148f",
+    "components/ui/CommandPalette.tsx": "d4894a8b7d26d88c64d791a72425c171367c1c5eab039e63952a133e44eb1506",
     "components/ui/Container.tsx": "b633b9427dfdf0b86a07244d9a8255c394a869f23ba08cccfe58eb20c413882b",
+    "components/ui/DatePicker.tsx": "90f8f7fc843d91e1fe24373bf1af756887542c48df03293568b435465c2169f7",
+    "components/ui/DropdownMenu.tsx": "b3e09e0af617218c9c14994a326831a4efcb0ea01464488cf48cc1bfc23f4920",
     "components/ui/Input.tsx": "c192bdc296a717356938f86a8f6f05f02b808b5e3da69e4fbac4ad3da7f60cec",
-    "components/ui/Layout.tsx": "060591a5ce5ed83f1ac90c860e47a6dc042d1edf0f92a7dad20b69cbaccbd5fa",
-    "components/ui/Modal.tsx": "bec5aaad2e8888612492c9cb4aff59adbb1e9f8f23bd3c4cf66ab3901715aa26",
-    "components/ui/Nav.tsx": "e0e18b4609357d80803f8db78aa71784e3c3b786155af68b39d5d57912aebf9c",
-    "components/ui/Navbar.tsx": "25c78d7640fee61064e3445d843cf8100714962b0895a600757a4ae193a337a0",
-    "components/ui/Offcanvas.tsx": "9a23dd5795efec328f864d55175ca03abf1ff1c19b2a1c5ad5e9c62a222364bb",
+    "components/ui/Layout.tsx": "ffc6b489b43d66c1d27278f23c37cdc94e02213c9ec2d86acb766bd2f9b30c76",
+    "components/ui/Modal.tsx": "cac3416388cb0b52f88e3363247fc821c64df888ca827443a608601043eb41e8",
+    "components/ui/Nav.tsx": "5bf8aea858ca33d46dfd888a1f91b3349fd372340a1aa9968629edc7b3d16f4f",
+    "components/ui/Navbar.tsx": "ace6fec32b3beb2f15d0f847fc5c4166c0f05e0b1d2800f18032293955ebc7af",
+    "components/ui/Offcanvas.tsx": "7886cb1dd6d9deec291dc0c81adf07af39546cda13031f6d941a1560c95dbaab",
     "components/ui/Pagination.tsx": "a5e6a9772d5f6e761406383f77fef17f9043a388a806dd1bdbefdf23e47107c7",
     "components/ui/Progress.tsx": "657a815480d0e8ca1474c43c812af8ca4c0377ed5e2e3fbfd37ed8568f992461",
-    "components/ui/Radio.tsx": "7599a72199f96579501c8b9729dd31d4d79c6375d3f768250fcbfc2ca3f5ced4",
-    "components/ui/Select.tsx": "b8ed8d7e1db4a9fae48e10d1faf8e94a2b5b8fc2ac48d3777e8bd536ce6b9d54",
+    "components/ui/Radio.tsx": "4a4be1028c5bc34059a41d6c513ca3d370499f09f0f3be6c6bfda11effabdc26",
+    "components/ui/Rating.tsx": "9fec721c872261bcb2702d29fb89b7aaaef2fa1571aa8e8ccd18cdbed5932bda",
+    "components/ui/Select.tsx": "264128e33108cc6ed047a2dbb99e3784650f203c908671c4dfd72fdb8accfd85",
     "components/ui/Separator.tsx": "6671bbcb531839121de0550cbebf6e20816a994b879a9a68d27f6672db567eca",
     "components/ui/Sheet.tsx": "cea2f473b40376f10771542098c7e3deb8c60d33b007d598a8b2698d35881e65",
-    "components/ui/Sidebar.tsx": "f3e13babb3b09f4f8b38377fa8d80c8eb9b80433b132caddc07fd250475e349b",
-    "components/ui/Skeleton.tsx": "262219fd384ca5bb82822435c74d6dd041bdab0ea97cef16828271dbc408c47b",
+    "components/ui/Sidebar.tsx": "7e7a69bd17877620679ec1eef8b85c7d2551bf0f2db803393746d28d7c16dc60",
+    "components/ui/Skeleton.tsx": "3d7b83bba1f5fe46645bdaf694223b98079a7e73f3431d1d5aaf9c4a501da5f7",
     "components/ui/Slider.tsx": "caded223032127d913c7e153f2b606c5f7e7594bbd7a2753011289ea06f887a7",
-    "components/ui/Switch.tsx": "85a615b2ca0a2eae084ce770eb791beae88fa3bbce871e5d2204a94d90e291aa",
-    "components/ui/Table.tsx": "1a524e0186dd36c3cd64264c5d8db56e1deee55f88a399209d881807a29dbcca",
+    "components/ui/Stepper.tsx": "0f7ed5108d7db76c62ce49230f469f52b757121a9a31ed8ae7bcb50c22a08e87",
+    "components/ui/Switch.tsx": "f1f60802d686ab786c700f60172dfebdf5cfe89359a936adf25c7813e840416f",
+    "components/ui/Table.tsx": "f3915fc98931cdf7505201a73545103977fe5139df14ddd755f5a718e77887b6",
     "components/ui/Tabs.tsx": "782642f9ee46c61b1551111af00756996474b73d47f08ae0c618ade3db2a45ab",
-    "components/ui/Textarea.tsx": "f33f53eef99eeb43e73d99b41a537d973b8c093079076135a61278af19e98250",
-    "components/ui/ThemeSwitcher.tsx": "f639483f35083f02268a03ae8f63fec0dbadf33614fa1461125a8080dea48fc3",
-    "components/ui/Toast.tsx": "3e3c297fc835eb40e4c5786630181de95cdeee2bd0a4e9ad40f13ef902c351f7",
-    "components/ui/TokenSelect.tsx": "58d090d15e0899817da91240a505638b053175d8981f06909f601f2713eac143",
+    "components/ui/Textarea.tsx": "42accd797fee6edcc90aabdececcb3862dc2aa739cc8b0087ba84d0b9e208893",
+    "components/ui/ThemeSwitcher.tsx": "9bf2f846bd2593b972019b916933305b0b8dc63e9f3c3481fb7aa7cd39d1605d",
+    "components/ui/Toast.tsx": "47894ab605cef64ca8521823d776d58f220db76c76846d2c5dca32fe5e326dde",
+    "components/ui/ToggleGroup.tsx": "3092f6bfb126f73acd1ecd77530caefc4f7f3348e4ccf7d8f63bd8269b6e68fb",
+    "components/ui/TokenSelect.tsx": "2fb010ea469f9bf951c52faa484ccdef3bc4fe97d6b549b64ea510841ea07be4",
     "components/ui/Tooltip.tsx": "99f7be8087f774543f9bb5ed784a60c02c5c785bee938f0f2b2453b1a82f7b8d",
     "components/ui/Tree.tsx": "d04f2b0479fd2a70f95ae4537a0f728e43e13626d0fd59598e5a1a05921c2985",
-    "css/atom-ui.css": "d5c7c10114c858a096955982b420013260cc424952d2d3410c8c9f7bfe3003c5",
-    "css/tokens.css": "3abf2b3ade38c970495b2e38b804d610f875ee9c5fe58d33e136c786453d3842",
+    "css/atom-ui.css": "c88a7a9227b6bfebda323153209a19fc59b86d28ffffe80bb6dd5b366646a31b",
+    "css/tokens.css": "d6e78e8a9a9e1d3d90cbcf7b72d9da32dda4532ecd1f934eb2069bde13b1cc83",
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
+    "templates/list-detail.template.json": "65b02fa28e4881b15ab2add3c48458707eee4165bb6c5ba0a73b55dd3a39ad75",
+    "templates/login.template.json": "7f9db569de45d4973970e52c549a8e0964de07b11aedd7edd4fe7319c83ccee9",
     "templates/mobile-detail-form.template.json": "bfcab2d9a9bb54e75c8b6336989a486fb8d8ed2d486744d9d2f5b55148eda4bb",
     "templates/mobile-list.template.json": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
-    "tokens/tokens.json": "4eef828aed6ba94d11dd2467c661be7c7cfeca6b65967cdcc2cee850e5711d75"
+    "templates/settings.template.json": "85f9968674602fadf7e81f00c042776cbc42c61b3c09fc4d744d40af28017cc8",
+    "tokens/tokens.json": "de99d4bea690ac59d6141a9123cb9161716bae69b15848aaa73428ae94551348"
   },
-  "contentHash": "861fcd43ec7ecb631db451efd4315f65275da23ebbdd92c100db1535cf2c8b66"
+  "contentHash": "6244fe09e71d91688e9ae0a77be735d2833f9a67c6dcfe77a7a42107b4fe9e56"
 }

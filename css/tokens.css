@@ -114,22 +114,27 @@
   --atom-layout-gutter: 16px;
   --atom-layout-gutter-lg: 24px;
   --atom-layout-gap: 32px;
+  --atom-breakpoint-sm: 640px;
+  --atom-breakpoint-md: 768px;
+  --atom-breakpoint-lg: 1024px;
+  --atom-breakpoint-xl: 1280px;
+  --atom-breakpoint-2xl: 1536px;
 
   /* Theme Semantics */
-  --atom-color-primary: var(--atom-palette-blue-500);
-  --atom-color-primary-hover: var(--atom-palette-blue-600);
+  --atom-color-primary: var(--atom-palette-blue-600);
+  --atom-color-primary-hover: var(--atom-palette-blue-700);
   --atom-color-primary-subtle: var(--atom-palette-blue-50);
   --atom-color-secondary: var(--atom-palette-gray-200);
   --atom-color-secondary-hover: var(--atom-palette-gray-300);
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: var(--atom-palette-emerald-600);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: var(--atom-palette-emerald-800);
   --atom-color-success-subtle: var(--atom-palette-emerald-50);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: var(--atom-palette-rose-700);
   --atom-color-danger-subtle: var(--atom-palette-rose-50);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: var(--atom-palette-amber-600);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: var(--atom-palette-amber-800);
   --atom-color-warning-subtle: var(--atom-palette-amber-50);
   --atom-bg-primary: var(--atom-palette-white);
   --atom-bg-surface: var(--atom-palette-gray-50);
@@ -137,6 +142,8 @@
   --atom-text-primary: var(--atom-palette-gray-900);
   --atom-text-secondary: var(--atom-palette-gray-700);
   --atom-text-muted: var(--atom-palette-gray-500);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
   --accent-primary: var(--atom-color-primary);
@@ -150,11 +157,11 @@
   --radius-full: var(--atom-radius-full);
 
   /* Active Theme Preset (ocean-blue) */
-  --atom-color-primary: var(--atom-palette-blue-500);
-  --atom-primary: var(--atom-palette-blue-500);
-  --accent-primary: var(--atom-palette-blue-500);
-  --atom-color-primary-hover: var(--atom-palette-blue-600);
-  --accent-primary-hover: var(--atom-palette-blue-600);
+  --atom-color-primary: var(--atom-palette-blue-600);
+  --atom-primary: var(--atom-palette-blue-600);
+  --accent-primary: var(--atom-palette-blue-600);
+  --atom-color-primary-hover: var(--atom-palette-blue-700);
+  --accent-primary-hover: var(--atom-palette-blue-700);
   --atom-color-primary-subtle: var(--atom-palette-blue-50);
   --atom-color-secondary: var(--atom-palette-gray-50);
   --atom-color-secondary-hover: var(--atom-palette-gray-300);
@@ -175,27 +182,27 @@
   --border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
 
 /* Theme Presets (data-atom-theme) */
 [data-atom-theme="ocean-blue"] {
-  --atom-color-primary: var(--atom-palette-blue-500);
-  --atom-primary: var(--atom-palette-blue-500);
-  --accent-primary: var(--atom-palette-blue-500);
-  --atom-color-primary-hover: var(--atom-palette-blue-600);
-  --accent-primary-hover: var(--atom-palette-blue-600);
+  --atom-color-primary: var(--atom-palette-blue-600);
+  --atom-primary: var(--atom-palette-blue-600);
+  --accent-primary: var(--atom-palette-blue-600);
+  --atom-color-primary-hover: var(--atom-palette-blue-700);
+  --accent-primary-hover: var(--atom-palette-blue-700);
   --atom-color-primary-subtle: var(--atom-palette-blue-50);
   --atom-color-secondary: var(--atom-palette-gray-50);
   --atom-color-secondary-hover: var(--atom-palette-gray-300);
@@ -216,26 +223,26 @@
   --border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
 
 [data-atom-theme="warm-orange"] {
-  --atom-color-primary: var(--atom-palette-amber-500);
-  --atom-primary: var(--atom-palette-amber-500);
-  --accent-primary: var(--atom-palette-amber-500);
-  --atom-color-primary-hover: var(--atom-palette-amber-600);
-  --accent-primary-hover: var(--atom-palette-amber-600);
+  --atom-color-primary: var(--atom-palette-amber-700);
+  --atom-primary: var(--atom-palette-amber-700);
+  --accent-primary: var(--atom-palette-amber-700);
+  --atom-color-primary-hover: var(--atom-palette-amber-800);
+  --accent-primary-hover: var(--atom-palette-amber-800);
   --atom-color-primary-subtle: var(--atom-palette-amber-50);
   --atom-color-secondary: var(--atom-palette-gray-50);
   --atom-color-secondary-hover: var(--atom-palette-gray-300);
@@ -256,16 +263,16 @@
   --border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
   color-scheme: light;
 }
@@ -311,11 +318,11 @@
 }
 
 [data-atom-theme="midnight-black"] {
-  --atom-color-primary: var(--atom-palette-blue-500);
-  --atom-primary: var(--atom-palette-blue-500);
-  --accent-primary: var(--atom-palette-blue-500);
-  --atom-color-primary-hover: var(--atom-palette-blue-600);
-  --accent-primary-hover: var(--atom-palette-blue-600);
+  --atom-color-primary: var(--atom-palette-blue-600);
+  --atom-primary: var(--atom-palette-blue-600);
+  --accent-primary: var(--atom-palette-blue-600);
+  --atom-color-primary-hover: var(--atom-palette-blue-700);
+  --accent-primary-hover: var(--atom-palette-blue-700);
   --atom-color-primary-subtle: var(--atom-palette-blue-900);
   --atom-color-secondary: var(--atom-palette-gray-900);
   --atom-color-secondary-hover: var(--atom-palette-gray-700);
@@ -336,16 +343,16 @@
   --border-subtle: var(--atom-palette-gray-800);
   --atom-border-strong: var(--atom-palette-gray-700);
   --border-strong: var(--atom-palette-gray-700);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: 6px;
   color-scheme: dark;
 }
@@ -376,26 +383,26 @@
   --border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: var(--atom-radius-md);
   color-scheme: light;
 }
 
 [data-atom-theme="emerald-eco"] {
-  --atom-color-primary: var(--atom-palette-emerald-500);
-  --atom-primary: var(--atom-palette-emerald-500);
-  --accent-primary: var(--atom-palette-emerald-500);
-  --atom-color-primary-hover: var(--atom-palette-emerald-600);
-  --accent-primary-hover: var(--atom-palette-emerald-600);
+  --atom-color-primary: var(--atom-palette-emerald-700);
+  --atom-primary: var(--atom-palette-emerald-700);
+  --accent-primary: var(--atom-palette-emerald-700);
+  --atom-color-primary-hover: var(--atom-palette-emerald-800);
+  --accent-primary-hover: var(--atom-palette-emerald-800);
   --atom-color-primary-subtle: var(--atom-palette-emerald-50);
   --atom-color-secondary: var(--atom-palette-gray-50);
   --atom-color-secondary-hover: var(--atom-palette-gray-300);
@@ -416,26 +423,26 @@
   --border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: 14px;
   color-scheme: light;
 }
 
 [data-atom-theme="sunset-rose"] {
-  --atom-color-primary: var(--atom-palette-rose-500);
-  --atom-primary: var(--atom-palette-rose-500);
-  --accent-primary: var(--atom-palette-rose-500);
-  --atom-color-primary-hover: var(--atom-palette-rose-600);
-  --accent-primary-hover: var(--atom-palette-rose-600);
+  --atom-color-primary: var(--atom-palette-rose-600);
+  --atom-primary: var(--atom-palette-rose-600);
+  --accent-primary: var(--atom-palette-rose-600);
+  --atom-color-primary-hover: var(--atom-palette-rose-700);
+  --accent-primary-hover: var(--atom-palette-rose-700);
   --atom-color-primary-subtle: var(--atom-palette-rose-50);
   --atom-color-secondary: var(--atom-palette-gray-50);
   --atom-color-secondary-hover: var(--atom-palette-gray-300);
@@ -456,16 +463,16 @@
   --border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
   --border-strong: var(--atom-palette-gray-300);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: var(--atom-radius-xl);
   color-scheme: light;
 }
@@ -496,16 +503,16 @@
   --border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-800);
   --border-strong: var(--atom-palette-gray-800);
-  --atom-color-success: var(--atom-palette-emerald-500);
-  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-500) 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-500) 12%, transparent);
-  --atom-color-warning: var(--atom-palette-amber-500);
-  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-500) 85%, black);
-  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-500) 12%, transparent);
-  --atom-color-destructive: var(--atom-palette-rose-500);
-  --atom-color-danger: var(--atom-palette-rose-500);
-  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-500) 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-500) 12%, transparent);
+  --atom-color-success: var(--atom-palette-emerald-700);
+  --atom-color-success-hover: color-mix(in srgb, var(--atom-palette-emerald-700) 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, var(--atom-palette-emerald-700) 12%, transparent);
+  --atom-color-warning: var(--atom-palette-amber-700);
+  --atom-color-warning-hover: color-mix(in srgb, var(--atom-palette-amber-700) 85%, black);
+  --atom-color-warning-subtle: color-mix(in srgb, var(--atom-palette-amber-700) 12%, transparent);
+  --atom-color-destructive: var(--atom-palette-rose-600);
+  --atom-color-danger: var(--atom-palette-rose-600);
+  --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
   color-scheme: light;
 }
@@ -1231,29 +1238,29 @@
 }
 
 [data-atom-theme="dji"] {
-  --atom-color-primary: #0070d5"          # DJI Blue — Store pill, Buy Now pills, active selector, announcement link;
-  --atom-primary: #0070d5"          # DJI Blue — Store pill, Buy Now pills, active selector, announcement link;
-  --accent-primary: #0070d5"          # DJI Blue — Store pill, Buy Now pills, active selector, announcement link;
-  --atom-color-primary-hover: #0070d5"          # DJI Blue — Store pill, Buy Now pills, active selector, announcement link;
-  --accent-primary-hover: #0070d5"          # DJI Blue — Store pill, Buy Now pills, active selector, announcement link;
+  --atom-color-primary: #0070d5;
+  --atom-primary: #0070d5;
+  --accent-primary: #0070d5;
+  --atom-color-primary-hover: #0070d5;
+  --accent-primary-hover: #0070d5;
   --atom-color-primary-subtle: #e8f3ff;
-  --atom-color-secondary: #f7f9fa"      # feature-link band, store panels, In the Box tiles, store footer;
+  --atom-color-secondary: #f7f9fa;
   --atom-color-secondary-hover: #e5e8eb;
-  --atom-color-secondary-subtle: #f7f9fa"      # feature-link band, store panels, In the Box tiles, store footer;
-  --atom-bg-primary: #ffffff"           # page canvas, cards, nav, purchase bar;
-  --bg-primary: #ffffff"           # page canvas, cards, nav, purchase bar;
-  --atom-bg-secondary: #f7f9fa"      # feature-link band, store panels, In the Box tiles, store footer;
-  --atom-bg-surface: #f7f9fa"      # feature-link band, store panels, In the Box tiles, store footer;
-  --atom-bg-muted: #f7f9fa"      # feature-link band, store panels, In the Box tiles, store footer;
-  --bg-secondary: #f7f9fa"      # feature-link band, store panels, In the Box tiles, store footer;
-  --atom-text-primary: #262626"              # headings and body (black at 85%);
-  --text-primary: #262626"              # headings and body (black at 85%);
-  --atom-text-secondary: #595959"    # secondary text, inactive tabs (black at 65%);
-  --text-secondary: #595959"    # secondary text, inactive tabs (black at 65%);
-  --atom-text-muted: #8c8c8c"     # tile eyebrows (black at 45%);
-  --text-muted: #8c8c8c"     # tile eyebrows (black at 45%);
-  --atom-border-subtle: #f0f0f0"         # tab track rule;
-  --border-subtle: #f0f0f0"         # tab track rule;
+  --atom-color-secondary-subtle: #f7f9fa;
+  --atom-bg-primary: #ffffff;
+  --bg-primary: #ffffff;
+  --atom-bg-secondary: #f7f9fa;
+  --atom-bg-surface: #f7f9fa;
+  --atom-bg-muted: #f7f9fa;
+  --bg-secondary: #f7f9fa;
+  --atom-text-primary: #262626;
+  --text-primary: #262626;
+  --atom-text-secondary: #595959;
+  --text-secondary: #595959;
+  --atom-text-muted: #8c8c8c;
+  --text-muted: #8c8c8c;
+  --atom-border-subtle: #f0f0f0;
+  --border-subtle: #f0f0f0;
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
@@ -2111,29 +2118,29 @@
 }
 
 [data-atom-theme="nintendo-2001"] {
-  --atom-color-primary: #e60012"          # Nintendo Red — racetrack logo, alert;
-  --atom-primary: #e60012"          # Nintendo Red — racetrack logo, alert;
-  --accent-primary: #e60012"          # Nintendo Red — racetrack logo, alert;
-  --atom-color-primary-hover: #e60012"          # Nintendo Red — racetrack logo, alert;
-  --accent-primary-hover: #e60012"          # Nintendo Red — racetrack logo, alert;
+  --atom-color-primary: #e60012;
+  --atom-primary: #e60012;
+  --accent-primary: #e60012;
+  --atom-color-primary-hover: #e60012;
+  --accent-primary-hover: #e60012;
   --atom-color-primary-subtle: #e8f3ff;
-  --atom-color-secondary: #ffffff"          # White — content cards, list-row highlight;
+  --atom-color-secondary: #ffffff;
   --atom-color-secondary-hover: #e5e8eb;
-  --atom-color-secondary-subtle: #ffffff"          # White — content cards, list-row highlight;
-  --atom-bg-primary: #7a8aba"           # Periwinkle metallic — primary interface body;
-  --bg-primary: #7a8aba"           # Periwinkle metallic — primary interface body;
-  --atom-bg-secondary: #ffffff"          # White — content cards, list-row highlight;
-  --atom-bg-surface: #ffffff"          # White — content cards, list-row highlight;
-  --atom-bg-muted: #ffffff"          # White — content cards, list-row highlight;
-  --bg-secondary: #ffffff"          # White — content cards, list-row highlight;
-  --atom-text-primary: #21242e"              # primary text on light;
-  --text-primary: #21242e"              # primary text on light;
+  --atom-color-secondary-subtle: #ffffff;
+  --atom-bg-primary: #7a8aba;
+  --bg-primary: #7a8aba;
+  --atom-bg-secondary: #ffffff;
+  --atom-bg-surface: #ffffff;
+  --atom-bg-muted: #ffffff;
+  --bg-secondary: #ffffff;
+  --atom-text-primary: #21242e;
+  --text-primary: #21242e;
   --atom-text-secondary: #8b95a1;
   --text-secondary: #8b95a1;
   --atom-text-muted: #b0b8c1;
   --text-muted: #b0b8c1;
-  --atom-border-subtle: #5a5f8c"         # blended bevel divider;
-  --border-subtle: #5a5f8c"         # blended bevel divider;
+  --atom-border-subtle: #5a5f8c;
+  --border-subtle: #5a5f8c;
   --atom-border-strong: #e5e8eb;
   --border-strong: #e5e8eb;
   --atom-color-success: #10b981;
@@ -3528,10 +3535,10 @@
 
 [data-component="button"][data-variable="info"],
 .atom-button--info {
-  --atom-button-info-background: var(--atom-palette-blue-500);
+  --atom-button-info-background: var(--atom-palette-blue-600);
   --atom-button-info-hoverBackground: var(--atom-palette-blue-600);
   --atom-button-info-textColor: var(--atom-palette-white);
-  --atom-button-info-borderColor: var(--atom-palette-blue-500);
+  --atom-button-info-borderColor: var(--atom-palette-blue-600);
   --atom-button-info-borderRadius: var(--atom-radius-md);
   --atom-button-info-paddingX: var(--atom-space-4);
   --atom-button-info-paddingY: var(--atom-space-2);
@@ -3615,7 +3622,7 @@
 .atom-input--standard {
   --atom-input-standard-background: var(--atom-bg-primary);
   --atom-input-standard-borderColor: var(--atom-border-strong);
-  --atom-input-standard-focusBorderColor: var(--atom-palette-blue-500);
+  --atom-input-standard-focusBorderColor: var(--atom-palette-blue-600);
   --atom-input-standard-textColor: var(--atom-text-primary);
   --atom-input-standard-borderRadius: var(--atom-radius-md);
   --atom-input-standard-paddingX: var(--atom-space-3);
@@ -3626,7 +3633,7 @@
 .atom-input--pill-search {
   --atom-input-pill-search-background: var(--atom-bg-secondary);
   --atom-input-pill-search-borderColor: var(--atom-border-subtle);
-  --atom-input-pill-search-focusBorderColor: var(--atom-palette-blue-500);
+  --atom-input-pill-search-focusBorderColor: var(--atom-palette-blue-600);
   --atom-input-pill-search-textColor: var(--atom-text-primary);
   --atom-input-pill-search-borderRadius: var(--atom-radius-full);
   --atom-input-pill-search-paddingX: var(--atom-space-4);
@@ -3643,7 +3650,7 @@
 
 [data-component="switch"][data-variable="brand"],
 .atom-switch--brand {
-  --atom-switch-brand-activeBackground: var(--atom-palette-blue-500);
+  --atom-switch-brand-activeBackground: var(--atom-palette-blue-600);
   --atom-switch-brand-inactiveBackground: var(--atom-palette-gray-200);
   --atom-switch-brand-thumbColor: var(--atom-palette-white);
   --atom-switch-brand-borderRadius: var(--atom-radius-full);
@@ -3651,7 +3658,7 @@
 
 [data-component="switch"][data-variable="emerald"],
 .atom-switch--emerald {
-  --atom-switch-emerald-activeBackground: var(--atom-palette-emerald-500);
+  --atom-switch-emerald-activeBackground: var(--atom-palette-emerald-700);
   --atom-switch-emerald-inactiveBackground: var(--atom-palette-gray-200);
   --atom-switch-emerald-thumbColor: var(--atom-palette-white);
   --atom-switch-emerald-borderRadius: var(--atom-radius-full);
@@ -3659,15 +3666,15 @@
 
 [data-component="tabs"][data-variable="underlined"],
 .atom-tabs--underlined {
-  --atom-tabs-underlined-activeIndicator: var(--atom-palette-blue-500);
-  --atom-tabs-underlined-activeText: var(--atom-palette-blue-500);
+  --atom-tabs-underlined-activeIndicator: var(--atom-palette-blue-600);
+  --atom-tabs-underlined-activeText: var(--atom-palette-blue-600);
   --atom-tabs-underlined-inactiveText: var(--atom-text-secondary);
   --atom-tabs-underlined-borderRadius: var(--atom-radius-none);
 }
 
 [data-component="tabs"][data-variable="pills"],
 .atom-tabs--pills {
-  --atom-tabs-pills-activeIndicator: var(--atom-palette-blue-500);
+  --atom-tabs-pills-activeIndicator: var(--atom-palette-blue-600);
   --atom-tabs-pills-activeText: var(--atom-palette-white);
   --atom-tabs-pills-inactiveText: var(--atom-text-secondary);
   --atom-tabs-pills-borderRadius: var(--atom-radius-full);
@@ -3851,7 +3858,7 @@
 [data-component="progress"][data-variable="success"],
 .atom-progress--success {
   --atom-progress-success-background: var(--atom-palette-gray-200);
-  --atom-progress-success-fillColor: var(--atom-palette-emerald-500);
+  --atom-progress-success-fillColor: var(--atom-palette-emerald-700);
   --atom-progress-success-borderRadius: var(--atom-radius-full);
 }
 
@@ -3948,7 +3955,7 @@
 [data-component="chart"][data-variable="success"],
 .atom-chart--success {
   --atom-chart-success-strokeColor: var(--atom-color-success);
-  --atom-chart-success-fillColor: var(--atom-palette-emerald-500);
+  --atom-chart-success-fillColor: var(--atom-palette-emerald-700);
   --atom-chart-success-gridColor: var(--atom-palette-gray-200);
   --atom-chart-success-hoverColor: var(--atom-color-success-hover);
   --atom-chart-success-borderRadius: var(--atom-radius-md);
@@ -3958,7 +3965,7 @@
 [data-component="chart"][data-variable="danger"],
 .atom-chart--danger {
   --atom-chart-danger-strokeColor: var(--atom-color-danger);
-  --atom-chart-danger-fillColor: var(--atom-palette-rose-500);
+  --atom-chart-danger-fillColor: var(--atom-palette-rose-600);
   --atom-chart-danger-gridColor: var(--atom-palette-gray-200);
   --atom-chart-danger-hoverColor: var(--atom-color-danger-hover);
   --atom-chart-danger-borderRadius: var(--atom-radius-md);
@@ -4292,4 +4299,39 @@
   --atom-bottom-nav-tabs-borderRadius: var(--atom-radius-none);
   --atom-bottom-nav-tabs-paddingX: var(--atom-space-4);
   --atom-bottom-nav-tabs-paddingY: var(--atom-space-2);
+}
+
+[data-component="date-picker"][data-variable="default"],
+.atom-date-picker--default {
+  --atom-date-picker-default-color: var(--atom-palette-gray-200);
+}
+
+[data-component="dropdown-menu"][data-variable="default"],
+.atom-dropdown-menu--default {
+  --atom-dropdown-menu-default-color: var(--atom-palette-gray-200);
+}
+
+[data-component="stepper"][data-variable="default"],
+.atom-stepper--default {
+  --atom-stepper-default-color: var(--atom-palette-gray-200);
+}
+
+[data-component="rating"][data-variable="default"],
+.atom-rating--default {
+  --atom-rating-default-color: var(--atom-palette-gray-200);
+}
+
+[data-component="toggle-group"][data-variable="default"],
+.atom-toggle-group--default {
+  --atom-toggle-group-default-color: var(--atom-palette-gray-200);
+}
+
+[data-component="combobox"][data-variable="default"],
+.atom-combobox--default {
+  --atom-combobox-default-color: var(--atom-palette-gray-200);
+}
+
+[data-component="command-palette"][data-variable="default"],
+.atom-command-palette--default {
+  --atom-command-palette-default-color: var(--atom-palette-gray-200);
 }

@@ -14,10 +14,13 @@ import {
   Sparkles,
   SunMoon,
 } from 'lucide-react';
-import { Badge, Button, Card, Input } from '@/components/ui';
+import { Badge, Button, Card, Checkbox, Input } from '@/components/ui';
+import {
+  INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, previewSelection, searchCatalog,
+  type InitComponentCategory,
+} from '@/lib/services/initComponentSelection';
 import { OnboardingStep, useStudio } from '@/components/studio/context/StudioContext';
 import { PaletteManagerWorkspace } from '@/components/studio/workspace/PaletteManagerWorkspace';
-import { ComponentStudioWorkspace } from '@/components/studio/workspace/ComponentStudioWorkspace';
 import { ThemeManagerWorkspace } from '@/components/studio/workspace/ThemeManagerWorkspace';
 
 interface AnalyzeSummary {
@@ -61,8 +64,8 @@ const ONBOARDING_STEPS: { step: OnboardingStep; labelKo: string; labelEn: string
 
 const NEW_PROJECT_PRESETS = [
   // atom-ignore-next-line
-  { id: 'ocean-blue', name: 'Ocean Blue', color: '#3182f6', descKo: '토스 스타일 깔끔한 블루', descEn: 'Clean modern blue' },
-  { id: 'emerald-eco', name: 'Emerald Eco', color: '#10b981', descKo: '신뢰감 있는 그린/민트', descEn: 'Fresh emerald & mint' },
+  { id: 'ocean-blue', name: 'Ocean Blue', color: '#1b64da', descKo: '토스 스타일 깔끔한 블루', descEn: 'Clean modern blue' },
+  { id: 'emerald-eco', name: 'Emerald Eco', color: '#047857', descKo: '신뢰감 있는 그린/민트', descEn: 'Fresh emerald & mint' },
   { id: 'violet-tech', name: 'Modern Violet', color: '#7c3aed', descKo: '크리에이티브 바이올렛', descEn: 'Creative violet accent' },
   { id: 'midnight-black', name: 'Midnight Black', color: '#18181b', descKo: '모노크롬 다크 베이스', descEn: 'Monochrome dark base' },
 ];
@@ -95,6 +98,27 @@ export function StudioOnboardingWizard() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [analyzeSummary, setAnalyzeSummary] = useState<AnalyzeSummary | null>(null);
+  const [pickCategory, setPickCategory] = useState<InitComponentCategory | 'all'>('all');
+  const [pickQuery, setPickQuery] = useState('');
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(INIT_PRESETS[0].components));
+  const [installState, setInstallState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const pickPreview = previewSelection([...picked]);
+  const visibleEntries = searchCatalog(pickQuery).filter(
+    (e) => pickCategory === 'all' || e.category === pickCategory,
+  );
+  const togglePicked = (id: string) =>
+    setPicked((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const installPicked = async () => {
+    setInstallState('busy');
+    try {
+      const res = await fetch('/api/studio/install-components', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [...picked] }),
+      });
+      if (!res.ok) throw new Error('install failed');
+      setInstallState('done');
+    } catch { setInstallState('error'); }
+  };
 
   const handleChooseExisting = async () => {
     setOnboardingMode('existing');
@@ -114,7 +138,7 @@ export function StudioOnboardingWizard() {
         projectRoot: data.report.projectRoot || '',
         scannedFiles: data.report.scannedFiles || 0,
         // atom-ignore-next-line
-        suggestedBrandColor: data.report.suggestedBrandColor || '#3182f6',
+        suggestedBrandColor: data.report.suggestedBrandColor || '#1b64da',
         candidateCount: Array.isArray(data.report.candidates) ? data.report.candidates.length : 0,
         extractedColorCount: Array.isArray(data.report.extractedColors) ? data.report.extractedColors.length : 0,
       });
@@ -505,21 +529,75 @@ export function StudioOnboardingWizard() {
                 </Button>
               </div>
             </div>
-            <div className="shrink-0 px-6 py-2 bg-(--bg-secondary)/40 border-b border-(--border-subtle) flex items-center gap-1.5 overflow-x-auto studio-scrollbar">
-              {components.map((comp) => (
-                <Button
-                  key={comp.id}
-                  variant={selectedComponentId === comp.id ? 'primary' : 'ghost'}
-                  size="sm"
-                  onClick={() => handleSelectComponent(comp.id)}
-                  className="shrink-0 text-xs"
-                >
-                  {typeof comp.name === 'string' ? comp.name.split(' ')[0] : comp.id}
-                </Button>
-              ))}
-            </div>
-            <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-              <ComponentStudioWorkspace />
+            {/* Side-menu selection: categories left, components in main pane */}
+            <div className="flex-1 min-h-0 flex overflow-hidden">
+              <aside className="w-52 shrink-0 border-r border-(--border-subtle) bg-(--bg-primary) p-3 space-y-3 overflow-y-auto">
+                <Input
+                  label={isKo ? '컴포넌트 검색' : 'Search components'}
+                  value={pickQuery}
+                  onChange={(e) => setPickQuery(e.target.value)}
+                  placeholder="button, 폼, 차트…"
+                />
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-(--text-secondary)">{isKo ? '프리셋' : 'Presets'}</p>
+                  {INIT_PRESETS.map((preset) => (
+                    <Button key={preset.id} variant="ghost" size="sm" className="w-full justify-start text-xs"
+                      onClick={() => setPicked(new Set(preset.components))}>
+                      {preset.labelKo} · {previewSelection(preset.components).installOrder.length}개
+                    </Button>
+                  ))}
+                </div>
+                <nav aria-label={isKo ? '컴포넌트 카테고리' : 'Component categories'} className="space-y-1">
+                  <p className="text-xs font-bold text-(--text-secondary)">{isKo ? '카테고리' : 'Categories'}</p>
+                  <Button variant={pickCategory === 'all' ? 'secondary' : 'ghost'} size="sm"
+                    className="w-full justify-start text-xs" onClick={() => setPickCategory('all')}>
+                    {isKo ? '전체' : 'All'} · {picked.size}개 선택
+                  </Button>
+                  {catalogByCategory().map(({ category, entries }) => (
+                    <Button key={category} variant={pickCategory === category ? 'secondary' : 'ghost'} size="sm"
+                      className="w-full justify-start text-xs" onClick={() => setPickCategory(category)}>
+                      {INIT_CATEGORIES.find((c) => c.id === category)?.labelKo} ·{' '}
+                      {entries.filter((e) => picked.has(e.id)).length}/{entries.length}
+                    </Button>
+                  ))}
+                </nav>
+              </aside>
+              <section className="flex-1 min-w-0 flex flex-col overflow-hidden">
+                <div className="flex-1 overflow-y-auto p-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {visibleEntries.map((entry) => (
+                      <Card key={entry.id} className={`p-3 space-y-1 ${picked.has(entry.id) ? 'border-(--accent-primary)' : ''}`}>
+                        <Checkbox
+                          label={`${entry.name} (${entry.id})`}
+                          checked={picked.has(entry.id)}
+                          onChange={() => togglePicked(entry.id)}
+                        />
+                        <p className="text-xs text-(--text-secondary)">{entry.description}</p>
+                        <Button variant="ghost" size="sm" className="text-xs px-0"
+                          onClick={() => handleSelectComponent(entry.id)}>
+                          {isKo ? '미리보기' : 'Preview'}
+                        </Button>
+                      </Card>
+                    ))}
+                    {visibleEntries.length === 0 && (
+                      <p className="text-sm text-(--text-secondary)">{isKo ? '검색 결과가 없어요.' : 'No matches.'}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="shrink-0 border-t border-(--border-subtle) bg-(--bg-primary) px-4 py-3 flex items-center justify-between gap-3">
+                  <p className="text-xs text-(--text-secondary)">
+                    {isKo
+                      ? `선택 ${pickPreview.selected.length}개 · 의존성 포함 ${pickPreview.installOrder.length}개 설치`
+                      : `${pickPreview.selected.length} selected · ${pickPreview.installOrder.length} installed with deps`}
+                    {installState === 'done' && (isKo ? ' · 설치 완료' : ' · Installed')}
+                    {installState === 'error' && (isKo ? ' · 설치 실패, 다시 시도해 주세요' : ' · Install failed')}
+                  </p>
+                  <Button variant="primary" size="sm" disabled={picked.size === 0 || installState === 'busy'}
+                    onClick={() => void installPicked()}>
+                    {installState === 'busy' ? (isKo ? '설치 중…' : 'Installing…') : (isKo ? '선택한 컴포넌트 설치' : 'Install selected')}
+                  </Button>
+                </div>
+              </section>
             </div>
           </div>
         )}

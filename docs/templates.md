@@ -22,6 +22,9 @@ Figma from synced components.
 | `templates/dashboard.template.json` | Dashboard card | container, card, badge, input, button |
 | `templates/mobile-list.template.json` | Mobile list with filter tabs | container, tabs, card, avatar, badge, progress, separator, button (floating-action), bottom-nav |
 | `templates/mobile-detail-form.template.json` | Mobile detail/form with action sheet | container, card, input, select, textarea, switch, checkbox, sheet (bottom-action), button, bottom-nav |
+| `templates/login.template.json` | Login card | container, card, badge, input, checkbox, button, separator |
+| `templates/settings.template.json` | Settings with tabs and toggles | container, breadcrumb, tabs, card, avatar, input, select, textarea, switch, checkbox, alert, button |
+| `templates/list-detail.template.json` | List + detail with pagination | container, breadcrumb, input, tabs, card, avatar, badge, progress, rating, stepper, pagination, button |
 
 ## Rules
 

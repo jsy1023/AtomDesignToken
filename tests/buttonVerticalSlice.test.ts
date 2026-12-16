@@ -27,7 +27,7 @@ import {
  */
 
 const tempDirs: string[] = [];
-const BASE_VALUE = '#3182f6'; // palette.color.blue.500 in the SSOT
+const BASE_VALUE = '#1b64da'; // palette.color.blue.600 in the SSOT
 const CHANGED_VALUE = '#7c3aed';
 
 function createFixtureProject(): string {
@@ -87,17 +87,17 @@ describe('Button vertical slice: token -> CSS -> React -> template -> manifest -
     const tokensPath = path.join(proj, 'tokens', 'tokens.json');
     const tokens = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
 
-    // Hop 0 — SSOT tiers: palette blue-500 feeds theme semantic primary,
+    // Hop 0 — SSOT tiers: palette blue-600 feeds theme semantic primary,
     // which the button component tier binds as its primary background.
-    expect(tokens.palette.color.blue['500'].$value).toBe(BASE_VALUE);
-    expect(tokens.palette.color.blue['500'].variable).toBe('--atom-palette-blue-500');
-    expect(tokens.theme.semantic.primary.$value).toBe('{palette.color.blue.500}');
+    expect(tokens.palette.color.blue['600'].$value).toBe(BASE_VALUE);
+    expect(tokens.palette.color.blue['600'].variable).toBe('--atom-palette-blue-600');
+    expect(tokens.theme.semantic.primary.$value).toBe('{palette.color.blue.600}');
     expect(tokens.theme.semantic.primary.variable).toBe('--atom-color-primary');
 
     // Hop 1 — generated CSS carries the value; semantic var aliases palette.
     const baselineCss = compileTokensToCss(tokens);
-    expect(baselineCss).toContain(`--atom-palette-blue-500: ${BASE_VALUE};`);
-    expect(baselineCss).toContain('--atom-color-primary: var(--atom-palette-blue-500);');
+    expect(baselineCss).toContain(`--atom-palette-blue-600: ${BASE_VALUE};`);
+    expect(baselineCss).toContain('--atom-color-primary: var(--atom-palette-blue-600);');
 
     // Hop 2 — React Button selects the primary class; the class (not the
     // component source) binds the token variable. No hardcoded value.
@@ -142,20 +142,20 @@ describe('Button vertical slice: token -> CSS -> React -> template -> manifest -
       (c) =>
         c.id !== 'button' &&
         !c.tokenRefs.includes('--atom-color-primary') &&
-        !c.tokenRefs.includes('--atom-palette-blue-500')
+        !c.tokenRefs.includes('--atom-palette-blue-600')
     );
     expect(unaffected).toBeTruthy();
 
     // --- Change exactly one SSOT value in the fixture and regenerate. ---
-    tokens.palette.color.blue['500'].$value = CHANGED_VALUE;
+    tokens.palette.color.blue['600'].$value = CHANGED_VALUE;
     fs.writeFileSync(tokensPath, `${JSON.stringify(tokens, null, 2)}\n`, 'utf-8');
     const changedCss = compileTokensToCss(tokens);
     fs.writeFileSync(path.join(proj, 'css/tokens.css'), changedCss, 'utf-8');
 
     // Hop 1 again — CSS reflects the new value through the same alias.
-    expect(changedCss).toContain(`--atom-palette-blue-500: ${CHANGED_VALUE};`);
-    expect(changedCss).not.toContain(`--atom-palette-blue-500: ${BASE_VALUE};`);
-    expect(changedCss).toContain('--atom-color-primary: var(--atom-palette-blue-500);');
+    expect(changedCss).toContain(`--atom-palette-blue-600: ${CHANGED_VALUE};`);
+    expect(changedCss).not.toContain(`--atom-palette-blue-600: ${BASE_VALUE};`);
+    expect(changedCss).toContain('--atom-color-primary: var(--atom-palette-blue-600);');
 
     // Hop 4 again — same component id/bindings/source, new value hash and
     // new manifest contentHash; template still validates.

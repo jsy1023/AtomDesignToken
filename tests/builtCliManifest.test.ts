@@ -36,16 +36,25 @@ afterEach(() => {
 });
 
 describe('built CLI (dist/cli.js) freshness', () => {
-  it('exists and lists the manifest command in --help', () => {
+  it('exists and lists the manifest command in --help --all (grouped under check/dev in core --help)', () => {
     expect(
       fs.existsSync(BUILT_CLI),
       'dist/cli.js is missing even after `npm run build:lib`'
     ).toBe(true);
 
-    const help = execFileSync(process.execPath, [BUILT_CLI, '--help'], {
+    const coreHelp = execFileSync(process.execPath, [BUILT_CLI, '--help'], {
       encoding: 'utf-8',
       timeout: 30_000,
     });
+    // Core help stays short: advanced commands are grouped, not listed.
+    expect(coreHelp).toMatch(/^\s*check\s+Verify manifest/m);
+    expect(coreHelp).toContain('help --all');
+
+    const help = execFileSync(process.execPath, [BUILT_CLI, '--help', '--all'], {
+      encoding: 'utf-8',
+      timeout: 30_000,
+    });
+    expect(help).toContain('check manifest|instructions|tokens|bundle|release|feedback');
     expect(help).toMatch(/^\s*manifest\s+Generate atom\.manifest\.json/m);
   });
 

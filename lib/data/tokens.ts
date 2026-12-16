@@ -12,12 +12,21 @@ export interface BrandPreset {
   description: string;
 }
 
+export type TokenTier = 'palette' | 'semantic';
+
 export interface ColorToken {
   name: string;
   variable: string;
+  /** Resolved concrete value (hex), never a var()/reference. */
   value: string;
   description: string;
-  category: 'brand' | 'surface' | 'text' | 'border' | 'status';
+  category: 'brand' | 'surface' | 'text' | 'border' | 'status' | 'palette';
+  /** Tier 1 palette primitive vs Tier 2 semantic role. */
+  tier: TokenTier;
+  /** Source reference this token resolves from, e.g. palette.color.blue.500. */
+  reference?: string;
+  /** Palette family (blue, gray, ...) for Tier 1 tokens. */
+  family?: string;
 }
 
 export interface TypographyToken {
@@ -55,7 +64,7 @@ export interface LayoutToken {
   variable: string;
   value: string;
   description: string;
-  type: 'container' | 'gutter' | 'gap';
+  type: 'container' | 'gutter' | 'gap' | 'breakpoint';
 }
 
 const BRAND_THEME_IDS = ['ocean-blue', 'warm-orange', 'violet-tech', 'emerald-eco'];
@@ -88,6 +97,8 @@ function toSemanticColorEntry(
     value: atomTokens.resolve(leaf.$value),
     description: leaf.$description || '',
     category,
+    tier: 'semantic',
+    reference: leaf.$value.startsWith('{') ? leaf.$value.slice(1, -1) : undefined,
   };
 }
 
@@ -114,6 +125,12 @@ export const BASE_COLOR_TOKENS: ColorToken[] = (() => {
     base: 'Primary Accent',
     hover: 'Primary Hover',
     subtle: 'Primary Subtle / Light',
+  });
+
+  appendStatusTriplet(list, sem.secondary, 'brand', {
+    base: 'Secondary',
+    hover: 'Secondary Hover',
+    subtle: 'Secondary Subtle / Light',
   });
 
   const appendGroup = (
@@ -152,32 +169,57 @@ export const BASE_COLOR_TOKENS: ColorToken[] = (() => {
     list.push({
       name: 'Legacy Status Success',
       variable: '--atom-status-success',
-      value: `var(${sem.success.variable})`,
+      value: atomTokens.resolve(sem.success.$value),
       description: '기존 호환용 상태 토큰 (Success)',
       category: 'status',
+      tier: 'semantic',
+      reference: `var(${sem.success.variable})`,
     });
   }
   if (sem.danger) {
     list.push({
       name: 'Legacy Status Danger',
       variable: '--atom-status-danger',
-      value: `var(${sem.danger.variable})`,
+      value: atomTokens.resolve(sem.danger.$value),
       description: '기존 호환용 상태 토큰 (Danger)',
       category: 'status',
+      tier: 'semantic',
+      reference: `var(${sem.danger.variable})`,
     });
   }
   if (sem.warning) {
     list.push({
       name: 'Legacy Status Warning',
       variable: '--atom-status-warning',
-      value: `var(${sem.warning.variable})`,
+      value: atomTokens.resolve(sem.warning.$value),
       description: '기존 호환용 상태 토큰 (Warning)',
       category: 'status',
+      tier: 'semantic',
+      reference: `var(${sem.warning.variable})`,
     });
   }
 
   return list;
 })();
+
+/** Tier 1 palette primitives (blue.500, gray.900, white, ...). */
+export const PALETTE_COLOR_TOKENS: ColorToken[] = Object.entries(
+  atomTokens.palette.raw.color || {}
+).flatMap(([family, scale]) =>
+  Object.entries(scale).map(([step, leaf]) => ({
+    name: leaf.name || `${family} ${step}`,
+    variable: leaf.variable || `--atom-palette-${family}-${step}`,
+    value: atomTokens.resolve(leaf.$value),
+    description: leaf.$description || '',
+    category: 'palette' as const,
+    tier: 'palette' as const,
+    reference: `palette.color.${family}.${step}`,
+    family,
+  }))
+);
+
+/** Every displayable color token: Tier 2 semantic first, then Tier 1 palette. */
+export const ALL_COLOR_TOKENS: ColorToken[] = [...BASE_COLOR_TOKENS, ...PALETTE_COLOR_TOKENS];
 
 function formatFontSizeLabel(rawOrRef: string, presetLabel?: string): string {
   const resolved = atomTokens.resolve(rawOrRef);
@@ -211,7 +253,7 @@ export const RADIUS_TOKENS: RadiusToken[] = Object.entries(atomTokens.palette.ra
     value: leaf.$value,
     description: leaf.$description || '',
   })
-);
+).sort((a, b) => (parseFloat(a.value) || 0) - (parseFloat(b.value) || 0));
 
 export const SPACING_TOKENS: SpacingToken[] = Object.entries(atomTokens.palette.raw.spacing || {}).map(
   ([key, leaf]) => {
@@ -223,7 +265,7 @@ export const SPACING_TOKENS: SpacingToken[] = Object.entries(atomTokens.palette.
       px: leaf.px ?? (pxMatch ? Number(pxMatch[1]) : 0),
     };
   }
-);
+).sort((a, b) => a.px - b.px);
 
 export const SHADOW_TOKENS: ShadowToken[] = Object.entries(atomTokens.palette.raw.shadow || {}).map(
   ([key, leaf]) => ({
@@ -252,5 +294,12 @@ export const LAYOUT_TOKENS: LayoutToken[] = (() => {
   pushGroup(layout?.container, 'container');
   pushGroup(layout?.gutter, 'gutter');
   pushGroup(layout?.gap, 'gap');
+  // Breakpoints live beside layout in the palette tree when present.
+  const breakpoint = (
+    atomTokens.palette.raw as unknown as {
+      breakpoint?: Record<string, TokenLeaf<string>>;
+    }
+  ).breakpoint;
+  pushGroup(breakpoint, 'breakpoint');
   return list;
 })();

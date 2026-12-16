@@ -150,9 +150,9 @@ export function ComponentPreviewStage({
           </div>
 
           <div className="p-4 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle)">
-            <Navbar key={navbarVariable} variable={navbarVariable} bordered blur className={navbarVariable === 'floating' ? 'max-w-4xl mx-auto rounded-full shadow-md' : 'rounded-(--radius-sm)'}>
+            <Navbar key={navbarVariable} variable={navbarVariable} bordered blur className={navbarVariable === 'floating' ? 'max-w-4xl mx-auto rounded-full' : 'rounded-(--radius-sm)'}>
               <NavbarBrand href="#brand">
-                <div className="w-7 h-7 rounded-lg bg-(--atom-color-primary,var(--accent-primary)) text-white flex items-center justify-center font-bold text-xs shadow-xs">AT</div>
+                <div className="w-7 h-7 rounded-lg bg-(--atom-color-primary,var(--accent-primary)) text-white flex items-center justify-center font-bold text-xs">AT</div>
                 <span className="font-bold text-sm">AtomSystem</span>
               </NavbarBrand>
               <NavbarNav>
@@ -200,7 +200,7 @@ export function ComponentPreviewStage({
           </div>
 
           <div className="h-96 w-full rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) flex overflow-hidden">
-            <Sidebar collapsed={isSidebarCollapsed} variable={sidebarVariable} className={sidebarVariable === 'floating' ? 'm-3 rounded-(--radius) shadow-md border' : 'h-full'}>
+            <Sidebar collapsed={isSidebarCollapsed} variable={sidebarVariable} className={sidebarVariable === 'floating' ? 'm-3 rounded-(--radius) border' : 'h-full'}>
               <SidebarHeader>
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-(--atom-color-primary,var(--accent-primary)) text-white flex items-center justify-center font-bold text-xs shrink-0">AT</div>

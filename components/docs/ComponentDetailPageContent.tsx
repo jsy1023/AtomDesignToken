@@ -122,7 +122,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                 </span>
                 <a
                   href="#tokens"
-                  className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20 hover:bg-(--accent-primary)/20 transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20 hover:bg-(--accent-primary)/20 transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>{t('componentsDoc.tokensBoundBadge', 'W3C 디자인 토큰 {n}개 연동됨 ↓').replace('{n}', String(componentTokens.length))}</span>
@@ -226,7 +226,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                 {componentTokens.map((tm, idx) => {
                   const locToken = getLocalizedToken(tm, locale);
                   return (
-                    <div key={idx} className="p-4 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col gap-2 shadow-xs">
+                    <div key={idx} className="p-4 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-(--text-primary)">{locToken.role}</span>
                         <span className="text-xs font-mono px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-secondary) shrink-0">{tm.dtcgPath}</span>
@@ -236,7 +236,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                         <div className="flex items-center gap-2">
                           {tm.type === 'color' && (
                             <span
-                              className="w-4 h-4 rounded-full border border-(--border-subtle) shadow-xs shrink-0"
+                              className="w-4 h-4 rounded-full border border-(--border-subtle) shrink-0"
                               style={{ backgroundColor: tm.defaultValue.startsWith('#') || tm.defaultValue.startsWith('rgb') ? tm.defaultValue : 'var(--accent-primary)' }}
                             />
                           )}
@@ -318,7 +318,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {displayUseCases.map((useCase, idx) => (
-              <Card key={idx} className="p-4 flex items-start gap-3 shadow-xs">
+              <Card key={idx} className="p-4 flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full bg-(--bg-secondary) text-(--text-primary) font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 border border-(--border-subtle)">
                   {idx + 1}
                 </div>
@@ -387,7 +387,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                   {compTypes.length} Types Registered
                 </span>
               </div>
-              <Link href={`/studio?component=${studioCompId}`} className="text-xs font-semibold px-3 py-1.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-primary) border border-(--border-subtle) hover:bg-(--bg-primary) transition flex items-center gap-1.5 shadow-xs">
+              <Link href={`/studio?component=${studioCompId}`} className="text-xs font-semibold px-3 py-1.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-primary) border border-(--border-subtle) hover:bg-(--bg-primary) transition flex items-center gap-1.5">
                 <span>{locale === 'en' ? 'Manage Types in Studio' : locale === 'ja' ? 'StudioでTypeを管理' : '스튜디오에서 Type 관리'}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </Link>
@@ -395,7 +395,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {compTypes.map((tp, idx) => (
-                <div key={tp.id} className="p-4 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between gap-3 shadow-xs hover:border-(--accent-primary) transition group">
+                <div key={tp.id} className="p-4 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between gap-3 hover:border-(--accent-primary) transition group">
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
@@ -447,7 +447,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                   {studioDef.variables.length} Variables Registered
                 </span>
               </div>
-              <Link href={`/studio?component=${studioCompId}`} className="text-xs font-semibold px-3 py-1.5 rounded-(--radius-sm) bg-(--accent-primary) text-white hover:opacity-90 transition flex items-center gap-1.5 shadow-xs">
+              <Link href={`/studio?component=${studioCompId}`} className="text-xs font-semibold px-3 py-1.5 rounded-(--radius-sm) bg-(--accent-primary) text-white hover:opacity-90 transition flex items-center gap-1.5">
                 <span>{locale === 'en' ? 'Customize in Studio' : locale === 'ja' ? 'Studioで変数を編集' : '스튜디오에서 변수 커스텀하기'}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </Link>
@@ -455,7 +455,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
               {studioDef.variables.map((v) => (
-                <div key={v.id} className="p-4 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between gap-3 shadow-xs hover:border-(--accent-primary) transition group">
+                <div key={v.id} className="p-4 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-primary) flex flex-col justify-between gap-3 hover:border-(--accent-primary) transition group">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs text-(--text-primary)">{formatLocaleText(v.name, locale)}</span>
@@ -505,7 +505,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
               </span>
             </h2>
             <div className="flex items-center gap-3">
-              <Link href="/studio" className="text-sm font-semibold px-3 py-1.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-primary) border border-(--border-subtle) hover:bg-(--bg-primary) transition flex items-center gap-1.5 shadow-xs">
+              <Link href="/studio" className="text-sm font-semibold px-3 py-1.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-primary) border border-(--border-subtle) hover:bg-(--bg-primary) transition flex items-center gap-1.5">
                 <Sliders className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{t('componentsDoc.tokensEditInStudio', '테마 에디터에서 수정 (/studio)')}</span>
               </Link>
@@ -535,7 +535,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                     <TableCell className="text-sm text-(--text-secondary)">
                       <div className="flex items-center gap-2">
                         {tm.type === 'color' && (
-                          <span className="w-4 h-4 rounded-full border border-(--border-subtle) shrink-0 shadow-xs" style={{ backgroundColor: tm.defaultValue.startsWith('#') || tm.defaultValue.startsWith('rgb') ? tm.defaultValue : 'var(--accent-primary)' }} />
+                          <span className="w-4 h-4 rounded-full border border-(--border-subtle) shrink-0" style={{ backgroundColor: tm.defaultValue.startsWith('#') || tm.defaultValue.startsWith('rgb') ? tm.defaultValue : 'var(--accent-primary)' }} />
                         )}
                         <span className="font-mono font-bold text-(--text-primary)">{tm.defaultValue}</span>
                       </div>
@@ -562,7 +562,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                   <Link
                     key={pattern.id}
                     href="/patterns"
-                    className="p-4 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) hover:border-(--border-strong) transition-colors flex flex-col justify-between gap-2 shadow-xs group"
+                    className="p-4 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) hover:border-(--border-strong) transition-colors flex flex-col justify-between gap-2 group"
                   >
                     <div>
                       <span className="text-xs font-medium text-(--text-secondary) uppercase">{localizedPattern.categoryName}</span>

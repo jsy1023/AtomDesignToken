@@ -15,12 +15,20 @@
     "description": "용도 및 설명",
     "category": "구분",
     "variable": "CSS 변수 (클릭 복사)",
-    "themeEditor": "테마 에디터 (Local Only)"
+    "themeEditor": "테마 에디터 (Local Only)",
+    "copyCommand": "명령어 복사",
+    "starOnGitHub": "GitHub에서 Star 누르기",
+    "switchToLight": "라이트 모드로 전환",
+    "switchToDark": "다크 모드로 전환",
+    "toggleColorMode": "컬러 모드 전환",
+    "foundationsSpecs": "Foundations & Specs",
+    "openMenu": "메뉴 열기",
+    "closeMenu": "메뉴 닫기"
   },
   "home": {
-    "heroTitle": "플랫폼에 독립적인 디자인 토큰과\n실무 UX 패턴 라이브러리",
-    "heroSubtitle": "AtomDesignToken은 피그마 및 마크다운 기반의 디자인 결정을 단일 진실 공급원(SSOT)으로 관리하고, CSS 변수와 프레임워크 독립적 시맨틱 클래스로 컴파일하여 일관된 제품 경험을 구축합니다.",
-    "getStarted": "시작하기",
+    "heroTitle": "AI가 하드코딩 못 하게 막아주는\n디자인 토큰 & UI 컴포넌트 패키지",
+    "heroSubtitle": "명령어 한 줄로 W3C DTCG 디자인 토큰, 0KB CSS, 43종 UI 컴포넌트, 그리고 AI 코딩 규칙(AGENTS.md · CLAUDE.md · .cursorrules)을 한 번에 세팅합니다.",
+    "getStarted": "3분 만에 시작하기",
     "principlesTitle": "설계 원칙 (Principles)",
     "principlesDesc": "단일 진실 공급원(SSOT), 제로 런타임, 3계층 아키텍처 등 6대 핵심 설계 규격.",
     "principlesLink": "원칙 가이드 보기",
@@ -44,7 +52,30 @@
     "dependenciesLink": "디펜던시 확인",
     "guideTitle": "라이브러리 활용 가이드 (Guide)",
     "guideDesc": "React, Vue, Vanilla HTML 어디서나 의존성 없이 스타일을 공유하고 빌드하는 실전 지침.",
-    "guideLink": "활용 가이드 보기"
+    "guideLink": "활용 가이드 보기",
+    "countsBadge": "43 컴포넌트 · 147 토큰 · 7 블록",
+    "browseComponents": "컴포넌트 둘러보기",
+    "usageVideoLabel": "atomsystem 실제 사용 영상",
+    "usageCaption": "실제 CLI 실행: init → 컴포넌트 추가 → 규칙 검증",
+    "viewComponents": "43종 컴포넌트 보기",
+    "studioPreviewTitle": "실시간 토큰 테마 체험 (Live Preview)",
+    "studioPreviewDesc": "색상과 곡률을 바꾸면 아래 UI와 전체 문서의 CSS 변수가 즉시 바뀝니다. 내 프로젝트에서는 {command}로 GUI 편집이 가능합니다.",
+    "studioGuideLink": "로컬 스튜디오 가이드",
+    "studioCommandLabel": "로컬 스튜디오 실행 (localhost:4000)",
+    "directory": {
+      "guideTitle": "Docs & 설치 가이드",
+      "guideDesc": "3분 설치, CLI 명령어 사전, AI 연동법",
+      "componentsTitle": "UI 컴포넌트 (43종)",
+      "componentsDesc": "라이브 프리뷰, 코드 복사, Props 명세",
+      "blocksTitle": "디자인 블록 (7종)",
+      "blocksDesc": "차트, AI 챗, 요금제, KPI 완성형 모듈",
+      "tokensTitle": "디자인 토큰 명세",
+      "tokensDesc": "W3C DTCG 색상·여백·곡률 변수 & JSON",
+      "patternsTitle": "UX 인터랙션 패턴",
+      "patternsDesc": "대시보드·폼·결제 실무 패턴 체크리스트",
+      "studioTitle": "로컬 스튜디오 GUI",
+      "studioDesc": "npx atomsystem studio → localhost:4000에서 색상·곡률 편집 후 즉시 저장"
+    }
   },
   "nav": {
     "foundations": "파운데이션",
@@ -73,7 +104,8 @@
       "/dependencies": "0KB 런타임 아키텍처 및 프레임워크 크로스 호환성 매트릭스",
       "/guide": "React, Vue, Vanilla HTML 어디서나 의존성 없는 연동 실전 지침",
       "/studio": "npx atomsystem studio 실행 방법 및 토큰/컴포넌트 GUI 사용 가이드"
-    }
+    },
+    "docs": "Docs"
   },
   "sidebar": {
     "apiReference": "API 레퍼런스",

@@ -1,29 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
+import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { useStudioLocaleControl } from './next-intl';
 
 export function Header() {
   const { locale, setLocale } = useStudioLocaleControl();
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    setIsDark(root.classList.contains('dark') || root.getAttribute('data-theme') === 'dark');
-  }, []);
-
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const next = !isDark;
-    setIsDark(next);
-    if (next) {
-      root.classList.add('dark');
-      root.setAttribute('data-theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      root.setAttribute('data-theme', 'light');
-    }
-  };
+  // .dark 클래스만 뒤집으면 프로바이더/ThemeSwitcher가 박은 인라인
+  // --bg-primary 등이 이겨서 화면이 안 바뀌고 선택도 저장되지 않는다.
+  // 사이트 헤더와 같은 toggleColorMode로 인라인 변수·data-theme·저장을
+  // 한 번에 동기화한다.
+  const { colorMode, toggleColorMode } = useThemeEditor();
+  const isDark = colorMode === 'dark';
 
   return (
     <header className="h-12 px-4 border-b border-(--border-subtle) bg-(--bg-primary) flex items-center justify-between shrink-0">
@@ -47,7 +35,7 @@ export function Header() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={toggleTheme}
+          onClick={toggleColorMode}
           aria-label="Toggle color mode"
           className="px-2"
         >

@@ -14,7 +14,7 @@ export const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
     {
       sticky = false,
       bordered = true,
-      blur = true,
+      blur = false,
       variable = 'default',
       innerClassName = 'h-14',
       className = '',
@@ -30,13 +30,13 @@ export const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
         data-component="navbar"
         data-variable={variable}
         className={`atom-navbar atom-navbar--${variable} ${
-          sticky ? 'sticky top-0 z-40' : 'relative'
-        } ${bordered ? 'border-b border-(--border-subtle)' : ''} ${
-          blur ? 'backdrop-blur-md bg-(--bg-primary)/95' : 'bg-(--bg-primary)'
-        } w-full transition-colors ${className}`}
+          sticky ? 'atom-u-sticky atom-u-top-0 atom-u-z-40' : 'atom-u-relative'
+        } ${bordered ? 'atom-u-border-b atom-u-border-border-subtle' : ''} ${
+          blur ? 'atom-u-backdrop-blur-md atom-u-bg-bg-primary-95' : 'atom-u-bg-bg-primary'
+        } atom-u-w-full atom-u-transition-colors ${className}`}
         {...props}
       >
-        <div className={`max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 ${innerClassName}`}>
+        <div className={`atom-u-max-w-7xl atom-u-mx-auto atom-u-px-4 atom-u-sm-px-6 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-4 ${innerClassName}`}>
           {children}
         </div>
         {mobileMenu}
@@ -55,7 +55,7 @@ export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
     const content = (
       <div
         ref={ref}
-        className={`flex items-center gap-2.5 font-bold text-base text-(--text-primary) tracking-tight select-none cursor-pointer ${className}`}
+        className={`atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-font-bold atom-u-text-base atom-u-text-text-primary atom-u-tracking-tight atom-u-select-none atom-u-cursor-pointer ${className}`}
         {...props}
       >
         {children}
@@ -64,7 +64,7 @@ export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
 
     if (href) {
       return (
-        <a href={href} className="no-underline">
+        <a href={href} className="atom-u-no-underline">
           {content}
         </a>
       );
@@ -81,7 +81,7 @@ export const NavbarNav = React.forwardRef<HTMLDivElement, NavbarNavProps>(
     return (
       <div
         ref={ref}
-        className={`hidden lg:flex items-center gap-1 text-sm font-medium shrink-0 ${className}`}
+        className={`atom-u-hidden atom-u-lg-flex atom-u-items-center atom-u-gap-1 atom-u-text-sm atom-u-font-medium atom-u-shrink-0 ${className}`}
         {...props}
       >
         {children}
@@ -100,10 +100,10 @@ export const NavbarLink = React.forwardRef<HTMLAnchorElement, NavbarLinkProps>(
     return (
       <a
         ref={ref}
-        className={`px-3 py-1.5 rounded-(--radius-sm) transition-colors text-sm font-medium ${
+        className={`atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-transition-colors atom-u-text-sm atom-u-font-medium ${
           active
             ? 'text-(--atom-color-primary,var(--accent-primary)) font-semibold bg-(--atom-color-primary-subtle,rgba(49,130,246,0.1))'
-            : 'text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)'
+            : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary'
         } ${className}`}
         {...props}
       >
@@ -121,7 +121,7 @@ export const NavbarActions = React.forwardRef<HTMLDivElement, NavbarActionsProps
     return (
       <div
         ref={ref}
-        className={`flex items-center gap-2 sm:gap-3 ${className}`}
+        className={`atom-u-flex atom-u-items-center atom-u-gap-2 atom-u-sm-gap-3 ${className}`}
         {...props}
       >
         {children}
@@ -144,11 +144,12 @@ export const NavbarToggle = React.forwardRef<HTMLButtonElement, NavbarToggleProp
         type="button"
         onClick={onToggle}
         aria-label="Toggle navigation menu"
-        className={`lg:hidden p-2 rounded-(--radius-sm) text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`}
+        aria-expanded={isOpen}
+        className={`atom-u-lg-hidden atom-u-p-2 atom-u-rounded-radius-sm atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary atom-u-transition ${className}`}
         {...props}
       >
         <svg
-          className="w-5 h-5"
+          className="atom-u-w-5 atom-u-h-5"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -179,7 +180,7 @@ export const NavbarMobileMenu: React.FC<NavbarMobileMenuProps> = ({
   return (
     <div
       data-component="navbar-mobile-menu"
-      className={`lg:hidden border-b border-(--border-subtle) bg-(--bg-primary) px-4 py-3 space-y-3 shadow-lg ${className}`}
+      className={`atom-u-lg-hidden atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-px-4 atom-u-py-3 atom-u-space-y-3 atom-u- ${className}`}
       {...props}
     >
       {children}

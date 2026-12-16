@@ -97,7 +97,7 @@ export function PatternDocsLayout({
             size="sm"
             type="button"
             onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
           >
             {copiedMd ? <Check className="w-3.5 h-3.5 text-(--atom-color-success)" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedMd ? '복사됨' : 'AI 명세 복사'}</span>
@@ -184,7 +184,7 @@ export function PatternDocsLayout({
           <section className="space-y-4">
             <div 
               style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', borderRadius: radius }}
-              className="p-4 sm:p-6 border shadow-xs"
+              className="p-4 sm:p-6 border"
             >
               <DeviceMockupView
                 patternId={pattern.id}
@@ -205,7 +205,7 @@ export function PatternDocsLayout({
               {/* Checklist */}
               <div 
                 style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', borderRadius: radius }}
-                className="p-5 border shadow-xs flex flex-col gap-3"
+                className="p-5 border flex flex-col gap-3"
               >
                 <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)]">
                   <CheckCircle2 className="w-4 h-4 text-(--atom-color-success)" />
@@ -237,7 +237,7 @@ export function PatternDocsLayout({
               {/* Anti-Patterns */}
               <div 
                 style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', borderRadius: radius }}
-                className="p-5 border shadow-xs flex flex-col gap-3"
+                className="p-5 border flex flex-col gap-3"
               >
                 <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)]">
                   <AlertTriangle className="w-4 h-4 text-(--atom-color-destructive)" />
@@ -263,7 +263,7 @@ export function PatternDocsLayout({
             {/* Recommended Tokens & Rules */}
             <div 
               style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', borderRadius: radius }}
-              className="p-5 border shadow-xs space-y-3"
+              className="p-5 border space-y-3"
             >
               <h3 className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-(--accent-primary)" />
@@ -289,7 +289,7 @@ export function PatternDocsLayout({
                   size="sm"
                   type="button"
                   onClick={handleCopyMarkdown}
-                  className="px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                  className="px-3 py-1.5 text-xs font-bold flex items-center gap-1.5"
                 >
                   {copiedMd ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedMd ? '복사 완료' : '전체 복사'}</span>
@@ -309,7 +309,7 @@ export function PatternDocsLayout({
 
             <div 
               style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', borderRadius: radius }}
-              className="border p-4 shadow-xs overflow-x-auto"
+              className="border p-4 overflow-x-auto"
             >
               <pre className="text-xs font-mono text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap select-all">
                 {currentVariant?.markdown || pattern.summary}

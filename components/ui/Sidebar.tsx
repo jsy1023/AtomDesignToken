@@ -42,9 +42,9 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
         data-type={componentType}
         data-collapsed={collapsed}
         style={{ width: currentWidth, ...style }}
-        className={`atom-sidebar atom-sidebar--${activeVar} ${typeClass} shrink-0 ${
-          componentType ? '' : 'bg-(--bg-secondary)/40'
-        } border-r border-(--border-subtle) flex flex-col h-full transition-[width] duration-200 select-none ${className}`}
+        className={`atom-sidebar atom-sidebar--${activeVar} ${typeClass} atom-u-shrink-0 ${
+          componentType ? '' : 'atom-u-bg-bg-secondary-40'
+        } atom-u-border-r atom-u-border-border-subtle atom-u-flex atom-u-flex-col atom-u-h-full atom-u-transition-width atom-u-duration-200 atom-u-select-none ${className}`}
         {...props}
       >
         {children}
@@ -61,7 +61,7 @@ export const SidebarHeader = React.forwardRef<HTMLDivElement, SidebarHeaderProps
     return (
       <div
         ref={ref}
-        className={`h-16 px-4 shrink-0 flex items-center justify-between border-b border-(--border-subtle)/70 ${className}`}
+        className={`atom-u-h-16 atom-u-px-4 atom-u-shrink-0 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-border-b atom-u-border-border-subtle-70 ${className}`}
         {...props}
       >
         {children}
@@ -78,7 +78,7 @@ export const SidebarContent = React.forwardRef<HTMLDivElement, SidebarContentPro
     return (
       <div
         ref={ref}
-        className={`flex-1 overflow-y-auto px-3 py-4 space-y-6 ${className}`}
+        className={`atom-u-flex-1 atom-u-overflow-y-auto atom-u-px-3 atom-u-py-4 atom-u-space-y-6 ${className}`}
         {...props}
       >
         {children}
@@ -99,18 +99,18 @@ export const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(
     const [isOpen, setIsOpen] = React.useState(defaultOpen);
 
     return (
-      <div ref={ref} data-component="sidebar-group" className={`space-y-1 ${className}`} {...props}>
+      <div ref={ref} data-component="sidebar-group" className={`atom-u-space-y-1 ${className}`} {...props}>
         {label && (
           <div
             onClick={collapsible ? () => setIsOpen(!isOpen) : undefined}
-            className={`px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-(--text-muted) truncate flex items-center justify-between ${
-              collapsible ? 'cursor-pointer select-none hover:text-(--text-primary)' : ''
+            className={`atom-u-px-3 atom-u-py-1-5 atom-u-text-11px atom-u-font-mono atom-u-font-bold atom-u-uppercase atom-u-tracking-wider atom-u-text-text-muted atom-u-truncate atom-u-flex atom-u-items-center atom-u-justify-between ${
+              collapsible ? 'atom-u-cursor-pointer atom-u-select-none atom-u-hover-text-text-primary' : ''
             }`}
           >
             <span>{label}</span>
             {collapsible && (
               <svg
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
+                className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 ${isOpen ? 'rotate-90' : ''}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -135,7 +135,7 @@ export const SidebarGroupLabel = React.forwardRef<HTMLDivElement, SidebarGroupLa
     return (
       <div
         ref={ref}
-        className={`px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-(--text-muted) truncate ${className}`}
+        className={`atom-u-px-3 atom-u-py-1-5 atom-u-text-11px atom-u-font-mono atom-u-font-bold atom-u-uppercase atom-u-tracking-wider atom-u-text-text-muted atom-u-truncate ${className}`}
         {...props}
       >
         {children}
@@ -150,7 +150,7 @@ export interface SidebarMenuProps extends React.HTMLAttributes<HTMLUListElement>
 export const SidebarMenu = React.forwardRef<HTMLUListElement, SidebarMenuProps>(
   ({ className = '', children, ...props }, ref) => {
     return (
-      <ul ref={ref} className={`space-y-0.5 list-none m-0 p-0 ${className}`} {...props}>
+      <ul ref={ref} className={`atom-u-space-y-0-5 atom-u-list-none atom-u-m-0 atom-u-p-0 ${className}`} {...props}>
         {children}
       </ul>
     );
@@ -168,22 +168,22 @@ export interface SidebarMenuItemProps extends React.LiHTMLAttributes<HTMLLIEleme
 export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemProps>(
   ({ active = false, icon, badge, label, className = '', children, ...props }, ref) => {
     return (
-      <li ref={ref} data-active={active} className={`list-none ${className}`} {...props}>
+      <li ref={ref} data-active={active} className={`atom-u-list-none ${className}`} {...props}>
         {children ? (
           children
         ) : (
           <div
-            className={`flex items-center justify-between px-3 py-2 rounded-(--radius-sm) text-xs sm:text-sm font-medium transition cursor-pointer select-none ${
+            className={`atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer atom-u-select-none ${
               active
-                ? 'bg-(--accent-primary) text-(--bg-primary) font-semibold shadow-xs'
-                : 'text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)'
+                ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold atom-u-'
+                : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary'
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              {icon && <span className="shrink-0 w-4 h-4 flex items-center justify-center">{icon}</span>}
-              <span className="truncate">{label}</span>
+            <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
+              {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
+              <span className="atom-u-truncate">{label}</span>
             </div>
-            {badge && <span className="shrink-0 ml-2">{badge}</span>}
+            {badge && <span className="atom-u-shrink-0 atom-u-ml-2">{badge}</span>}
           </div>
         )}
       </li>
@@ -218,20 +218,20 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
         type="button"
         aria-current={active ? 'page' : undefined}
         title={collapsed && typeof children === 'string' ? children : undefined}
-        className={`w-full flex items-center gap-3 px-3 py-2 rounded-(--radius-sm) text-xs sm:text-sm font-medium transition cursor-pointer ${
-          collapsed ? 'justify-center px-2' : 'justify-between'
+        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-gap-3 atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer ${
+          collapsed ? 'atom-u-justify-center atom-u-px-2' : 'atom-u-justify-between'
         } ${
           active
-            ? 'bg-(--atom-color-primary,var(--accent-primary)) text-white font-semibold shadow-xs'
-            : 'text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-primary)'
+            ? 'bg-(--atom-color-primary,var(--accent-primary)) text-white font-semibold'
+            : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-primary'
         } ${className}`}
         {...props}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          {icon && <span className="shrink-0 w-4 h-4 flex items-center justify-center">{icon}</span>}
-          {!collapsed && <span className="truncate">{children}</span>}
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
+          {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
+          {!collapsed && <span className="atom-u-truncate">{children}</span>}
         </div>
-        {!collapsed && badge && <span className="shrink-0">{badge}</span>}
+        {!collapsed && badge && <span className="atom-u-shrink-0">{badge}</span>}
       </button>
     );
   }
@@ -245,7 +245,7 @@ export const SidebarFooter = React.forwardRef<HTMLDivElement, SidebarFooterProps
     return (
       <div
         ref={ref}
-        className={`p-3 shrink-0 border-t border-(--border-subtle)/70 ${className}`}
+        className={`atom-u-p-3 atom-u-shrink-0 atom-u-border-t atom-u-border-border-subtle-70 ${className}`}
         {...props}
       >
         {children}
@@ -268,11 +268,11 @@ export const SidebarToggle = React.forwardRef<HTMLButtonElement, SidebarTogglePr
         type="button"
         onClick={onToggle}
         aria-label={collapsed ? '사이드바 펼치기' : '사이드바 접기'}
-        className={`p-1.5 rounded-(--radius-sm) text-(--text-muted) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition ${className}`}
+        className={`atom-u-p-1-5 atom-u-rounded-radius-sm atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary atom-u-transition ${className}`}
         {...props}
       >
         <svg
-          className={`w-4 h-4 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
+          className={`atom-u-w-4 atom-u-h-4 atom-u-transition-transform atom-u-duration-200 ${collapsed ? 'atom-u-rotate-180' : ''}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -304,21 +304,21 @@ export const SidebarSubMenu: React.FC<SidebarSubMenuProps> = ({
   const [isOpen, setIsOpen] = React.useState(defaultOpen);
 
   return (
-    <div data-component="sidebar-sub-menu" className={`space-y-0.5 ${className}`} {...props}>
+    <div data-component="sidebar-sub-menu" className={`atom-u-space-y-0-5 ${className}`} {...props}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="w-full flex items-center justify-between px-3 py-2 rounded-(--radius-sm) text-xs sm:text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary) transition cursor-pointer select-none"
+        className="atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary atom-u-transition atom-u-cursor-pointer atom-u-select-none"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          {icon && <span className="shrink-0 w-4 h-4 flex items-center justify-center">{icon}</span>}
-          <span className="truncate">{label}</span>
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
+          {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
+          <span className="atom-u-truncate">{label}</span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0 ml-2">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-shrink-0 atom-u-ml-2">
           {badge && <span>{badge}</span>}
           <svg
-            className={`w-3.5 h-3.5 transition-transform duration-200 text-(--text-muted) ${
+            className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 atom-u-text-text-muted ${
               isOpen ? 'rotate-90' : ''
             }`}
             fill="none"
@@ -332,7 +332,7 @@ export const SidebarSubMenu: React.FC<SidebarSubMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div className="pl-6 pr-1 py-0.5 space-y-0.5 border-l border-(--border-subtle) ml-4">
+        <div className="atom-u-pl-6 atom-u-pr-1 atom-u-py-0-5 atom-u-space-y-0-5 atom-u-border-l atom-u-border-border-subtle atom-u-ml-4">
           {children}
         </div>
       )}

@@ -215,7 +215,7 @@ export function SpacingDemo() {
     id: 'button',
     name: '버튼 (Button Variants)',
     category: 'form',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '3단계 시각적 위계(Primary, Secondary, Ghost/Icon)와 시스템 시맨틱 상태(Brand, Success, Warning, Destructive)를 결합한 완성형 버튼 풀세트',
     callout: {
       type: 'tip',
@@ -322,7 +322,7 @@ export function ButtonDemo() {
     id: 'input',
     name: '인풋 필드 (Input with Status)',
     category: 'form',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '플로팅 라벨, 필수값 인디케이터, 유효성 통과 및 에러 피드백 인풋',
     callout: {
       type: 'note',
@@ -384,8 +384,8 @@ export function InputDemo() {
     id: 'selection',
     name: '스위치 & 체크박스 (Switch & Checkbox)',
     category: 'form',
-    source: 'shadcn + bootstrap',
-    description: '부트스트랩 스위치 토글, shadcn 스타일 체크박스 및 라디오 그룹',
+    source: 'AtomSystem',
+    description: '부트스트랩 스위치 토글 체크박스 및 라디오 그룹',
     callout: {
       type: 'tip',
       title: '즉각 반응 피드백',
@@ -436,7 +436,7 @@ export function SelectionDemo() {
     id: 'dialog',
     name: '모달 다이얼로그 (Modal / Dialog)',
     category: 'feedback',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '접근성(A11y aria-modal, ESC 닫기)을 보장하는 중앙 팝업 다이얼로그',
     callout: {
       type: 'warning',
@@ -504,7 +504,7 @@ export function ModalDemo({ isOpen, onClose }) {
     id: 'sheet',
     name: '바텀시트 & 사이드 드로어 (Sheet / Drawer)',
     category: 'feedback',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '모바일 하단 바텀시트 및 데스크톱 우측 슬라이드 패널',
     callout: {
       type: 'note',
@@ -563,8 +563,8 @@ export function SheetDemo({ isOpen, onClose }) {
     id: 'alert',
     name: '알림 콜아웃 (Alert Callout)',
     category: 'feedback',
-    source: 'shadcn + bootstrap',
-    description: '부트스트랩 alert-dismissible 및 shadcn Callout 정보/성공/에러 알림',
+    source: 'AtomSystem',
+    description: '부트스트랩 alert-dismissible 정보/성공/에러 알림',
     callout: {
       type: 'tip',
       title: '스크린 리더 알림',
@@ -615,7 +615,7 @@ export function AlertDemo() {
     id: 'tabs',
     name: '세그먼트 탭스 (Segment Tabs)',
     category: 'navigation',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '세그먼트 컨트롤 형태 및 언더라인형 표준 탭 내비게이션',
     callout: {
       type: 'note',
@@ -670,7 +670,7 @@ export function TabsDemo() {
     id: 'badge',
     name: '상태 배지 (Pill Badge)',
     category: 'data',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '상태 식별 펄스 도트 뱃지, 버전 태그, 캡슐형 칩',
     callout: {
       type: 'tip',
@@ -720,7 +720,7 @@ export function BadgeDemo() {
     id: 'card',
     name: '인터랙티브 카드 (Card Surface)',
     category: 'data',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '음영 및 테두리 서피스, 호버 리프트 인터랙션이 내장된 범용 카드',
     callout: {
       type: 'note',
@@ -776,8 +776,8 @@ export function CardDemo() {
     id: 'table',
     name: '데이터 테이블 (Responsive Table)',
     category: 'data',
-    source: 'shadcn + bootstrap',
-    description: '부트스트랩 table-hover 및 shadcn 스타일 클린 반응형 데이터 테이블',
+    source: 'AtomSystem',
+    description: '부트스트랩 table-hover 반응형 데이터 테이블',
     callout: {
       type: 'tip',
       title: '가로 스크롤 보호',
@@ -838,7 +838,7 @@ export function TableDemo() {
     id: 'calendar',
     name: '캘린더 & 날짜 선택기 (Calendar & DatePicker)',
     category: 'form',
-    source: 'shadcn + react-day-picker',
+    source: 'AtomSystem',
     description: '월별 달력 내비게이션, 단일 및 범위 날짜 선택, 오늘 표시, 비활성화 날짜를 지원하는 W3C 접근성 준수 캘린더',
     callout: {
       type: 'tip',
@@ -915,7 +915,7 @@ export function CalendarDemo() {
     id: 'select',
     name: '커스텀 셀렉트 (Select & Dropdown)',
     category: 'form',
-    source: 'radix-ui + shadcn',
+    source: 'AtomSystem',
     description: '키보드 네비게이션, 검색 필터링, 그룹 라벨을 완벽히 지원하는 커스텀 드롭다운 선택기',
     callout: {
       type: 'tip',
@@ -977,7 +977,7 @@ export function SelectDemo() {
     id: 'accordion',
     name: '아코디언 (Accordion & Collapse)',
     category: 'data',
-    source: 'shadcn + radix-ui',
+    source: 'AtomSystem',
     description: 'FAQ, 약관, 상세 설정 등 수직으로 컨텐츠를 확장/축소하여 시각적 복잡도를 낮추는 아코디언 컴포넌트',
     callout: {
       type: 'tip',
@@ -1087,7 +1087,7 @@ export function TooltipDemo() {
     id: 'pagination',
     name: '페이지네이션 (Pagination)',
     category: 'navigation',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '대용량 데이터 리스트를 여러 페이지로 나누어 번호별 및 이전/다음 탐색을 지원하는 페이지네이션 네비게이션',
     callout: {
       type: 'tip',
@@ -1138,7 +1138,7 @@ export function PaginationDemo() {
     id: 'radio',
     name: '라디오 그룹 (Radio Group & Cards)',
     category: 'form',
-    source: 'shadcn + radix-ui',
+    source: 'AtomSystem',
     description: '서로 배타적인 단일 선택을 제공하며, 기본 원형 라디오 및 카드형 선택 옵션을 지원하는 라디오 그룹',
     callout: {
       type: 'tip',
@@ -1198,7 +1198,7 @@ export function RadioDemo() {
     id: 'slider',
     name: '슬라이더 (Range Slider)',
     category: 'form',
-    source: 'radix-ui + shadcn',
+    source: 'AtomSystem',
     description: '연속적인 수치(가격, 볼륨, 기간 등)를 마우스 드래그나 터치로 직관적으로 조절할 수 있는 슬라이더 바',
     callout: {
       type: 'tip',
@@ -1247,7 +1247,7 @@ export function SliderDemo() {
     id: 'avatar',
     name: '아바타 (User Avatar & Stack)',
     category: 'data',
-    source: 'shadcn + radix-ui',
+    source: 'AtomSystem',
     description: '사용자 프로필 이미지, 이미지 로딩 실패 시 이니셜 폴백, 접속 상태 배지 및 중첩 아바타 스택 지원',
     callout: {
       type: 'tip',
@@ -1300,7 +1300,7 @@ export function AvatarDemo() {
     id: 'progress',
     name: '진행도 (Progress Bar & Step)',
     category: 'feedback',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '작업의 완료 진행률(%) 또는 다단계 위저드의 현재 단계를 시각적으로 전달하는 프로그레스 바',
     callout: {
       type: 'tip',
@@ -1346,7 +1346,7 @@ export function ProgressDemo() {
     id: 'skeleton',
     name: '스켈레톤 로더 (Skeleton Shimmer)',
     category: 'feedback',
-    source: 'shadcn + tailwind',
+    source: 'AtomSystem',
     description: '콘텐츠 로딩 중 화면 깜빡임을 방지하고 레이아웃 골격을 은은한 시머(Shimmer) 애니메이션으로 미리 보여주는 플레이스홀더',
     callout: {
       type: 'tip',
@@ -1403,7 +1403,7 @@ export function SkeletonDemo() {
     id: 'breadcrumb',
     name: '브레드크럼 (Breadcrumb Navigation)',
     category: 'navigation',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '웹사이트의 정보 구조(IA)에서 사용자의 현재 위치를 계층 경로로 나타내고 상위 단계로 즉시 이동할 수 있는 탐색 경로',
     callout: {
       type: 'tip',
@@ -1459,7 +1459,7 @@ export function BreadcrumbDemo() {
     id: 'separator',
     name: '디바이더 (Separator & Divider)',
     category: 'data',
-    source: 'radix-ui + shadcn',
+    source: 'AtomSystem',
     description: '콘텐츠 그룹이나 UI 요소 간의 시각적 경계를 깔끔하게 나누는 가로/세로 시멘틱 구분선',
     callout: {
       type: 'tip',
@@ -1509,7 +1509,7 @@ export function SeparatorDemo() {
     id: 'textarea',
     name: '텍스트에리어 (Textarea with Counter)',
     category: 'form',
-    source: 'shadcn + bootstrap',
+    source: 'AtomSystem',
     description: '문의 내용, 댓글, 긴 본문 작성을 위한 다중 행 입력 필드 및 실시간 글자수 카운터 지원',
     callout: {
       type: 'tip',
@@ -1559,7 +1559,7 @@ export function TextareaDemo() {
     id: 'tree',
     name: '트리 뷰 (Tree View)',
     category: 'data',
-    source: 'shadcn + vs-code',
+    source: 'AtomSystem',
     description: '폴더/파일 탐색기, 조직도, 권한 계층 등 중첩된 트리 데이터를 시각화하고 펼침/접기/선택을 지원하는 고접근성 트리 컴포넌트',
     callout: {
       type: 'tip',

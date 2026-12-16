@@ -47,6 +47,13 @@ export const COMPONENT_MAP: Record<string, string> = {
   'token-select': 'TokenSelect.tsx',
   tooltip: 'Tooltip.tsx',
   tree: 'Tree.tsx',
+  'date-picker': 'DatePicker.tsx',
+  'dropdown-menu': 'DropdownMenu.tsx',
+  'stepper': 'Stepper.tsx',
+  'rating': 'Rating.tsx',
+  'toggle-group': 'ToggleGroup.tsx',
+  'combobox': 'Combobox.tsx',
+  'command-palette': 'CommandPalette.tsx',
 };
 
 /** Direct sibling-component dependencies, keyed by component id. */

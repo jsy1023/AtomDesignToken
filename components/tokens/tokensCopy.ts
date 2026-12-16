@@ -36,6 +36,17 @@ export const TOKENS_PAGE_COPY = {
   },
   clearSearch: { ko: '검색어 지우기', en: 'Clear search', ja: '検索をクリア' },
   clickToCopy: { ko: '클릭하여 복사', en: 'Click to copy', ja: 'クリックしてコピー' },
+  copyValue: { ko: '값 복사', en: 'Copy value', ja: '値をコピー' },
+  copyFailed: {
+    ko: '복사에 실패했습니다. 직접 선택해 복사하세요.',
+    en: 'Copy failed. Select the text and copy it manually.',
+    ja: 'コピーに失敗しました。テキストを選択してコピーしてください。',
+  },
+  copiedAnnouncement: { ko: '복사됨', en: 'Copied', ja: 'コピー済み' },
+  tierAll: { ko: '전체 티어', en: 'All tiers', ja: '全ティア' },
+  tierPalette: { ko: 'Tier 1 · Palette', en: 'Tier 1 · Palette', ja: 'Tier 1 · Palette' },
+  tierSemantic: { ko: 'Tier 2 · Semantic', en: 'Tier 2 · Semantic', ja: 'Tier 2 · Semantic' },
+  colTier: { ko: '티어', en: 'Tier', ja: 'ティア' },
   emptyColor: {
     ko: '검색된 색상 토큰이 없습니다.',
     en: 'No matching color tokens found.',

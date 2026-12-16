@@ -11,6 +11,7 @@ import {
   StudioRegistry,
 } from '../data/studioData';
 import type { StudioTheme } from '../data/themeData';
+import { matchesTokenQuery } from './tokenDisplay';
 
 export interface PaletteColorFamilyItem {
   id: string;
@@ -150,16 +151,14 @@ export class PaletteRepository {
     palettes: PaletteVariable[],
     opts: { category: string; family: string; query: string }
   ): PaletteVariable[] {
-    const q = opts.query.toLowerCase();
     return palettes.filter((p) => {
       const matchesCat = opts.category === 'all' || p.category === opts.category;
       const matchesFamily =
         opts.category !== 'color' || opts.family === 'all' || p.family === opts.family;
-      const matchesQuery =
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.id.toLowerCase().includes(q) ||
-        p.value.toLowerCase().includes(q);
+      const matchesQuery = matchesTokenQuery(
+        [p.name, p.id, `var(${p.id})`, p.value, p.category, p.family, p.description],
+        opts.query
+      );
       return matchesCat && matchesFamily && matchesQuery;
     });
   }

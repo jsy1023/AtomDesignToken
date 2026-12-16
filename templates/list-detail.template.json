@@ -1,0 +1,167 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "List-detail screen: search, filter tabs, list card, detail card with rating/stepper, pagination. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+    "id": "list-detail",
+    "layout": {
+        "gapToken": "--atom-space-4",
+        "paddingToken": "--atom-space-6"
+    },
+    "name": "List Detail (목록·상세)",
+    "root": {
+        "component": "container",
+        "children": [
+            {
+                "component": "breadcrumb",
+                "props": {
+                    "children": "목록 / 상세",
+                    "componentType": "default-type",
+                    "variant": "default"
+                }
+            },
+            {
+                "component": "input",
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "pill-search"
+                }
+            },
+            {
+                "component": "tabs",
+                "props": {
+                    "children": "전체 / 진행 중 / 완료",
+                    "componentType": "default-type",
+                    "variant": "pills"
+                }
+            },
+            {
+                "component": "card",
+                "children": [
+                    {
+                        "component": "avatar",
+                        "props": {
+                            "children": "습",
+                            "componentType": "outlined-type",
+                            "variant": "circle"
+                        }
+                    },
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "진행 중",
+                            "componentType": "solid",
+                            "variant": "active"
+                        }
+                    },
+                    {
+                        "component": "progress",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "success"
+                        },
+                        "tokenRefs": [
+                            "--atom-color-primary"
+                        ]
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "상세 보기",
+                            "componentType": "soft",
+                            "size": "sm",
+                            "variant": "primary"
+                        }
+                    }
+                ],
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            },
+            {
+                "component": "card",
+                "children": [
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "상세",
+                            "componentType": "solid",
+                            "variant": "success"
+                        }
+                    },
+                    {
+                        "component": "separator",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "horizontal"
+                        }
+                    },
+                    {
+                        "component": "rating",
+                        "props": {
+                            "children": "평점",
+                            "componentType": "default-type",
+                            "variant": "default"
+                        }
+                    },
+                    {
+                        "component": "stepper",
+                        "props": {
+                            "children": "접수 / 진행 / 완료",
+                            "componentType": "default-type",
+                            "variant": "default"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "수정하기",
+                            "componentType": "solid",
+                            "size": "md",
+                            "variant": "primary"
+                        },
+                        "tokenRefs": [
+                            "--atom-color-primary",
+                            "--atom-radius-md"
+                        ]
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "삭제하기",
+                            "componentType": "ghost",
+                            "size": "md",
+                            "variant": "destructive"
+                        }
+                    }
+                ],
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            },
+            {
+                "component": "pagination",
+                "props": {
+                    "children": "1 2 3",
+                    "componentType": "default-type",
+                    "variant": "default"
+                }
+            }
+        ],
+        "layout": {
+            "gapToken": "--atom-space-4"
+        },
+        "props": {
+            "componentType": "fluid",
+            "variant": "standard"
+        }
+    }
+}

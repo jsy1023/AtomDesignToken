@@ -11,11 +11,11 @@ export interface ModalProps {
 }
 
 const MODAL_SIZE_MAP: Record<NonNullable<ModalProps['size']>, string> = {
-  sm: 'max-w-sm',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
-  xl: 'max-w-4xl',
-  '2xl': 'max-w-5xl',
+  sm: 'atom-modal-sm',
+  md: 'atom-modal-md',
+  lg: 'atom-modal-lg',
+  xl: 'atom-modal-xl',
+  '2xl': 'atom-modal-2xl',
 };
 
 export const Modal: React.FC<ModalProps> = ({
@@ -46,29 +46,29 @@ export const Modal: React.FC<ModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      className="atom-modal-overlay"
       onClick={onClose}
     >
       <div
-        className={`atom-card w-full ${MODAL_SIZE_MAP[size]} max-h-[90vh] flex flex-col p-6 bg-[var(--atom-bg-surface)] rounded-[var(--atom-radius-lg)] shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 ${className}`.trim()}
+        className={`atom-card atom-modal-panel ${MODAL_SIZE_MAP[size]} ${className}`.trim()}
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="shrink-0 flex items-center justify-between pb-4 border-b border-[var(--atom-border-subtle)]">
-            <h3 className="text-lg font-bold text-[var(--atom-text-primary)]">{title}</h3>
+          <div className="atom-modal-header">
+            <h3 className="atom-modal-title">{title}</h3>
             <Button
               variant="ghost"
               size="sm"
               isIconOnly
               onClick={onClose}
               aria-label="닫기"
-              className="text-[var(--atom-text-secondary)] hover:text-[var(--atom-text-primary)] text-base leading-none"
+              className="atom-modal-close"
             >
               ✕
             </Button>
           </div>
         )}
-        <div className="flex-1 min-h-0 overflow-y-auto py-4">{children}</div>
+        <div className="atom-modal-body">{children}</div>
       </div>
     </div>
   );

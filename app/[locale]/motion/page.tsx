@@ -150,7 +150,7 @@ export default function MotionPage() {
           {/* Animation Stage */}
           <div className="h-28 bg-(--bg-primary) border border-(--border-subtle) rounded-lg p-4 flex items-center relative overflow-hidden">
             <div
-              className={`w-14 h-14 rounded-xl flex items-center justify-center font-bold text-xs text-white shadow-xs select-none`}
+              className={`w-14 h-14 rounded-xl flex items-center justify-center font-bold text-xs text-white select-none`}
               style={{
                 backgroundColor: brandColor,
                 borderRadius: radius,

@@ -1,0 +1,103 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "Login screen: centered card with credential inputs, remember-me checkbox, primary action and signup link. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+    "id": "login",
+    "layout": {
+        "gapToken": "--atom-space-4",
+        "paddingToken": "--atom-space-6"
+    },
+    "name": "Login (로그인)",
+    "root": {
+        "component": "container",
+        "children": [
+            {
+                "component": "card",
+                "children": [
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "AtomSystem",
+                            "componentType": "solid",
+                            "variant": "active"
+                        }
+                    },
+                    {
+                        "component": "input",
+                        "props": {
+                            "componentType": "outlined",
+                            "variant": "standard"
+                        }
+                    },
+                    {
+                        "component": "input",
+                        "props": {
+                            "componentType": "outlined",
+                            "variant": "standard"
+                        }
+                    },
+                    {
+                        "component": "checkbox",
+                        "props": {
+                            "children": "로그인 상태 유지",
+                            "componentType": "default-type",
+                            "variant": "default"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "로그인",
+                            "componentType": "solid",
+                            "size": "md",
+                            "variant": "primary"
+                        },
+                        "tokenRefs": [
+                            "--atom-color-primary",
+                            "--atom-radius-md"
+                        ]
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "비밀번호를 잊으셨나요?",
+                            "componentType": "link",
+                            "size": "sm",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "separator",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "horizontal"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "회원가입",
+                            "componentType": "outline",
+                            "size": "md",
+                            "variant": "secondary"
+                        }
+                    }
+                ],
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-6"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            }
+        ],
+        "layout": {
+            "gapToken": "--atom-space-4"
+        },
+        "props": {
+            "componentType": "centered",
+            "variant": "standard"
+        }
+    }
+}

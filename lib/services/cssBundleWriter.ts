@@ -7,6 +7,14 @@ const STUDIO_CUSTOM_STYLES_END = '/* === Studio Registered Component Styles End 
 
 const BASE_CSS_MODULES = ['layout.css', 'buttons.css', 'forms.css', 'surfaces.css'] as const;
 
+export function extractStudioDelimitedStyles(css: string): string | null {
+  const startIdx = css.indexOf(STUDIO_CUSTOM_STYLES_START);
+  if (startIdx === -1) return null;
+  const endIdx = css.indexOf(STUDIO_CUSTOM_STYLES_END, startIdx);
+  if (endIdx === -1) return null;
+  return css.slice(startIdx, endIdx + STUDIO_CUSTOM_STYLES_END.length);
+}
+
 export function stripStudioDelimitedStyles(css: string): string {
   const startIdx = css.indexOf(STUDIO_CUSTOM_STYLES_START);
   if (startIdx === -1) return css;
@@ -69,7 +77,15 @@ export function writeBundledCssAssets(
   }
 
   let fullCss = universalSection ? `${cleanTokens}\n\n${universalSection}` : cleanTokens;
-  const customBlock = options?.customStylesBlock?.trim();
+  // build:tokens and other callers that do not regenerate studio styles must
+  // not erase the registered block already present in atom-ui.css. An
+  // explicitly supplied block (including an empty string) wins, so studio
+  // sync can still replace or clear it.
+  const preservedBlock =
+    options?.customStylesBlock === undefined && fs.existsSync(cssPath)
+      ? extractStudioDelimitedStyles(fs.readFileSync(cssPath, 'utf-8'))
+      : null;
+  const customBlock = (options?.customStylesBlock ?? preservedBlock ?? '').trim();
   if (customBlock) {
     fullCss = `${fullCss.trimEnd()}\n\n${customBlock}\n`;
   } else {

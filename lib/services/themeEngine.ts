@@ -276,7 +276,7 @@ html.dark {
 
 .atom-button-primary {
   background-color: ${safePrimary} !important;
-  color: #ffffff !important;
+  color: var(--atom-text-on-primary) !important;
   border-radius: ${borderRadius} !important;
 }
 
@@ -308,7 +308,7 @@ html.dark .border-(--border-subtle)\\/80 {
 /* Ensure tab active pills and chips using dark:bg-white take brand accent */
 html.dark [class*="dark:bg-white"]:not([data-keep-white]) {
   background-color: ${safePrimary} !important;
-  color: #ffffff !important;
+  color: var(--atom-text-on-primary) !important;
 }
 `.trim();
 }
@@ -331,6 +331,22 @@ export function isDarkColor(hexColor: string): boolean {
   const b = parseInt(clean.substring(4, 6), 16);
   if (isNaN(r) || isNaN(g) || isNaN(b)) return false;
   return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+}
+
+/**
+ * 스튜디오 진입 시 기본 테마를 자동 적용해도 되는지.
+ * 사용자가 토글로 저장한 색상 모드(savedBgPrimary)와 반대 모드면
+ * 자동 적용이 그 선택을 덮고 다시 저장해 버리므로 막는다.
+ * URL 등으로 테마를 명시한 경우(explicit)는 사용자 선택이라 적용한다.
+ */
+export function canApplyInitialStudioTheme(
+  savedBgPrimary: string | null,
+  themeMode: 'light' | 'dark',
+  explicit: boolean
+): boolean {
+  if (explicit || !savedBgPrimary) return true;
+  const savedMode = isDarkColor(savedBgPrimary) ? 'dark' : 'light';
+  return savedMode === themeMode;
 }
 
 /**

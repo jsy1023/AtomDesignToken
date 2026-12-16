@@ -71,7 +71,7 @@ export function GuideFrameworkTabs() {
                 }}
                 className={`flex items-center gap-2 px-4 py-2.5 h-auto text-xs font-bold ${
                   isActive
-                    ? 'bg-(--bg-primary) text-(--text-primary)  shadow-xs'
+                    ? 'bg-(--bg-primary) text-(--text-primary)'
                     : 'text-(--text-secondary) dark:text-(--text-muted) hover:text-(--text-primary)'
                 }`}
               >
@@ -92,7 +92,7 @@ export function GuideFrameworkTabs() {
         {/* Tab Content Box */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Code Snippet Card */}
-          <div className="lg:col-span-8 rounded-3xl overflow-hidden border border-(--border-subtle) bg-(--bg-primary) shadow-xl">
+          <div className="lg:col-span-8 rounded-3xl overflow-hidden border border-(--border-subtle) bg-(--bg-primary)">
             {/* Window Topbar */}
             <div className="flex items-center justify-between px-5 py-3.5 bg-(--bg-secondary) border-b border-(--border-subtle) text-xs font-mono">
               <div className="flex items-center gap-2 text-(--text-muted)">
@@ -130,7 +130,7 @@ export function GuideFrameworkTabs() {
 
           {/* Right: Key Tips & Guidelines */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs">
+            <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)]">
               <div className="flex items-center gap-2 text-xs font-bold text-(--accent-primary) dark:text-(--accent-primary) uppercase tracking-wider mb-2">
                 <Info className="w-4 h-4" />
                 {locale === 'en' ? 'Key Integration Tips' : locale === 'ja' ? '導入の重要ポイント' : '도입 핵심 팁'}

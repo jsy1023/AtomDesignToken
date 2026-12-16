@@ -15,12 +15,20 @@
     "description": "Usage & Description",
     "category": "Category",
     "variable": "CSS Variable (Click to copy)",
-    "themeEditor": "Theme Editor (Local Only)"
+    "themeEditor": "Theme Editor (Local Only)",
+    "copyCommand": "Copy command",
+    "starOnGitHub": "Star on GitHub",
+    "switchToLight": "Switch to Light Mode",
+    "switchToDark": "Switch to Dark Mode",
+    "toggleColorMode": "Toggle color mode",
+    "foundationsSpecs": "Foundations & Specs",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "home": {
-    "heroTitle": "Platform-Agnostic Design Tokens &\nProduction UX Pattern Library",
-    "heroSubtitle": "AtomDesignToken manages Figma and Markdown-based design decisions as a Single Source of Truth (SSOT), compiling into CSS custom variables and framework-agnostic semantic classes for consistent product experiences.",
-    "getStarted": "Get Started",
+    "heroTitle": "Zero-Hardcoding Design Tokens\n& Agentic UI Package",
+    "heroSubtitle": "One command sets up W3C DTCG tokens, zero-runtime CSS, 43 UI components, and AI coding rules (AGENTS.md, CLAUDE.md, .cursorrules) so humans and AI build from a single source of truth.",
+    "getStarted": "Get Started in 3 Mins",
     "principlesTitle": "Design Principles",
     "principlesDesc": "6 core architectural standards including Single Source of Truth (SSOT), zero runtime overhead, and 3-tier layering.",
     "principlesLink": "View Principles",
@@ -44,7 +52,30 @@
     "dependenciesLink": "View Dependencies",
     "guideTitle": "Library Usage Guide",
     "guideDesc": "Practical instructions for sharing and building tokens across React, Vue, and Vanilla HTML without lock-in.",
-    "guideLink": "View Guide"
+    "guideLink": "View Guide",
+    "countsBadge": "43 components · 147 tokens · 7 blocks",
+    "browseComponents": "Browse Components",
+    "usageVideoLabel": "atomsystem usage video",
+    "usageCaption": "Real CLI run: init → add components → verify rules",
+    "viewComponents": "View 43 Components",
+    "studioPreviewTitle": "Live Token Theme Preview",
+    "studioPreviewDesc": "Change brand color and radius below to update CSS variables across the docs. In your own project, run {command} for the full GUI.",
+    "studioGuideLink": "Local Studio Guide",
+    "studioCommandLabel": "Run local Studio (localhost:4000)",
+    "directory": {
+      "guideTitle": "Docs & CLI Guide",
+      "guideDesc": "3-min setup, CLI reference & AI rules",
+      "componentsTitle": "UI Components",
+      "componentsDesc": "Accessible primitives with live preview",
+      "blocksTitle": "Design Blocks",
+      "blocksDesc": "Charts, AI chat, pricing & file explorer",
+      "tokensTitle": "Design Tokens",
+      "tokensDesc": "W3C DTCG colors, spacing, radius & JSON",
+      "patternsTitle": "UX Patterns",
+      "patternsDesc": "Verified workflows & anti-pattern checks",
+      "studioTitle": "Local Studio",
+      "studioDesc": "npx atomsystem studio → edit tokens visually at localhost:4000"
+    }
   },
   "nav": {
     "foundations": "Foundations",
@@ -73,7 +104,8 @@
       "/dependencies": "0KB runtime architecture and cross-framework compatibility matrix",
       "/guide": "Zero-dependency integration guides for React, Next.js, Vue, and Vanilla HTML",
       "/studio": "Guide to running npx atomsystem studio and using the local GUI"
-    }
+    },
+    "docs": "Docs"
   },
   "sidebar": {
     "apiReference": "API Reference",

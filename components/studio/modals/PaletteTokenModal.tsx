@@ -187,7 +187,7 @@ export function EditPaletteModal() {
                 {editingPalette.category === 'color' && (
                   <span
                     style={{ backgroundColor: editValue }}
-                    className="w-7 h-7 rounded border border-(--border-subtle) shrink-0 shadow-xs"
+                    className="w-7 h-7 rounded border border-(--border-subtle) shrink-0"
                   />
                 )}
                 <Input

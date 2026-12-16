@@ -33,14 +33,16 @@ export interface ToastProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   componentType?: string;
   value?: string;
   status?: ComponentInteractiveStatus;
+  /** Live region politeness. Defaults: danger/warning=assertive, others=polite. */
+  live?: 'polite' | 'assertive' | 'off';
 }
 
 const defaultIcons: Record<ToastVariant, React.ReactNode> = {
-  info: <Info className="w-5 h-5 text-(--accent-primary) shrink-0" />,
-  success: <CheckCircle2 className="w-5 h-5 text-(--atom-color-success,var(--accent-primary)) shrink-0" />,
-  warning: <AlertTriangle className="w-5 h-5 text-(--atom-color-warning,#f59e0b) shrink-0" />,
-  danger: <AlertCircle className="w-5 h-5 text-(--atom-color-destructive,#ef4444) shrink-0" />,
-  action: <Info className="w-5 h-5 text-(--accent-primary) shrink-0" />,
+  info: <Info className="atom-u-w-5 atom-u-h-5 atom-u-text-accent-primary atom-u-shrink-0" />,
+  success: <CheckCircle2 className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-success-var-accent-primary atom-u-shrink-0" />,
+  warning: <AlertTriangle className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-warning-b45309 atom-u-shrink-0" />,
+  danger: <AlertCircle className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-destructive-e11d48 atom-u-shrink-0" />,
+  action: <Info className="atom-u-w-5 atom-u-h-5 atom-u-text-accent-primary atom-u-shrink-0" />,
 };
 
 export const Toast: React.FC<ToastProps> = ({
@@ -58,6 +60,7 @@ export const Toast: React.FC<ToastProps> = ({
   componentType,
   value,
   status = 'default',
+  live,
   className = '',
   style,
   ...props
@@ -81,38 +84,40 @@ export const Toast: React.FC<ToastProps> = ({
   if (!visible) return null;
 
   const resolvedIcon = icon !== undefined ? icon : defaultIcons[variant] || defaultIcons.info;
+  const liveMode = live ?? (variant === 'danger' || variant === 'warning' ? 'assertive' : 'polite');
   const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
 
   const content = (
     <div
-      role="status"
-      aria-live="polite"
+      role={liveMode === 'assertive' ? 'alert' : 'status'}
+      aria-live={liveMode === 'off' ? undefined : liveMode}
+      aria-atomic="true"
       data-component="toast"
       data-variant={variant}
       data-status={status}
       data-type={componentType}
       data-value={value || variant}
-      className={`atom-toast atom-toast--${variant} ${statusClass} flex items-start gap-3 p-4 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) shadow-lg text-(--text-primary) transition-all duration-200 select-none ${className}`}
+      className={`atom-toast atom-toast--${variant} ${statusClass} atom-u-flex atom-u-items-start atom-u-gap-3 atom-u-p-4 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u- atom-u-text-text-primary atom-u-transition-all atom-u-duration-200 atom-u-select-none ${className}`}
       style={style}
       {...props}
     >
-      {resolvedIcon && <div className="mt-0.5">{resolvedIcon}</div>}
+      {resolvedIcon && <div className="atom-u-mt-0-5" aria-hidden="true">{resolvedIcon}</div>}
 
-      <div className="flex-1 min-w-0 pr-1">
+      <div className="atom-u-flex-1 atom-u-min-w-0 atom-u-pr-1">
         {title && (
-          <div className="font-semibold text-sm leading-tight text-inherit">
+          <div className="atom-u-font-semibold atom-u-text-sm atom-u-leading-tight atom-u-text-inherit">
             {title}
           </div>
         )}
         {(description || children) && (
-          <div className={`text-xs text-inherit opacity-85 leading-relaxed ${title ? 'mt-1' : ''}`}>
+          <div className={`atom-u-text-xs atom-u-text-inherit atom-u-opacity-85 atom-u-leading-relaxed ${title ? 'atom-u-mt-1' : ''}`}>
             {description || children}
           </div>
         )}
       </div>
 
       {action && (
-        <div className="shrink-0 pl-1">
+        <div className="atom-u-shrink-0 atom-u-pl-1">
           {React.isValidElement(action) ? (
             action
           ) : (
@@ -120,7 +125,7 @@ export const Toast: React.FC<ToastProps> = ({
               variant="outline"
               size="sm"
               onClick={(action as ToastAction).onClick}
-              className="text-xs font-medium px-2 py-1 h-auto"
+              className="atom-u-text-xs atom-u-font-medium atom-u-px-2 atom-u-py-1 atom-u-h-auto"
             >
               {(action as ToastAction).label}
             </Button>
@@ -129,7 +134,7 @@ export const Toast: React.FC<ToastProps> = ({
       )}
 
       {showCloseButton && onClose && (
-        <div className="shrink-0 -mr-1 -mt-1">
+        <div className="atom-u-shrink-0 atom-u-mr-1 atom-u-mt-1">
           <Button
             variant="ghost"
             size="sm"
@@ -138,9 +143,9 @@ export const Toast: React.FC<ToastProps> = ({
               onClose();
             }}
             aria-label="알림 닫기"
-            className="p-1 h-auto w-auto text-inherit opacity-70 hover:opacity-100"
+            className="atom-u-p-1 atom-u-h-auto atom-u-w-auto atom-u-text-inherit atom-u-opacity-70 atom-u-hover-opacity-100"
           >
-            <X className="w-4 h-4" />
+            <X className="atom-u-w-4 atom-u-h-4" />
           </Button>
         </div>
       )}
@@ -148,7 +153,7 @@ export const Toast: React.FC<ToastProps> = ({
   );
 
   if (inline) {
-    return <div className="w-full">{content}</div>;
+    return <div className="atom-u-w-full">{content}</div>;
   }
 
   return content;

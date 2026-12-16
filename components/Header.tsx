@@ -41,10 +41,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
   const brandName = brandConfig?.name || 'AtomSystem';
   const customLogoUrl = brandConfig?.logoUrl;
   const { locale, setLocale, t, dictionary } = useI18n();
-  const { isLocalHost } = useIsLocalHost();
-  const visibleNavGroups = NAVIGATION_DEPTH.filter(
-    (g) => isLocalHost || (g.id !== 'tokens' && g.id !== 'patterns')
-  );
+    const visibleNavGroups = NAVIGATION_DEPTH;
   const activeBrandColor = brandColor || theme?.color?.primary || 'var(--accent-primary)';
   const [copiedCli, setCopiedCli] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -82,7 +79,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
   const getNavLabel = (groupId: string, fallback: string) => {
     switch (groupId) {
       case 'docs':
-        return locale === 'en' ? 'Docs' : locale === 'ja' ? 'ドキュメント' : 'Docs';
+        return t('nav.docs', fallback);
       case 'components':
         return t('nav.components', fallback);
       case 'blocks':
@@ -92,7 +89,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
       case 'patterns':
         return t('nav.patterns', fallback);
       case 'studio':
-        return locale === 'en' ? 'Studio' : locale === 'ja' ? 'Studio' : '스튜디오';
+        return t('nav.studio', fallback);
       default:
         return fallback;
     }
@@ -132,10 +129,18 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
     return dictionary?.nav?.subDescriptions?.[href] || fallback;
   };
 
-  // Close mobile menu on route change
+  // Close mobile menu on route change / Escape
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isMobileMenuOpen]);
 
   const isGroupActive = (group: NavGroup) => {
     return group.items.some((item) => pathname?.startsWith(item.href));
@@ -145,10 +150,9 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
     <Navbar
       sticky
       bordered
-      blur
       innerClassName="h-12"
       mobileMenu={
-        <NavbarMobileMenu isOpen={isMobileMenuOpen} className="px-6 py-4 space-y-5 max-h-[80vh] overflow-y-auto">
+        <NavbarMobileMenu id="mobile-menu" isOpen={isMobileMenuOpen} className="px-6 py-4 space-y-5 max-h-[80vh] overflow-y-auto">
           <div className="grid grid-cols-1 gap-1">
             {visibleNavGroups.map((group) => {
               const sub = group.items[0];
@@ -173,7 +177,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           </div>
           <div className="space-y-1.5 pt-3 border-t border-(--border-subtle)">
             <div className="text-xs font-mono text-(--text-muted) uppercase font-semibold">
-              Foundations & Specs
+              {t('common.foundationsSpecs', 'Foundations & Specs')}
             </div>
             <div className="grid grid-cols-1 gap-1 pl-2 border-l border-(--border-subtle)">
               {DOCS_EXTRA_LINKS.map((sub) => {
@@ -302,7 +306,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
               onClick={() => setLocale(l.code)}
               className={`px-2 py-0.5 rounded text-xs transition-colors cursor-pointer h-auto ${
                 locale === l.code
-                  ? 'font-bold shadow-xs'
+                  ? 'font-bold'
                   : 'text-(--text-muted) hover:text-(--text-primary)'
               }`}
               title={l.label}
@@ -319,8 +323,8 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           size="sm"
           isIconOnly
           onClick={toggleColorMode}
-          aria-label="Toggle color mode"
-          title={colorMode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label={t('common.toggleColorMode', 'Toggle color mode')}
+          title={colorMode === 'dark' ? t('common.switchToLight', 'Switch to Light Mode') : t('common.switchToDark', 'Switch to Dark Mode')}
           className="h-7 w-7 p-0 text-(--text-secondary) hover:text-(--text-primary)"
         >
           {colorMode === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -331,8 +335,8 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           href="https://github.com/jsy1023/AtomDesignToken"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-(--border-subtle) bg-(--bg-secondary) hover:bg-(--bg-primary) text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors group"
-          title={locale === 'en' ? 'Star on GitHub' : locale === 'ja' ? 'GitHubでStarを付ける' : 'GitHub에서 Star 누르기'}
+          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-(--border-subtle) bg-(--bg-secondary) hover:bg-(--bg-primary) text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors group"
+          title={t('common.starOnGitHub', 'Star on GitHub')}
         >
           <Star className="w-4 h-4 text-(--atom-color-warning) fill-(--atom-color-warning) group-hover:scale-110 transition-transform" />
           <span className="hidden sm:inline">Star</span>
@@ -347,7 +351,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           size="sm"
           onClick={copyCli}
           className="flex items-center gap-1.5 px-2.5 py-1.5 h-auto text-sm font-mono text-(--text-secondary) hover:text-(--text-primary)"
-          title={locale === 'en' ? 'Copy command' : locale === 'ja' ? 'コマンドをコピー' : '명령어 복사'}
+          title={t('common.copyCommand', 'Copy command')}
         >
           <Terminal className="w-3.5 h-3.5 text-(--text-secondary)" />
           <span className="hidden sm:inline">npx atomsystem init</span>
@@ -363,6 +367,8 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
         <NavbarToggle
           isOpen={isMobileMenuOpen}
           onToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          aria-controls="mobile-menu"
+          aria-label={isMobileMenuOpen ? t('common.closeMenu', 'Close menu') : t('common.openMenu', 'Open menu')}
         />
       </NavbarActions>
     </Navbar>

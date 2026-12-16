@@ -15,7 +15,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 }) => {
   return (
     <div
-      className={`atom-skeleton ${circle ? '!rounded-full' : ''} ${className}`}
+      className={`atom-skeleton ${circle ? 'atom-skeleton-circle' : ''} ${className}`}
+      aria-hidden="true"
       style={{
         width: typeof width === 'number' ? `${width}px` : width,
         height: typeof height === 'number' ? `${height}px` : height,

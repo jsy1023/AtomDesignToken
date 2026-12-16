@@ -4,6 +4,17 @@ import path from 'path';
 const DESIGN_MD_DIR = path.resolve('public', 'design-md');
 const OUTPUT_FILE = path.resolve('lib', 'data', 'awesomeThemes.ts');
 
+function parseYamlScalar(rawValue) {
+  const value = rawValue.trim();
+  const quoted = value.match(/^(["'])(.*?)\1(?:\s+#.*)?$/);
+  if (quoted) return quoted[2];
+
+  // YAML inline comments start after whitespace. Keeping this separate from
+  // the value matters for colors: `"#0070d5" # DJI Blue` is the hex color
+  // only, not a CSS value containing a quote and comment text.
+  return value.replace(/\s+#.*$/, '').trim();
+}
+
 function parseYamlFrontmatter(content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!match) return null;
@@ -37,7 +48,7 @@ function parseYamlFrontmatter(content) {
           result[key] = {};
         } else {
           // simple key-value
-          val = val.replace(/^["']|["']$/g, '');
+          val = parseYamlScalar(val);
           result[key] = val;
         }
       }
@@ -52,7 +63,7 @@ function parseYamlFrontmatter(content) {
           currentSubSection = key;
           result[currentSection][key] = {};
         } else {
-          val = val.replace(/^["']|["']$/g, '');
+          val = parseYamlScalar(val);
           result[currentSection][key] = val;
         }
       }
@@ -61,7 +72,7 @@ function parseYamlFrontmatter(content) {
       if (colonIdx !== -1) {
         const key = line.slice(0, colonIdx).trim();
         let val = line.slice(colonIdx + 1).trim();
-        val = val.replace(/^["']|["']$/g, '');
+        val = parseYamlScalar(val);
         result[currentSection][currentSubSection][key] = val;
       }
     }

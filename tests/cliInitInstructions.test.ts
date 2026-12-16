@@ -20,7 +20,7 @@ describe('atomsystem init installs AI instructions + example templates', () => {
     const r = runCli(dir, ['init', '--no-browser']);
     expect(r.status, r.stderr).toBe(0);
 
-    for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form']) {
+    for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail']) {
       expect(fs.existsSync(path.join(dir, 'templates', `${name}.template.json`)), name).toBe(true);
     }
     for (const file of ['AGENTS.md', 'CLAUDE.md', '.cursorrules', 'GEMINI.md']) {
@@ -30,8 +30,11 @@ describe('atomsystem init installs AI instructions + example templates', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'atom.manifest.json'), 'utf-8'));
     expect(manifest.templates.map((t: { id: string }) => t.id).sort()).toEqual([
       'dashboard',
+      'list-detail',
+      'login',
       'mobile-detail-form',
       'mobile-list',
+      'settings',
     ]);
 
     const check = runCli(dir, ['instructions', '--target=all', '--check']);

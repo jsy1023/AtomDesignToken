@@ -45,14 +45,14 @@ export const Nav = React.forwardRef<HTMLElement, NavProps>(
     const isTabs = variant === 'tabs';
 
     const containerStyle = isSegmented
-      ? 'p-1 rounded-(--radius) bg-(--bg-secondary)/80 border border-(--border-subtle)'
+      ? 'atom-u-p-1 atom-u-rounded-radius atom-u-bg-bg-secondary-80 atom-u-border atom-u-border-border-subtle'
       : isPills
-      ? 'p-1.5 rounded-(--radius) bg-(--bg-secondary)/60 border border-(--border-subtle) flex-wrap'
+      ? 'atom-u-p-1-5 atom-u-rounded-radius atom-u-bg-bg-secondary-60 atom-u-border atom-u-border-border-subtle atom-u-flex-wrap'
       : isTabs
-      ? 'border-b border-(--border-subtle) gap-6'
-      : 'gap-1';
+      ? 'atom-u-border-b atom-u-border-border-subtle atom-u-gap-6'
+      : 'atom-u-gap-1';
 
-    const orientationStyle = orientation === 'vertical' ? 'flex-col' : 'flex-row items-center';
+    const orientationStyle = orientation === 'vertical' ? 'atom-u-flex-col' : 'atom-u-flex-row atom-u-items-center';
 
     return (
       <NavContext.Provider value={{ variant, size, orientation }}>
@@ -61,8 +61,8 @@ export const Nav = React.forwardRef<HTMLElement, NavProps>(
           data-component="nav"
           data-variant={variant}
           data-orientation={orientation}
-          className={`atom-nav atom-nav--${variant} flex ${orientationStyle} ${containerStyle} ${
-            fluid ? 'w-full' : ''
+          className={`atom-nav atom-nav--${variant} atom-u-flex ${orientationStyle} ${containerStyle} ${
+            fluid ? 'atom-u-w-full' : ''
           } ${className}`}
           {...props}
         >
@@ -84,7 +84,7 @@ export const NavItem = React.forwardRef<HTMLLIElement, NavItemProps>(
       <li
         ref={ref}
         data-component="nav-item"
-        className={`list-none inline-flex items-center relative ${className}`}
+        className={`atom-u-list-none atom-u-inline-flex atom-u-items-center atom-u-relative ${className}`}
         {...props}
       >
         {children}
@@ -129,16 +129,16 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
 
     const sizeClasses =
       size === 'sm'
-        ? 'text-xs px-2.5 py-1'
+        ? 'atom-u-text-xs atom-u-px-2-5 atom-u-py-1'
         : size === 'lg'
-        ? 'text-base px-4 py-2.5'
-        : 'text-sm px-3 py-1.5';
+        ? 'atom-u-text-base atom-u-px-4 atom-u-py-2-5'
+        : 'atom-u-text-sm atom-u-px-3 atom-u-py-1-5';
 
     let variantClasses = '';
     if (variant === 'pills' || variant === 'segmented') {
       variantClasses = active
-        ? 'bg-(--accent-primary) text-(--bg-primary) font-semibold shadow-xs'
-        : 'text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)';
+        ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold atom-u-'
+        : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary';
     } else if (variant === 'tabs') {
       variantClasses = active
         ? 'text-(--accent-primary) font-bold border-b-2 border-(--accent-primary) -mb-[1px]'
@@ -146,12 +146,12 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
     } else {
       // default
       variantClasses = active
-        ? 'text-(--text-primary) font-semibold bg-(--bg-secondary)'
-        : 'text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)/60';
+        ? 'atom-u-text-text-primary atom-u-font-semibold atom-u-bg-bg-secondary'
+        : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary-60';
     }
 
     const baseClasses = `inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${
-      disabled ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''
+      disabled ? 'atom-u-opacity-50 atom-u-pointer-events-none atom-u-cursor-not-allowed' : ''
     } ${className}`;
 
     if (asButton) {
@@ -165,9 +165,9 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
           className={baseClasses}
           {...(props as any)}
         >
-          {icon && <span className="shrink-0">{icon}</span>}
+          {icon && <span className="atom-u-shrink-0">{icon}</span>}
           <span>{children}</span>
-          {badge && <span className="shrink-0 ml-1">{badge}</span>}
+          {badge && <span className="atom-u-shrink-0 atom-u-ml-1">{badge}</span>}
         </button>
       );
     }
@@ -181,9 +181,9 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
           className={baseClasses}
           {...(props as any)}
         >
-          {icon && <span className="shrink-0">{icon}</span>}
+          {icon && <span className="atom-u-shrink-0">{icon}</span>}
           <span>{children}</span>
-          {badge && <span className="shrink-0 ml-1">{badge}</span>}
+          {badge && <span className="atom-u-shrink-0 atom-u-ml-1">{badge}</span>}
         </span>
       );
     }
@@ -196,9 +196,9 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         className={baseClasses}
         {...props}
       >
-        {icon && <span className="shrink-0">{icon}</span>}
+        {icon && <span className="atom-u-shrink-0">{icon}</span>}
         <span>{children}</span>
-        {badge && <span className="shrink-0 ml-1">{badge}</span>}
+        {badge && <span className="atom-u-shrink-0 atom-u-ml-1">{badge}</span>}
       </a>
     );
   }
@@ -255,7 +255,7 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       data-component="nav-dropdown"
-      className={`relative inline-block ${className}`}
+      className={`atom-u-relative atom-u-inline-block ${className}`}
     >
       <button
         type="button"
@@ -263,16 +263,16 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
         aria-haspopup="true"
         aria-expanded={isOpen}
         aria-current={active ? 'page' : undefined}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-(--radius-sm) text-sm font-medium transition cursor-pointer select-none ${
+        className={`atom-u-inline-flex atom-u-items-center atom-u-gap-1-5 atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-text-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer atom-u-select-none ${
           active || isOpen
-            ? 'text-(--text-primary) font-semibold bg-(--bg-secondary)'
-            : 'text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-secondary)/60'
+            ? 'atom-u-text-text-primary atom-u-font-semibold atom-u-bg-bg-secondary'
+            : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary-60'
         } ${triggerClassName}`}
       >
-        {icon && <span className="shrink-0">{icon}</span>}
+        {icon && <span className="atom-u-shrink-0">{icon}</span>}
         <span>{label}</span>
         <svg
-          className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : 'opacity-60'}`}
+          className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 ${isOpen ? 'atom-u-rotate-180' : 'atom-u-opacity-60'}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -285,9 +285,9 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
       {isOpen && (
         <div
           role="menu"
-          className={`absolute top-full mt-1.5 ${
-            align === 'right' ? 'right-0' : 'left-0'
-          } w-72 p-2 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) shadow-xl z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150`}
+          className={`atom-u-absolute atom-u-top-full atom-u-mt-1-5 ${
+            align === 'right' ? 'atom-u-right-0' : 'atom-u-left-0'
+          } atom-u-w-72 atom-u-p-2 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u- atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-gap-1 atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-150`}
         >
           {children}
         </div>
@@ -323,16 +323,16 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
   ) => {
     const itemContent = (
       <>
-        {icon && <span className="shrink-0 w-4 h-4 text-(--accent-primary) mt-0.5">{icon}</span>}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className={`text-xs font-semibold ${active ? 'text-(--accent-primary)' : 'text-(--text-primary)'}`}>
+        {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-text-accent-primary atom-u-mt-0-5">{icon}</span>}
+        <div className="atom-u-flex-1 atom-u-min-w-0">
+          <div className="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2">
+            <span className={`atom-u-text-xs atom-u-font-semibold ${active ? 'atom-u-text-accent-primary' : 'atom-u-text-text-primary'}`}>
               {title}
             </span>
-            {badge && <span className="shrink-0">{badge}</span>}
+            {badge && <span className="atom-u-shrink-0">{badge}</span>}
           </div>
           {description && (
-            <p className="text-[11px] text-(--text-secondary) truncate mt-0.5 leading-snug">
+            <p className="atom-u-text-11px atom-u-text-text-secondary atom-u-truncate atom-u-mt-0-5 atom-u-leading-snug">
               {description}
             </p>
           )}
@@ -342,8 +342,8 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
 
     const baseClass = `w-full flex items-start gap-2.5 p-2 rounded-(--radius-sm) transition text-left cursor-pointer no-underline ${
       active
-        ? 'bg-(--accent-primary)/10 text-(--accent-primary)'
-        : 'hover:bg-(--bg-secondary) text-(--text-primary)'
+        ? 'atom-u-bg-accent-primary-10 atom-u-text-accent-primary'
+        : 'atom-u-hover-bg-bg-secondary atom-u-text-text-primary'
     } ${className}`;
 
     if (asButton || as === 'button') {

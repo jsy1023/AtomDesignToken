@@ -8,20 +8,29 @@
 ### Added
 - Figma composition plan: 검증 코어, Plan 탭 UI, 템플릿을 시작 plan으로 불러오기, slot 메타데이터·검증·슬롯 호스트 프레임 배치, variant 축 단위 정확 매칭, 배치 동기화 코어(실패 격리·재개·진행 보고)
 - Figma drift 보고: slot host 존재, AI 지시문 drift 포함
-- CLI: `plan --check|--code|--figma`, `instructions`(manifest에서 AI 지시문 생성), `tokens --audit`, `tokens --contrast`, `bundle`(gzip 크기·예산)
-- 모바일 템플릿 예제(mobile-list, mobile-detail-form), BottomNav 컴포넌트, Sheet 신설, Tabs 루트(value/onValueChange)
-- 스튜디오: 템플릿·plan 검증 탭, 컴포넌트 미리보기 목록, 토큰 저장 시 AI 지시문 자동 재생성
-- `init`이 모바일 템플릿과 AI 지시문 블록을 자동 설치
+- CLI: `plan --check|--fix|--code|--figma`, `instructions`(manifest에서 AI 지시문 생성), `tokens --audit|--cleanup|--contrast|--rename|--export-figma`, `bundle`(gzip 크기·예산), `release --check|--migration`, `feedback --report`
+- 판정 피드백 루프: 사람의 승인·반려 사유를 집계해 규칙 개선 후보를 제안하는 코어와 리포트
+- 미사용 토큰 정리 리포트: manifest 바인딩과 소스 `var()` 참조를 교차 확인해 실제 미사용 후보를 분리
+- 버전 마이그레이션 가이드 생성: CHANGELOG에서 breaking 후보와 업그레이드 체크리스트 추출
+- 새 컴포넌트: DatePicker, DropdownMenu, Stepper, Rating, ToggleGroup, Combobox(등록 컴포넌트 총 42종), BottomNav, Sheet, Tabs 루트(value/onValueChange)
+- 템플릿 6종: dashboard, mobile-list, mobile-detail-form, login, settings, list-detail. `init`이 템플릿과 AI 지시문 블록을 자동 설치
+- 스튜디오: 템플릿·plan 검증 탭, 컴포넌트 미리보기 목록, 토큰 검색·필터, 토큰 저장 시 AI 지시문 자동 재생성
+- 문서 사이트: 홈페이지 디자인 블록 7종 라이브 프리뷰, 컴포넌트 실물 갤러리, 디자이너·개발자·비디자이너 역할별 온보딩
 
 ### Fixed
 - `add`가 첫 번째 컴포넌트만 설치하던 문제, 전이 의존성 누락(token-select/sidemenu)
 - Button ghost/outline variant 어휘 통일, `--radius` 별칭, 모든 테마(다크 포함) semantic 색상 전체 세트 출력
-- 접근성: Tabs tablist/tabpanel·화살표 키, Sheet 라벨·포커스 트랩, Slider aria-label
-- CLI help 누락(bundle·별칭·플래그) 보완, README 명령어 표 동기화
+- 접근성: Tabs tablist/tabpanel·화살표 키, BottomNav 키보드 이동, Sheet 라벨·포커스 트랩·포커스 복원, Slider aria-label
+- CLI help 누락(bundle·별칭·플래그) 보완, README 명령어 표 동기화, 낡은 package-lock 재생성
+- 문서 사이트 다크 토글이 floating ThemeSwitcher의 라이트 인라인 변수에 덮이던 문제
+- CI: 빌드 시 registry `updatedAt`만 바뀌어 manifest·AI 지시문이 stale해지던 문제(저장 멱등화 + 지시문 자동 갱신)
+- 스튜디오 API 보안: `Origin: null`의 쓰기 엔드포인트 접근과 비-loopback Host(DNS 리바인딩) 차단
 
 ### Changed
+- 채움 색상 대비 AA 적용: primary blue.500→blue.600, success emerald.500→emerald.700, danger rose.500→rose.600, warning amber.500→amber.700 (흰 글자 기준 전부 4.5:1 이상, hover는 한 단계 더 진하게). 코어 테마 프리셋과 컴포넌트 바인딩·폴백 색상도 동기화
 - dist를 git에서 제거하고 빌드 산출물로 전환(postinstall 스크립트 배포 포함)
-- Tailwind 전제를 README와 init 출력에 명시
+- Tailwind를 필수 전제에서 선택 사항으로 전환: `init --tailwind|--no-tailwind`(대화형 선택 포함), 선택을 manifest `styling.tailwind`에 기록하고 `add` 안내에 반영
+- 전 컴포넌트의 Tailwind 유틸리티를 토큰 바인딩 atom CSS 클래스로 교체(유틸리티 1195개 → 0개, 가드 테스트로 강제). Tailwind를 쓰는 프로젝트에서는 기존처럼 유틸리티를 섞어 쓸 수 있음
 
 ## v0.19.0
 - manifest 계약, Figma 멱등 동기화, Button 수직 슬라이스(tokenValueHash) 포함 릴리스

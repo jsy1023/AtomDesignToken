@@ -97,7 +97,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) shadow-2xl p-6 flex flex-col gap-5 my-8 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-3xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex flex-col gap-5 my-8 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-(--border-subtle) pb-3.5">
@@ -142,7 +142,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
             <div className="flex items-center gap-2">
               <span
                 style={{ backgroundColor: result.baseHex }}
-                className="w-8 h-8 rounded border border-(--border-subtle) shrink-0 shadow-xs"
+                className="w-8 h-8 rounded border border-(--border-subtle) shrink-0"
                 title={result.baseHex}
               />
               <Input
@@ -203,7 +203,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                       onClick={() => setAnchorStepOverride(step)}
                       className={`text-[10px] font-mono py-1 px-0.5 h-auto relative ${
                         isCurrentAnchor
-                          ? 'bg-(--accent-primary) text-(--bg-primary) font-bold shadow-2xs'
+                          ? 'bg-(--accent-primary) text-(--bg-primary) font-bold-2xs'
                           : 'text-(--text-secondary) bg-(--bg-primary) hover:bg-(--bg-secondary) border border-(--border-subtle)'
                       }`}
                       title={`${step} 단계에 기준 색상 고정${isAutoDetected ? ' (명도 기준 자동 추천 계층)' : ''}`}
@@ -284,7 +284,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                 <div
                   key={st.step}
                   onClick={() => handleCopyHex(st.value, st.step)}
-                  className={`p-2 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-primary) flex flex-col gap-1.5 cursor-pointer hover:border-(--accent-primary) hover:shadow-xs transition select-none ${
+                  className={`p-2 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-primary) flex flex-col gap-1.5 cursor-pointer hover:border-(--accent-primary) transition select-none ${
                     st.isBaseAnchor ? 'ring-2 ring-(--accent-primary) ring-offset-1' : ''
                   }`}
                   title={`${st.name} (${st.value}) - 클릭하여 HEX 복사`}
@@ -292,7 +292,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                   {/* Swatch Box */}
                   <div
                     style={{ backgroundColor: st.value }}
-                    className="w-full h-12 rounded border border-black/10 flex flex-col items-center justify-center shadow-inner relative"
+                    className="w-full h-12 rounded border border-black/10 flex flex-col items-center justify-center relative"
                   >
                     <span
                       style={{ color: st.bestTextColor }}
@@ -301,7 +301,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                       {st.step}
                     </span>
                     {st.isBaseAnchor && (
-                      <span className="absolute bottom-1 text-[8px] uppercase tracking-tighter px-1 py-0.2 rounded bg-black/75 text-white font-mono font-bold shadow-2xs">
+                      <span className="absolute bottom-1 text-[8px] uppercase tracking-tighter px-1 py-0.2 rounded bg-black/75 text-white font-mono font-bold-2xs">
                         BASE
                       </span>
                     )}

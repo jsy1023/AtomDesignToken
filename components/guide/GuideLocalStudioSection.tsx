@@ -59,7 +59,7 @@ export function GuideLocalStudioSection() {
           <div className="flex items-center gap-2">
             <Link
               href="/studio"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-(--radius-sm) bg-(--accent-primary) text-(--bg-primary) font-semibold text-xs shadow-xs hover:opacity-90 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-(--radius-sm) bg-(--accent-primary) text-(--bg-primary) font-semibold text-xs hover:opacity-90 transition"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>{locale === 'en' ? 'Local Studio Guide' : locale === 'ja' ? 'Studioガイド' : '로컬 스튜디오 가이드'}</span>

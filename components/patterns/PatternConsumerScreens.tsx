@@ -116,7 +116,7 @@ export function MapLocationScreen() {
   return (
     <div className="relative h-full flex flex-col justify-between rounded-xl overflow-hidden bg-(--atom-color-success)/10 border border-(--border-subtle)">
       <div className="p-3 z-10">
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-(--bg-primary) shadow-md border border-(--border-subtle)">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-(--bg-primary) border border-(--border-subtle)">
           <Search className="w-4 h-4 text-(--text-muted)" />
           <Input type="text" placeholder="장소, 주소, 매장 검색" className="w-full text-xs" />
         </div>
@@ -124,16 +124,16 @@ export function MapLocationScreen() {
 
       <div className="flex-1 relative flex items-center justify-center">
         <div className="absolute flex flex-col items-center transition-all duration-300">
-          <div className="px-2 py-1 rounded-md bg-(--text-primary) text-(--bg-primary) text-[10px] font-bold shadow-lg mb-1 whitespace-nowrap animate-pulse">
+          <div className="px-2 py-1 rounded-md bg-(--text-primary) text-(--bg-primary) text-[10px] font-bold mb-1 whitespace-nowrap animate-pulse">
             {selectedPlace}
           </div>
-          <div className="w-5 h-5 rounded-full bg-(--atom-color-destructive) ring-4 ring-(--atom-color-destructive)/20 shadow-md flex items-center justify-center text-white text-[10px]">
+          <div className="w-5 h-5 rounded-full bg-(--atom-color-destructive) ring-4 ring-(--atom-color-destructive)/20 flex items-center justify-center text-white text-[10px]">
             ★
           </div>
         </div>
       </div>
 
-      <div className="bg-(--bg-primary) border-t border-(--border-subtle) p-4 rounded-t-2xl shadow-2xl z-10 flex flex-col gap-2.5">
+      <div className="bg-(--bg-primary) border-t border-(--border-subtle) p-4 rounded-t-2xl z-10 flex flex-col gap-2.5">
         <div className="w-8 h-1 bg-(--border-strong) rounded-full mx-auto"></div>
         <div className="flex items-start justify-between">
           <div>

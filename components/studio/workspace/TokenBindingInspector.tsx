@@ -87,7 +87,7 @@ export function TokenBindingInspector() {
                 }
                 className={`text-[11px] py-1 px-1 h-auto font-semibold transition-all whitespace-nowrap text-center ${
                   isCurrent
-                    ? 'bg-(--accent-primary) text-(--bg-primary) shadow-xs font-bold'
+                    ? 'bg-(--accent-primary) text-(--bg-primary) font-bold'
                     : 'bg-(--bg-primary) hover:bg-(--bg-secondary) text-(--text-secondary) border border-(--border-subtle)'
                 }`}
               >
@@ -116,7 +116,7 @@ export function TokenBindingInspector() {
           return (
             <div
               key={prop.key}
-              className="p-2.5 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) space-y-1.5 shadow-2xs"
+              className="p-2.5 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) space-y-1.5-2xs"
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-(--text-primary) flex items-center gap-2 min-w-0 truncate">
@@ -125,7 +125,7 @@ export function TokenBindingInspector() {
                       style={{
                         backgroundColor: matchedPalette?.value || 'var(--border-subtle)',
                       }}
-                      className="w-3.5 h-3.5 rounded-full border border-(--border-subtle) shrink-0 shadow-2xs"
+                      className="w-3.5 h-3.5 rounded-full border border-(--border-subtle) shrink-0-2xs"
                     />
                   )}
                   <span className="truncate">{formatLocaleText(prop.label, locale)}</span>

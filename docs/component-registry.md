@@ -2,6 +2,8 @@
 
 Generated from `atom.manifest.json`; completeness is enforced by `tests/componentRegistryAudit.test.ts` (source file, docs entry, Figma name, slots, index export).
 
+Per-component token name/value/where-used (from manifest `tokenBindings`): [component-token-usage.md](component-token-usage.md).
+
 | id | source | Figma set | slots | variants |
 |---|---|---|---|---|
 | `accordion` | `components/ui/Accordion.tsx` | Accordion | - | default |
@@ -40,3 +42,10 @@ Generated from `atom.manifest.json`; completeness is enforced by `tests/componen
 | `token-select` | `components/ui/TokenSelect.tsx` | TokenSelect | - | primary, subtle-surface |
 | `tooltip` | `components/ui/Tooltip.tsx` | Tooltip | - | default, light |
 | `tree` | `components/ui/Tree.tsx` | Tree | - | explorer, dark-sidebar |
+| `date-picker` | `components/ui/DatePicker.tsx` | DatePicker | - | default |
+| `dropdown-menu` | `components/ui/DropdownMenu.tsx` | DropdownMenu | - | default |
+| `stepper` | `components/ui/Stepper.tsx` | Stepper | - | default |
+| `rating` | `components/ui/Rating.tsx` | Rating | - | default |
+| `toggle-group` | `components/ui/ToggleGroup.tsx` | ToggleGroup | - | default |
+| `combobox` | `components/ui/Combobox.tsx` | Combobox | - | default |
+| `command-palette` | `components/ui/CommandPalette.tsx` | CommandPalette | - | default |

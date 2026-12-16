@@ -109,7 +109,7 @@ export function PatternSplitLayout({
       {/* 1. Left Master List Sidebar */}
       <aside 
         style={{ borderRadius: radius }}
-        className="w-full lg:w-[380px] shrink-0 bg-[var(--bg-secondary)] border border-[var(--border-strong)] p-4 shadow-sm flex flex-col gap-4"
+        className="w-full lg:w-[380px] shrink-0 bg-[var(--bg-secondary)] border border-[var(--border-strong)] p-4 flex flex-col gap-4"
       >
         {/* Search & Platform Filters */}
         <div className="space-y-3">
@@ -168,7 +168,7 @@ export function PatternSplitLayout({
                 onClick={() => setCategoryFilter(cat.id)}
                 className={`px-2.5 py-1 h-auto text-[11px] whitespace-nowrap transition ${
                   categoryFilter === cat.id
-                    ? 'font-bold shadow-xs'
+                    ? 'font-bold'
                     : 'text-(--text-secondary)'
                 }`}
               >
@@ -212,7 +212,7 @@ export function PatternSplitLayout({
                 }}
                 className={`w-full text-left p-3 h-auto transition flex items-start gap-3 justify-start font-normal ${
                   isSelected
-                    ? 'bg-(--accent-primary) text-white font-semibold shadow-xs'
+                    ? 'bg-(--accent-primary) text-white font-semibold'
                     : 'bg-white  hover:bg-(--bg-secondary) text-(--text-primary)'
                 }`}
               >
@@ -266,7 +266,7 @@ export function PatternSplitLayout({
             {/* Pattern Header Information */}
             <div 
               style={{ borderRadius: radius }}
-              className="p-5 bg-[var(--bg-secondary)] border border-[var(--border-strong)] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
+              className="p-5 bg-[var(--bg-secondary)] border border-[var(--border-strong)] flex flex-col md:flex-row md:items-center justify-between gap-4"
             >
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
@@ -322,7 +322,7 @@ export function PatternSplitLayout({
                   size="sm"
                   type="button"
                   onClick={handleDownloadMarkdown}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold shadow-xs"
+                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>.md 다운로드</span>
@@ -341,7 +341,7 @@ export function PatternSplitLayout({
             {/* Checklist & Anti-Patterns 2-Column Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* Checklist */}
-              <div className="p-5 rounded-3xl bg-(--bg-primary) border border-(--border-subtle)/80  shadow-sm flex flex-col gap-3">
+              <div className="p-5 rounded-3xl bg-(--bg-primary) border border-(--border-subtle)/80 flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-(--atom-color-success) dark:text-(--atom-color-success) font-bold text-sm">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>필수 구현 베스트 UX 체크리스트</span>
@@ -357,7 +357,7 @@ export function PatternSplitLayout({
               </div>
 
               {/* Anti-Patterns */}
-              <div className="p-5 rounded-3xl bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 shadow-sm flex flex-col gap-3">
+              <div className="p-5 rounded-3xl bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-(--atom-color-destructive) dark:text-(--atom-color-destructive) font-bold text-sm">
                   <AlertTriangle className="w-4 h-4" />
                   <span>치명적 안티패턴 (절대 방지 사항)</span>

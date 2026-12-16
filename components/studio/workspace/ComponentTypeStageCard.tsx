@@ -86,7 +86,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
       onClick={() => setSelectedTypeId(typeSpec.id)}
       className={`p-6 rounded-(--radius) bg-(--bg-secondary)/20 border transition-all cursor-pointer flex flex-col gap-4 ${
         isSelected
-          ? 'border-(--accent-primary) ring-2 ring-(--accent-primary)/20 shadow-md'
+          ? 'border-(--accent-primary) ring-2 ring-(--accent-primary)/20'
           : 'border-(--border-subtle) hover:border-(--border-strong)'
       }`}
     >

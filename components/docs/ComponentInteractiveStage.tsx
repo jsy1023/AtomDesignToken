@@ -118,19 +118,19 @@ export function ComponentCoreStage({
               {locale === 'ja' ? 'システム状態色＆機能マッピング' : locale === 'en' ? 'Semantic Status & Role Mapping' : '시스템 상태 색상 & 기능 매핑'}
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-4 rounded-(--radius) bg-(--accent-primary) text-white flex flex-col justify-between h-24 shadow-xs">
+              <div className="p-4 rounded-(--radius) bg-(--accent-primary) text-white flex flex-col justify-between h-24">
                 <span className="text-xs font-mono opacity-80">Primary (Brand)</span>
                 <span className="text-sm font-bold">var(--accent-primary)</span>
               </div>
-              <div className="p-4 rounded-(--radius) bg-(--atom-color-success) text-white flex flex-col justify-between h-24 shadow-xs">
+              <div className="p-4 rounded-(--radius) bg-(--atom-color-success) text-white flex flex-col justify-between h-24">
                 <span className="text-xs font-mono opacity-80">Success (Positive)</span>
                 <span className="text-sm font-bold">var(--atom-color-success)</span>
               </div>
-              <div className="p-4 rounded-(--radius) bg-(--atom-color-warning) text-white flex flex-col justify-between h-24 shadow-xs">
+              <div className="p-4 rounded-(--radius) bg-(--atom-color-warning) text-white flex flex-col justify-between h-24">
                 <span className="text-xs font-mono opacity-80">Warning (Caution)</span>
                 <span className="text-sm font-bold">var(--atom-color-warning)</span>
               </div>
-              <div className="p-4 rounded-(--radius) bg-(--atom-color-destructive) text-white flex flex-col justify-between h-24 shadow-xs">
+              <div className="p-4 rounded-(--radius) bg-(--atom-color-destructive) text-white flex flex-col justify-between h-24">
                 <span className="text-xs font-mono opacity-80">Destructive (Danger)</span>
                 <span className="text-sm font-bold">var(--atom-color-destructive)</span>
               </div>
@@ -191,7 +191,7 @@ export function ComponentCoreStage({
     case 'button':
       return (
         <div className="w-full max-w-4xl flex flex-col gap-6 py-2">
-          <div className="p-5 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) flex flex-col gap-4 shadow-sm">
+          <div className="p-5 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-(--border-subtle) pb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-(--accent-primary)" />
@@ -293,7 +293,7 @@ export function ComponentCoreStage({
                 {btnInteractiveSlot === 'right' && <ArrowRight className="w-4 h-4" />}
               </Button>
 
-              <div className="flex items-center gap-2 bg-(--bg-primary) px-3 py-1.5 rounded-(--radius-sm) border border-(--border-subtle) font-mono text-[11px] text-(--accent-primary) shadow-2xs">
+              <div className="flex items-center gap-2 bg-(--bg-primary) px-3 py-1.5 rounded-(--radius-sm) border border-(--border-subtle) font-mono text-[11px] text-(--accent-primary)-2xs">
                 <code>
                   &lt;Button componentType=&quot;{btnInteractiveType}&quot; variable=&quot;{btnInteractiveVar}&quot; size=&quot;{btnInteractiveSize}&quot;{btnInteractiveStatus !== 'default' ? ` status="${btnInteractiveStatus}"` : ''}&gt;
                 </code>
@@ -400,7 +400,7 @@ export function ComponentCoreStage({
     case 'dialog':
       return (
         <div className="flex flex-col items-center gap-3">
-          <Button variant="primary" onClick={() => setIsModalOpen(true)} className="px-5 py-2.5 font-bold text-sm shadow-md">
+          <Button variant="primary" onClick={() => setIsModalOpen(true)} className="px-5 py-2.5 font-bold text-sm">
             {locale === 'ja' ? 'モーダルを開く' : locale === 'en' ? 'Open Modal Dialog' : '모달 다이얼로그 열기'}
           </Button>
           <Modal
@@ -430,12 +430,12 @@ export function ComponentCoreStage({
     case 'sheet':
       return (
         <div className="flex flex-col items-center gap-3">
-          <Button variant="primary" onClick={() => setIsSheetOpen(true)} className="px-5 py-2.5 font-bold text-sm shadow-md">
+          <Button variant="primary" onClick={() => setIsSheetOpen(true)} className="px-5 py-2.5 font-bold text-sm">
             {locale === 'ja' ? 'ボトムシートを開く' : locale === 'en' ? 'Open Bottom Sheet' : '바텀시트 드로어 열기'}
           </Button>
           {isSheetOpen && (
             <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end justify-center">
-              <div className="bg-(--bg-primary) border-t border-(--border-subtle) rounded-t-3xl p-6 max-w-md w-full shadow-2xl flex flex-col gap-4">
+              <div className="bg-(--bg-primary) border-t border-(--border-subtle) rounded-t-3xl p-6 max-w-md w-full flex flex-col gap-4">
                 <div className="w-12 h-1 bg-(--border-strong) rounded-full mx-auto" />
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-(--text-primary)">{locale === 'ja' ? '店舗詳細情報' : locale === 'en' ? 'Store Details' : '매장 상세 정보'}</h3>
@@ -551,13 +551,13 @@ export function ComponentCoreStage({
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Card variable="elevated" className="p-4 flex flex-col gap-1.5 shadow-sm">
+            <Card variable="elevated" className="p-4 flex flex-col gap-1.5">
               <Badge variant="primary" className="self-start text-[10px]">variable=&quot;elevated&quot;</Badge>
               <h5 className="font-bold text-sm text-(--text-primary)">
                 {locale === 'en' ? 'Elevated Card' : locale === 'ja' ? 'エレベーテッドカード' : '엘리베이티드 카드'}
               </h5>
               <p className="text-xs text-(--text-secondary)">
-                {locale === 'en' ? 'Default card with subtle shadow and rounded corners' : locale === 'ja' ? '柔らかな影と角丸が適用された基本カード' : '부드러운 그림자와 라운딩이 적용된 기본 카드'}
+                {locale === 'en' ? 'Default card with subtle and rounded corners' : locale === 'ja' ? '柔らかな影と角丸が適用された基本カード' : '부드러운 그림자와 라운딩이 적용된 기본 카드'}
               </p>
             </Card>
             <Card variable="outlined" className="p-4 flex flex-col gap-1.5 border-2 border-(--border-strong)">
@@ -633,7 +633,7 @@ export function ComponentCoreStage({
       ];
 
       return (
-        <div className="w-full max-w-sm p-4 rounded-xl bg-(--bg-primary) border border-(--border-subtle) shadow-sm space-y-3">
+        <div className="w-full max-w-sm p-4 rounded-xl bg-(--bg-primary) border border-(--border-subtle) space-y-3">
           <div className="flex items-center justify-between text-xs text-(--text-secondary) font-mono pb-2 border-b border-(--border-subtle)">
             <span>EXPLORER</span>
             <span>{locale === 'ja' ? '選択: ' : locale === 'en' ? 'Selected: ' : '선택: '}<strong className="text-(--accent-primary)">{selectedTreeId}</strong></span>

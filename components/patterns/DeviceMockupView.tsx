@@ -26,7 +26,7 @@ export function DeviceMockupView({ patternId, defaultPlatform }: DeviceMockupVie
             onClick={() => setDeviceMode('web')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${
               isWeb
-                ? 'bg-(--bg-primary) text-(--text-primary)  shadow-xs'
+                ? 'bg-(--bg-primary) text-(--text-primary)'
                 : 'text-(--text-secondary) hover:text-(--text-primary)'
             }`}
           >
@@ -39,7 +39,7 @@ export function DeviceMockupView({ patternId, defaultPlatform }: DeviceMockupVie
             onClick={() => setDeviceMode('mobile')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${
               !isWeb
-                ? 'bg-(--bg-primary) text-(--text-primary)  shadow-xs'
+                ? 'bg-(--bg-primary) text-(--text-primary)'
                 : 'text-(--text-secondary) hover:text-(--text-primary)'
             }`}
           >
@@ -56,7 +56,7 @@ export function DeviceMockupView({ patternId, defaultPlatform }: DeviceMockupVie
       {/* Frame Container */}
       {isWeb ? (
         /* WEB BROWSER FRAME */
-        <div className="w-full rounded-xl bg-(--bg-primary) border border-(--border-subtle)  shadow-xs overflow-hidden flex flex-col">
+        <div className="w-full rounded-xl bg-(--bg-primary) border border-(--border-subtle) overflow-hidden flex flex-col">
           {/* Browser Top Navigation Bar */}
           <div className="h-10 bg-(--bg-secondary)  border-b border-(--border-subtle)  px-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -83,7 +83,7 @@ export function DeviceMockupView({ patternId, defaultPlatform }: DeviceMockupVie
         </div>
       ) : (
         /* SMARTPHONE DEVICE FRAME */
-        <div className="relative w-[375px] max-w-full rounded-[44px] bg-(--bg-primary) p-3 shadow-2xl ring-1 ring-neutral-700/80 dark:ring-neutral-800">
+        <div className="relative w-[375px] max-w-full rounded-[44px] bg-(--bg-primary) p-3 ring-1 ring-neutral-700/80 dark:ring-neutral-800">
           {/* Hardware Side Buttons */}
           <div className="absolute -left-[3px] top-24 w-[3px] h-9 bg-neutral-600 rounded-l"></div>
           <div className="absolute -left-[3px] top-36 w-[3px] h-9 bg-neutral-600 rounded-l"></div>

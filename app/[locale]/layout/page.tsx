@@ -107,7 +107,7 @@ export default function LayoutGuidePage() {
                 size="sm"
                 onClick={() => setActiveContainerSize(sz)}
                 className={`px-3 py-1.5 h-auto text-xs font-mono ${
-                  activeContainerSize === sz ? 'font-semibold shadow-xs' : 'text-(--text-secondary)'
+                  activeContainerSize === sz ? 'font-semibold' : 'text-(--text-secondary)'
                 }`}
               >
                 size="{sz}" ({containerSpecs.find((c) => c.name === sz)?.width})
@@ -184,7 +184,7 @@ export default function LayoutGuidePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {spacingScale.map((s) => (
-              <Card key={s.step} className="p-3.5 flex flex-col justify-between gap-3 shadow-xs">
+              <Card key={s.step} className="p-3.5 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold text-sm text-(--text-primary)">
                     gap="{s.step}" / space-{s.step}

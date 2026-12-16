@@ -20,7 +20,7 @@ interface TokensHeroSectionProps {
   onSelectJsonTab: () => void;
 }
 
-const BRAND_COLOR_SWATCHES = ['var(--accent-primary)', '#ff6f0f', '#10b981', '#7c3aed'] as const;
+const BRAND_COLOR_SWATCHES = ['var(--accent-primary)', '#ff6f0f', '#047857', '#7c3aed'] as const;
 
 export function TokensHeroSection({
   locale,

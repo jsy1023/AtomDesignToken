@@ -116,7 +116,7 @@ export function StudioBrandSettings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-(--radius) bg-(--bg-secondary)/30 border border-(--border-subtle)">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="font-mono text-xs px-2 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-bold border border-(--accent-primary)/20 flex items-center gap-1.5 shadow-xs">
+            <span className="font-mono text-xs px-2 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-bold border border-(--accent-primary)/20 flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5" />
               <span>BRAND IDENTITY MANAGER</span>
             </span>
@@ -202,7 +202,7 @@ export function StudioBrandSettings() {
           <span className="text-[11px] font-mono text-(--text-secondary) font-semibold block">
             {locale === 'ko' ? '라이트 모드' : 'Light Mode'}
           </span>
-          <div className="p-3.5 rounded-(--radius-sm) bg-white border border-(--border-subtle) shadow-xs flex items-center justify-between">
+          <div className="p-3.5 rounded-(--radius-sm) bg-white border border-(--border-subtle) flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               {logoUrl ? (
                 <img
@@ -235,7 +235,7 @@ export function StudioBrandSettings() {
           <span className="text-[11px] font-mono text-(--text-secondary) font-semibold block">
             {locale === 'ko' ? '다크 모드' : 'Dark Mode'}
           </span>
-          <div className="p-3.5 rounded-(--radius-sm) bg-neutral-900 border border-neutral-800 shadow-xs flex items-center justify-between">
+          <div className="p-3.5 rounded-(--radius-sm) bg-neutral-900 border border-neutral-800 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               {logoUrl ? (
                 <img
@@ -277,7 +277,7 @@ export function StudioBrandSettings() {
 
           {logoUrl ? (
             <div className="p-5 rounded-(--radius-sm) bg-(--bg-secondary)/60 border border-(--border-subtle) flex flex-col items-center justify-center gap-3 text-center">
-              <div className="p-3 rounded bg-(--bg-primary) border border-(--border-subtle) shadow-xs flex items-center justify-center min-h-[70px]">
+              <div className="p-3 rounded bg-(--bg-primary) border border-(--border-subtle) flex items-center justify-center min-h-[70px]">
                 <img
                   src={logoUrl}
                   alt="업로드된 로고"
@@ -322,7 +322,7 @@ export function StudioBrandSettings() {
               onClick={() => fileInputRef.current?.click()}
               className="p-8 rounded-(--radius-sm) border-2 border-dashed border-(--border-subtle) hover:border-(--accent-primary) bg-(--bg-secondary)/30 hover:bg-(--bg-secondary)/60 transition-all cursor-pointer flex flex-col items-center justify-center gap-2.5 text-center"
             >
-              <div className="w-10 h-10 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) flex items-center justify-center shadow-xs">
+              <div className="w-10 h-10 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) flex items-center justify-center">
                 <Upload className="w-5 h-5" />
               </div>
 

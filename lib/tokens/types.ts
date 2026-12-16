@@ -78,6 +78,7 @@ export interface PaletteTokenTree {
     gap: Record<string, TokenLeaf<string>>;
   };
   size?: Record<string, TokenLeaf<string>>;
+  breakpoint?: Record<string, TokenLeaf<string>>;
 }
 
 export interface ThemeBindingLeaf {
