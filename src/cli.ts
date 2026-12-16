@@ -22,6 +22,7 @@ import {
 import { ensureUiBarrelExport } from '../lib/services/componentScaffold';
 import {
   checkManifestDrift,
+  readAtomManifest,
   writeAtomManifest,
 } from '../lib/services/atomManifest';
 import {
@@ -74,15 +75,28 @@ function copyFileSafe(src: string, dest: string, label: string) {
   console.log(`  ✓ ${label} -> ${path.relative(process.cwd(), dest)}`);
 }
 
-function refreshManifest(cwd: string, port?: number): { manifest: AtomManifest; templateErrors: string[] } {
+function refreshManifest(cwd: string, port?: number, tailwind?: boolean): { manifest: AtomManifest; templateErrors: string[] } {
   const { registry } = loadProjectRegistry(cwd);
-  const result = writeAtomManifest(cwd, registry, port ? { port } : undefined);
+  const result = writeAtomManifest(cwd, registry, { ...(port ? { port } : {}), ...(tailwind !== undefined ? { tailwind } : {}) });
   console.log(`  ✓ Manifest (atom.manifest.json) -> ${result.relPath}`);
   result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
   return { manifest: result.manifest, templateErrors: result.templateErrors };
 }
 
-function handleInit() {
+async function resolveTailwindChoice(): Promise<boolean> {
+  if (args.includes('--no-tailwind')) return false;
+  if (args.includes('--tailwind')) return true;
+  if (process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser')) {
+    const { tailwind } = await inquirer.prompt([
+      { type: 'confirm', name: 'tailwind', message: 'Use Tailwind CSS utilities? (No = atom CSS only)', default: true },
+    ]);
+    return Boolean(tailwind);
+  }
+  return true;
+}
+
+async function handleInit() {
+  const tailwind = await resolveTailwindChoice();
   const cwd = process.cwd();
   console.log('\n🚀 Initializing AtomSystem Universal Design System...\n');
 
@@ -166,7 +180,7 @@ function handleInit() {
   const initPortArg = args.find((a) => a.startsWith('--port='));
   // No explicit --port: keep the port already persisted in the manifest
   // (or the 4000 default on first init) instead of overwriting it.
-  const { manifest } = refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined);
+  const { manifest } = refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined, tailwind);
 
   // 7. AI instruction registry block generated from the manifest, so a
   //    fresh project starts with AI rules that cannot drift from the
@@ -182,7 +196,9 @@ function handleInit() {
   }
 
   console.log('\n✨ AtomSystem base files initialized!');
-  console.log('  ℹ Components use Tailwind CSS utility classes: install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS, otherwise layout utilities will not render.');
+  if (!tailwind) {
+    console.log('  ℹ No-Tailwind mode: components render with atom CSS only (css/atom-ui.css). Migrated components need no Tailwind; check `atomsystem add` warnings for components still using utilities.');
+  } else console.log('  ℹ Components use Tailwind CSS utility classes: install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS, otherwise layout utilities will not render.');
 
   const skipBrowser =
     args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes');
@@ -276,6 +292,13 @@ function handleAdd(name?: string) {
   if (COMPONENT_MAP[normalized]) {
     const fileName = COMPONENT_MAP[normalized];
     if (installUiComponent(cwd, normalized)) {
+      if (readAtomManifest(cwd)?.styling?.tailwind === false) {
+        const src = fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', fileName), 'utf-8');
+        const util = src.match(/className=(?:"[^"]*\b(?:flex|grid|px-|py-|bg-|text-(?:xs|sm|base|lg)|items-|justify-|gap-|absolute|relative|fixed)\b[^"]*"|\{`[^`]*\b(?:flex|grid|px-|py-|bg-|items-|justify-|gap-)\b[^`]*`\})/);
+        console.log(util
+          ? `  ⚠ No-Tailwind mode: ${normalized} still uses Tailwind utilities; layout may need Tailwind or manual CSS.`
+          : `  ℹ No-Tailwind mode: ${normalized} renders with atom CSS only.`);
+      }
       refreshManifest(cwd);
       console.log(`\n✅ Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)\n`);
     }
@@ -968,7 +991,7 @@ Usage:
   npx atomsystem <command> [options]
 
 Commands:
-  init            Initialize AI guidelines, tokens/tokens.json SSOT, specs, and CSS
+  init [--tailwind|--no-tailwind] Initialize AI guidelines, tokens/tokens.json SSOT, specs, and CSS
   studio          Launch Local SSOT Web Studio GUI (Component Registry + AI Submit + Tokens)
   theme [id]      Switch active theme preset (--list, --set=<id>, --cli, or floating picker)
   submit <file>   Register & scaffold an AI component spec JSON into the project SSOT

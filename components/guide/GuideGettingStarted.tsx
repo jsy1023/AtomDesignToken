@@ -29,7 +29,7 @@ import {
 
 const CLI_COMMANDS = [
   {
-    cmd: 'npx atomsystem init',
+    cmd: 'npx atomsystem init [--tailwind | --no-tailwind]',
     desc: {
       ko: '프로젝트에 AI 지침(AGENTS.md, CLAUDE.md, .cursorrules), W3C 토큰(tokens/tokens.json), CSS(css/atom-ui.css)를 일괄 생성합니다.',
       en: 'Provisions AI rules (AGENTS.md, CLAUDE.md, .cursorrules), W3C tokens (tokens/tokens.json), and CSS (css/atom-ui.css).',

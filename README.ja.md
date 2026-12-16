@@ -37,7 +37,7 @@ Cursor・Claude Code・Antigravity などのAIコーディングツールは高�
 
 ### 1. 初期化 & ガイド付きオンボーディング
 ```bash
-npx atomsystem init
+npx atomsystem init [--tailwind | --no-tailwind]
 ```
 * AIルールファイル、`tokens/tokens.json`、`css/atom-ui.css` を生成し、ブラウザで **4ステップのオンボーディングウィザード** を起動します。（`--no-browser` でCLIのみ実行可能）
 

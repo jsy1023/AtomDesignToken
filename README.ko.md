@@ -37,7 +37,7 @@
 
 ### 1. 프로젝트 초기화 & 가이드 온보딩
 ```bash
-npx atomsystem init
+npx atomsystem init [--tailwind | --no-tailwind]
 ```
 * AI 지침서(`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.agents/skills/atomsystem/SKILL.md`), 4단계 규격서(`atom.*.md`), W3C 토큰 및 `css/atom-ui.css`를 자동 생성합니다.
 * 브라우저에서 **4단계 온보딩 위저드**가 열려 **기존 프로젝트 스캔·토큰화 적용** 또는 **새 프로젝트 프리셋 구성**을 바로 완료할 수 있습니다. (`--no-browser`로 CLI 전용 실행 가능)

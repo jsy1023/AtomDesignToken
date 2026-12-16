@@ -7,6 +7,9 @@
   "studio": {
     "port": 4000
   },
+  "styling": {
+    "tailwind": true
+  },
   "ssot": {
     "tokens": "tokens/tokens.json"
   },
@@ -3256,12 +3259,12 @@
     "components/ui/TokenSelect.tsx": "58d090d15e0899817da91240a505638b053175d8981f06909f601f2713eac143",
     "components/ui/Tooltip.tsx": "99f7be8087f774543f9bb5ed784a60c02c5c785bee938f0f2b2453b1a82f7b8d",
     "components/ui/Tree.tsx": "d04f2b0479fd2a70f95ae4537a0f728e43e13626d0fd59598e5a1a05921c2985",
-    "css/atom-ui.css": "0ed605647e260370cf9222dd883bb5de74052566fb64a7a0fd2f44a0180e74f6",
+    "css/atom-ui.css": "d5c7c10114c858a096955982b420013260cc424952d2d3410c8c9f7bfe3003c5",
     "css/tokens.css": "3abf2b3ade38c970495b2e38b804d610f875ee9c5fe58d33e136c786453d3842",
     "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
     "templates/mobile-detail-form.template.json": "bfcab2d9a9bb54e75c8b6336989a486fb8d8ed2d486744d9d2f5b55148eda4bb",
     "templates/mobile-list.template.json": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
     "tokens/tokens.json": "4eef828aed6ba94d11dd2467c661be7c7cfeca6b65967cdcc2cee850e5711d75"
   },
-  "contentHash": "1c9ea14c574e82282c15c1d068e9fa86a93187d6d76cc251a074284aef4d9f26"
+  "contentHash": "861fcd43ec7ecb631db451efd4315f65275da23ebbdd92c100db1535cf2c8b66"
 }
