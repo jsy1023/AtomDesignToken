@@ -56,7 +56,7 @@ const INTERACTIVE_STATUSES = new Set(['default', 'hover', 'active', 'focus', 'di
 // Manifest variant names that are not valid values of the real variant prop.
 const VARIANT_VALUES: Record<string, string[]> = {
   Chart: ['primary', 'secondary', 'success', 'danger', 'warning'],
-  Progress: ['primary', 'success'],
+  Progress: ['primary', 'success', 'warning'],
   ThemeSwitcher: ['dropdown', 'pills', 'compact', 'floating'],
   Toast: ['info', 'success', 'warning', 'danger', 'action-undo'],
   TokenSelect: ['outlined', 'filled', 'subtle'],
@@ -154,9 +154,12 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   // Form controls take their accessible name from label/aria-label, not
   // children: a plan that puts the field name in children (the only text
   // slot plans had) must not generate an unlabeled blank control.
-  if (['Input', 'Textarea', 'Select', 'Combobox', 'DatePicker', 'TokenSelect', 'Rating', 'Checkbox', 'Switch', 'Slider'].includes(name)
+  if (['Input', 'Textarea', 'Select', 'Combobox', 'DatePicker', 'TokenSelect', 'Rating', 'Checkbox', 'Switch', 'Slider', 'ToggleGroup'].includes(name)
     && text && !hasAttr('label')) {
     attrs.push(`label="${escapeJsxAttr(text)}"`);
+  }
+  if (name === 'RadioGroup' && text && !hasAttr('aria-label')) {
+    attrs.push(`aria-label="${escapeJsxAttr(text)}"`);
   }
   if (name === 'Progress' && text && !hasAttr('aria-label')) {
     attrs.push(`aria-label="${escapeJsxAttr(text)}"`);

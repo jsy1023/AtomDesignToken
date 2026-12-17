@@ -2459,6 +2459,8 @@
       "props": [
         "label",
         "aria-label",
+        "name",
+        "disabled",
         "min",
         "max",
         "step",
@@ -4219,5 +4221,5 @@
     "templates/settings.template.json": "34c769b233af7487b10b495c622736bdfbc5eb3ad2ea84599a5a5938acd06e75",
     "tokens/tokens.json": "767c12f5fbda86625acefb67e012018f7df227b0a2a3579be1fe7b1774e3536a"
   },
-  "contentHash": "76322f8b4c96906521653555c2e5bae9fed8388815b71bfe18f4240fff5eb7fa"
+  "contentHash": "545fed573ca7e45a37b58f2440789cb58c313c496822c8806168b7001d3e9d62"
 }

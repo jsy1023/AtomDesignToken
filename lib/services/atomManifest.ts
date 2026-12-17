@@ -140,7 +140,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   switch: ['label', 'aria-label', 'disabled'],
   radio: ['name', 'aria-label', 'disabled', 'options'],
   'toggle-group': ['label', 'disabled', 'options'],
-  slider: ['label', 'aria-label', 'min', 'max', 'step'],
+  slider: ['label', 'aria-label', 'name', 'disabled', 'min', 'max', 'step'],
   'token-select': ['label', 'aria-label', 'placeholder', 'disabled'],
   rating: ['label', 'max', 'disabled'],
 };

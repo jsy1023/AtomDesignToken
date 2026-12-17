@@ -52,7 +52,7 @@
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `76322f8b4c96906521653555c2e5bae9fed8388815b71bfe18f4240fff5eb7fa` · schema v1 · studio port 4000
+- Manifest contentHash: `545fed573ca7e45a37b58f2440789cb58c313c496822c8806168b7001d3e9d62` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
@@ -103,7 +103,7 @@
 | `sheet` | Sheet (바텀시트 & 드로어) | yes | variant, variable, componentType, type, size, status, children, className | bottom-action, side-detail | bottom-sheet, side-drawer, floating-sheet | — | default |
 | `sidebar` | Sidebar & SideMenu (사이드바 / 사이드메뉴) | yes | variant, variable, componentType, type, size, status, children, className | default, pills, bordered, floating | default-type, dark-side, dark-sidebar | — | default |
 | `skeleton` | Skeleton (스켈레톤 로더) | yes | variant, variable, componentType, type, size, status, children, className | default, circle | default-type, outlined-type | — | — |
-| `slider` | Slider (범위 슬라이더) | yes | label, aria-label, min, max, step, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `slider` | Slider (범위 슬라이더) | yes | label, aria-label, name, disabled, min, max, step, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `stepper` | Stepper (단계 표시) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `switch` | Switch (토글 스위치) | yes | label, aria-label, disabled, variant, variable, componentType, type, size, status, children, className | brand, emerald | default-type, outlined-type | — | — |
 | `table` | Table (데이터 테이블) | yes | variant, variable, componentType, type, size, status, children, className | standard | default-type | — | — |
