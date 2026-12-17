@@ -132,7 +132,7 @@ export function ComponentLiveGallery() {
     skeleton: <Skeleton />,
     separator: <Separator />,
     breadcrumb: <Breadcrumb items={[{ label: L({ ko: '홈', en: 'Home', ja: 'ホーム' }) }, { label: L({ ko: '설정', en: 'Settings', ja: '設定' }) }]} />,
-    pagination: <Pagination currentPage={2} totalPages={5} />,
+    pagination: <Pagination defaultPage={2} totalPages={5} />,
     accordion: (
       <Accordion
         items={[
@@ -179,7 +179,7 @@ export function ComponentLiveGallery() {
         placeholder={L({ ko: '도시 검색', en: 'Search city', ja: '都市検索' })}
       />
     ),
-    slider: <Slider value={40} aria-label={L({ ko: '슬라이더', en: 'Slider', ja: 'スライダー' })} />,
+    slider: <Slider defaultValue={40} aria-label={L({ ko: '슬라이더', en: 'Slider', ja: 'スライダー' })} />,
     'bottom-nav': (
       <BottomNav
         items={[

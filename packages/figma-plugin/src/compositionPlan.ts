@@ -30,6 +30,7 @@ import {
 import { resolveComponentAlias } from './componentAliases';
 import { resolveTokenAlias, tokenSuffixCandidates } from './tokenAliases';
 import { didYouMean } from './nameSuggestion';
+import { parsePlanOptions, PLAN_OPTIONS_EXAMPLE } from './planOptions';
 
 export { nearestName } from './nameSuggestion';
 
@@ -97,6 +98,8 @@ const COMMON_PROPS = [
   'className',
 ];
 const KNOWN_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'];
+const KNOWN_INPUT_TYPES = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'month', 'week'];
+const KNOWN_BUTTON_TYPES = ['button', 'submit', 'reset'];
 const NODE_KEYS = ['component', 'componentId', 'props', 'layout', 'tokenRefs', 'children', 'slots', 'text'];
 const LAYOUT_ENUMS: Record<string, string[]> = {
   direction: ['vertical', 'horizontal'],
@@ -395,6 +398,25 @@ export function validateCompositionRequest(
       }
       if (key === 'size') {
         const resolved = resolveEnum(value, KNOWN_SIZES, keyPath, 'size', component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (key === 'options') {
+        const parsed = parsePlanOptions(value);
+        if (parsed.error) {
+          errors.push({ path: keyPath, code: 'invalid-options', message: parsed.error, suggestion: `"options": "${PLAN_OPTIONS_EXAMPLE}"` });
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if (key === 'inputType') {
+        const resolved = resolveEnum(value, KNOWN_INPUT_TYPES, keyPath, 'inputType', component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (key === 'buttonType') {
+        const resolved = resolveEnum(value, KNOWN_BUTTON_TYPES, keyPath, 'buttonType', component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
       }

@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+'use client';
+import React, { useId, useState } from 'react';
 
 export interface RadioOption {
   value: string;
@@ -10,6 +11,7 @@ export interface RadioOption {
 export interface RadioGroupProps {
   name?: string;
   value?: string;
+  defaultValue?: string;
   options: RadioOption[];
   onChange?: (val: string) => void;
   disabled?: boolean;
@@ -21,6 +23,7 @@ export interface RadioGroupProps {
 export const RadioGroup: React.FC<RadioGroupProps> = ({
   name,
   value,
+  defaultValue,
   options,
   onChange,
   disabled = false,
@@ -32,6 +35,14 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   // radio group: arrow keys traverse both and form data merges.
   const generatedName = `atom-radio-group-${useId().replace(/:/g, '')}`;
   const groupName = name ?? generatedName;
+  // Uncontrolled when value is omitted: checked={value === opt.value} is
+  // always boolean, so without internal state clicks never stick.
+  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const currentValue = value === undefined ? uncontrolledValue : value;
+  const select = (next: string) => {
+    if (value === undefined) setUncontrolledValue(next);
+    onChange?.(next);
+  };
 
   return (
     <div
@@ -51,9 +62,9 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
               type="radio"
               name={groupName}
               value={opt.value}
-              checked={value === opt.value}
+              checked={currentValue === opt.value}
               disabled={optionDisabled}
-              onChange={() => onChange?.(opt.value)}
+              onChange={() => select(opt.value)}
               className="atom-radio"
             />
             <div className="atom-radio-text">

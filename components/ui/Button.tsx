@@ -32,6 +32,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       isIconOnly = false,
       paddingX,
       paddingY,
+      // HTML buttons default to type="submit" inside a form, so a plain
+      // <Button>취소</Button> — and every internal trigger/close button
+      // built on Button — submitted the form. Default to "button";
+      // callers opt into submission with type="submit" explicitly.
+      type = 'button',
       disabled,
       className = '',
       style,
@@ -68,6 +73,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type={type}
         data-component="button"
         data-variable={activeVariable}
         data-status={status}

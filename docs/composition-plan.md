@@ -72,6 +72,10 @@ comes from variant/type/status props and token references.
   `componentType`, `type`, `size`, `status`, `children`). Variant/type/
   status values must exist in the manifest; case-only differences are
   mapped and reported. `className` styling is rejected as off-system.
+  Choice controls (select/combobox/radio/toggle-group) take their
+  choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
+  segment uses the label as its value); malformed or duplicate values
+  are rejected, and `plan --code` emits the real options array.
 - **Tokens**: token-reference fields (`tokenRefs`, layout `*Token`) must
   hold known CSS variable ids. `var(--atom-space-4)` is mapped to
   `--atom-space-4`. Unknown or malformed refs are rejected.

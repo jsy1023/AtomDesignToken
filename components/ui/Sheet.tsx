@@ -1,12 +1,17 @@
 'use client';
 
-import React, { useId, useRef } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { useDialogFocus } from './keyboardNav';
 import { Button } from './Button';
 
 export interface SheetProps {
-  isOpen: boolean;
-  onClose: () => void;
+  /** Controlled open state. Omit for uncontrolled mode (see trigger/defaultIsOpen). */
+  isOpen?: boolean;
+  defaultIsOpen?: boolean;
+  onClose?: () => void;
+  onOpenChange?: (open: boolean) => void;
+  /** Label for a built-in button that opens the sheet. */
+  trigger?: React.ReactNode;
   title?: string;
   /** Accessible name when no title is shown. */
   'aria-label'?: string;
@@ -21,15 +26,29 @@ export interface SheetProps {
  * previously had no component file, so `atomsystem add sheet` failed.
  * Mobile-first: bottom sheet with safe-area padding.
  */
-export const Sheet: React.FC<SheetProps> = ({ isOpen, onClose, title, 'aria-label': ariaLabel, variable = 'bottom-action', className = '', children }) => {
+export const Sheet: React.FC<SheetProps> = ({ isOpen: isOpenProp, defaultIsOpen = false, onClose, onOpenChange, trigger, title, 'aria-label': ariaLabel, variable = 'bottom-action', className = '', children }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useDialogFocus(panelRef, isOpen, onClose);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
+  const isOpen = isOpenProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (isOpenProp === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+    if (!next) onClose?.();
+  };
+  const close = () => setOpen(false);
+  useDialogFocus(panelRef, isOpen, close);
 
-  if (!isOpen) return null;
   const side = variable === 'side-detail';
   return (
-    <div onClick={onClose}
+    <>
+      {trigger !== undefined && (
+        <Button aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(true)}>
+          {trigger}
+        </Button>
+      )}
+      {isOpen && (
+    <div onClick={close}
       className={`atom-sheet-overlay ${side ? 'atom-sheet-overlay-side' : 'atom-sheet-overlay-bottom'}`}>
       <div ref={panelRef} role="dialog" aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
@@ -40,11 +59,13 @@ export const Sheet: React.FC<SheetProps> = ({ isOpen, onClose, title, 'aria-labe
         {!side && <div aria-hidden className="atom-sheet-handle" />}
         <div className="atom-sheet-header">
           {title ? <h3 id={titleId} className="atom-sheet-title">{title}</h3> : <span />}
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="닫기">✕</Button>
+          <Button variant="ghost" size="sm" onClick={close} aria-label="닫기">✕</Button>
         </div>
         {children}
       </div>
     </div>
+      )}
+    </>
   );
 };
 Sheet.displayName = 'Sheet';

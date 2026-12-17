@@ -1,11 +1,18 @@
 'use client';
-import React, { useId, useRef } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Button } from './Button';
 import { useDialogFocus } from './keyboardNav';
 
 export interface ModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+  /** Controlled open state. Omit for uncontrolled mode (see trigger/defaultIsOpen). */
+  isOpen?: boolean;
+  /** Initial open state in uncontrolled mode. */
+  defaultIsOpen?: boolean;
+  onClose?: () => void;
+  onOpenChange?: (open: boolean) => void;
+  /** Label for a built-in button that opens the dialog. Without it (and
+   * without controlled isOpen) a generated screen could never open it. */
+  trigger?: React.ReactNode;
   title?: string;
   /** Accessible name when no title is shown. */
   'aria-label'?: string;
@@ -23,8 +30,11 @@ const MODAL_SIZE_MAP: Record<NonNullable<ModalProps['size']>, string> = {
 };
 
 export const Modal: React.FC<ModalProps> = ({
-  isOpen,
+  isOpen: isOpenProp,
+  defaultIsOpen = false,
   onClose,
+  onOpenChange,
+  trigger,
   title,
   'aria-label': ariaLabel,
   size = 'md',
@@ -33,14 +43,27 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useDialogFocus(panelRef, isOpen, onClose);
-
-  if (!isOpen) return null;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
+  const isOpen = isOpenProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (isOpenProp === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+    if (!next) onClose?.();
+  };
+  const close = () => setOpen(false);
+  useDialogFocus(panelRef, isOpen, close);
 
   return (
+    <>
+      {trigger !== undefined && (
+        <Button aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(true)}>
+          {trigger}
+        </Button>
+      )}
+      {isOpen && (
     <div
       className="atom-modal-overlay"
-      onClick={onClose}
+      onClick={close}
     >
       <div
         ref={panelRef}
@@ -58,7 +81,7 @@ export const Modal: React.FC<ModalProps> = ({
             variant="ghost"
             size="sm"
             isIconOnly
-            onClick={onClose}
+            onClick={close}
             aria-label="닫기"
             className="atom-modal-close"
           >
@@ -68,5 +91,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="atom-modal-body">{children}</div>
       </div>
     </div>
+      )}
+    </>
   );
 };

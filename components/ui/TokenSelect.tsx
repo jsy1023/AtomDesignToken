@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
 import { Search, ChevronDown, Check, X, Sparkles } from 'lucide-react';
 import { Input } from './Input';
 import { Badge } from './Badge';
@@ -16,8 +16,14 @@ export interface TokenOption {
 
 export interface TokenSelectProps {
   options: TokenOption[];
+  /** Controlled value (token id or value). Omit for uncontrolled use. */
   value?: string;
+  /** Initial value when uncontrolled: picking updates the trigger itself,
+      so screens without a parent state still show the chosen token. */
+  defaultValue?: string;
   onChange?: (value: string, option?: TokenOption) => void;
+  /** Form field name: the current token id rides a hidden input on submit. */
+  name?: string;
   placeholder?: string;
   label?: string;
   size?: 'sm' | 'md' | 'lg';
@@ -29,6 +35,11 @@ export interface TokenSelectProps {
   showValueBadge?: boolean;
   id?: string;
   'aria-label'?: string;
+  /** Validation message shown under the trigger; marks it aria-invalid. */
+  error?: string;
+  /** Hint shown under the trigger when there is no error. */
+  helperText?: string;
+  'aria-describedby'?: string;
 }
 
 const isColorValue = (val?: string): boolean => {
@@ -44,8 +55,10 @@ const isColorValue = (val?: string): boolean => {
 
 export const TokenSelect: React.FC<TokenSelectProps> = ({
   options = [],
-  value = '',
+  value,
+  defaultValue,
   onChange,
+  name,
   placeholder = '토큰 검색 및 선택...',
   label,
   size = 'md',
@@ -57,17 +70,31 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
   showValueBadge = true,
   id,
   'aria-label': ariaLabel,
+  error,
+  helperText,
+  'aria-describedby': ariaDescribedBy,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFamily, setSelectedFamily] = useState<string>('all');
+  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const currentValue = value === undefined ? uncontrolledValue : value;
+  const uid = useId().replace(/:/g, '');
+  const listboxId = `atom-token-select-listbox-${uid}`;
+  const messageId = error || helperText ? `atom-token-select-${uid}-message` : undefined;
+  const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
+  const pick = (opt: TokenOption) => {
+    if (value === undefined) setUncontrolledValue(opt.id);
+    onChange?.(opt.id, opt);
+    setIsOpen(false);
+  };
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Find currently selected option by id or by value
   const selectedOption = useMemo(() => {
-    return options.find((opt) => opt.id === value || opt.value === value);
-  }, [options, value]);
+    return options.find((opt) => opt.id === currentValue || opt.value === currentValue);
+  }, [options, currentValue]);
 
   // Extract unique families for filter chips
   const uniqueFamilies = useMemo(() => {
@@ -130,9 +157,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
     if (e.key === 'Escape') {
       setIsOpen(false);
     } else if (e.key === 'Enter' && isOpen && filteredOptions.length > 0) {
-      const topMatch = filteredOptions[0];
-      onChange?.(topMatch.id, topMatch);
-      setIsOpen(false);
+      pick(filteredOptions[0]);
     }
   };
 
@@ -167,12 +192,18 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
         </label>
       )}
 
+      {name && <input type="hidden" name={name} value={selectedOption?.id ?? currentValue ?? ''} />}
+
       {/* Trigger Button */}
       <div
+        id={id}
         role="combobox"
         aria-expanded={isOpen}
         aria-haspopup="listbox"
+        aria-controls={listboxId}
         aria-label={ariaLabel || label || placeholder}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
         tabIndex={disabled ? -1 : 0}
         onClick={() => !disabled && setIsOpen(!isOpen)}
         className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-rounded-radius-sm atom-u-cursor-pointer atom-u-select-none atom-u-transition-all atom-u-outline-none atom-u-focus-visible-ring-1 atom-u-focus-visible-ring-accent-primary ${sizeClasses} ${variantClasses} ${
@@ -210,9 +241,16 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
         />
       </div>
 
+      {error ? (
+        <span id={messageId} className="atom-field-error">{error}</span>
+      ) : helperText ? (
+        <span id={messageId} className="atom-field-help">{helperText}</span>
+      ) : null}
+
       {/* Floating Popover Dropdown */}
       {isOpen && (
         <div
+          id={listboxId}
           role="listbox"
           className="atom-u-absolute atom-u-top-full atom-u-left-0 atom-u-right-0 atom-u-z-50 atom-u-mt-1 atom-u-min-w-280px atom-u-max-w-420px atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-100 atom-u-flex atom-u-flex-col"
           style={{ maxHeight: '340px' }}
@@ -292,7 +330,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
               </div>
             ) : (
               filteredOptions.map((opt) => {
-                const isSelected = opt.id === value || opt.value === value;
+                const isSelected = opt.id === currentValue || opt.value === currentValue;
                 const isColor = isColorValue(opt.value);
 
                 return (
@@ -300,10 +338,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
                     key={opt.id}
                     role="option"
                     aria-selected={isSelected}
-                    onClick={() => {
-                      onChange?.(opt.id, opt);
-                      setIsOpen(false);
-                    }}
+                    onClick={() => pick(opt)}
                     className={`atom-u-px-2-5 atom-u-py-1-5 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-cursor-pointer atom-u-transition atom-u-text-xs atom-u-select-none ${
                       isSelected
                         ? 'atom-u-bg-accent-primary-10 atom-u-border-l-2 atom-u-border-accent-primary'

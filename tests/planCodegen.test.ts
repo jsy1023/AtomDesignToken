@@ -7,6 +7,18 @@ import { validateCompositionRequest } from '../packages/figma-plugin/src/composi
 import type { AtomManifest } from '../lib/services/atomManifest';
 
 const REPO = path.resolve(__dirname, '..');
+
+// Run the local tsc binary directly, never via npx: in the publish
+// workflow setup-node writes always-auth to .npmrc and latest npm prints
+// "Unknown user config" warnings plus `npm notice run` lines to stderr,
+// which made the empty-output assertion fail even though tsc passed.
+function runTsc(tsconfigPath: string) {
+  return spawnSync(
+    process.execPath,
+    [path.join(REPO, 'node_modules/typescript/bin/tsc'), '-p', tsconfigPath],
+    { cwd: REPO, encoding: 'utf-8', timeout: 120_000 },
+  );
+}
 const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8')) as AtomManifest;
 
 describe('plan -> React codegen', () => {
@@ -93,7 +105,7 @@ describe('plan --code output compiles', () => {
         compilerOptions: { target: 'ES2022', lib: ['dom', 'dom.iterable', 'esnext'], skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: 'esnext', moduleResolution: 'bundler', jsx: 'react-jsx', baseUrl: '..', paths: { '@/*': ['./*'] } },
         include: ['*.tsx'],
       }));
-      const tsc = spawnSync('npx', ['tsc', '-p', path.join(dir, 'tsconfig.json')], { cwd: REPO, encoding: 'utf-8', timeout: 120_000 });
+      const tsc = runTsc(path.join(dir, 'tsconfig.json'));
       expect(tsc.stdout + tsc.stderr).toBe('');
       expect(tsc.status).toBe(0);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -126,7 +138,40 @@ describe('plan --code output compiles', () => {
         compilerOptions: { target: 'ES2022', lib: ['dom', 'dom.iterable', 'esnext'], skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: 'esnext', moduleResolution: 'bundler', jsx: 'react-jsx', types: ['node'], baseUrl: '..', paths: { '@/*': ['./*'] } },
         include: ['*.tsx'],
       }));
-      const tsc = spawnSync('npx', ['tsc', '-p', path.join(dir, 'tsconfig.json')], { cwd: REPO, encoding: 'utf-8', timeout: 120_000 });
+      const tsc = runTsc(path.join(dir, 'tsconfig.json'));
+      expect(tsc.stdout + tsc.stderr).toBe('');
+      expect(tsc.status).toBe(0);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  }, 180_000);
+
+  it('every registered component with generic plan props generates compilable JSX', () => {
+    // Manifest lists variant/type/size/status for every component, so a
+    // plan author (AI) legitimately uses them anywhere. Codegen used to
+    // emit them blindly (<Accordion size="md" />, <Button type="solid" />,
+    // import { Radio } which does not exist) plus omit required props
+    // (Accordion items, Modal isOpen, ...), so the output did not compile.
+    const dir = path.join(REPO, '.plan-code-all-test');
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+      const plan = {
+        id: 'all',
+        root: {
+          component: 'container',
+          children: manifest.components.map((c) => ({
+            component: c.id,
+            props: { variant: c.variants[0], type: c.types[0], size: 'md', status: 'default', children: 'Label' },
+          })),
+        },
+      } as never;
+      const code = planToReactCode(plan, manifest);
+      expect(code).toContain("import { RadioGroup } from '@/components/ui/Radio';");
+      expect(code).not.toContain(' type="');
+      fs.writeFileSync(path.join(dir, 'All.tsx'), code);
+      fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+        compilerOptions: { target: 'ES2022', lib: ['dom', 'dom.iterable', 'esnext'], skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: 'esnext', moduleResolution: 'bundler', jsx: 'react-jsx', types: ['node'], baseUrl: '..', paths: { '@/*': ['./*'] } },
+        include: ['*.tsx'],
+      }));
+      const tsc = runTsc(path.join(dir, 'tsconfig.json'));
       expect(tsc.stdout + tsc.stderr).toBe('');
       expect(tsc.status).toBe(0);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }

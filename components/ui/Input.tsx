@@ -21,7 +21,10 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, className = '', id, disabled, style, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
-    const inputId = id || React.useId();
+    // Unconditional: a conditional useId changes the hook count when the
+    // id prop appears/disappears between renders and React unmounts the form.
+    const generatedId = React.useId();
+    const inputId = id || generatedId;
     const isActuallyDisabled = disabled || status === 'disabled' || status === 'loading';
     const messageId = error || helperText ? `${inputId}-message` : undefined;
     const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;

@@ -207,7 +207,7 @@ export function SliderStudioPreview() {
         <span>Volume</span>
         <span>65%</span>
       </div>
-      <Slider value={65} onChange={() => {}} />
+      <Slider defaultValue={65} />
     </div>
   );
 }

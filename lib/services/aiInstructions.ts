@@ -22,6 +22,24 @@ export const AI_INSTRUCTION_TARGETS = {
 } as const;
 export type AiInstructionTarget = keyof typeof AI_INSTRUCTION_TARGETS;
 
+/**
+ * Non-negotiable design rules for AI agents building screens with
+ * atomsystem. Added after an agent claimed a screen was built with
+ * atomsystem when it had only copied token values and hand-rolled the
+ * card/button/input surfaces in custom CSS, then reported it complete
+ * without ever rendering it (the background color never applied).
+ * Every rule is phrased so compliance can be checked, not just promised.
+ */
+export const AI_DESIGN_RULES: string[] = [
+  'Build screens ONLY from the registered atomsystem components below. Never re-implement a component surface (card, button, input, select, badge, tabs, modal, toast, progress, switch, checkbox, …) with custom CSS classes or raw HTML. Custom CSS is allowed for layout spacing/positioning only (flex/grid/gap/margin/padding with token values), never for a surface\'s background, border, radius, shadow, or typography.',
+  'Never hardcode or copy token values (hex, px, font sizes). Reference tokens only as `var(--atom-*)` variables from the generated CSS, or as token ids in plans. Copying a token\'s current value into your own stylesheet is hardcoding, even if the value matches today.',
+  'Get components through the consumer path before designing: `npx atomsystem init`, then `npx atomsystem recipe <purpose> --apply` and/or `npx atomsystem add <component>`, and import the installed source from the components directory. Do not write look-alike components from memory.',
+  'If a needed component is not registered below, say so explicitly and stop or ask. Never fake it with custom CSS and never claim an unregistered imitation is an atomsystem component.',
+  'Claiming "built with atomsystem" requires evidence: a mapping table of screen element → registered component id → rendered DOM `atom-*` class → installed source file path. Without that mapping, do not make the claim.',
+  'Apply page background and surface colors from tokens on the outermost wrapper element itself (not only on `body`/`html`, which hosts may override), and verify the background is visibly distinct from card surfaces.',
+  'Before reporting a screen complete, actually render it and inspect the result (screenshot and/or rendered DOM class list): confirm styles applied, background color visible, components present with their `atom-*` classes, and interactions working. If you did not render it, say "not rendered/verified" — never report unverified work as complete.',
+];
+
 function list(values: string[]): string {
   return values.length > 0 ? values.join(', ') : '—';
 }
@@ -52,6 +70,10 @@ export function renderAiInstructions(manifest: AtomManifest): string {
     '- Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.',
     '- Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.',
     '- If this block is stale, regenerate it: `npx atomsystem manifest && npx atomsystem instructions --write` (CI: `npx atomsystem instructions --check`).',
+    '',
+    '### Design rules (mandatory, verifiable)',
+    '',
+    ...AI_DESIGN_RULES.map((rule, i) => `${i + 1}. ${rule}`),
     '',
     `### Registered components (${components.length})`,
     '',

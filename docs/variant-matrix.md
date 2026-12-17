@@ -2,7 +2,7 @@
 
 <!-- Generated from atom.manifest.json by lib/services/variantMatrix.ts. Do not edit by hand. -->
 
-Registered components: **43** · variant × type × status combinations: **238**
+Registered components: **43** · variant × type × status combinations: **240**
 
 | Component | Variants | Types | Statuses | Slots | Combinations |
 |---|---|---|---|---|---:|
@@ -29,7 +29,7 @@ Registered components: **43** · variant × type × status combinations: **238**
 | `navbar` Navbar (글로벌 네비게이션) | `default`, `floating` | `default-type`, `outlined-type` | — | `default` | 4 |
 | `offcanvas` Offcanvas (오프캔버스 / 서랍) | `right-drawer`, `left-nav`, `bottom-sheet`, `settings-panel` | `default-type`, `outlined-type` | — | `default` | 8 |
 | `pagination` Pagination (페이지네이션) | `default`, `rounded` | `default-type`, `outlined-type` | — | — | 4 |
-| `progress` Progress (진행 상태 바) | `default`, `success` | `default-type`, `outlined-type` | — | — | 4 |
+| `progress` Progress (진행 상태 바) | `default`, `success`, `warning` | `default-type`, `outlined-type` | — | — | 6 |
 | `radio` Radio (라디오 버튼) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `rating` Rating (별점) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `select` Select (선택 상자) | `default` | `default-type`, `outlined-type` | — | — | 2 |

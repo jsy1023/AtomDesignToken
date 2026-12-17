@@ -14,8 +14,11 @@ export type BottomNavVariant = 'default' | 'pills' | 'segmented' | 'tabs';
 
 export interface BottomNavProps {
   items: BottomNavItem[];
-  value: string;
-  onValueChange: (id: string) => void;
+  /** Controlled active id. Omit for uncontrolled use (taps update internal state). */
+  value?: string;
+  /** Active id shown first when uncontrolled; defaults to the first item. */
+  defaultValue?: string;
+  onValueChange?: (id: string) => void;
   /** Registered variants (atom.manifest.json tokenBindings). */
   variant?: BottomNavVariant;
   className?: string;
@@ -71,7 +74,12 @@ const VARIANT_TOKENS: Record<BottomNavVariant, {
  * token colors only. Items render through the shared Button atom so they
  * inherit its status/focus-visible styling.
  */
-export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChange, variant = 'default', className = '' }) => {
+export const BottomNav: React.FC<BottomNavProps> = ({ items, value, defaultValue, onValueChange, variant = 'default', className = '' }) => {
+  // Uncontrolled fallback: plan-generated mobile screens render BottomNav
+  // with no state wiring; without internal state taps never moved the
+  // active tab.
+  const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
+  const activeValue = value ?? uncontrolledValue ?? items[0]?.id;
   const tokens = VARIANT_TOKENS[variant];
   // Registry-scoped variables (generated CSS scopes edited bindings under
   // [data-component="bottom-nav"][data-variable="<variant>"]); fall back to
@@ -103,14 +111,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, onValueChang
       }}
     >
       {items.map((item) => {
-        const active = item.id === value;
+        const active = item.id === activeValue;
         return (
           <Button
             key={item.id}
             type="button"
             variant="ghost"
             aria-current={active ? 'page' : undefined}
-            onClick={() => onValueChange(item.id)}
+            onClick={() => { if (value === undefined) setUncontrolledValue(item.id); onValueChange?.(item.id); }}
             className="atom-bottom-nav-item"
             style={{
               minHeight: 44,

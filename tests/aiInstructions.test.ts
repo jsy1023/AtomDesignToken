@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
+  AI_DESIGN_RULES,
   AI_INSTRUCTIONS_BEGIN,
   AI_INSTRUCTIONS_END,
   aiInstructionsInSync,
@@ -28,6 +29,20 @@ describe('aiInstructions generation from manifest', () => {
     // Recently added components that hand-copied docs missed must appear.
     expect(block).toContain('| `bottom-nav` |');
     expect(block).toContain('plan --check');
+  });
+
+  it('includes the mandatory anti-fake design rules verbatim', () => {
+    const block = renderAiInstructions(manifest);
+    expect(block).toContain('### Design rules (mandatory, verifiable)');
+    for (const rule of AI_DESIGN_RULES) expect(block).toContain(rule);
+    // The failure modes these rules exist to prevent, pinned by keyword:
+    expect(block).toContain('Never re-implement a component surface');
+    expect(block).toContain('Copying a token\'s current value');
+    expect(block).toContain('recipe <purpose> --apply');
+    expect(block).toContain('never claim an unregistered imitation');
+    expect(block).toContain('screen element → registered component id → rendered DOM `atom-*` class → installed source file path');
+    expect(block).toContain('outermost wrapper element itself');
+    expect(block).toContain('never report unverified work as complete');
   });
 
   it('changes when the manifest registry changes (drift is detectable)', () => {

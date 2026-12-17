@@ -148,6 +148,25 @@ export function treeNavAction(
   }
 }
 
+/**
+ * Ancestor ids of a tree node, outermost first — the parents that must be
+ * expanded for the node to be visible. [] for a root node, null when the id
+ * is not in the tree (e.g. data has not loaded yet).
+ */
+export function treeAncestorIds<T extends { id: string; children?: T[] }>(
+  nodes: T[],
+  targetId: string,
+): string[] | null {
+  for (const node of nodes) {
+    if (node.id === targetId) return [];
+    if (node.children && node.children.length > 0) {
+      const below = treeAncestorIds(node.children, targetId);
+      if (below !== null) return [node.id, ...below];
+    }
+  }
+  return null;
+}
+
 /** Index to focus when Tab is pressed inside a focus trap, or null to let the browser handle it. */
 export function trapTabIndex(shiftKey: boolean, current: number, count: number): number | null {
   if (count <= 0) return null;

@@ -25,14 +25,26 @@
                         "component": "input",
                         "props": {
                             "componentType": "outlined",
-                            "variant": "standard"
+                            "variant": "standard",
+                            "label": "이메일",
+                            "placeholder": "name@company.com",
+                            "name": "email",
+                            "autoComplete": "username",
+                            "inputType": "email",
+                            "required": true
                         }
                     },
                     {
                         "component": "input",
                         "props": {
                             "componentType": "outlined",
-                            "variant": "standard"
+                            "variant": "standard",
+                            "label": "비밀번호",
+                            "placeholder": "비밀번호를 입력하세요",
+                            "name": "password",
+                            "autoComplete": "current-password",
+                            "inputType": "password",
+                            "required": true
                         }
                     },
                     {
@@ -46,6 +58,7 @@
                     {
                         "component": "button",
                         "props": {
+                            "buttonType": "submit",
                             "children": "로그인",
                             "componentType": "solid",
                             "size": "md",

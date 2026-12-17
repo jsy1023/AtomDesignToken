@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useRef } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 import { useDialogFocus } from './keyboardNav';
@@ -9,8 +9,13 @@ export type OffcanvasPlacement = 'left' | 'right' | 'top' | 'bottom';
 export type OffcanvasSize = 'sm' | 'md' | 'lg' | 'full';
 
 export interface OffcanvasProps {
-  isOpen: boolean;
-  onClose: () => void;
+  /** Controlled open state. Omit for uncontrolled mode (see trigger/defaultIsOpen). */
+  isOpen?: boolean;
+  defaultIsOpen?: boolean;
+  onClose?: () => void;
+  onOpenChange?: (open: boolean) => void;
+  /** Label for a built-in button that opens the drawer (overlay mode). */
+  trigger?: React.ReactNode;
   title?: React.ReactNode;
   description?: string;
   /** Accessible name when no title is shown. */
@@ -31,8 +36,11 @@ export interface OffcanvasProps {
 }
 
 export const Offcanvas: React.FC<OffcanvasProps> = ({
-  isOpen,
+  isOpen: isOpenProp,
+  defaultIsOpen = false,
   onClose,
+  onOpenChange,
+  trigger,
   title,
   description,
   'aria-label': ariaLabel,
@@ -53,8 +61,16 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
+  const isOpen = isOpenProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (isOpenProp === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+    if (!next) onClose?.();
+  };
+  const close = () => setOpen(false);
   // Inline previews are not modal: no focus trap, scroll lock, or Escape.
-  useDialogFocus(panelRef, isOpen && !inline, onClose, closeOnEscape);
+  useDialogFocus(panelRef, isOpen && !inline, close, closeOnEscape);
 
   // Size mappings based on placement
   const sizeClasses: Record<OffcanvasPlacement, Record<OffcanvasSize, string>> = {
@@ -122,7 +138,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
                 variant="ghost"
                 size="sm"
                 isIconOnly
-                onClick={onClose}
+                onClick={close}
                 className="atom-u-p-1 atom-u-h-auto atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-shrink-0"
                 aria-label="닫기"
               >
@@ -148,14 +164,19 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   }
 
   // 2. Overlay / Modal Portal Mode
-  if (!isOpen) return null;
-
   return (
+    <>
+      {trigger !== undefined && (
+        <Button aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(true)}>
+          {trigger}
+        </Button>
+      )}
+      {isOpen && (
     <div className="atom-u-fixed atom-u-inset-0 atom-u-z-50 atom-u-flex atom-u-overflow-hidden">
       {/* Backdrop */}
       <div
         className={`atom-u-fixed atom-u-inset-0 atom-u-bg-black-40 atom-u-backdrop-blur-xs atom-u-transition-opacity atom-u-animate-in atom-u-fade-in atom-u-duration-200 ${backdropClassName}`}
-        onClick={closeOnBackdrop ? onClose : undefined}
+        onClick={closeOnBackdrop ? close : undefined}
         aria-hidden="true"
       />
 
@@ -194,7 +215,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
                 variant="ghost"
                 size="sm"
                 isIconOnly
-                onClick={onClose}
+                onClick={close}
                 className="atom-u-p-1-5 atom-u-h-auto atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-shrink-0 atom-u-rounded-radius-sm"
                 aria-label="닫기"
               >
@@ -217,6 +238,8 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
         )}
       </div>
     </div>
+      )}
+    </>
   );
 };
 

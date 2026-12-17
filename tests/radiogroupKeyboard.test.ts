@@ -29,7 +29,9 @@ describe('Rating / ToggleGroup radiogroup keyboard pattern', () => {
       expect(supportModuleImports(src)).toContain('keyboardNav.ts');
     }
     // Rating falls back to the first star when nothing is checked yet.
-    expect(read('Rating.tsx')).toContain('value >= 1 && value <= max ? value - 1 : 0');
+    // The tab stop derives from the rounded/clamped checked value, so a
+    // fractional average still leaves exactly one tabbable star.
+    expect(read('Rating.tsx')).toContain('checked >= 1 ? checked - 1 : 0');
     // ToggleGroup falls back to the first enabled option.
     expect(read('ToggleGroup.tsx')).toContain('disabledFlags.findIndex((d) => !d)');
   });

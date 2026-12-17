@@ -15,6 +15,28 @@ The registry section of each file is now generated deterministically from
 
 Everything outside the markers stays hand-written.
 
+## Design rules (mandatory, verifiable)
+
+The generated block also carries `AI_DESIGN_RULES`
+(`lib/services/aiInstructions.ts`), added after an agent claimed a screen
+was built with atomsystem when it had only copied token values and
+hand-rolled the surfaces in custom CSS, then reported it complete without
+rendering it. In short, agents must:
+
+1. Build screens only from registered components; custom CSS is for layout
+   spacing/positioning only, never re-implementing a component surface.
+2. Reference tokens only as `var(--atom-*)` / token ids — copying a
+   token's current value is hardcoding.
+3. Install components through the consumer path (`init` →
+   `recipe --apply` / `add`) and import the installed source.
+4. Report a missing component instead of faking it with custom CSS.
+5. Back any "built with atomsystem" claim with an element → component id →
+   rendered DOM `atom-*` class → source file mapping.
+6. Apply background/surface token colors on the outermost wrapper and
+   verify the background is distinct from cards.
+7. Render and inspect (screenshot / DOM classes) before reporting
+   complete; unverified work must be reported as unverified.
+
 ## Commands
 
 ```bash
