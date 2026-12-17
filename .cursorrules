@@ -52,7 +52,7 @@
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `545fed573ca7e45a37b58f2440789cb58c313c496822c8806168b7001d3e9d62` · schema v1 · studio port 4000
+- Manifest contentHash: `8759a6b205a4fac1db349472ffa82e2e6fdedd2143750df7f91b09ac3a1b84ed` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
@@ -95,7 +95,7 @@
 | `navbar` | Navbar (글로벌 네비게이션) | yes | variant, variable, componentType, type, size, status, children, className | default, floating | default-type, outlined-type | — | default |
 | `offcanvas` | Offcanvas (오프캔버스 / 서랍) | yes | variant, variable, componentType, type, size, status, children, className | right-drawer, left-nav, bottom-sheet, settings-panel | default-type, outlined-type | — | default |
 | `pagination` | Pagination (페이지네이션) | yes | variant, variable, componentType, type, size, status, children, className | default, rounded | default-type, outlined-type | — | — |
-| `progress` | Progress (진행 상태 바) | yes | variant, variable, componentType, type, size, status, children, className | default, success | default-type, outlined-type | — | — |
+| `progress` | Progress (진행 상태 바) | yes | variant, variable, componentType, type, size, status, children, className | default, success, warning | default-type, outlined-type | — | — |
 | `radio` | Radio (라디오 버튼) | yes | name, aria-label, disabled, options, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `rating` | Rating (별점) | yes | label, max, disabled, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `select` | Select (선택 상자) | yes | label, aria-label, placeholder, disabled, options, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |

@@ -1964,7 +1964,8 @@
       ],
       "variants": [
         "default",
-        "success"
+        "success",
+        "warning"
       ],
       "types": [
         "default-type",
@@ -1982,21 +1983,28 @@
           "background": "--atom-palette-gray-200",
           "borderRadius": "--atom-radius-full",
           "fillColor": "--atom-palette-emerald-700"
+        },
+        "warning": {
+          "background": "--atom-palette-gray-200",
+          "borderRadius": "--atom-radius-full",
+          "fillColor": "--atom-palette-amber-700"
         }
       },
       "tokenRefs": [
         "--atom-color-primary",
+        "--atom-palette-amber-700",
         "--atom-palette-emerald-700",
         "--atom-palette-gray-200",
         "--atom-radius-full"
       ],
-      "tokenValueHash": "e0d1058ebe9e889da4131795f353a07f23dca6a7ccb16016136893eb3a8da321",
+      "tokenValueHash": "2dc5ef08a2e289d4cb60c65905b279a3f69a235c275b6f13105e4e8569c8ed73",
       "figma": {
         "componentSetName": "Progress",
         "variantProperties": {
           "variant": [
             "default",
-            "success"
+            "success",
+            "warning"
           ],
           "type": [
             "default-type",
@@ -4219,7 +4227,7 @@
     "templates/mobile-detail-form.template.json": "f81d485efe69a28cd446b902ce0995bdfa26f83aaa890b863581451c9a35598d",
     "templates/mobile-list.template.json": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
     "templates/settings.template.json": "34c769b233af7487b10b495c622736bdfbc5eb3ad2ea84599a5a5938acd06e75",
-    "tokens/tokens.json": "767c12f5fbda86625acefb67e012018f7df227b0a2a3579be1fe7b1774e3536a"
+    "tokens/tokens.json": "ee26cb76b971a70f60fb1fa2811d0189f00b2a6d457352a210357c349deb5983"
   },
-  "contentHash": "545fed573ca7e45a37b58f2440789cb58c313c496822c8806168b7001d3e9d62"
+  "contentHash": "8759a6b205a4fac1db349472ffa82e2e6fdedd2143750df7f91b09ac3a1b84ed"
 }
