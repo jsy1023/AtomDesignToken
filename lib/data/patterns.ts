@@ -119,7 +119,7 @@ export const PATTERNS_COLLECTION: PatternItem[] = [
     badge: '인증/보안',
     iconName: 'kyc',
     summary: '휴대폰 SMS/PASS 인증, 신분증/서류 촬영 업로드, 필수/선택 약관 일괄 동의, 실시간 심사 상태 안내.',
-    recommendedComponentIds: ['input', 'button', 'selection', 'card', 'badge', 'alert'],
+    recommendedComponentIds: ['input', 'button', 'select', 'card', 'badge', 'alert'],
     checklist: [
       '휴대폰 6자리 인증번호 입력 시 3분 카운트다운 타이머 및 재전송(Resend) CTA 상시 제공',
       '[전체 동의] 토글 시 하위 필수(14세 이상, 개인정보 등) 및 선택 약관 일괄 동기화',
@@ -159,7 +159,7 @@ export const PATTERNS_COLLECTION: PatternItem[] = [
     badge: '콘텐츠/에디터',
     iconName: 'blog',
     summary: '제목/본문 리치 에디터, 태그 칩 입력기, 커버 이미지 등록, 30초 무중단 자동 임시저장, 공개 설정 모달.',
-    recommendedComponentIds: ['input', 'button', 'badge', 'dialog', 'selection', 'tabs'],
+    recommendedComponentIds: ['input', 'button', 'badge', 'modal', 'select', 'tabs'],
     checklist: [
       '30초 주기 무중단 자동 임시저장(Autosave) 및 "마지막 저장: 방금 전" 상태 실시간 표기',
       '제목 입력란에서 엔터 키 입력 시 본문 첫 단락으로 포커스 자동 전환',
@@ -227,7 +227,7 @@ export const PATTERNS_COLLECTION: PatternItem[] = [
     badge: '예약/일정',
     iconName: 'flight',
     summary: '출발지-도착지 원클릭 스왑(Swap), 왕복/편도 탭, 캘린더 날짜 범위 및 승객 수(성인/소아) 카운터.',
-    recommendedComponentIds: ['tabs', 'input', 'button', 'badge', 'card', 'dialog'],
+    recommendedComponentIds: ['tabs', 'input', 'button', 'badge', 'card', 'modal'],
     checklist: [
       '출발지와 도착지를 한 번에 맞바꾸는 인터랙티브 360도 스왑 버튼 제공',
       '왕복 선택 시 [가는 날 - 오는 날] 날짜 범위를 한 화면에서 선택하는 듀얼 캘린더',
@@ -259,7 +259,7 @@ export const PATTERNS_COLLECTION: PatternItem[] = [
     badge: '온보딩/가입',
     iconName: 'onboarding',
     summary: '진행률 프로그레스 바(1~3단계), 역할 선택 카드(디자이너/엔지니어/기획자), 이전/다음 유효성 검사, 건너뛰기(Skip).',
-    recommendedComponentIds: ['card', 'button', 'badge', 'selection', 'input'],
+    recommendedComponentIds: ['card', 'button', 'badge', 'select', 'input'],
     checklist: [
       '현재 단계와 총 단계를 명시하는 상단 스텝 프로그레스 바(예: 2/3단계)',
       '선택지를 큰 카드 형태로 배치하여 모바일 터치 타깃(최소 48px) 극대화',
@@ -323,7 +323,7 @@ export const PATTERNS_COLLECTION: PatternItem[] = [
     badge: '핀테크/이체',
     iconName: 'fintech',
     summary: '대형 금액 입력(실시간 한글 변환), 수수료 면제 안내 배지, 빠른 출금 계좌 선택, 확인 모달 및 완료 인터랙션.',
-    recommendedComponentIds: ['button', 'input', 'dialog', 'badge', 'card'],
+    recommendedComponentIds: ['button', 'input', 'modal', 'badge', 'card'],
     checklist: [
       '숫자 입력 시 "5만 원", "150만 원" 등 실시간 한글 금액 단위 동시 변환 노출',
       '출금 가능 잔액 초과 시 즉시 경고 텍스트 및 잔액 채우기 CTA 연계',
@@ -355,7 +355,7 @@ export const PATTERNS_COLLECTION: PatternItem[] = [
     badge: '커머스/결제',
     iconName: 'commerce',
     summary: '수량 증감(+/-) 실시간 금액 재계산, 쿠폰/적립금 인라인 적용, 간편결제 수단 선택, 하단 결제 CTA 고정 바.',
-    recommendedComponentIds: ['card', 'button', 'input', 'badge', 'selection'],
+    recommendedComponentIds: ['card', 'button', 'input', 'badge', 'select'],
     checklist: [
       '수량 증감(+/-) 시 배송비 및 총 결제 예정 금액 실시간 재계산',
       '보유 쿠폰 및 적립금 입력란에 [최대 사용] 원클릭 적용 버튼 제공',
@@ -464,7 +464,7 @@ export const PATTERNS_COLLECTION: PatternItem[] = [
     badge: '복합 폼/환경설정',
     iconName: 'settings',
     summary: '섹션 청킹(좌측 네비게이션), 조건부 종속 입력(Progressive Disclosure), 실시간 인라인 유효성 검사, 하단 플로팅 미저장 변경사항(Unsaved Changes) 바, 파괴적 설정 안전장치.',
-    recommendedComponentIds: ['input', 'selection', 'button', 'badge', 'alert', 'tabs', 'card'],
+    recommendedComponentIds: ['input', 'select', 'button', 'badge', 'alert', 'tabs', 'card'],
     checklist: [
       '정보 구조 청킹(Chunking): 좌측 고정 네비게이션으로 섹션(기본 설정, 보안 정책, 결제/웹훅 등)을 명확히 분리하여 인지 과부하 방지',
       '점진적 노출(Progressive Disclosure): "고급 설정" 또는 상위 토글 활성화 시에만 하위 조건부 인풋이 부드럽게 노출',

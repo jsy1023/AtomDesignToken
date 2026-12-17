@@ -184,7 +184,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
           {showColorSwatch && displayColor && (
             <span
               style={{ backgroundColor: displayColor }}
-              className="atom-u-w-4 atom-u-h-4 atom-u-rounded-xs atom-u-border atom-u-border-border-subtle atom-u-shrink-0 atom-u--2xs"
+              className="atom-u-w-4 atom-u-h-4 atom-u-rounded-xs atom-u-border atom-u-border-border-subtle atom-u-shrink-0"
               title={displayColor}
             />
           )}
@@ -214,7 +214,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
       {isOpen && (
         <div
           role="listbox"
-          className="atom-u-absolute atom-u-top-full atom-u-left-0 atom-u-right-0 atom-u-z-50 atom-u-mt-1 atom-u-min-w-280px atom-u-max-w-420px atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u- atom-u-overflow-hidden atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-100 atom-u-flex atom-u-flex-col"
+          className="atom-u-absolute atom-u-top-full atom-u-left-0 atom-u-right-0 atom-u-z-50 atom-u-mt-1 atom-u-min-w-280px atom-u-max-w-420px atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-100 atom-u-flex atom-u-flex-col"
           style={{ maxHeight: '340px' }}
         >
           {/* Search Bar Header */}
@@ -322,7 +322,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
                       {showColorSwatch && isColor && (
                         <span
                           style={{ backgroundColor: opt.value }}
-                          className="atom-u-w-4 atom-u-h-4 atom-u-rounded-xs atom-u-border atom-u-border-border-subtle atom-u-shrink-0 atom-u--2xs"
+                          className="atom-u-w-4 atom-u-h-4 atom-u-rounded-xs atom-u-border atom-u-border-border-subtle atom-u-shrink-0"
                         />
                       )}
 

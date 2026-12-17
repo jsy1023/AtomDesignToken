@@ -56,9 +56,16 @@ comes from variant/type/status props and token references.
 
 ## What the AI must emit — and what is rejected
 
-- **Components**: manifest ids only (`button`, `card`, …). PascalCase or
-  Figma set names (`Button`, `AtomSystem / Button`) are mapped to the id
-  and reported in `report.mappings`. Unknown components are rejected with
+- **Components**: manifest ids only (`button`, `card`, …). PascalCase,
+  Figma set names (`Button`, `AtomSystem / Button`), typed forms
+  (`dropdownMenu`, `button.tsx`, `bottomnav`) and the unambiguous
+  synonyms `atomsystem add` also accepts (`dialog` → `modal`,
+  `tag`/`chip` → `badge`, `dropdown` → `dropdown-menu`,
+  `drawer` → `offcanvas`, `divider` → `separator`,
+  `text-field` → `input`, `stack`/`grid` → `layout`; single table in
+  `packages/figma-plugin/src/componentAliases.ts`) are mapped to the id
+  and reported in `report.mappings` — the normalized plan always
+  carries the registered id. Unknown components are rejected with
   `unknown-component` — the AI must pick a registered component or ask for
   a new one to be registered first (Component-First), never invent one.
 - **Props**: registered props plus the common set (`variant`, `variable`,

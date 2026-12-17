@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+'use client';
+import React, { useEffect, useRef, useState } from 'react';
+import { calendarNavDate } from './keyboardNav';
 
 export interface CalendarProps {
   selected?: Date;
@@ -6,19 +8,48 @@ export interface CalendarProps {
   className?: string;
 }
 
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
 export const Calendar: React.FC<CalendarProps> = ({ selected, onSelect, className = '' }) => {
   const [currentDate, setCurrentDate] = useState(selected || new Date());
+  // Roving focus: one tab stop for the whole grid, arrows move within it.
+  const [focusedDate, setFocusedDate] = useState(selected || new Date());
+  const dayRefs = useRef(new Map<string, HTMLButtonElement>());
+  const pendingFocus = useRef(false);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
+  const today = new Date();
 
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const handlePrevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
-  const handleNextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    pendingFocus.current = false;
+    dayRefs.current.get(focusedDate.toDateString())?.focus();
+  }, [focusedDate]);
 
-  const days = [];
+  const moveMonth = (delta: number) => {
+    const target = new Date(year, month + delta, 1);
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    setCurrentDate(target);
+    setFocusedDate(
+      new Date(target.getFullYear(), target.getMonth(), Math.min(focusedDate.getDate(), lastDay)),
+    );
+  };
+
+  const handleDayKeyDown = (e: React.KeyboardEvent, d: Date) => {
+    const next = calendarNavDate(e.key, d, e.shiftKey);
+    if (!next) return;
+    e.preventDefault();
+    pendingFocus.current = true;
+    setFocusedDate(next);
+    setCurrentDate(next);
+  };
+
+  const days: (Date | null)[] = [];
   for (let i = 0; i < firstDay; i++) {
     days.push(null);
   }
@@ -26,31 +57,39 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, onSelect, classNam
     days.push(new Date(year, month, i));
   }
 
-  const isSelected = (d: Date | null) => {
-    if (!d || !selected) return false;
-    return (
-      d.getFullYear() === selected.getFullYear() &&
-      d.getMonth() === selected.getMonth() &&
-      d.getDate() === selected.getDate()
-    );
-  };
+  const isSelected = (d: Date) => !!selected && sameDay(d, selected);
+  // Keep exactly one tab stop even if the roving date left the shown month.
+  const tabbable =
+    focusedDate.getFullYear() === year && focusedDate.getMonth() === month
+      ? focusedDate
+      : new Date(year, month, 1);
 
   return (
-    <div className={`atom-calendar ${className}`}>
+    <div className={`atom-calendar ${className}`} role="group" aria-label="달력">
       <div className="atom-calendar-header">
-        <button type="button" onClick={handlePrevMonth} className="atom-calendar-nav-btn" aria-label="이전 달">
+        <button
+          type="button"
+          onClick={() => moveMonth(-1)}
+          className="atom-calendar-nav-btn"
+          aria-label="이전 달"
+        >
           &lt;
         </button>
-        <span className="atom-calendar-title">
+        <span className="atom-calendar-title" aria-live="polite">
           {year}년 {month + 1}월
         </span>
-        <button type="button" onClick={handleNextMonth} className="atom-calendar-nav-btn" aria-label="다음 달">
+        <button
+          type="button"
+          onClick={() => moveMonth(1)}
+          className="atom-calendar-nav-btn"
+          aria-label="다음 달"
+        >
           &gt;
         </button>
       </div>
       <div className="atom-calendar-grid">
         {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
-          <div key={w} className="atom-calendar-weekday">
+          <div key={w} className="atom-calendar-weekday" aria-hidden="true">
             {w}
           </div>
         ))}
@@ -58,15 +97,27 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, onSelect, classNam
           d ? (
             <button
               key={idx}
+              ref={(el) => {
+                if (el) dayRefs.current.set(d.toDateString(), el);
+                else dayRefs.current.delete(d.toDateString());
+              }}
               type="button"
-              onClick={() => onSelect?.(d)}
-              className={`atom-calendar-day ${isSelected(d) ? 'atom-calendar-day-selected' : ''}`}
+              tabIndex={sameDay(d, tabbable) ? 0 : -1}
+              onClick={() => {
+                setFocusedDate(d);
+                onSelect?.(d);
+              }}
+              onKeyDown={(e) => handleDayKeyDown(e, d)}
+              aria-label={`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`}
+              aria-pressed={isSelected(d)}
+              aria-current={sameDay(d, today) ? 'date' : undefined}
+              className={`atom-calendar-day ${isSelected(d) ? 'atom-calendar-day-selected' : ''} ${sameDay(d, today) ? 'atom-calendar-day-today' : ''}`}
             >
               {d.getDate()}
             </button>
           ) : (
-            <div key={idx} />
-          )
+            <div key={idx} aria-hidden="true" />
+          ),
         )}
       </div>
     </div>

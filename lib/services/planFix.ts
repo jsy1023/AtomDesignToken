@@ -1,12 +1,15 @@
 // Plan auto-fix: apply only safe, unambiguous rewrites to a composition
 // plan request — the same safe mappings validation already reports
-// (PascalCase/Figma component names, var(--x) token refs, case-only enum
+// (PascalCase/Figma component names, component-name aliases such as
+// dialog->modal, var(--x) token refs, case-only enum
 // values, text -> props.children) plus did-you-mean corrections where a
 // single registered candidate is uniquely nearest. Anything ambiguous or
 // off-system (raw values, invented components far from any registered id)
 // is left untouched and reported by re-validation, never guessed.
 
 import {
+  resolveComponentAlias,
+  resolveTokenAlias,
   validateCompositionRequest,
   type CompositionIssue,
   type CompositionPlan,
@@ -82,9 +85,16 @@ export function fixCompositionPlan(request: unknown, manifest: AtomManifest): Pl
   const fixToken = (raw: unknown, path: string): unknown => {
     if (typeof raw !== 'string') return raw;
     let ref = raw.trim();
-    const varMatch = ref.match(/^var\(\s*(--[a-zA-Z0-9-]+)\s*\)$/);
-    if (varMatch) ref = varMatch[1];
-    else if (!ref.startsWith('--') && knownTokens.has(`--${ref}`)) ref = `--${ref}`;
+    // Same alias table validation uses: spacing-4 / color.primary /
+    // blue.600 / var(--x) repair to the one registered token they name.
+    const alias = knownTokens.has(ref) ? null : resolveTokenAlias(ref, knownTokens);
+    if (alias) ref = alias;
+    else {
+      // Typo inside var(--atom-color-primar): unwrap so the unique
+      // nearest-candidate repair below can still see the bare id.
+      const varMatch = ref.match(/^var\(\s*(--[a-zA-Z0-9-]+)\s*\)$/);
+      if (varMatch) ref = varMatch[1];
+    }
     if (ref.startsWith('--') && !knownTokens.has(ref)) {
       const near = uniqueNearest(ref, knownTokens);
       if (near) ref = near;
@@ -131,7 +141,10 @@ export function fixCompositionPlan(request: unknown, manifest: AtomManifest): Pl
     const mapped = components.find(
       (c) => c.id.toLowerCase() === raw.toLowerCase() || c.figma?.componentSetName === raw || c.name === raw
     );
-    const nearId = mapped?.id ?? uniqueNearest(raw, components.map((c) => c.id));
+    const nearId =
+      mapped?.id ??
+      resolveComponentAlias(raw, byId.keys()) ??
+      uniqueNearest(raw, components.map((c) => c.id));
     if (nearId) {
       fixes.push({ path, code: 'component-fixed', message: `component "${raw}" -> "${nearId}"` });
       return byId.get(nearId) ?? null;

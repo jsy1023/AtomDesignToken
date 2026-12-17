@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useCallback } from 'react';
+import React, { useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
+import { useDialogFocus } from './keyboardNav';
 
 export type OffcanvasPlacement = 'left' | 'right' | 'top' | 'bottom';
 export type OffcanvasSize = 'sm' | 'md' | 'lg' | 'full';
@@ -12,6 +13,8 @@ export interface OffcanvasProps {
   onClose: () => void;
   title?: React.ReactNode;
   description?: string;
+  /** Accessible name when no title is shown. */
+  'aria-label'?: string;
   placement?: OffcanvasPlacement;
   size?: OffcanvasSize;
   showCloseButton?: boolean;
@@ -32,6 +35,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   onClose,
   title,
   description,
+  'aria-label': ariaLabel,
   placement = 'right',
   size = 'md',
   showCloseButton = true,
@@ -46,27 +50,11 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   value,
   style,
 }) => {
-  // Handle Escape key
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (closeOnEscape && e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [closeOnEscape, onClose]
-  );
-
-  useEffect(() => {
-    if (inline) return;
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, inline, handleKeyDown]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  // Inline previews are not modal: no focus trap, scroll lock, or Escape.
+  useDialogFocus(panelRef, isOpen && !inline, onClose, closeOnEscape);
 
   // Size mappings based on placement
   const sizeClasses: Record<OffcanvasPlacement, Record<OffcanvasSize, string>> = {
@@ -108,7 +96,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   if (inline) {
     return (
       <div
-        className={`atom-u-w-full atom-u-max-w-md atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u- atom-u-overflow-hidden atom-u-flex atom-u-flex-col atom-u-transition-all ${className}`}
+        className={`atom-u-w-full atom-u-max-w-md atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden atom-u-flex atom-u-flex-col atom-u-transition-all ${className}`}
         style={style}
         data-component="offcanvas"
         data-type={componentType}
@@ -163,11 +151,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="atom-u-fixed atom-u-inset-0 atom-u-z-50 atom-u-flex atom-u-overflow-hidden"
-    >
+    <div className="atom-u-fixed atom-u-inset-0 atom-u-z-50 atom-u-flex atom-u-overflow-hidden">
       {/* Backdrop */}
       <div
         className={`atom-u-fixed atom-u-inset-0 atom-u-bg-black-40 atom-u-backdrop-blur-xs atom-u-transition-opacity atom-u-animate-in atom-u-fade-in atom-u-duration-200 ${backdropClassName}`}
@@ -177,7 +161,14 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
 
       {/* Slide-over Panel */}
       <div
-        className={`atom-u-fixed atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-bg-bg-primary atom-u-border-border-subtle atom-u- atom-u-overflow-hidden ${placementClasses[placement]} ${sizeClasses[placement][size]} ${className}`}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : (ariaLabel ?? '다이얼로그')}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={`atom-u-fixed atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-bg-bg-primary atom-u-border-border-subtle atom-u-overflow-hidden ${placementClasses[placement]} ${sizeClasses[placement][size]} ${className}`}
         style={style}
         data-component="offcanvas"
         data-type={componentType}
@@ -188,12 +179,12 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
           <div className="atom-u-p-4 atom-u-sm-p-5 atom-u-border-b atom-u-border-border-subtle atom-u-flex atom-u-items-start atom-u-justify-between atom-u-gap-3 atom-u-shrink-0">
             <div className="atom-u-min-w-0 atom-u-flex-1">
               {title && (
-                <h3 className="atom-u-font-bold atom-u-text-sm atom-u-sm-text-base atom-u-text-text-primary atom-u-tracking-tight">
+                <h3 id={titleId} className="atom-u-font-bold atom-u-text-sm atom-u-sm-text-base atom-u-text-text-primary atom-u-tracking-tight">
                   {title}
                 </h3>
               )}
               {description && (
-                <p className="atom-u-text-xs atom-u-text-text-secondary atom-u-mt-1 atom-u-leading-relaxed">
+                <p id={descriptionId} className="atom-u-text-xs atom-u-text-text-secondary atom-u-mt-1 atom-u-leading-relaxed">
                   {description}
                 </p>
               )}

@@ -16,6 +16,10 @@ const LAYOUT_STYLE: Record<string, string> = {
   radiusToken: 'borderRadius',
 };
 
+function escapeJsxAttr(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
 function escapeJsxText(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/{/g, '&#123;').replace(/}/g, '&#125;');
 }
@@ -31,54 +35,122 @@ function componentName(id: string, manifest: AtomManifest): string {
 // children) are mapped onto props each component actually accepts so the
 // emitted JSX typechecks against components/ui (verified by fixture test).
 const SUPPORTS_COMPONENT_TYPE = new Set(['Alert', 'Badge', 'Button', 'Chart', 'Input', 'Offcanvas', 'Sidebar', 'Toast']);
-const SUPPORTS_VARIANT = new Set(['Alert', 'Badge', 'Button', 'Chart', 'Modal', 'Nav', 'Offcanvas', 'Progress', 'Sidebar', 'ThemeSwitcher', 'Toast', 'TokenSelect']);
-const SUPPORTS_VARIABLE = new Set(['Alert', 'Badge', 'Button', 'Card', 'Input', 'Navbar', 'Sheet', 'Sidebar', 'ThemeSwitcher']);
-const NO_STYLE = new Set(['Avatar', 'BottomNav', 'Progress', 'Select', 'Separator', 'Sheet', 'Switch']);
-const NO_CHILDREN = new Set(['Avatar', 'BottomNav', 'Breadcrumb', 'Checkbox', 'Pagination', 'Progress', 'Rating', 'Select', 'Separator', 'Stepper', 'Switch']);
+const SUPPORTS_VARIANT = new Set(['Alert', 'Badge', 'BottomNav', 'Button', 'Chart', 'Nav', 'Progress', 'Sidebar', 'ThemeSwitcher', 'Toast', 'TokenSelect']);
+const SUPPORTS_VARIABLE = new Set(['Alert', 'Badge', 'Button', 'Card', 'Input', 'Navbar', 'Sheet', 'Sidebar']);
+// Plan props are generic (every manifest component lists variant/type/size/
+// status), but the real prop surfaces are not: emitting size/status/type
+// blindly produced JSX that does not compile for most components
+// (e.g. <Accordion size="md" />, <Button type="solid" />). Only emit a
+// plan prop when the component actually accepts it with that value.
+const SUPPORTS_SIZE: Record<string, string[]> = {
+  Avatar: ['sm', 'md', 'lg'], Button: ['sm', 'md', 'lg'],
+  Container: ['sm', 'md', 'lg', 'xl'], Modal: ['sm', 'md', 'lg', 'xl'],
+  Nav: ['sm', 'md', 'lg'], Offcanvas: ['sm', 'md', 'lg'],
+  Rating: ['sm', 'md', 'lg'], Sidebar: ['sm', 'md', 'lg'],
+  ThemeSwitcher: ['sm', 'md', 'lg'], ToggleGroup: ['sm', 'md'],
+  TokenSelect: ['sm', 'md', 'lg'],
+};
+const SUPPORTS_STATUS = new Set(['Alert', 'Badge', 'Button', 'Input', 'Toast']);
+const INTERACTIVE_STATUSES = new Set(['default', 'hover', 'active', 'focus', 'disabled', 'loading']);
+// Manifest variant names that are not valid values of the real variant prop.
+const VARIANT_VALUES: Record<string, string[]> = {
+  Chart: ['primary', 'secondary', 'success', 'danger', 'warning'],
+  Progress: ['primary', 'success'],
+  ThemeSwitcher: ['dropdown', 'pills', 'compact', 'floating'],
+  Toast: ['info', 'success', 'warning', 'danger', 'action-undo'],
+  TokenSelect: ['outlined', 'filled', 'subtle'],
+};
+const GENERIC_TYPES = new Set(['default-type', 'outlined-type']);
+const NO_STYLE = new Set([
+  'Accordion', 'Avatar', 'BottomNav', 'Breadcrumb', 'Calendar', 'Combobox',
+  'CommandPalette', 'DatePicker', 'DropdownMenu', 'Modal', 'Pagination',
+  'Progress', 'RadioGroup', 'Rating', 'Select', 'Separator', 'Sheet',
+  'Skeleton', 'Slider', 'Stepper', 'Switch', 'ToggleGroup', 'TokenSelect',
+  'Tooltip', 'Tree',
+]);
+const NO_CHILDREN = new Set([
+  'Accordion', 'Avatar', 'BottomNav', 'Breadcrumb', 'Calendar', 'Chart', 'Checkbox',
+  'Combobox', 'CommandPalette', 'DatePicker', 'DropdownMenu', 'Input',
+  'Pagination', 'Progress', 'RadioGroup', 'Rating', 'Select', 'Separator',
+  'Skeleton', 'Slider', 'Stepper', 'Switch', 'Textarea', 'ToggleGroup',
+  'ThemeSwitcher', 'TokenSelect', 'Tree',
+]);
+// File name is not always the exported component name.
+const EXPORT_NAME: Record<string, string> = { Radio: 'RadioGroup' };
 
-function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Set<string>): string[] {
-  const name = componentName(node.component, manifest);
-  used.add(name);
+function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Map<string, string>): string[] {
+  const fileName = componentName(node.component, manifest);
+  const name = EXPORT_NAME[fileName] ?? fileName;
+  used.set(name, fileName);
   const indent = '  '.repeat(depth);
   const attrs: string[] = [];
   const text = typeof node.props?.children === 'string' ? node.props.children : null;
   for (const [key, value] of Object.entries(node.props ?? {})) {
     if (key === 'children') continue;
     if (key === 'componentType' && !SUPPORTS_COMPONENT_TYPE.has(name)) continue;
-    if (key === 'variant' && !SUPPORTS_VARIANT.has(name)) {
-      if (SUPPORTS_VARIABLE.has(name)) attrs.push(`variable="${String(value)}"`);
+    if (key === 'type') {
+      // Plan "type" is the design type; it maps to componentType where the
+      // component has one, and is dropped otherwise (never emit type=,
+      // which collides with the HTML type attribute on Button/Input).
+      if (SUPPORTS_COMPONENT_TYPE.has(name) && !GENERIC_TYPES.has(String(value))
+        && node.props?.componentType === undefined) {
+        attrs.push(`componentType="${escapeJsxAttr(String(value))}"`);
+      }
       continue;
     }
-    if (key === 'variant' && name === 'Separator') continue;
-    attrs.push(typeof value === 'string' ? `${key}="${value}"` : `${key}={${JSON.stringify(value)}}`);
+    if (key === 'size' && !SUPPORTS_SIZE[name]?.includes(String(value))) continue;
+    if (key === 'status' && !(SUPPORTS_STATUS.has(name) && INTERACTIVE_STATUSES.has(String(value)))) continue;
+    if (key === 'variable' && !SUPPORTS_VARIABLE.has(name)) continue;
+    if (key === 'variant' && !SUPPORTS_VARIANT.has(name)) {
+      if (SUPPORTS_VARIABLE.has(name) && node.props?.variable === undefined) {
+        attrs.push(`variable="${escapeJsxAttr(String(value))}"`);
+      }
+      continue;
+    }
+    if (key === 'variant' && VARIANT_VALUES[name] && !VARIANT_VALUES[name].includes(String(value))) continue;
+    attrs.push(typeof value === 'string' ? `${key}="${escapeJsxAttr(value)}"` : `${key}={${JSON.stringify(value)}}`);
   }
   // Required-prop defaults / children mapping so output compiles as-is.
+  if (name === 'Accordion') {
+    attrs.push(`items={[{ id: 'item-1', title: ${JSON.stringify(text ?? '항목')}, content: '' }]}`);
+  }
+  if (name === 'Chart') attrs.push('data={[]}');
+  if (name === 'Combobox' || name === 'RadioGroup' || name === 'ToggleGroup' || name === 'TokenSelect') {
+    attrs.push('options={[]}');
+  }
+  if (name === 'CommandPalette') attrs.push('items={[]}');
+  if (name === 'DropdownMenu') attrs.push(`trigger={${JSON.stringify(text ?? '메뉴')}}`, 'items={[]}');
+  if (name === 'Modal' || name === 'Offcanvas') attrs.push('isOpen={false}', 'onClose={() => {}}');
+  if (name === 'Slider') attrs.push('value={0}');
+  if (name === 'Tooltip') attrs.push(`content={${JSON.stringify(text ?? '')}}`);
+  if (name === 'Tree') attrs.push('data={[]}');
   if (name === 'Select') attrs.push('options={[]}');
   if (name === 'Switch') attrs.push('checked={false}');
   if (name === 'Progress') attrs.push('value={0}');
   // Dogfood round 3: a generated screen must not mount with the sheet
   // already open covering the form; start closed, wire state in the app.
   if (name === 'Sheet') attrs.push('isOpen={false}', 'onClose={() => {}}');
-  if (name === 'Avatar' && text) attrs.push(`fallback="${text}"`);
-  if (name === 'Checkbox' && text) attrs.push(`label="${text}"`);
+  if (name === 'Avatar' && text) attrs.push(`fallback="${escapeJsxAttr(text)}"`);
+  if (name === 'Checkbox' && text) attrs.push(`label="${escapeJsxAttr(text)}"`);
+  if ((name === 'Switch' || name === 'Progress') && text) attrs.push(`aria-label="${escapeJsxAttr(text)}"`);
   if (name === 'Separator') {
     const v = node.props?.variant;
     if (v === 'horizontal' || v === 'vertical') attrs.push(`orientation="${v}"`);
   }
   if (name === 'Breadcrumb') {
     const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
-    const items = labels.map((label) => `{ label: '${label}' }`).join(', ');
+    const items = labels.map((label) => `{ label: ${JSON.stringify(label)} }`).join(', ');
     attrs.push(`items={[${items}]}`);
   }
   if (name === 'Rating') attrs.push('value={0}');
   if (name === 'Stepper') {
     const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
-    attrs.push(`steps={[${labels.map((l) => `'${l}'`).join(', ')}]}`, 'current={0}');
+    attrs.push(`steps={[${labels.map((l) => JSON.stringify(l)).join(', ')}]}`, 'current={0}');
   }
   if (name === 'Pagination') attrs.push('currentPage={1}', 'totalPages={1}');
   if (name === 'BottomNav') {
     const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
-    const items = labels.map((label, i) => `{ id: 'item-${i}', label: '${label}' }`).join(', ');
+    const items = labels.map((label, i) => `{ id: 'item-${i}', label: ${JSON.stringify(label)} }`).join(', ');
     attrs.push(`items={[${items}]}`, `value="item-0"`, 'onValueChange={() => {}}');
   }
   const styleEntries = NO_STYLE.has(name) ? [] : Object.entries(node.layout ?? {})
@@ -87,7 +159,9 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   if (styleEntries.length > 0) attrs.push(`style={{ ${styleEntries.join(', ')} }}`);
   const attrText = attrs.length > 0 ? ` ${attrs.join(' ')}` : '';
   const childNodes = [...(node.children ?? []), ...Object.values(node.slots ?? {}).flat()];
-  const showText = text && !NO_CHILDREN.has(name) ? text : null;
+  const NEEDS_CHILDREN = new Set(['Modal', 'Offcanvas', 'Sheet', 'Tooltip']);
+  const showText = text && !NO_CHILDREN.has(name) ? text
+    : NEEDS_CHILDREN.has(name) && childNodes.length === 0 ? (text ?? '내용') : null;
   if (childNodes.length === 0) {
     if (name === 'Switch' && text) {
       return [`${indent}<><${name}${attrText} />${escapeJsxText(text)}</>`];
@@ -103,16 +177,96 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   return lines;
 }
 
-/** Emits a self-contained React component module from a validated plan. */
-export function planToReactCode(plan: CompositionPlan, manifest: AtomManifest): string {
+/**
+ * Component ids the plan uses that are registered but not installed in
+ * this project (manifest `installed: false`, e.g. after a minimal-preset
+ * init). Generated imports of these fail to compile until added, so the
+ * codegen header and CLI must name the exact `add` command instead of
+ * leaving the user with a module-not-found error.
+ */
+export function missingInstalledComponents(plan: CompositionPlan, manifest: AtomManifest): string[] {
   const used = new Set<string>();
+  const walk = (node: CompositionNode) => {
+    used.add(node.component);
+    for (const child of node.children ?? []) walk(child);
+    for (const slotNodes of Object.values(node.slots ?? {})) for (const child of slotNodes) walk(child);
+  };
+  walk(plan.root);
+  return [...used]
+    .filter((id) => manifest.components.find((c) => c.id === id)?.installed === false)
+    .sort();
+}
+
+export type AtAliasStatus = 'ok' | 'missing' | 'wrong-target';
+
+/** Exact tsconfig fragment that makes the generated `@/components/ui/*` imports resolve. */
+export const AT_ALIAS_FIX = '"compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"] } }';
+
+function normalizeConfigPath(value: string): string {
+  const segments: string[] = [];
+  for (const segment of value.replace(/\\/g, '/').split('/')) {
+    if (!segment || segment === '.') continue;
+    if (segment === '*') continue;
+    if (segment === '..') segments.pop();
+    else segments.push(segment);
+  }
+  return segments.join('/');
+}
+
+/**
+ * Whether a tsconfig/jsconfig maps `@/*` to the project root, which is
+ * where init installs `components/ui`. A fresh init creates no tsconfig,
+ * and the common Next.js `src/` layout maps `@/*` to `./src/*`; in both
+ * cases the generated imports fail with TS2307 and no hint why, so the
+ * CLI must check before emitting code that cannot compile as-is.
+ */
+export function atAliasStatus(configText: string | null | undefined): AtAliasStatus {
+  if (!configText) return 'missing';
+  let parsed: { compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> } } | null = null;
+  try {
+    // tsconfig is JSONC: strip comments and trailing commas before parsing.
+    const json = configText
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1')
+      .replace(/,\s*([}\]])/g, '$1');
+    parsed = JSON.parse(json);
+  } catch { /* fall through to the regex probe below */ }
+  let targets = parsed?.compilerOptions?.paths?.['@/*'];
+  let baseUrl = parsed?.compilerOptions?.baseUrl ?? '.';
+  if (!targets) {
+    const match = configText.match(/"@\/\*"\s*:\s*\[\s*"([^"]+)"/);
+    if (!match) return 'missing';
+    targets = [match[1]];
+    baseUrl = configText.match(/"baseUrl"\s*:\s*"([^"]+)"/)?.[1] ?? '.';
+  }
+  const resolvesToRoot = targets.some(
+    (target) => normalizeConfigPath(`${baseUrl}/${target}`) === '',
+  );
+  return resolvesToRoot ? 'ok' : 'wrong-target';
+}
+
+/** Emits a self-contained React component module from a validated plan. */
+export function planToReactCode(
+  plan: CompositionPlan,
+  manifest: AtomManifest,
+  options?: { aliasStatus?: AtAliasStatus },
+): string {
+  const used = new Map<string, string>();
   const body = renderNode(plan.root, manifest, 2, used);
-  const imports = [...used].sort().map((name) => `import { ${name} } from '@/components/ui/${name}';`);
+  const imports = [...used.entries()].sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, fileName]) => `import { ${name} } from '@/components/ui/${fileName}';`);
   const fnName = plan.id.split(/[^A-Za-z0-9]+/).filter(Boolean)
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('') || 'AtomPlan';
+  const missing = missingInstalledComponents(plan, manifest);
   return [
     `// Generated by \`atomsystem plan --code\` from plan "${plan.id}" (manifest ${manifest.contentHash.slice(0, 12)}).`,
     '// Only registered components/props/tokens; edit the plan, not this file.',
+    ...(missing.length > 0
+      ? [`// ⚠️ Not installed yet: ${missing.join(', ')} — run: npx atomsystem add ${missing.join(' ')}`]
+      : []),
+    ...(options?.aliasStatus && options.aliasStatus !== 'ok'
+      ? [`// ⚠️ The '@/components/ui/*' imports below need a tsconfig path alias mapping @ to the project root (components install at components/ui): ${AT_ALIAS_FIX}`]
+      : []),
     ...imports,
     '',
     `export function ${fnName}() {`,

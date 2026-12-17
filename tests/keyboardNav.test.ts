@@ -26,9 +26,11 @@ describe('keyboard navigation', () => {
     expect(read('Tabs.tsx')).toContain('tabIndex={props.tabIndex');
     expect(read('BottomNav.tsx')).toContain('nextNavIndex');
     const sheet = read('Sheet.tsx');
-    expect(sheet).toContain('trapTabIndex');
-    expect(sheet).toContain('previouslyFocused');
-    expect(sheet).toContain("e.key === 'Escape'");
+    expect(sheet).toContain('useDialogFocus(panelRef');
+    const nav = read('keyboardNav.ts');
+    expect(nav).toContain('trapTabIndex(e.shiftKey');
+    expect(nav).toContain('previouslyFocused');
+    expect(nav).toContain("e.key === 'Escape'");
   });
   it('CLI add copies the keyboardNav support module and button deps', () => {
     const cli = fs.readFileSync(path.join(process.cwd(), 'lib/services/componentDeps.ts'), 'utf-8');

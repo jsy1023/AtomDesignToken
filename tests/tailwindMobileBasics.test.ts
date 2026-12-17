@@ -5,9 +5,11 @@ import { BottomNav } from '../components/ui/BottomNav';
 
 const root = process.cwd();
 describe('tailwind + mobile basics', () => {
-  it('documents Tailwind prerequisite in README and init output', () => {
-    expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('Prerequisite: Tailwind CSS');
-    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain('Components use Tailwind CSS utility classes');
+  it('documents Tailwind as optional in README and init output', () => {
+    expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('Tailwind CSS (optional)');
+    expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('components and blocks render with atom CSS only');
+    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain('blocks render with atom CSS only');
+    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).not.toContain('blocks still use Tailwind');
     expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('postcss.config.mjs');
     expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('"@tailwindcss/postcss": {}');
     expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain('postcss.config.mjs');

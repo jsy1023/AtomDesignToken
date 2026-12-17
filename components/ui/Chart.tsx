@@ -49,6 +49,7 @@ export const Chart: React.FC<ChartProps> = ({
   value,
   className = '',
   style,
+  'aria-label': ariaLabel,
   ...rest
 }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -79,7 +80,9 @@ export const Chart: React.FC<ChartProps> = ({
     );
   }
 
-  if (!data || data.length === 0) {
+  const points = (data ?? []).filter((d) => Number.isFinite(d.value));
+
+  if (points.length === 0) {
     return (
       <div
         className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-center atom-u-p-6 atom-u-rounded-radius atom-u-bg-bg-secondary-30 atom-u-border atom-u-border-border-subtle atom-u-text-xs atom-u-text-text-muted ${className}`}
@@ -91,11 +94,16 @@ export const Chart: React.FC<ChartProps> = ({
     );
   }
 
-  const values = data.map((d) => d.value);
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-  const minVal = rawMin === rawMax ? (rawMin > 0 ? 0 : rawMin - 10) : rawMin * 0.95;
-  const maxVal = rawMin === rawMax ? (rawMax > 0 ? rawMax * 1.5 : 10) : rawMax * 1.05;
+  const values = points.map((d) => d.value);
+  // Bars and areas are read against a zero baseline, so zero is always in
+  // range; lines get range-based padding. (Multiplicative padding clipped
+  // negative values: -100 * 0.95 put the axis floor above the data.)
+  const rawMin = type === 'line' ? Math.min(...values) : Math.min(0, ...values);
+  const rawMax = type === 'line' ? Math.max(...values) : Math.max(0, ...values);
+  const rawRange = rawMax - rawMin;
+  const pad = rawRange === 0 ? Math.max(1, Math.abs(rawMax) * 0.1) : rawRange * 0.05;
+  const minVal = type !== 'line' && rawMin === 0 ? 0 : rawMin - pad;
+  const maxVal = type !== 'line' && rawMax === 0 ? 0 : rawMax + pad;
   const valRange = maxVal - minVal || 1;
 
   const svgWidth = 600;
@@ -109,29 +117,35 @@ export const Chart: React.FC<ChartProps> = ({
   const chartInnerHeight = svgHeight - paddingTop - paddingBottom;
 
   const getX = (index: number) => {
-    if (data.length <= 1) return paddingLeft + chartInnerWidth / 2;
-    return paddingLeft + (index / (data.length - 1)) * chartInnerWidth;
+    if (points.length <= 1) return paddingLeft + chartInnerWidth / 2;
+    return paddingLeft + (index / (points.length - 1)) * chartInnerWidth;
   };
 
   const getY = (val: number) => {
     return paddingTop + chartInnerHeight - ((val - minVal) / valRange) * chartInnerHeight;
   };
 
+  // Bars occupy equal slots so the first/last bar is not clipped at the edge.
+  const getBarX = (index: number) => paddingLeft + ((index + 0.5) / points.length) * chartInnerWidth;
+  const getCenterX = (index: number) => (type === 'bar' ? getBarX(index) : getX(index));
+  const zeroY = getY(Math.min(Math.max(0, minVal), maxVal));
+
   // Generate SVG path for line/area
-  const linePoints = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.value)}`).join(' ');
-  const areaPath = `${linePoints} L ${getX(data.length - 1)} ${paddingTop + chartInnerHeight} L ${getX(0)} ${paddingTop + chartInnerHeight} Z`;
+  const linePoints = points.map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.value)}`).join(' ');
+  const areaPath = `${linePoints} L ${getX(points.length - 1)} ${zeroY} L ${getX(0)} ${zeroY} Z`;
 
   // Grid levels (4 horizontal lines)
   const gridLevels = [0, 0.33, 0.66, 1];
 
-  const hoveredItem = hoveredIndex !== null && data[hoveredIndex] ? data[hoveredIndex] : null;
+  const hoveredItem = hoveredIndex !== null && points[hoveredIndex] ? points[hoveredIndex] : null;
+  const summary = ariaLabel ?? `${type} chart: ${points.map((d) => `${d.label} ${d.value.toLocaleString()}`).join(', ')}`;
 
   return (
     <div
       className={`atom-u-relative atom-u-w-full atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-p-2 atom-u-overflow-hidden atom-u-transition-all ${disabled ? 'atom-u-opacity-40 atom-u-pointer-events-none' : ''} ${className}`}
       style={style}
       role="graphics-document"
-      aria-label="Interactive Data Chart"
+      aria-label={summary}
       data-component="chart"
       data-type={componentType}
       data-value={value}
@@ -174,13 +188,17 @@ export const Chart: React.FC<ChartProps> = ({
             );
           })}
 
+        {minVal < 0 && maxVal > 0 && (
+          <line x1={paddingLeft} y1={zeroY} x2={svgWidth - paddingRight} y2={zeroY} stroke="var(--border-strong)" strokeWidth="1" />
+        )}
+
         {/* 2. Bar Chart Representation */}
         {type === 'bar' &&
-          data.map((d, i) => {
-            const barW = Math.max(12, (chartInnerWidth / data.length) * 0.55);
-            const x = getX(i) - barW / 2;
-            const y = getY(d.value);
-            const barH = paddingTop + chartInnerHeight - y;
+          points.map((d, i) => {
+            const barW = Math.min(64, Math.max(4, (chartInnerWidth / points.length) * 0.55));
+            const x = getBarX(i) - barW / 2;
+            const y = Math.min(getY(d.value), zeroY);
+            const barH = Math.abs(zeroY - getY(d.value));
             const isHovered = hoveredIndex === i;
 
             return (
@@ -194,8 +212,13 @@ export const Chart: React.FC<ChartProps> = ({
                   fill={isHovered ? activeStroke : activeFill}
                   opacity={isHovered ? 1 : 0.85}
                   className="atom-u-transition-all atom-u-duration-150 atom-u-cursor-pointer"
+                  tabIndex={disabled ? -1 : 0}
+                  role="img"
+                  aria-label={`${d.label}: ${d.value.toLocaleString()}`}
                   onMouseEnter={() => setHoveredIndex(i)}
                   onMouseLeave={() => setHoveredIndex(null)}
+                  onFocus={() => setHoveredIndex(i)}
+                  onBlur={() => setHoveredIndex(null)}
                 />
               </g>
             );
@@ -220,13 +243,13 @@ export const Chart: React.FC<ChartProps> = ({
 
         {/* 5. Points & Interactive Target Circles */}
         {(type === 'line' || type === 'area') &&
-          data.map((d, i) => {
+          points.map((d, i) => {
             const cx = getX(i);
             const cy = getY(d.value);
             const isHovered = hoveredIndex === i;
 
             return (
-              <g key={i} className="atom-u-cursor-pointer" onMouseEnter={() => setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)}>
+              <g key={i} className="atom-u-cursor-pointer" tabIndex={disabled ? -1 : 0} role="img" aria-label={`${d.label}: ${d.value.toLocaleString()}`} onMouseEnter={() => setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)} onFocus={() => setHoveredIndex(i)} onBlur={() => setHoveredIndex(null)}>
                 {/* Invisible large hit area */}
                 <circle cx={cx} cy={cy} r="14" fill="transparent" />
 
@@ -239,7 +262,7 @@ export const Chart: React.FC<ChartProps> = ({
                     fill="var(--bg-primary)"
                     stroke={activeStroke}
                     strokeWidth={isHovered ? '2.5' : '2'}
-                    className="atom-u-transition-all atom-u-duration-150 atom-u-"
+                    className="atom-u-transition-all atom-u-duration-150"
                   />
                 )}
               </g>
@@ -248,8 +271,8 @@ export const Chart: React.FC<ChartProps> = ({
 
         {/* 6. X-Axis Labels */}
         {showLabels &&
-          data.map((d, i) => {
-            const x = getX(i);
+          points.map((d, i) => {
+            const x = getCenterX(i);
             const y = svgHeight - 8;
             const isHovered = hoveredIndex === i;
 
@@ -273,9 +296,9 @@ export const Chart: React.FC<ChartProps> = ({
       {/* Floating Tooltip */}
       {showTooltip && hoveredItem && hoveredIndex !== null && (
         <div
-          className="atom-u-absolute atom-u-z-10 atom-u-px-2-5 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-bg-bg-primary atom-u-border atom-u-border-border-strong atom-u-text-11px atom-u- atom-u-pointer-events-none atom-u-transform atom-u-translate-x-1-2 atom-u-translate-y-full atom-u-transition-all atom-u-duration-75"
+          className="atom-u-absolute atom-u-z-10 atom-u-px-2-5 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-bg-bg-primary atom-u-border atom-u-border-border-strong atom-u-text-11px atom-u-pointer-events-none atom-u-transform atom-u-translate-x-1-2 atom-u-translate-y-full atom-u-transition-all atom-u-duration-75"
           style={{
-            left: `${(getX(hoveredIndex) / svgWidth) * 100}%`,
+            left: `${(getCenterX(hoveredIndex) / svgWidth) * 100}%`,
             top: `${(getY(hoveredItem.value) / svgHeight) * 100 - 8}%`,
           }}
         >

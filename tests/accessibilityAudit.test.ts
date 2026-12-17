@@ -10,7 +10,7 @@ describe('accessibility audit',()=>{
  });
  it('Sheet dialog is labelled by title and Escape closes',()=>{
    const s=read('Sheet.tsx');
-   expect(s).toContain('aria-label={title}'); expect(s).toContain("e.key === 'Escape'");
+   expect(s).toContain('aria-labelledby={title ? titleId : undefined}'); expect(s).toContain('useDialogFocus(panelRef');
  });
  it('Slider accepts aria-label',()=>{
    const s=read('Slider.tsx');

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { InteractiveChatBlock } from '@/components/blocks/InteractiveChatBlock';
+import { useI18n } from '@/lib/i18n';
 import { EnterpriseDashboardUseCase } from '@/components/usecases/EnterpriseDashboardUseCase';
 import {
   BlogEditorScreen,
@@ -24,6 +25,7 @@ interface PatternInteractiveScreenProps {
 }
 
 export function PatternInteractiveScreen({ patternId }: PatternInteractiveScreenProps) {
+  const { locale } = useI18n();
   return (
     <div className="w-full h-full text-(--text-primary) p-4 overflow-y-auto">
       {patternId === 'saas-dashboard' && (
@@ -33,7 +35,7 @@ export function PatternInteractiveScreen({ patternId }: PatternInteractiveScreen
       )}
       {patternId === 'chat-support' && (
         <div className="max-w-md mx-auto h-full flex flex-col justify-center">
-          <InteractiveChatBlock />
+          <InteractiveChatBlock locale={locale} />
         </div>
       )}
       {patternId === 'kyc-verification' && <KycVerificationScreen />}

@@ -28,6 +28,7 @@ import {
 import {
   AI_INSTRUCTION_TARGETS,
   aiInstructionsInSync,
+  refreshAiInstructions,
   renderAiInstructions,
   upsertAiInstructions,
   type AiInstructionTarget,
@@ -39,7 +40,8 @@ import {
   planCompositionAssembly,
   validateCompositionRequest,
 } from '../packages/figma-plugin/src/compositionPlan';
-import { planToReactCode } from '../lib/services/planCodegen';
+import { nearestName } from '../packages/figma-plugin/src/nameSuggestion';
+import { AT_ALIAS_FIX, atAliasStatus, missingInstalledComponents, planToReactCode } from '../lib/services/planCodegen';
 import { fixCompositionPlan, formatPlanFixLines } from '../lib/services/planFix';
 import { diffCompositionPlans, formatPlanDiffLines } from '../lib/services/planDiff';
 import { auditTokenUsage, formatTokenAuditLines } from '../lib/services/tokenAudit';
@@ -48,10 +50,11 @@ import { formatTokenRenameLines, planTokenRename } from '../lib/services/tokenRe
 import { auditTokenContrast, formatContrastLines, primaryContrastOptions, formatPrimaryContrastOptions } from '../lib/services/tokenContrast';
 import { exportFigmaVariables } from '../lib/services/figmaVariablesExport';
 import { measureBundle, formatBundleLines } from '../lib/services/bundleSize';
-import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, supportModuleImports } from '../lib/services/componentDeps';
+import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, resolveAddName, supportModuleImports } from '../lib/services/componentDeps';
 import { REQUIRED_RELEASE_DOCS, evaluateReleaseReadiness, formatReleaseLines } from '../lib/services/releaseChecklist';
 import { formatJudgmentLines, parseJudgments, summarizeJudgments } from '../lib/services/judgmentFeedback';
 import { generateMigrationGuide } from '../lib/services/migrationGuide';
+import { RECIPES, formatRecipeDetailLines, formatRecipeListLines, recipeComponents, recipeTemplatePath, resolveRecipe } from '../lib/services/recipes';
 import {
   INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags,
   previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit,
@@ -74,13 +77,20 @@ const args = process.argv.slice(2);
 const command = args[0] || 'help';
 const targetName = args[1];
 
-function copyFileSafe(src: string, dest: string, label: string) {
+function copyFileSafe(src: string, dest: string, label: string, opts: { keepExisting?: boolean } = {}): boolean {
   const targetDir = path.dirname(dest);
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
   }
+  // Installed files belong to the user (they edit the copies in place).
+  // Never silently overwrite one; --force is the explicit opt-in.
+  if (opts.keepExisting && fs.existsSync(dest)) {
+    console.log(`  ↷ ${label} -> ${path.relative(process.cwd(), dest)} (already exists, kept your file; use --force to overwrite)`);
+    return false;
+  }
   fs.copyFileSync(src, dest);
   console.log(`  ✓ ${label} -> ${path.relative(process.cwd(), dest)}`);
+  return true;
 }
 
 function refreshManifest(cwd: string, port?: number, tailwind?: boolean): { manifest: AtomManifest; templateErrors: string[] } {
@@ -88,19 +98,40 @@ function refreshManifest(cwd: string, port?: number, tailwind?: boolean): { mani
   const result = writeAtomManifest(cwd, registry, { ...(port ? { port } : {}), ...(tailwind !== undefined ? { tailwind } : {}) });
   console.log(`  ✓ Manifest (atom.manifest.json) -> ${result.relPath}`);
   result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
+  // The generated AI instruction block embeds the manifest hash, so any
+  // manifest rewrite (add, block add, token build) stales it. Refresh the
+  // instruction files that already exist in the same step, otherwise the
+  // documented init -> add -> check flow fails its own check. Missing
+  // files are not created here; init seeds them explicitly.
+  const updated = refreshAiInstructions(
+    result.manifest,
+    (file) => {
+      const abs = path.join(cwd, file);
+      return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : null;
+    },
+    (file, content) => fs.writeFileSync(path.join(cwd, file), content),
+  ).filter((status) => status.updated);
+  updated.forEach((status) => console.log(`  ✓ AI Instructions (${status.file}) -> regenerated block`));
   return { manifest: result.manifest, templateErrors: result.templateErrors };
 }
 
 async function resolveTailwindChoice(): Promise<boolean> {
   if (args.includes('--no-tailwind')) return false;
   if (args.includes('--tailwind')) return true;
+  // Re-init keeps the project's recorded choice; only an explicit flag
+  // changes it. Fresh projects default to atom CSS only: every packaged
+  // component and block renders without Tailwind, so defaulting to
+  // Tailwind sent new users to install a dependency nothing packaged
+  // needs. The flag only records whether the user's own code uses it.
+  const existing = readAtomManifest(process.cwd())?.styling?.tailwind;
+  if (existing !== undefined) return existing;
   if (process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser')) {
     const { tailwind } = await inquirer.prompt([
-      { type: 'confirm', name: 'tailwind', message: 'Use Tailwind CSS utilities? (No = atom CSS only)', default: true },
+      { type: 'confirm', name: 'tailwind', message: 'Use Tailwind CSS utilities in your own code? (No = atom CSS only; packaged components and blocks need no Tailwind either way)', default: false },
     ]);
     return Boolean(tailwind);
   }
-  return true;
+  return false;
 }
 
 /**
@@ -184,6 +215,10 @@ async function resolveInitComponents(): Promise<string[]> {
 }
 
 async function handleInit() {
+  // Re-running init in an existing project must not silently discard the
+  // user's edited SSOT/CSS/specs (their brand colors live in tokens.json).
+  // Like `add`, existing installed files are kept unless --force.
+  const force = args.includes('--force') || args.includes('--overwrite');
   const tailwind = await resolveTailwindChoice();
   const selectedComponents = await resolveInitComponents();
   const cwd = process.cwd();
@@ -210,7 +245,7 @@ async function handleInit() {
   // 2. Install AI Agent Skill
   const srcSkill = path.join(PKG_ROOT, 'skills', 'atomsystem.skill.md');
   if (fs.existsSync(srcSkill)) {
-    copyFileSafe(srcSkill, path.join(cwd, '.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)');
+    copyFileSafe(srcSkill, path.join(cwd, '.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)', { keepExisting: !force });
   }
 
   // 3. Install 4-Tier Specifications
@@ -223,14 +258,14 @@ async function handleInit() {
 
   specs.forEach((s) => {
     if (fs.existsSync(s.src)) {
-      copyFileSafe(s.src, s.dest, s.label);
+      copyFileSafe(s.src, s.dest, s.label, { keepExisting: !force });
     }
   });
 
   // 4. Install unified token SSOT (palette · theme · components) & Zero-Runtime CSS
   const srcToken = path.join(PKG_ROOT, 'tokens', 'tokens.json');
   if (fs.existsSync(srcToken)) {
-    copyFileSafe(srcToken, path.join(cwd, 'tokens', 'tokens.json'), 'Unified Token SSOT (tokens/tokens.json)');
+    copyFileSafe(srcToken, path.join(cwd, 'tokens', 'tokens.json'), 'Unified Token SSOT (tokens/tokens.json)', { keepExisting: !force });
   } else {
     const { registry } = loadProjectRegistry(cwd);
     saveProjectRegistry(cwd, registry);
@@ -239,7 +274,7 @@ async function handleInit() {
 
   const srcCss = path.join(PKG_ROOT, 'css', 'atom-ui.css');
   if (fs.existsSync(srcCss)) {
-    copyFileSafe(srcCss, path.join(cwd, 'css', 'atom-ui.css'), 'Zero-Runtime Semantic CSS (css/atom-ui.css)');
+    copyFileSafe(srcCss, path.join(cwd, 'css', 'atom-ui.css'), 'Zero-Runtime Semantic CSS (css/atom-ui.css)', { keepExisting: !force });
   }
 
   // 5. Auto-link local css/atom-ui.css into the project's global CSS
@@ -272,6 +307,7 @@ async function handleInit() {
     const preview = previewSelection(selectedComponents);
     console.log(`\n🧩 컴포넌트 ${preview.selected.length}개 선택 (의존성 포함 ${preview.installOrder.length}개 설치)`);
     for (const id of preview.installOrder) installUiComponent(cwd, id);
+    warnMissingExternalPackages(cwd, componentSources(preview.installOrder));
   }
   const initPortArg = args.find((a) => a.startsWith('--port='));
   // No explicit --port: keep the port already persisted in the manifest
@@ -287,14 +323,18 @@ async function handleInit() {
     const rel = AI_INSTRUCTION_TARGETS[target];
     const file = path.join(cwd, rel);
     const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+    // refreshManifest above already regenerated files that existed; only
+    // seed/print here when the block is actually missing or stale, so
+    // init output does not list every instruction file twice.
+    if (existing && aiInstructionsInSync(existing, manifest)) continue;
     fs.writeFileSync(file, upsertAiInstructions(existing, block));
     console.log(`  ✓ AI Instructions (${rel}) -> generated block (manifest ${manifest.contentHash.slice(0, 12)})`);
   }
 
   console.log('\n✨ AtomSystem base files initialized!');
   if (!tailwind) {
-    console.log('  ℹ No-Tailwind mode: components render with atom CSS only (css/atom-ui.css). Migrated components need no Tailwind; check `atomsystem add` warnings for components still using utilities.');
-  } else console.log('  ℹ Components use Tailwind CSS utility classes: install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS, otherwise layout utilities will not render.');
+    console.log('  ℹ No-Tailwind mode: packaged components and blocks render with atom CSS only (css/atom-ui.css); no Tailwind install needed.');
+  } else console.log('  ℹ Tailwind mode recorded for your own utility classes. Packaged components and blocks render with atom CSS only and need no Tailwind; to use Tailwind in your own code, install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS.');
 
   const openStudio = shouldOpenStudioOnInit(args, process.stdin.isTTY, process.stdout.isTTY);
   const portArg = args.find((a) => a.startsWith('--port='));
@@ -302,12 +342,16 @@ async function handleInit() {
   const port = portArg ? parseInt(portArg.split('=')[1], 10) : undefined;
 
   console.log('\n👉 다음 단계');
-  console.log('  1. 전역 CSS에 추가:  @import "./css/atom-ui.css";');
+  if (linkResult.updatedFiles.length > 0 || linkResult.alreadyLinkedFiles.length > 0) {
+    console.log('  1. 전역 CSS 연결 완료: css/atom-ui.css가 이미 연결돼 있어요.');
+  } else {
+    console.log('  1. 전역 CSS에 추가:  @import "./css/atom-ui.css";');
+  }
   if (selectedComponents.length > 0) {
     const first = COMPONENT_MAP[selectedComponents[0]]?.replace(/\.tsx$/, '') ?? 'Button';
     console.log(`  2. 컴포넌트 사용:     import { ${first} } from "./components/ui/${first}";`);
   } else {
-    console.log('  2. 컴포넌트 추가:     npx atomsystem add button');
+    console.log('  2. 목적으로 시작:     npx atomsystem recipe  (예: recipe login --apply)');
   }
   console.log('  3. 토큰 스튜디오:     npx atomsystem studio');
   console.log('  4. 규칙 검증:         npx atomsystem check\n');
@@ -321,8 +365,13 @@ async function handleInit() {
   startLocalTokenStudio({ port, cwd, openBrowser: true, onboarding: true });
 }
 
-function installUiComponent(cwd: string, compKey: string, visited = new Set<string>()): boolean {
-  if (visited.has(compKey)) return true;
+function installUiComponent(
+  cwd: string,
+  compKey: string,
+  visited = new Set<string>(),
+  force = false
+): 'installed' | 'kept' | false {
+  if (visited.has(compKey)) return 'kept';
   visited.add(compKey);
 
   const fileName = COMPONENT_MAP[compKey];
@@ -330,7 +379,7 @@ function installUiComponent(cwd: string, compKey: string, visited = new Set<stri
 
   // Install sibling UI dependencies first
   for (const dep of COMPONENT_DEPS[compKey] || []) {
-    installUiComponent(cwd, dep, visited);
+    installUiComponent(cwd, dep, visited, force);
   }
 
   const src = path.join(PKG_ROOT, 'components', 'ui', fileName);
@@ -350,19 +399,28 @@ function installUiComponent(cwd: string, compKey: string, visited = new Set<stri
   if (path.resolve(cwd) !== path.resolve(PKG_ROOT)) {
     code = code.replace(/from\s+['"]\.\.\/\.\.\/lib\/[^'"]+['"]/g, "from 'atomsystem'");
   }
-  fs.writeFileSync(dest, code, 'utf-8');
+  // The installed copy is the user's to edit. Re-adding a component (or
+  // adding another one that depends on it) must not silently discard
+  // those edits; only --force overwrites.
+  const keptExisting = !force && fs.existsSync(dest);
+  if (keptExisting) {
+    console.log(`  ↷ Component (${fileName}) -> ${path.relative(cwd, dest)} (already exists, kept your file; use --force to overwrite)`);
+  } else {
+    fs.writeFileSync(dest, code, 'utf-8');
+    console.log(`  ✓ Component (${fileName}) -> ${path.relative(cwd, dest)}`);
+  }
   // Sibling support modules imported by some components (keyboard navigation).
   for (const supportFile of supportModuleImports(code)) {
     const supportSrc = path.join(PKG_ROOT, 'components', 'ui', supportFile);
-    if (fs.existsSync(supportSrc)) {
-      fs.copyFileSync(supportSrc, path.join(uiDir, supportFile));
+    const supportDest = path.join(uiDir, supportFile);
+    if (fs.existsSync(supportSrc) && (force || !fs.existsSync(supportDest))) {
+      fs.copyFileSync(supportSrc, supportDest);
     }
   }
-  console.log(`  ✓ Component (${fileName}) -> ${path.relative(cwd, dest)}`);
 
   const pascalName = fileName.replace(/\.tsx$/i, '');
   ensureUiBarrelExport(uiDir, pascalName);
-  return true;
+  return keptExisting ? 'kept' : 'installed';
 }
 
 
@@ -378,10 +436,97 @@ export function suggestSimilar(input: string, candidates: string[]): string | nu
   };
   let best: string | null = null; let bestD = Infinity;
   for (const c of candidates) { const d = dist(input, c); if (d < bestD) { bestD = d; best = c; } }
-  return best !== null && bestD <= Math.max(2, Math.floor(input.length / 3)) ? best : null;
+  // A suggestion must be closer than half the typed name: "tag" used to
+  // suggest "nav" (distance 2 of 3 letters), which sends the user to a
+  // component they never asked for.
+  return best !== null && bestD <= Math.max(1, Math.floor(input.length / 3)) && bestD * 2 < input.length
+    ? best
+    : null;
 }
 
-function handleAdd(name?: string) {
+/** True when a packaged source file still lays out with Tailwind utilities
+ * (as opposed to atom-* classes defined in css/atom-ui.css). Used to warn
+ * no-Tailwind projects before they render an unstyled component or block. */
+export function usesTailwindUtilities(src: string): boolean {
+  // The lookbehind keeps atom-* classes (atom-u-flex, atom-calendar-grid)
+  // from matching: a utility name right after a hyphen is part of an
+  // atom class, not a Tailwind utility. Variant prefixes (sm:flex) and
+  // space/quote-delimited utilities still match.
+  return /className=(?:"[^"]*(?<![\w-])(?:flex|grid|px-|py-|bg-|text-(?:xs|sm|base|lg)|items-|justify-|gap-|absolute|relative|fixed)\b[^"]*"|\{`[^`]*(?<![\w-])(?:flex|grid|px-|py-|bg-|items-|justify-|gap-)\b[^`]*`\})/.test(src);
+}
+
+/** Bare package specifiers a copied source file imports (e.g. lucide-react,
+ * next-intl). Relative imports and react/react-dom (the host framework) are
+ * not the user's to install separately. Repo-internal `../../lib/...`
+ * imports (ThemeSwitcher) are rewritten to the public 'atomsystem' package
+ * when copied into a user project, so they count as an atomsystem
+ * dependency: `npx atomsystem add theme-switcher` does not install the
+ * package, and without this the first build fails with "Cannot find module
+ * 'atomsystem'" and no hint from `add`. */
+export function externalPackageImports(src: string): string[] {
+  const pkgs = new Set<string>();
+  for (const match of src.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)) {
+    const spec = match[1];
+    if (/^\.\.\/\.\.\/lib\//.test(spec)) {
+      pkgs.add('atomsystem');
+      continue;
+    }
+    if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('node:')) continue;
+    const parts = spec.split('/');
+    const pkg = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+    if (pkg === 'react' || pkg === 'react-dom') continue;
+    pkgs.add(pkg);
+  }
+  return [...pkgs].sort();
+}
+
+/** External packages imported by the given sources but not declared in the
+ * project package.json. Copied components/blocks keep their imports, so an
+ * undeclared package only surfaces as a build-time "Cannot find module"
+ * long after `add` reported success. */
+export function missingExternalPackages(cwd: string, sources: string[]): string[] {
+  let declared = new Set<string>();
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf-8'));
+    declared = new Set([
+      ...Object.keys(pkg.dependencies ?? {}),
+      ...Object.keys(pkg.devDependencies ?? {}),
+    ]);
+    // Inside the atomsystem repo itself the lib imports are not rewritten
+    // and the package is not a dependency of itself.
+    if (pkg.name === 'atomsystem') declared.add('atomsystem');
+  } catch { /* no package.json: everything imported is missing */ }
+  return [...new Set(sources.flatMap(externalPackageImports))]
+    .filter((pkg) => !declared.has(pkg))
+    .sort();
+}
+
+function warnMissingExternalPackages(cwd: string, sources: string[]) {
+  const missing = missingExternalPackages(cwd, sources);
+  if (missing.length > 0) {
+    console.log(`  ⚠ 설치되지 않은 패키지를 import합니다: ${missing.join(', ')}`);
+    console.log(`     빌드 전에 설치하세요: npm install ${missing.join(' ')}`);
+  }
+}
+
+/** Packaged sources for a component plus its transitive sibling deps. */
+function componentSources(keys: string[]): string[] {
+  const seen = new Set<string>();
+  const sources: string[] = [];
+  const visit = (key: string) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    for (const dep of COMPONENT_DEPS[key] || []) visit(dep);
+    const fileName = COMPONENT_MAP[key];
+    if (!fileName) return;
+    const src = path.join(PKG_ROOT, 'components', 'ui', fileName);
+    if (fs.existsSync(src)) sources.push(fs.readFileSync(src, 'utf-8'));
+  };
+  keys.forEach(visit);
+  return sources;
+}
+
+function handleAdd(name?: string, force = false) {
   if (!name) {
     console.error('\n❌ Please specify an item to add. Example: npx atomsystem add button\n');
     process.exitCode = 2;
@@ -390,21 +535,33 @@ function handleAdd(name?: string) {
   }
 
   const cwd = process.cwd();
-  const normalized = name.toLowerCase().trim();
+  // Accept PascalCase names (BottomNav), file names (button.tsx) and
+  // common synonyms (dialog -> modal) instead of failing on a
+  // component that exists under a different spelling.
+  const resolved = resolveAddName(name);
+  const normalized = resolved ? resolved.name : name.toLowerCase().trim();
+  if (resolved && resolved.kind === 'alias') {
+    console.log(`  ℹ "${name.trim()}" is provided by "${normalized}" in this system — installing ${normalized}.`);
+  } else if (resolved && resolved.kind === 'normalized') {
+    console.log(`  ℹ "${name.trim()}" resolved to registered name "${normalized}".`);
+  }
 
   // 1. Check if it's a component
   if (COMPONENT_MAP[normalized]) {
     const fileName = COMPONENT_MAP[normalized];
-    if (installUiComponent(cwd, normalized)) {
+    const installResult = installUiComponent(cwd, normalized, new Set(), force);
+    if (installResult) {
       if (readAtomManifest(cwd)?.styling?.tailwind === false) {
         const src = fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', fileName), 'utf-8');
-        const util = src.match(/className=(?:"[^"]*\b(?:flex|grid|px-|py-|bg-|text-(?:xs|sm|base|lg)|items-|justify-|gap-|absolute|relative|fixed)\b[^"]*"|\{`[^`]*\b(?:flex|grid|px-|py-|bg-|items-|justify-|gap-)\b[^`]*`\})/);
-        console.log(util
+        console.log(usesTailwindUtilities(src)
           ? `  ⚠ No-Tailwind mode: ${normalized} still uses Tailwind utilities; layout may need Tailwind or manual CSS.`
           : `  ℹ No-Tailwind mode: ${normalized} renders with atom CSS only.`);
       }
+      warnMissingExternalPackages(cwd, componentSources([normalized]));
       refreshManifest(cwd);
-      console.log(`\n✅ Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)\n`);
+      console.log(installResult === 'kept'
+        ? `\nℹ ${normalized} is already installed — your components/ui/${fileName} was kept. Re-run with --force to overwrite it with the packaged version.\n`
+        : `\n✅ Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)\n`);
     }
     return;
   }
@@ -416,16 +573,39 @@ function handleAdd(name?: string) {
 
     // Copy dependencies first (Component-First rule)
     deps.forEach((dep) => {
-      installUiComponent(cwd, dep);
+      installUiComponent(cwd, dep, new Set(), force);
     });
 
     // Copy block file
     const srcBlock = path.join(PKG_ROOT, 'components', 'blocks', file);
     const destBlock = path.join(cwd, 'components', 'blocks', file);
     if (fs.existsSync(srcBlock)) {
-      copyFileSafe(srcBlock, destBlock, `Block (${file})`);
+      const copied = copyFileSafe(srcBlock, destBlock, `Block (${file})`, { keepExisting: !force });
+      if (readAtomManifest(cwd)?.styling?.tailwind === false) {
+        // Packaged blocks are atom CSS only today; keep scanning the
+        // block and its deps so a future utility regression warns in a
+        // no-Tailwind project instead of rendering silently unstyled.
+        const tailwindFiles = [
+          ...(usesTailwindUtilities(fs.readFileSync(srcBlock, 'utf-8')) ? [file] : []),
+          ...deps.filter((dep) => {
+            const depFile = COMPONENT_MAP[dep];
+            return depFile && usesTailwindUtilities(
+              fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', depFile), 'utf-8'),
+            );
+          }).map((dep) => COMPONENT_MAP[dep]),
+        ];
+        console.log(tailwindFiles.length > 0
+          ? `  ⚠ No-Tailwind mode: ${normalized} still uses Tailwind utilities (${tailwindFiles.join(', ')}); layout may need Tailwind or manual CSS.`
+          : `  ℹ No-Tailwind mode: ${normalized} renders with atom CSS only.`);
+      }
+      warnMissingExternalPackages(cwd, [
+        fs.readFileSync(srcBlock, 'utf-8'),
+        ...componentSources(deps),
+      ]);
       refreshManifest(cwd);
-      console.log(`\n✅ Block "${normalized}" successfully added to components/blocks/${file}\n`);
+      console.log(copied
+        ? `\n✅ Block "${normalized}" successfully added to components/blocks/${file}\n`
+        : `\nℹ Block "${normalized}" is already installed — your components/blocks/${file} was kept. Re-run with --force to overwrite it with the packaged version.\n`);
     } else {
       console.error(`\n❌ Source block file not found: ${srcBlock}\n`);
     }
@@ -470,6 +650,7 @@ function handleBuildTokens() {
 
   if (!fs.existsSync(tokenJsonPath)) {
     console.error(`\n❌ tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.\n`);
+    process.exitCode = 2;
     return;
   }
 
@@ -501,6 +682,7 @@ async function handleTheme(targetArg?: string) {
 
   if (!fs.existsSync(tokenJsonPath)) {
     console.error(`\n❌ tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.\n`);
+    process.exitCode = 2;
     return;
   }
 
@@ -509,6 +691,7 @@ async function handleTheme(targetArg?: string) {
     doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
   } catch (err: any) {
     console.error(`\n❌ Failed to parse tokens/tokens.json: ${err.message}\n`);
+    process.exitCode = 2;
     return;
   }
 
@@ -516,6 +699,7 @@ async function handleTheme(targetArg?: string) {
   const presetEntries = Object.entries(presets);
   if (presetEntries.length === 0) {
     console.error('\n❌ No theme presets found in tokens/tokens.json (theme.presets).\n');
+    process.exitCode = 2;
     return;
   }
 
@@ -541,7 +725,10 @@ async function handleTheme(targetArg?: string) {
       console.log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
       console.log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}\n`);
     } catch (err: any) {
-      console.error(`\n❌ ${err.message}\n`);
+      const near = nearestName(directId, presetEntries.map(([id]) => id));
+      console.error(`\n❌ ${err.message}${near ? ` Did you mean "${near}"?` : ''}`);
+      console.error(`  ↳ Available themes: ${presetEntries.map(([id]) => id).join(' | ')} (npx atomsystem theme --list)\n`);
+      process.exitCode = 2;
     }
     return;
   }
@@ -584,21 +771,22 @@ async function handleTheme(targetArg?: string) {
 }
 
 function handleSkillInstall() {
+  const force = args.includes('--force') || args.includes('--overwrite');
   const cwd = process.cwd();
   console.log('\n🤖 Installing AtomSystem Agent Skill & Universal Guidelines...\n');
 
   // 1. AI Assistant Guidelines
   const srcAgentGuide = path.join(PKG_ROOT, 'presets', 'agents.guide.md');
   if (fs.existsSync(srcAgentGuide)) {
-    copyFileSafe(srcAgentGuide, path.join(cwd, 'AGENTS.md'), 'Universal AI Guide (AGENTS.md)');
-    copyFileSafe(srcAgentGuide, path.join(cwd, 'CLAUDE.md'), 'Claude Code Guidelines (CLAUDE.md)');
-    copyFileSafe(srcAgentGuide, path.join(cwd, '.cursorrules'), 'Cursor Rules (.cursorrules)');
+    copyFileSafe(srcAgentGuide, path.join(cwd, 'AGENTS.md'), 'Universal AI Guide (AGENTS.md)', { keepExisting: !force });
+    copyFileSafe(srcAgentGuide, path.join(cwd, 'CLAUDE.md'), 'Claude Code Guidelines (CLAUDE.md)', { keepExisting: !force });
+    copyFileSafe(srcAgentGuide, path.join(cwd, '.cursorrules'), 'Cursor Rules (.cursorrules)', { keepExisting: !force });
   }
 
   // 2. Install AI Agent Skill
   const srcSkill = path.join(PKG_ROOT, 'skills', 'atomsystem.skill.md');
   if (fs.existsSync(srcSkill)) {
-    copyFileSafe(srcSkill, path.join(cwd, '.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)');
+    copyFileSafe(srcSkill, path.join(cwd, '.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)', { keepExisting: !force });
   }
 
   console.log('\n✨ Agent Skill installed successfully!');
@@ -870,7 +1058,23 @@ function handlePlan() {
       process.exitCode = 1;
       return;
     }
-    console.log(planToReactCode(plan, manifest as AtomManifest));
+    const missing = missingInstalledComponents(plan, manifest as AtomManifest);
+    if (missing.length > 0) {
+      // stderr keeps stdout pipeable as pure code; without this the first
+      // signal is a module-not-found compile error with no fix command.
+      console.error(`⚠️ 아직 설치되지 않은 컴포넌트: ${missing.join(', ')} — 먼저 실행하세요: npx atomsystem add ${missing.join(' ')}`);
+    }
+    // Generated imports are '@/components/ui/*', but init creates no
+    // tsconfig alias and a src/ layout maps @ elsewhere; warn with the
+    // exact fix instead of leaving a bare TS2307 at compile time.
+    const configFile = ['tsconfig.json', 'jsconfig.json']
+      .map((name) => path.join(process.cwd(), name))
+      .find((candidate) => fs.existsSync(candidate));
+    const aliasStatus = atAliasStatus(configFile ? fs.readFileSync(configFile, 'utf-8') : null);
+    if (aliasStatus !== 'ok') {
+      console.error(`⚠️ 생성 코드의 '@/components/ui/*' import가 이 프로젝트에서 해석되지 않습니다 (${aliasStatus === 'missing' ? 'tsconfig에 @/* 경로 없음' : '@/*가 프로젝트 루트가 아닌 곳을 가리킴'}; 컴포넌트는 components/ui에 설치됩니다). tsconfig.json에 추가하세요: ${AT_ALIAS_FIX}`);
+    }
+    console.log(planToReactCode(plan, manifest as AtomManifest, { aliasStatus }));
     return;
   }
   if (json) {
@@ -1067,8 +1271,15 @@ function handleBundle() {
 function handleInstructions() {
   const manifestArg = args.find((a) => a.startsWith('--manifest='));
   const targetArg = args.find((a) => a.startsWith('--target='));
+  const cwd = process.cwd();
+  // --check without --target must cover every instruction file init seeded
+  // (AGENTS/CLAUDE/.cursorrules/GEMINI): checking only AGENTS.md let a
+  // stale CLAUDE.md pass `atomsystem check` while claiming sync. Files the
+  // user deleted are not recreated or demanded; if none exist, AGENTS.md
+  // is reported missing as before. --write keeps the agents default so it
+  // never creates files the user did not ask for.
   const target = targetArg ? targetArg.slice('--target='.length) : 'agents';
-  const targets: AiInstructionTarget[] =
+  let targets: AiInstructionTarget[] =
     target === 'all'
       ? (Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[])
       : target in AI_INSTRUCTION_TARGETS
@@ -1079,7 +1290,12 @@ function handleInstructions() {
     process.exitCode = 2;
     return;
   }
-  const cwd = process.cwd();
+  if (!targetArg && args.includes('--check')) {
+    const existing = (Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[]).filter((t) =>
+      fs.existsSync(path.join(cwd, AI_INSTRUCTION_TARGETS[t])),
+    );
+    if (existing.length > 0) targets = existing;
+  }
   const manifestPath = manifestArg
     ? path.resolve(cwd, manifestArg.slice('--manifest='.length))
     : path.join(cwd, 'atom.manifest.json');
@@ -1225,33 +1441,85 @@ function handleFeedback() {
   else { console.log(''); formatJudgmentLines(report).forEach((l) => console.log(l)); console.log(''); }
 }
 
-function showHelp() {
-  const all = args.includes('--all');
-  console.log(`
+
+/** Purpose-first entry: recipe list/detail/apply over existing templates. */
+function handleRecipe() {
+  const input = args.slice(1).find((a) => !a.startsWith('-'));
+  const asJson = args.includes('--json');
+  const apply = args.includes('--apply');
+  const force = args.includes('--force') || args.includes('--overwrite');
+  const cwd = process.cwd();
+  // Detail/list work before init too: fall back to the packaged manifest.
+  const manifest = readAtomManifest(cwd) ?? readAtomManifest(PKG_ROOT);
+  if (!manifest) {
+    console.error('\n❌ manifest를 읽을 수 없습니다. 먼저 실행하세요: npx atomsystem init\n');
+    process.exitCode = 2;
+    return;
+  }
+  if (!input) {
+    if (asJson) {
+      console.log(JSON.stringify(RECIPES.map((r) => ({ ...r, components: recipeComponents(r, manifest), template: recipeTemplatePath(r) })), null, 2));
+    } else formatRecipeListLines().forEach((l) => console.log(l));
+    return;
+  }
+  const recipe = resolveRecipe(input);
+  if (!recipe) {
+    const near = nearestName(input.toLowerCase(), RECIPES.map((r) => r.id));
+    console.error(`\n❌ Unknown recipe "${input}".${near ? ` Did you mean "${near}"? Try: npx atomsystem recipe ${near}` : ''}`);
+    console.error(`  ↳ 사용 가능한 레시피: ${RECIPES.map((r) => r.id).join(', ')}\n`);
+    process.exitCode = 2;
+    return;
+  }
+  const components = recipeComponents(recipe, manifest);
+  if (!apply) {
+    if (asJson) console.log(JSON.stringify({ ...recipe, components, template: recipeTemplatePath(recipe) }, null, 2));
+    else formatRecipeDetailLines(recipe, manifest).forEach((l) => console.log(l));
+    return;
+  }
+  if (!readAtomManifest(cwd)) {
+    console.error('\n❌ 아직 초기화되지 않은 프로젝트입니다. 먼저 실행하세요: npx atomsystem init\n');
+    process.exitCode = 2;
+    return;
+  }
+  console.log(`\n🍳 레시피 적용: ${recipe.title} (${recipe.id}) — 컴포넌트 ${components.length}개\n`);
+  const visited = new Set<string>();
+  for (const id of components) installUiComponent(cwd, id, visited, force);
+  const templatePath = recipeTemplatePath(recipe);
+  copyFileSafe(path.join(PKG_ROOT, templatePath), path.join(cwd, templatePath), `Template (${templatePath})`, { keepExisting: !force });
+  warnMissingExternalPackages(cwd, componentSources(components));
+  refreshManifest(cwd);
+  console.log(`\n✅ 레시피 "${recipe.id}" 적용 완료. 다음 단계:`);
+  console.log(`  1. 코드 생성:  npx atomsystem plan --code ${templatePath}`);
+  console.log(`  2. 규칙 검증:  npx atomsystem plan --check ${templatePath} && npx atomsystem check\n`);
+}
+
+const CORE_HELP = `
 AtomSystem CLI - Universal Design Token & Agentic UI System
 
 Usage:
   npx atomsystem <command> [options]
 
 Core commands:
-  init [--tailwind|--no-tailwind] [--preset=minimal|mobile|dashboard|all|none] [--components=button,input]
+  init [--tailwind|--no-tailwind] [--preset=minimal|mobile|dashboard|all|none] [--components=button,input] [--force]
                Initialize project (interactive: preset or category side-menu component picker)
-  add <name...>  Add components/blocks to your project (see: atomsystem list)
+  add <name...> [--force]  Add components/blocks to your project; existing files are kept unless --force (see: atomsystem list)
+  recipe [id] [--apply] [--json]  목적(로그인·관리자 목록·설정 등)으로 시작하는 레시피 목록/상세/적용
   studio         Launch Local Token Studio GUI (http://localhost:4000)
   plan --check <file>  Validate a composition plan (--fix, --code, --figma, --diff)
   check          Verify manifest + AI instructions are in sync (CI gate)
   help --all     Show every command (advanced checks, tokens, release, …)
-  version        Print version info`);
-  if (!all) { console.log(''); return; }
-  console.log(`
+  version        Print version info`;
+
+const ADVANCED_HELP = `
 Advanced — grouped under check / dev, old names still work as aliases:
   check manifest|instructions|tokens|bundle|release|feedback [options]
   dev sync|schema|submit|refactor|analyze|skill|theme|build:tokens|list [options]
 
 All commands:
-  init [--tailwind|--no-tailwind] [--preset=...] [--components=...] Initialize AI guidelines, tokens, specs, CSS, chosen components
-  add <name...>  Add a component or block directly to your project
+  init [--tailwind|--no-tailwind] [--preset=...] [--components=...] [--force] Initialize AI guidelines, tokens, specs, CSS, chosen components (existing files kept unless --force)
+  add <name...> [--force]  Add a component or block directly to your project (existing files kept unless --force)
   list           List all available components and blocks
+  recipe [id] [--apply] [--json] [--force]  Purpose-first recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail); --apply installs components + template, keeping existing files unless --force
   studio         Launch Local SSOT Web Studio GUI (alias: editor)
   plan --check <file>   Validate a composition plan JSON (--json, --manifest=<path>)
   plan --code <file>    Emit React JSX from a validated plan
@@ -1280,12 +1548,253 @@ All commands:
   editor         Alias of studio
   register       Alias of submit
   compile        Alias of build:tokens
-  help (-h, --help) [--all]  This help (core only unless --all)
+  help [command] (-h, --help) [--all]  This help (core only unless --all); "<command> --help" shows that command only
   version (-v, --version)    Print version info
 
 Options:
   studio --port=<port>   Local studio port (default: 4000)
-`);
+`;
+
+function showHelp() {
+  console.log(CORE_HELP);
+  if (!args.includes('--all')) { console.log(''); return; }
+  console.log(ADVANCED_HELP);
+}
+
+/** Every top-level command the dispatch switch below accepts. */
+const KNOWN_COMMANDS = [
+  'init', 'add', 'list', 'recipe', 'studio', 'editor', 'plan', 'check', 'dev',
+  'manifest', 'instructions', 'tokens', 'bundle', 'release', 'feedback',
+  'sync', 'schema', 'submit', 'register', 'refactor', 'analyze', 'skill',
+  'theme', 'build:tokens', 'compile', 'help', 'version',
+];
+
+/**
+ * Unknown names must fail loudly with the canonical name, like `add buton`
+ * already does. Silently printing help with exit 0 made typos (`ad`,
+ * `chek`) look successful to users, scripts, and AI agents alike.
+ */
+function unknownNameError(kind: string, name: string, candidates: string[], usage: string) {
+  const near = nearestName(name, candidates);
+  console.error(`\n❌ Unknown ${kind} "${name}".${near ? ` Did you mean "${near}"?` : ''}`);
+  console.error(`  ↳ ${usage}\n`);
+  process.exitCode = 2;
+}
+
+/**
+ * Flags each command actually reads. Anything else used to be silently
+ * ignored with exit 0: `manifest --chek` wrote atom.manifest.json instead
+ * of checking it, `init --no-tailwnd --yes` initialized with the opposite
+ * styling choice, and `add button --forc` kept the old file while looking
+ * successful. Unknown flags now fail before anything runs, with the
+ * closest real flag suggested. `=` flags take their value attached
+ * (--port=4000); space flags consume the next argument (--preset minimal).
+ */
+const COMMAND_FLAGS: Record<string, { bool: string[]; eq: string[]; space: string[] }> = {
+  init: { bool: ['--tailwind', '--no-tailwind', '--yes', '--no-browser', '--no-ui', '--force', '--overwrite'], eq: ['--port', '--preset', '--components'], space: ['--preset', '--components'] },
+  add: { bool: ['--force', '--overwrite'], eq: [], space: [] },
+  list: { bool: [], eq: [], space: [] },
+  recipe: { bool: ['--apply', '--json', '--force', '--overwrite'], eq: [], space: [] },
+  studio: { bool: ['--onboarding', '--no-browser'], eq: ['--port'], space: [] },
+  editor: { bool: ['--onboarding', '--no-browser'], eq: ['--port'], space: [] },
+  theme: { bool: ['--list', '--cli', '--no-open'], eq: ['--set', '--port'], space: [] },
+  submit: { bool: [], eq: [], space: [] },
+  register: { bool: [], eq: [], space: [] },
+  sync: { bool: [], eq: [], space: [] },
+  manifest: { bool: ['--check'], eq: [], space: [] },
+  plan: { bool: ['--check', '--code', '--figma', '--fix', '--diff', '--json'], eq: ['--manifest', '--out', '--synced'], space: [] },
+  tokens: { bool: ['--audit', '--cleanup', '--contrast', '--contrast-options', '--export-figma', '--json'], eq: ['--rename', '--out', '--manifest'], space: [] },
+  bundle: { bool: ['--json'], eq: ['--manifest', '--budget'], space: [] },
+  release: { bool: ['--check', '--json'], eq: ['--migration', '--out'], space: [] },
+  feedback: { bool: ['--json'], eq: ['--threshold'], space: ['--report'] },
+  instructions: { bool: ['--write', '--check'], eq: ['--target', '--manifest'], space: [] },
+  schema: { bool: ['--prompt'], eq: [], space: [] },
+  'build:tokens': { bool: [], eq: [], space: [] },
+  compile: { bool: [], eq: [], space: [] },
+  refactor: { bool: ['--fix', '--check'], eq: [], space: [] },
+  analyze: { bool: ['--json', '--import', '--write', '--prompt'], eq: [], space: [] },
+  skill: { bool: ['--force', '--overwrite'], eq: [], space: [] },
+  help: { bool: ['--all'], eq: [], space: [] },
+  version: { bool: [], eq: [], space: [] },
+};
+
+/**
+ * Positional arguments each command actually reads (add names and refactor
+ * target directories are unbounded and validated by their handlers).
+ * Anything beyond this used to be silently ignored with exit 0:
+ * `init mobile --yes` initialized without the mobile preset, `skill bogus`
+ * installed the skill anyway, `theme ocean-blue extra` applied the theme,
+ * and `list button` / `sync extra` looked successful while doing something
+ * other than what was typed. Excess positionals now fail before anything
+ * runs, like unknown flags.
+ */
+const COMMAND_POSITIONALS: Record<string, { max: number; usage: string }> = {
+  init: { max: 0, usage: 'npx atomsystem init [--preset=minimal|mobile|dashboard|all|none]' },
+  list: { max: 0, usage: 'npx atomsystem list' },
+  recipe: { max: 1, usage: 'npx atomsystem recipe [id] [--apply] [--json]' },
+  studio: { max: 0, usage: 'npx atomsystem studio [--port=<port>]' },
+  editor: { max: 0, usage: 'npx atomsystem editor [--port=<port>]' },
+  theme: { max: 1, usage: 'npx atomsystem theme [id]' },
+  submit: { max: 1, usage: 'npx atomsystem submit <file>' },
+  register: { max: 1, usage: 'npx atomsystem register <file>' },
+  sync: { max: 0, usage: 'npx atomsystem sync' },
+  manifest: { max: 0, usage: 'npx atomsystem manifest [--check]' },
+  tokens: { max: 0, usage: 'npx atomsystem tokens --audit|--cleanup|--contrast|--export-figma' },
+  bundle: { max: 0, usage: 'npx atomsystem bundle [--json]' },
+  release: { max: 0, usage: 'npx atomsystem release --check' },
+  feedback: { max: 0, usage: 'npx atomsystem feedback --report <judgments.json>' },
+  instructions: { max: 0, usage: 'npx atomsystem instructions [--write|--check]' },
+  schema: { max: 0, usage: 'npx atomsystem schema [--prompt]' },
+  'build:tokens': { max: 0, usage: 'npx atomsystem build:tokens' },
+  compile: { max: 0, usage: 'npx atomsystem compile' },
+  analyze: { max: 0, usage: 'npx atomsystem analyze [--import]' },
+  skill: { max: 1, usage: 'npx atomsystem skill install' },
+  help: { max: 2, usage: 'npx atomsystem help [command]' },
+  version: { max: 0, usage: 'npx atomsystem version' },
+};
+
+/** Non-flag arguments, skipping values consumed by space-separated flags. */
+function positionalArgs(effectiveCommand: string, rest: string[]): string[] {
+  const spec = COMMAND_FLAGS[effectiveCommand];
+  const out: string[] = [];
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i];
+    if (spec?.space.includes(arg)) { i++; continue; }
+    if (!arg.startsWith('-')) out.push(arg);
+  }
+  return out;
+}
+
+/** Returns false (and sets exit 2) when a positional argument would be ignored. */
+function validateCommandPositionals(effectiveCommand: string, rest: string[], displayCommand: string): boolean {
+  const positionals = positionalArgs(effectiveCommand, rest);
+  const fail = (message: string, usage: string) => {
+    console.error(`\n❌ ${message}`);
+    console.error(`  ↳ ${usage}\n`);
+    process.exitCode = 2;
+    return false;
+  };
+
+  if (effectiveCommand === 'plan') {
+    const max = rest.includes('--diff') ? 2 : 1;
+    if (positionals.length > max) {
+      return fail(
+        `Unexpected argument "${positionals[max]}" for "plan".`,
+        '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> | --diff <a.json> <b.json>'
+      );
+    }
+    return true;
+  }
+  if (effectiveCommand === 'skill' && positionals.length > 0 && positionals[0] !== 'install') {
+    const near = nearestName(positionals[0], ['install']);
+    return fail(
+      `Unknown skill command "${positionals[0]}".${near ? ` Did you mean "${near}"?` : ''}`,
+      '사용법: npx atomsystem skill install'
+    );
+  }
+  if (effectiveCommand === 'help' && positionals.length === 2 && !['check', 'dev'].includes(positionals[0])) {
+    return fail(
+      `Unexpected argument "${positionals[1]}" for "help ${positionals[0]}".`,
+      '사용법: npx atomsystem help [command]'
+    );
+  }
+  // `theme --set=<id> <other>` would apply <id> and silently drop <other>.
+  if (effectiveCommand === 'theme' && rest.some((a) => a.startsWith('--set=')) && positionals.length > 0) {
+    return fail(
+      `Unexpected argument "${positionals[0]}" for "theme" with --set.`,
+      '사용법: npx atomsystem theme [id] | --set=<id>'
+    );
+  }
+
+  const spec = COMMAND_POSITIONALS[effectiveCommand];
+  if (!spec || positionals.length <= spec.max) return true;
+  const extra = positionals[spec.max];
+  if (effectiveCommand === 'init' && INIT_PRESETS.some((p) => p.id === extra)) {
+    return fail(
+      `Unexpected argument "${extra}" for "init". Did you mean "--preset=${extra}"?`,
+      `사용법: ${spec.usage}`
+    );
+  }
+  return fail(
+    `Unexpected argument "${extra}" for "${displayCommand}".`,
+    `사용법: ${spec.usage}`
+  );
+}
+
+/** Returns false (and sets exit 2) when an argument is a flag the command does not read. */
+function validateCommandFlags(effectiveCommand: string, rest: string[], displayCommand = effectiveCommand): boolean {
+  const spec = COMMAND_FLAGS[effectiveCommand];
+  if (!spec) return true;
+  const known = [...new Set([...spec.bool, ...spec.eq, ...spec.space])];
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i];
+    if (!arg.startsWith('-')) continue;
+    if (spec.bool.includes(arg)) continue;
+    if (spec.space.includes(arg)) { i++; continue; }
+    const eqName = arg.includes('=') ? arg.slice(0, arg.indexOf('=')) : null;
+    if (eqName && (spec.eq.includes(eqName) || spec.space.includes(eqName))) continue;
+    if (spec.eq.includes(arg)) {
+      console.error(`\n❌ Flag "${arg}" needs its value attached: ${arg}=<value> (e.g. ${arg}=${arg === '--port' ? '4000' : '...'})`);
+      console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+      process.exitCode = 2;
+      return false;
+    }
+    const near = nearestName(eqName ?? arg, known);
+    console.error(`\n❌ Unknown flag "${arg}" for "${displayCommand}".${near ? ` Did you mean "${near}"?` : ''}`);
+    console.error(`  ↳ ${known.length > 0 ? `Known flags: ${known.join(' ')}` : `"${displayCommand}" takes no flags.`} Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+    process.exitCode = 2;
+    return false;
+  }
+  return validateCommandPositionals(effectiveCommand, rest, displayCommand);
+}
+
+/** Resolve check/dev grouping so flags are checked against the real handler. */
+function flagsAreValid(): boolean {
+  if (command === '-v' || command === '--version') {
+    return validateCommandFlags('version', args.slice(1), command);
+  }
+  if (command === '-h' || command === '--help') {
+    // Only --all is read; `-h init` used to show full help and drop "init".
+    const extra = args.slice(1).find((a) => a !== '--all');
+    if (extra) {
+      console.error(`\n❌ Unexpected argument "${extra}" for "${command}".`);
+      console.error('  ↳ 사용법: npx atomsystem help [command] [--all]\n');
+      process.exitCode = 2;
+      return false;
+    }
+    return true;
+  }
+  if (command === 'check') {
+    const sub = args[1];
+    if (sub && ['manifest', 'instructions', 'tokens', 'bundle', 'release', 'feedback'].includes(sub)) {
+      return validateCommandFlags(sub, args.slice(2), `check ${sub}`);
+    }
+    if (sub && !sub.startsWith('-')) return true; // handleCheck reports the unknown target
+    return validateCommandFlags('manifest', args.slice(1), 'check');
+  }
+  if (command === 'dev') {
+    const sub = args[1];
+    if (sub && COMMAND_FLAGS[sub]) return validateCommandFlags(sub, args.slice(2), `dev ${sub}`);
+    return true; // handleDev reports the unknown/missing subcommand
+  }
+  return validateCommandFlags(command, args.slice(1));
+}
+
+/**
+ * `atomsystem <command> --help` (or `-h`, or `help <command>`) prints only
+ * that command's usage lines from the help text above and runs nothing.
+ * Without this, `init --help` / `manifest --help` wrote files and
+ * `add --help` reported an error instead of showing help.
+ */
+function showCommandHelp(target: string): boolean {
+  const lines = `${CORE_HELP}\n${ADVANCED_HELP}`.split('\n');
+  const matches = (prefix: string) =>
+    lines.filter((line) => line.startsWith(`  ${prefix}`) && /[\s|]/.test(line[2 + prefix.length] ?? ' '));
+  let usage = matches(target);
+  if (usage.length === 0 && target.includes(' ')) usage = matches(target.split(' ')[0]);
+  if (usage.length === 0) return false;
+  console.log(`\nUsage:\n${[...new Set(usage)].join('\n')}\n\nRun "npx atomsystem help --all" for every command.\n`);
+  return true;
 }
 
 /** Umbrella gate: manifest drift + AI instructions sync in one command. */
@@ -1301,8 +1810,8 @@ function handleCheck() {
   };
   if (sub && grouped[sub]) { grouped[sub](); return; }
   if (sub && !sub.startsWith('-')) {
-    console.error(`\n❌ Unknown check target "${sub}". Use: ${Object.keys(grouped).join(' | ')} (or no target for the full gate)\n`);
-    process.exitCode = 2;
+    unknownNameError('check target', sub, Object.keys(grouped),
+      `Use: ${Object.keys(grouped).join(' | ')} (or no target for the full gate)`);
     return;
   }
   if (!args.includes('--check')) args.push('--check');
@@ -1322,6 +1831,11 @@ function handleDev() {
     theme: () => { void handleTheme(args[1]); },
   };
   if (sub && grouped[sub]) { args.splice(0, 2, sub); grouped[sub](); return; }
+  if (sub && !sub.startsWith('-')) {
+    unknownNameError('dev command', sub, Object.keys(grouped),
+      `사용법: npx atomsystem dev <${Object.keys(grouped).join('|')}> [options]`);
+    return;
+  }
   console.error(`\n❌ 사용법: npx atomsystem dev <${Object.keys(grouped).join('|')}> [options]\n`);
   process.exitCode = 2;
 }
@@ -1442,7 +1956,24 @@ function handlePostinstall() {
   }
 }
 
-switch (command) {
+// Subcommand help must never run the command: `init --help` used to
+// initialize the project and `manifest --help` wrote atom.manifest.json.
+const wantsSubcommandHelp =
+  command !== 'postinstall' &&
+  command !== 'help' &&
+  command !== '-h' &&
+  command !== '--help' &&
+  args.slice(1).some((a) => a === '-h' || a === '--help');
+if (wantsSubcommandHelp) {
+  const sub = args[1] && !args[1].startsWith('-') ? ` ${args[1]}` : '';
+  if (!showCommandHelp(`${command}${sub}`)) {
+    if (KNOWN_COMMANDS.includes(command)) showHelp();
+    else unknownNameError('command', command, KNOWN_COMMANDS,
+      'Run "npx atomsystem help --all" for every command.');
+  }
+} else if (command !== 'postinstall' && (KNOWN_COMMANDS.includes(command) || ['-v', '--version', '-h', '--help'].includes(command)) && !flagsAreValid()) {
+  // Unknown flag: error already printed, exit code 2, nothing ran.
+} else switch (command) {
   case 'postinstall':
     handlePostinstall();
     break;
@@ -1510,22 +2041,37 @@ switch (command) {
     // Dogfood friction: `add bottom-nav sheet tabs` silently installed
     // only the first component. Install every named item.
     const names = args.slice(1).filter((a) => !a.startsWith('-'));
-    if (names.length === 0) handleAdd(undefined);
-    for (const name of names) handleAdd(name);
+    const force = args.includes('--force') || args.includes('--overwrite');
+    if (names.length === 0) handleAdd(undefined, force);
+    for (const name of names) handleAdd(name, force);
     break;
   }
   case 'list':
     handleList();
+    break;
+  case 'recipe':
+    handleRecipe();
     break;
   case 'version':
   case '-v':
   case '--version':
     showVersion();
     break;
-  case 'help':
+  case 'help': {
+    const target = args.slice(1).filter((a) => !a.startsWith('-')).join(' ');
+    if (!target) showHelp();
+    else if (!showCommandHelp(target)) {
+      unknownNameError('command', target.split(' ')[0], KNOWN_COMMANDS,
+        'Run "npx atomsystem help --all" for every command.');
+    }
+    break;
+  }
   case '-h':
   case '--help':
-  default:
     showHelp();
+    break;
+  default:
+    unknownNameError('command', command, KNOWN_COMMANDS,
+      'Run "npx atomsystem help --all" for every command.');
     break;
 }

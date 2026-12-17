@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { useLocale } from 'next-intl';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Card, Button, Badge, Input } from '../ui';
 import {
   LayoutGrid,
@@ -90,9 +89,28 @@ const UI_COPY: Record<Locale, { all: string; searchPlaceholder: string; select: 
   },
 };
 
-export function CardListBlock() {
-  const rawLocale = useLocale();
-  const locale: Locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+
+type BlockLocale = 'ko' | 'en' | 'ja';
+
+/**
+ * Locale for block copy without a framework i18n dependency: pass
+ * `locale` explicitly, or it follows <html lang> / the browser language
+ * after mount (initial render uses 'ko', the system default).
+ */
+function useBlockLocale(localeProp?: BlockLocale): BlockLocale {
+  const [detected, setDetected] = useState<BlockLocale>('ko');
+  useEffect(() => {
+    if (localeProp) return;
+    const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    if (lang.startsWith('ja')) setDetected('ja');
+    else if (lang.startsWith('en')) setDetected('en');
+    else if (lang.startsWith('ko')) setDetected('ko');
+  }, [localeProp]);
+  return localeProp ?? detected;
+}
+
+export function CardListBlock({ locale: localeProp }: { locale?: BlockLocale } = {}) {
+  const locale = useBlockLocale(localeProp);
   const t = UI_COPY[locale];
   const cards = useMemo(() => getInitialCards(locale), [locale]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -110,29 +128,29 @@ export function CardListBlock() {
   const getIcon = (type: CardItem['icon']) => {
     switch (type) {
       case 'palette':
-        return <Palette className="w-4 h-4 text-(--accent-primary)" />;
+        return <Palette className="atom-u-w-4 atom-u-h-4 atom-u-text-accent-primary" />;
       case 'layers':
-        return <Layers className="w-4 h-4 text-(--accent-primary)" />;
+        return <Layers className="atom-u-w-4 atom-u-h-4 atom-u-text-accent-primary" />;
       case 'shield':
-        return <Shield className="w-4 h-4 text-(--atom-color-success)" />;
+        return <Shield className="atom-u-w-4 atom-u-h-4 atom-u-text-color-success" />;
       case 'zap':
-        return <Zap className="w-4 h-4 text-(--atom-color-warning)" />;
+        return <Zap className="atom-u-w-4 atom-u-h-4 atom-u-text-color-warning" />;
     }
   };
 
   return (
-    <Card className="overflow-hidden transition-colors">
+    <Card className="atom-u-overflow-hidden atom-u-transition-colors">
       {/* 1. Filter Toolbar composed with Button components */}
-      <div className="p-4 border-b border-(--border-subtle) bg-(--bg-secondary)/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="atom-u-p-4 atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-secondary-20 atom-u-flex atom-u-flex-col atom-u-sm-flex-row atom-u-sm-items-center atom-u-justify-between atom-u-gap-3">
         {/* Category Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-1 atom-u-overflow-x-auto atom-u-scrollbar-none">
           {['All', 'Foundation', 'Component', 'Pattern'].map((cat) => (
             <Button
               key={cat}
               variant={selectedCategory === cat ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => setSelectedCategory(cat)}
-              className="text-xs py-1 px-2.5 whitespace-nowrap"
+              className="atom-u-text-xs atom-u-py-1 atom-u-px-2-5 atom-u-whitespace-nowrap"
             >
               {cat === 'All' ? t.all : cat}
             </Button>
@@ -140,28 +158,28 @@ export function CardListBlock() {
         </div>
 
         {/* View mode & Search */}
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-(--text-secondary) z-10" />
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
+          <div className="atom-u-relative">
+            <Search className="atom-u-w-3-5 atom-u-h-3-5 atom-u-absolute atom-u-left-2-5 atom-u-top-1-2 atom-u-translate-y-1-2 atom-u-text-text-secondary atom-u-z-10" />
             <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="text-xs pl-7 pr-2.5 py-1 h-auto"
+              className="atom-u-text-xs atom-u-pl-7 atom-u-pr-2-5 atom-u-py-1 atom-u-h-auto"
             />
           </div>
 
-          <div className="flex rounded-(--radius-sm) border border-(--border-subtle) p-0.5 bg-(--bg-secondary)">
+          <div className="atom-u-flex atom-u-rounded-radius-sm atom-u-border atom-u-border-border-subtle atom-u-p-0-5 atom-u-bg-bg-secondary">
             <Button
               variant={viewMode === 'grid' ? 'primary' : 'ghost'}
               size="sm"
               isIconOnly
               onClick={() => setViewMode('grid')}
               aria-label="Grid"
-              className="p-1 h-auto"
+              className="atom-u-p-1 atom-u-h-auto"
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
+              <LayoutGrid className="atom-u-w-3-5 atom-u-h-3-5" />
             </Button>
             <Button
               variant={viewMode === 'list' ? 'primary' : 'ghost'}
@@ -169,70 +187,70 @@ export function CardListBlock() {
               isIconOnly
               onClick={() => setViewMode('list')}
               aria-label="List"
-              className="p-1 h-auto"
+              className="atom-u-p-1 atom-u-h-auto"
             >
-              <ListIcon className="w-3.5 h-3.5" />
+              <ListIcon className="atom-u-w-3-5 atom-u-h-3-5" />
             </Button>
           </div>
         </div>
       </div>
 
       {/* 2. Cards Viewport composed with UI Card & Badge */}
-      <div className="p-4 sm:p-5">
+      <div className="atom-u-p-4 atom-u-sm-p-5">
         {viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-lg-grid-cols-4 atom-u-gap-3-5">
             {filteredCards.map((c) => (
               <Card
                 key={c.id}
                 interactive
-                className="p-4 flex flex-col justify-between"
+                className="atom-u-p-4 atom-u-flex atom-u-flex-col atom-u-justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="p-2 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle)">
+                  <div className="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-mb-2-5">
+                    <div className="atom-u-p-2 atom-u-rounded-radius-sm atom-u-bg-bg-secondary atom-u-border atom-u-border-border-subtle">
                       {getIcon(c.icon)}
                     </div>
-                    <Badge variant="neutral" className="text-[11px]">
+                    <Badge variant="neutral" className="atom-u-text-11px">
                       {c.tag}
                     </Badge>
                   </div>
-                  <h4 className="font-semibold text-xs text-(--text-primary) line-clamp-1 mb-1">
+                  <h4 className="atom-u-font-semibold atom-u-text-xs atom-u-text-text-primary atom-u-line-clamp-1 atom-u-mb-1">
                     {c.title}
                   </h4>
-                  <p className="text-xs text-(--text-secondary) line-clamp-2 leading-relaxed">
+                  <p className="atom-u-text-xs atom-u-text-text-secondary atom-u-line-clamp-2 atom-u-leading-relaxed">
                     {c.description}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-(--border-subtle) flex items-center justify-between mt-3 text-xs">
-                  <span className="font-semibold text-(--text-primary)">{c.price}</span>
-                  <Button variant="ghost" size="sm" className="text-xs font-medium text-(--accent-primary) hover:underline flex items-center gap-0.5 h-auto p-0">
+                <div className="atom-u-pt-3 atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-items-center atom-u-justify-between atom-u-mt-3 atom-u-text-xs">
+                  <span className="atom-u-font-semibold atom-u-text-text-primary">{c.price}</span>
+                  <Button variant="ghost" size="sm" className="atom-u-text-xs atom-u-font-medium atom-u-text-accent-primary atom-u-hover-underline atom-u-flex atom-u-items-center atom-u-gap-0-5 atom-u-h-auto atom-u-p-0">
                     <span>{t.select}</span>
-                    <ArrowUpRight className="w-3 h-3" />
+                    <ArrowUpRight className="atom-u-w-3 atom-u-h-3" />
                   </Button>
                 </div>
               </Card>
             ))}
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="atom-u-space-y-2">
             {filteredCards.map((c) => (
               <Card
                 key={c.id}
-                className="p-3 px-4 flex items-center justify-between transition-colors gap-3"
+                className="atom-u-p-3 atom-u-px-4 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-transition-colors atom-u-gap-3"
               >
-                <div className="flex items-center gap-3">
-                  <div className="p-1.5 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle)">
+                <div className="atom-u-flex atom-u-items-center atom-u-gap-3">
+                  <div className="atom-u-p-1-5 atom-u-rounded-radius-sm atom-u-bg-bg-secondary atom-u-border atom-u-border-border-subtle">
                     {getIcon(c.icon)}
                   </div>
                   <div>
-                    <div className="font-semibold text-xs text-(--text-primary)">{c.title}</div>
-                    <div className="text-[11px] text-(--text-secondary) line-clamp-1">{c.description}</div>
+                    <div className="atom-u-font-semibold atom-u-text-xs atom-u-text-text-primary">{c.title}</div>
+                    <div className="atom-u-text-11px atom-u-text-text-secondary atom-u-line-clamp-1">{c.description}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 shrink-0 text-xs">
-                  <span className="font-semibold text-(--text-primary)">{c.price}</span>
-                  <Button variant="secondary" size="sm" className="text-xs py-1 px-2.5">
+                <div className="atom-u-flex atom-u-items-center atom-u-gap-3 atom-u-shrink-0 atom-u-text-xs">
+                  <span className="atom-u-font-semibold atom-u-text-text-primary">{c.price}</span>
+                  <Button variant="secondary" size="sm" className="atom-u-text-xs atom-u-py-1 atom-u-px-2-5">
                     {t.details}
                   </Button>
                 </div>

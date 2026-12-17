@@ -26,7 +26,7 @@ describe('command palette', () => {
   it('is registered with keyboard support and atom CSS', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'components/ui/CommandPalette.tsx'), 'utf8');
     expect(src).toContain('metaKey');
-    expect(src).toContain('nextNavIndex');
+    expect(src).toContain('nextEnabledNavIndex');
     expect(src).toContain('aria-activedescendant');
     expect(COMPONENT_MAP['command-palette']).toBe('CommandPalette.tsx');
     const css = fs.readFileSync(path.join(process.cwd(), 'css/base/surfaces.css'), 'utf8');

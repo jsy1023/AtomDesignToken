@@ -16,7 +16,7 @@ export const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
       bordered = true,
       blur = false,
       variable = 'default',
-      innerClassName = 'h-14',
+      innerClassName = 'atom-u-h-14',
       className = '',
       mobileMenu,
       children,
@@ -74,18 +74,19 @@ export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
 );
 NavbarBrand.displayName = 'NavbarBrand';
 
-export interface NavbarNavProps extends React.HTMLAttributes<HTMLDivElement> {}
+export interface NavbarNavProps extends React.HTMLAttributes<HTMLElement> {}
 
-export const NavbarNav = React.forwardRef<HTMLDivElement, NavbarNavProps>(
+export const NavbarNav = React.forwardRef<HTMLElement, NavbarNavProps>(
   ({ className = '', children, ...props }, ref) => {
     return (
-      <div
+      <nav
         ref={ref}
+        aria-label="주요 메뉴"
         className={`atom-u-hidden atom-u-lg-flex atom-u-items-center atom-u-gap-1 atom-u-text-sm atom-u-font-medium atom-u-shrink-0 ${className}`}
         {...props}
       >
         {children}
-      </div>
+      </nav>
     );
   }
 );
@@ -100,9 +101,10 @@ export const NavbarLink = React.forwardRef<HTMLAnchorElement, NavbarLinkProps>(
     return (
       <a
         ref={ref}
+        aria-current={active ? 'page' : undefined}
         className={`atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-transition-colors atom-u-text-sm atom-u-font-medium ${
           active
-            ? 'text-(--atom-color-primary,var(--accent-primary)) font-semibold bg-(--atom-color-primary-subtle,rgba(49,130,246,0.1))'
+            ? 'atom-u-text-accent-primary atom-u-font-semibold atom-u-bg-accent-primary-10'
             : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary'
         } ${className}`}
         {...props}
@@ -134,21 +136,26 @@ NavbarActions.displayName = 'NavbarActions';
 export interface NavbarToggleProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isOpen?: boolean;
   onToggle?: () => void;
+  /** id of the NavbarMobileMenu this toggle opens/closes (aria-controls). */
+  controlsId?: string;
 }
 
 export const NavbarToggle = React.forwardRef<HTMLButtonElement, NavbarToggleProps>(
-  ({ isOpen = false, onToggle, className = '', ...props }, ref) => {
+  ({ isOpen = false, onToggle, controlsId, className = '', ...props }, ref) => {
     return (
       <button
         ref={ref}
         type="button"
         onClick={onToggle}
-        aria-label="Toggle navigation menu"
+        aria-label={isOpen ? '메뉴 닫기' : '메뉴 열기'}
         aria-expanded={isOpen}
+        aria-controls={controlsId}
         className={`atom-u-lg-hidden atom-u-p-2 atom-u-rounded-radius-sm atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary atom-u-transition ${className}`}
         {...props}
       >
         <svg
+          aria-hidden="true"
+          focusable="false"
           className="atom-u-w-5 atom-u-h-5"
           fill="none"
           stroke="currentColor"
@@ -166,7 +173,7 @@ export const NavbarToggle = React.forwardRef<HTMLButtonElement, NavbarToggleProp
 );
 NavbarToggle.displayName = 'NavbarToggle';
 
-export interface NavbarMobileMenuProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface NavbarMobileMenuProps extends React.HTMLAttributes<HTMLElement> {
   isOpen: boolean;
 }
 
@@ -178,13 +185,14 @@ export const NavbarMobileMenu: React.FC<NavbarMobileMenuProps> = ({
 }) => {
   if (!isOpen) return null;
   return (
-    <div
+    <nav
+      aria-label="모바일 메뉴"
       data-component="navbar-mobile-menu"
-      className={`atom-u-lg-hidden atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-px-4 atom-u-py-3 atom-u-space-y-3 atom-u- ${className}`}
+      className={`atom-u-lg-hidden atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-px-4 atom-u-py-3 atom-u-space-y-3 ${className}`}
       {...props}
     >
       {children}
-    </div>
+    </nav>
   );
 };
 NavbarMobileMenu.displayName = 'NavbarMobileMenu';

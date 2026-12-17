@@ -98,7 +98,7 @@ export function ComponentLiveGallery() {
     ),
     avatar: <Avatar fallback={L({ ko: '정', en: 'J', ja: 'J' })} />,
     checkbox: <Checkbox label={L({ ko: '매일 반복', en: 'Repeat daily', ja: '毎日繰り返す' })} checked={checked} onChange={() => setChecked(!checked)} />,
-    switch: <Switch checked={checked} onCheckedChange={setChecked} />,
+    switch: <Switch aria-label={L({ ko: '알림 받기', en: 'Receive notifications', ja: '通知を受け取る' })} checked={checked} onCheckedChange={setChecked} />,
     radio: (
       <RadioGroup
         value={checked ? 'a' : 'b'}

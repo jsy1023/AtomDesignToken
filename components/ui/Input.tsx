@@ -20,9 +20,11 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, className = '', id, disabled, style, ...props }, ref) => {
+  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, className = '', id, disabled, style, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     const inputId = id || React.useId();
     const isActuallyDisabled = disabled || status === 'disabled' || status === 'loading';
+    const messageId = error || helperText ? `${inputId}-message` : undefined;
+    const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
     const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
 
     const plMatch = className.match(/\bpl-([0-9]+)\b/);
@@ -53,6 +55,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             disabled={isActuallyDisabled}
             aria-disabled={isActuallyDisabled}
             aria-invalid={!!error || variable === 'error'}
+            aria-describedby={describedBy}
             style={{
               ...(computedPaddingLeft ? { paddingLeft: computedPaddingLeft } : {}),
               ...(computedPaddingRight ? { paddingRight: computedPaddingRight } : {}),
@@ -68,9 +71,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error ? (
-          <span className="atom-field-error">{error}</span>
+          <span id={messageId} className="atom-field-error">{error}</span>
         ) : helperText ? (
-          <span className="atom-field-help">{helperText}</span>
+          <span id={messageId} className="atom-field-help">{helperText}</span>
         ) : null}
       </div>
     );

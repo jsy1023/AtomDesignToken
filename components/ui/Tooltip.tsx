@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+'use client';
+import React, { useId, useState } from 'react';
 
 export interface TooltipProps {
   content: React.ReactNode;
@@ -9,18 +10,47 @@ export interface TooltipProps {
 
 export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 'top', className = '' }) => {
   const [isVisible, setIsVisible] = useState(false);
+  // Escape로 닫은 뒤에는 포커스/호버가 벗어났다 다시 들어올 때까지 다시 열지 않는다.
+  const [isDismissed, setIsDismissed] = useState(false);
+  const tooltipId = useId();
+  const show = isVisible && !isDismissed;
+
+  const open = () => setIsVisible(true);
+  const close = () => {
+    setIsVisible(false);
+    setIsDismissed(false);
+  };
+
+  // 트리거에 aria-describedby를 연결해야 스크린리더가 툴팁 내용을 읽는다.
+  // 기존 aria-describedby가 있으면 덮지 않고 뒤에 이어 붙인다.
+  const trigger = React.isValidElement(children)
+    ? React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+        'aria-describedby': [
+          (children.props as Record<string, unknown>)['aria-describedby'],
+          show ? tooltipId : undefined,
+        ]
+          .filter(Boolean)
+          .join(' ') || undefined,
+      })
+    : children;
 
   return (
     <div
       className={`atom-tooltip-wrapper ${className}`}
-      onMouseEnter={() => setIsVisible(true)}
-      onMouseLeave={() => setIsVisible(false)}
-      onFocus={() => setIsVisible(true)}
-      onBlur={() => setIsVisible(false)}
+      onMouseEnter={open}
+      onMouseLeave={close}
+      onFocus={open}
+      onBlur={close}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && show) {
+          e.stopPropagation();
+          setIsDismissed(true);
+        }
+      }}
     >
-      {children}
-      {isVisible && (
-        <div className={`atom-tooltip-bubble atom-tooltip-${position}`} role="tooltip">
+      {trigger}
+      {show && (
+        <div id={tooltipId} className={`atom-tooltip-bubble atom-tooltip-${position}`} role="tooltip">
           {content}
         </div>
       )}

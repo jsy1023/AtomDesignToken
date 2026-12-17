@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   INIT_CATALOG, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags,
-  previewSelection, resolveInitSelection, searchCatalog,
+  previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit,
 } from '../lib/services/initComponentSelection';
 import { COMPONENT_MAP } from '../lib/services/componentDeps';
 
@@ -54,6 +54,10 @@ describe('init component selection', () => {
     expect(parsed.components).toEqual(['button', 'input']);
     expect(parsed.unknown).toEqual(['nope']);
     expect(parseInitSelectionFlags(['--preset=weird']).error).toContain('Unknown preset');
+    // Same aliases as add/plans, not unknown: dialog/sidemenu/BottomNav.
+    const aliased = parseInitSelectionFlags(['--components=dialog,sidemenu,BottomNav,popover']);
+    expect(aliased.components).toEqual(['modal', 'sidebar', 'bottom-nav']);
+    expect(aliased.unknown).toEqual(['popover']);
   });
 
   it('resolution priority: components > preset > interactive > none (backward compat)', () => {
@@ -76,6 +80,28 @@ describe('init component selection', () => {
     execFileSync(cli, [entry, 'init', '--no-browser', '--no-tailwind'], { cwd: dir2, encoding: 'utf-8' });
     expect(fs.existsSync(path.join(dir2, 'components/ui/Button.tsx'))).toBe(false);
   }, 60000);
+
+  it('studio opens only for interactive terminals without opt-out', () => {
+    expect(shouldOpenStudioOnInit([], true, true)).toBe(true);
+    expect(shouldOpenStudioOnInit([], false, true)).toBe(false);
+    expect(shouldOpenStudioOnInit([], true, false)).toBe(false);
+    expect(shouldOpenStudioOnInit([], undefined, undefined)).toBe(false);
+    expect(shouldOpenStudioOnInit(['--no-browser'], true, true)).toBe(false);
+    expect(shouldOpenStudioOnInit(['--yes'], true, true)).toBe(false);
+  });
+
+  it('plain init in a non-interactive run exits instead of hanging on the studio server', () => {
+    const cli = path.join(process.cwd(), 'node_modules/.bin/tsx');
+    const entry = path.join(process.cwd(), 'src/cli.ts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-init-noninteractive-'));
+    // No --no-browser: piped stdio is not a TTY, so init must finish
+    // and return (timeout kills it if the studio server starts).
+    const out = execFileSync(cli, [entry, 'init', '--no-tailwind'], {
+      cwd: dir, encoding: 'utf-8', timeout: 60000,
+    });
+    expect(out).toContain('AtomSystem base files initialized');
+    expect(out).not.toContain('Opening AtomSystem Onboarding Wizard');
+  }, 90000);
 
   it('onboarding step 3 is a side-menu layout, not a flat chip strip', () => {
     const src = fs.readFileSync('components/studio/onboarding/StudioOnboardingWizard.tsx', 'utf-8');

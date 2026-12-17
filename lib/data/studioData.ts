@@ -2673,6 +2673,238 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
       },
     ],
   },
+
+  // 35. BottomNav (Navigation)
+  {
+    id: 'bottom-nav',
+    name: 'BottomNav (모바일 하단 내비게이션)',
+    category: 'Navigation',
+    description: '모바일 화면 하단에 고정되어 주요 탭을 오가는 하단 내비게이션',
+    properties: [
+      { key: 'activeBackground', label: '활성 탭 배경 (Active BG)', category: 'color', defaultPaletteId: '--atom-color-primary' },
+      { key: 'activeText', label: '활성 탭 텍스트 (Active Text)', category: 'color', defaultPaletteId: '--atom-palette-white' },
+      { key: 'textColor', label: '기본 텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-600' },
+      { key: 'borderRadius', label: '탭 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-full' },
+      { key: 'paddingX', label: '좌우 패딩 (Padding X)', category: 'spacing', defaultPaletteId: '--atom-space-3' },
+      { key: 'paddingY', label: '상하 패딩 (Padding Y)', category: 'spacing', defaultPaletteId: '--atom-space-1' },
+    ],
+    variables: [
+      {
+        id: 'pills',
+        name: '알약형 탭 (Pills)',
+        description: '활성 탭이 둥근 알약 배경으로 강조되는 하단 내비게이션',
+        tokenBindings: {
+          activeBackground: '--atom-color-primary',
+          activeText: '--atom-palette-white',
+          borderRadius: '--atom-radius-full',
+          paddingX: '--atom-space-3',
+          paddingY: '--atom-space-1',
+          textColor: '--atom-palette-gray-600',
+        },
+      },
+      {
+        id: 'segmented',
+        name: '세그먼트형 탭 (Segmented)',
+        description: '활성 탭이 작은 곡률의 배경으로 강조되는 하단 내비게이션',
+        tokenBindings: {
+          activeBackground: '--atom-color-primary',
+          activeText: '--atom-palette-white',
+          borderRadius: '--atom-radius-sm',
+          paddingX: '--atom-space-3',
+          paddingY: '--atom-space-1',
+          textColor: '--atom-palette-gray-600',
+        },
+      },
+      {
+        id: 'default',
+        name: '기본형 탭 (Default)',
+        description: '활성 탭이 옅은 회색 배경으로 표시되는 하단 내비게이션',
+        tokenBindings: {
+          activeBackground: '--atom-palette-gray-200',
+          activeText: '--atom-palette-gray-900',
+          borderRadius: '--atom-radius-sm',
+          paddingX: '--atom-space-3',
+          paddingY: '--atom-space-1',
+          textColor: '--atom-palette-gray-600',
+        },
+      },
+      {
+        id: 'tabs',
+        name: '탭바형 (Tabs)',
+        description: '활성 탭 텍스트가 브랜드 색상으로 표시되는 탭바',
+        tokenBindings: {
+          activeBackground: '--atom-palette-white',
+          activeText: '--atom-color-primary',
+          borderRadius: '--atom-radius-none',
+          paddingX: '--atom-space-4',
+          paddingY: '--atom-space-2',
+          textColor: '--atom-palette-gray-600',
+        },
+      },
+    ],
+  },
+
+  // 36. Combobox (Form)
+  {
+    id: 'combobox',
+    name: 'Combobox (콤보박스)',
+    category: 'Form',
+    description: '입력으로 옵션을 걸러 선택하는 검색 가능한 선택 상자',
+    properties: [
+      { key: 'color', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 콤보박스 (Default)',
+        description: '입력 필드와 옵션 목록이 결합된 기본 콤보박스',
+        tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 37. CommandPalette (Navigation)
+  {
+    id: 'command-palette',
+    name: 'CommandPalette (명령 팔레트)',
+    category: 'Navigation',
+    description: 'Cmd/Ctrl+K로 열어 명령을 검색·실행하는 팔레트',
+    properties: [
+      { key: 'color', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 명령 팔레트 (Default)',
+        description: '검색 입력과 명령 목록으로 구성된 기본 팔레트',
+        tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 38. DatePicker (Form)
+  {
+    id: 'date-picker',
+    name: 'DatePicker (날짜 선택)',
+    category: 'Form',
+    description: '달력 팝오버에서 날짜를 고르는 입력 컴포넌트',
+    properties: [
+      { key: 'color', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 날짜 선택 (Default)',
+        description: '날짜 입력과 달력 팝오버로 구성된 기본형',
+        tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 39. DropdownMenu (Navigation)
+  {
+    id: 'dropdown-menu',
+    name: 'DropdownMenu (드롭다운 메뉴)',
+    category: 'Navigation',
+    description: '트리거를 눌러 액션 목록을 펼치는 드롭다운 메뉴',
+    properties: [
+      { key: 'color', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 드롭다운 메뉴 (Default)',
+        description: '메뉴 항목 목록을 펼치는 기본형',
+        tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 40. Rating (Form)
+  {
+    id: 'rating',
+    name: 'Rating (별점)',
+    category: 'Form',
+    description: '별 아이콘으로 점수를 표시하고 입력받는 평점 컴포넌트',
+    properties: [
+      { key: 'color', label: '별 색상 (Star Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 별점 (Default)',
+        description: '채워진 별과 빈 별로 점수를 표시하는 기본형',
+        tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 41. Stepper (Navigation)
+  {
+    id: 'stepper',
+    name: 'Stepper (단계 표시)',
+    category: 'Navigation',
+    description: '여러 단계 플로우에서 현재 진행 위치를 표시하는 단계 표시기',
+    properties: [
+      { key: 'color', label: '연결선 색상 (Connector Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 단계 표시 (Default)',
+        description: '단계 점과 연결선으로 진행을 표시하는 기본형',
+        tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 42. ThemeSwitcher (Form)
+  {
+    id: 'theme-switcher',
+    name: 'ThemeSwitcher (테마 전환)',
+    category: 'Form',
+    description: '등록된 테마를 골라 화면 전체 색상 모드를 바꾸는 전환 컴포넌트',
+    properties: [
+      { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-white' },
+      { key: 'borderColor', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+      { key: 'borderRadius', label: '모서리 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-md' },
+      { key: 'padding', label: '내부 패딩 (Padding)', category: 'spacing', defaultPaletteId: '--atom-space-4' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 테마 전환 (Default)',
+        description: '테마 목록에서 골라 적용하는 기본형',
+        tokenBindings: {
+          background: '--atom-palette-white',
+          borderColor: '--atom-palette-gray-200',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+          textColor: '--atom-palette-gray-900',
+        },
+      },
+    ],
+  },
+
+  // 43. ToggleGroup (Form)
+  {
+    id: 'toggle-group',
+    name: 'ToggleGroup (토글 그룹)',
+    category: 'Form',
+    description: '붙은 버튼 묶음에서 하나를 골라 켜는 토글 그룹',
+    properties: [
+      { key: 'color', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 토글 그룹 (Default)',
+        description: '선택된 항목이 강조되는 기본형',
+        tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
 ];
 
 export interface StudioRegistry {

@@ -79,7 +79,7 @@ AI 모델의 토큰 단위 스트리밍 응답과 퀵 리플라이 칩을 결합
 - **분류**: Identity & Security (인증/보안)
 - **플랫폼**: `mobile` | **와이어프레임 구조**: `kyc-camera`
 - **개요**: 휴대폰 SMS/PASS 인증, 신분증/서류 촬영 업로드, 필수/선택 약관 일괄 동의, 실시간 심사 상태 안내.
-- **추천 아톰 컴포넌트**: `input`, `button`, `selection`, `card`, `badge`, `alert`
+- **추천 아톰 컴포넌트**: `input`, `button`, `select`, `card`, `badge`, `alert`
 
 ### ✅ UX 체크리스트 (Best Practices)
 - [ ] 휴대폰 6자리 인증번호 입력 시 3분 카운트다운 타이머 및 재전송(Resend) CTA 상시 제공
@@ -114,7 +114,7 @@ AI 모델의 토큰 단위 스트리밍 응답과 퀵 리플라이 칩을 결합
 - **분류**: Content & Publishing (콘텐츠/에디터)
 - **플랫폼**: `web` | **와이어프레임 구조**: `editor-toolbar`
 - **개요**: 제목/본문 리치 에디터, 태그 칩 입력기, 커버 이미지 등록, 30초 무중단 자동 임시저장, 공개 설정 모달.
-- **추천 아톰 컴포넌트**: `input`, `button`, `badge`, `dialog`, `selection`, `tabs`
+- **추천 아톰 컴포넌트**: `input`, `button`, `badge`, `modal`, `select`, `tabs`
 
 ### ✅ UX 체크리스트 (Best Practices)
 - [ ] 30초 주기 무중단 자동 임시저장(Autosave) 및 "마지막 저장: 방금 전" 상태 실시간 표기
@@ -173,7 +173,7 @@ AI 모델의 토큰 단위 스트리밍 응답과 퀵 리플라이 칩을 결합
 - **분류**: Travel & Booking (예약/일정)
 - **플랫폼**: `web` | **와이어프레임 구조**: `flight-swap`
 - **개요**: 출발지-도착지 원클릭 스왑(Swap), 왕복/편도 탭, 캘린더 날짜 범위 및 승객 수(성인/소아) 카운터.
-- **추천 아톰 컴포넌트**: `tabs`, `input`, `button`, `badge`, `card`, `dialog`
+- **추천 아톰 컴포넌트**: `tabs`, `input`, `button`, `badge`, `card`, `modal`
 
 ### ✅ UX 체크리스트 (Best Practices)
 - [ ] 출발지와 도착지를 한 번에 맞바꾸는 인터랙티브 360도 스왑 버튼 제공
@@ -201,7 +201,7 @@ AI 모델의 토큰 단위 스트리밍 응답과 퀵 리플라이 칩을 결합
 - **분류**: User Onboarding (온보딩/가입)
 - **플랫폼**: `mobile` | **와이어프레임 구조**: `wizard-steps`
 - **개요**: 진행률 프로그레스 바(1~3단계), 역할 선택 카드(디자이너/엔지니어/기획자), 이전/다음 유효성 검사, 건너뛰기(Skip).
-- **추천 아톰 컴포넌트**: `card`, `button`, `badge`, `selection`, `input`
+- **추천 아톰 컴포넌트**: `card`, `button`, `badge`, `select`, `input`
 
 ### ✅ UX 체크리스트 (Best Practices)
 - [ ] 현재 단계와 총 단계를 명시하는 상단 스텝 프로그레스 바(예: 2/3단계)
@@ -257,7 +257,7 @@ AI 모델의 토큰 단위 스트리밍 응답과 퀵 리플라이 칩을 결합
 - **분류**: Fintech & Pay (핀테크/이체)
 - **플랫폼**: `mobile` | **와이어프레임 구조**: `keypad-transfer`
 - **개요**: 대형 금액 입력(실시간 한글 변환), 수수료 면제 안내 배지, 빠른 출금 계좌 선택, 확인 모달 및 완료 인터랙션.
-- **추천 아톰 컴포넌트**: `button`, `input`, `dialog`, `badge`, `card`
+- **추천 아톰 컴포넌트**: `button`, `input`, `modal`, `badge`, `card`
 
 ### ✅ UX 체크리스트 (Best Practices)
 - [ ] 숫자 입력 시 "5만 원", "150만 원" 등 실시간 한글 금액 단위 동시 변환 노출
@@ -285,7 +285,7 @@ AI 모델의 토큰 단위 스트리밍 응답과 퀵 리플라이 칩을 결합
 - **분류**: Commerce & Order (커머스/결제)
 - **플랫폼**: `mobile` | **와이어프레임 구조**: `cart-sticky`
 - **개요**: 수량 증감(+/-) 실시간 금액 재계산, 쿠폰/적립금 인라인 적용, 간편결제 수단 선택, 하단 결제 CTA 고정 바.
-- **추천 아톰 컴포넌트**: `card`, `button`, `input`, `badge`, `selection`
+- **추천 아톰 컴포넌트**: `card`, `button`, `input`, `badge`, `select`
 
 ### ✅ UX 체크리스트 (Best Practices)
 - [ ] 수량 증감(+/-) 시 배송비 및 총 결제 예정 금액 실시간 재계산
@@ -381,7 +381,7 @@ Stripe, Next.js 스타일. 좌측 탐색 사이드바, 중앙 상세 가이드, 
 - **분류**: Settings & Configuration (복합 폼/환경설정)
 - **플랫폼**: `web` | **와이어프레임 구조**: `complex-form`
 - **개요**: 섹션 청킹(좌측 네비게이션), 조건부 종속 입력(Progressive Disclosure), 실시간 인라인 유효성 검사, 하단 플로팅 미저장 변경사항(Unsaved Changes) 바, 파괴적 설정 안전장치.
-- **추천 아톰 컴포넌트**: `input`, `selection`, `button`, `badge`, `alert`, `tabs`, `card`
+- **추천 아톰 컴포넌트**: `input`, `select`, `button`, `badge`, `alert`, `tabs`, `card`
 
 ### ✅ UX 체크리스트 (Best Practices)
 - [ ] 정보 구조 청킹(Chunking): 좌측 고정 네비게이션으로 섹션(기본 설정, 보안 정책, 결제/웹훅 등)을 명확히 분리하여 인지 과부하 방지

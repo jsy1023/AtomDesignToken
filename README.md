@@ -33,9 +33,9 @@ AI coding assistants (Cursor, Claude Code, Antigravity, Windsurf) build fast—b
 
 ---
 
-## ⚠️ Prerequisite: Tailwind CSS
+## Tailwind CSS (optional)
 
-Components use Tailwind utility classes for layout. Install `tailwindcss` and `@tailwindcss/postcss`, enable the PostCSS plugin, and add `@import "tailwindcss";` to your global CSS — without all three steps, components render unstyled. `npx atomsystem init [--tailwind | --no-tailwind]` prints this reminder too.
+Packaged components and blocks render with atom CSS only (`css/atom-ui.css`) — no Tailwind needed, and `npx atomsystem init` defaults to that mode. Tailwind is only for utility classes in your own code: if you want those, run `npx atomsystem init --tailwind` to record the choice, install `tailwindcss` and `@tailwindcss/postcss`, enable the PostCSS plugin, and add `@import "tailwindcss";` to your global CSS.
 
 If your project has no Tailwind PostCSS setup yet, add `postcss.config.mjs` at the project root (installing the package alone does not enable it):
 
@@ -91,6 +91,8 @@ npx atomsystem studio
 
 ```bash
 npx atomsystem list
+npx atomsystem recipe            # 목적(로그인·관리자 목록·설정 등)으로 시작
+npx atomsystem recipe login --apply
 npx atomsystem add button
 npx atomsystem add modal
 npx atomsystem add realtime-chart
@@ -107,7 +109,8 @@ npx atomsystem add realtime-chart
 | `npx atomsystem studio` | Launch Local Studio, Code-First Preview & Project Docs (`http://localhost:4000`) |
 | `npx atomsystem skill install` | Install/sync Agent Skill for Cursor, Claude Code, and Antigravity |
 | `npx atomsystem build:tokens` | Compile `tokens/tokens.json` into `css/atom-ui.css` |
-| `npx atomsystem add <name>` | Add verified UI components or blocks into your project |
+| `npx atomsystem add <name> [--force]` | Add verified UI components or blocks into your project (existing files are kept unless `--force`) |
+| `npx atomsystem recipe [id] [--apply] [--json]` | Purpose-first starting recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail); `--apply` installs the needed components + template, keeping existing files unless `--force` |
 | `npx atomsystem list` | List all available components and blocks |
 | `npx atomsystem manifest` | Generate the `atom.manifest.json` contract (`--check` verifies studio/project drift and `templates/*.template.json` references) |
 | `npx atomsystem plan --check <file>` | Validate a composition plan against the manifest (`--code` emits React JSX, `--figma` dry-runs assembly, `--fix` auto-fixes safe mappings, `--diff <a> <b>` diffs two plans) |

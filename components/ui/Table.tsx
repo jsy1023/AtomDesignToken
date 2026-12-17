@@ -1,13 +1,29 @@
 import React from 'react';
 
-export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {}
+export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
+  /** Shade odd body rows. Documented in the gallery props spec. */
+  striped?: boolean;
+  /** Highlight the row under the pointer. Defaults to true, as documented. */
+  hoverable?: boolean;
+  /**
+   * Accessible name for the scrollable wrapper. The wrapper scrolls
+   * horizontally on narrow screens, so it is keyboard-focusable; give it
+   * a label (e.g. the table's subject) so it is announced as a region.
+   */
+  regionLabel?: string;
+}
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className = '', children, ...props }, ref) => (
-    <div className="atom-table-wrap">
+  ({ className = '', children, striped = false, hoverable = true, regionLabel, ...props }, ref) => (
+    <div
+      className="atom-table-wrap"
+      tabIndex={0}
+      role={regionLabel ? 'region' : undefined}
+      aria-label={regionLabel}
+    >
       <table
         ref={ref}
-        className={`atom-table ${className}`}
+        className={`atom-table${striped ? ' atom-table-striped' : ''}${hoverable ? ' atom-table-hoverable' : ''} ${className}`}
         {...props}
       >
         {children}
@@ -62,9 +78,10 @@ TableRow.displayName = 'TableRow';
 export const TableHead = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className = '', children, ...props }, ref) => (
+>(({ className = '', children, scope = 'col', ...props }, ref) => (
   <th
     ref={ref}
+    scope={scope}
     className={`atom-table-header-cell ${className}`}
     {...props}
   >

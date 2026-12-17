@@ -7,9 +7,12 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
 }
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
-  ({ label, description, error, className = '', id, disabled, checked, onChange, ...props }, ref) => {
+  ({ label, description, error, className = '', id, disabled, checked, onChange, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     const generatedId = React.useId();
     const checkboxId = id || generatedId;
+    const descriptionId = description ? `${checkboxId}-description` : undefined;
+    const errorId = error ? `${checkboxId}-error` : undefined;
+    const describedBy = [ariaDescribedBy, descriptionId, errorId].filter(Boolean).join(' ') || undefined;
 
     return (
       <div className="atom-checkbox-row">
@@ -21,6 +24,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             checked={checked}
             onChange={onChange}
             disabled={disabled}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
             data-component="checkbox"
             className={["atom-checkbox", className].filter(Boolean).join(" ")}
             {...props}
@@ -46,9 +51,9 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               </label>
             )}
             {description && (
-              <span className="atom-checkbox-description">{description}</span>
+              <span id={descriptionId} className="atom-checkbox-description">{description}</span>
             )}
-            {error && <span className="atom-checkbox-error">{error}</span>}
+            {error && <span id={errorId} className="atom-checkbox-error">{error}</span>}
           </div>
         )}
       </div>

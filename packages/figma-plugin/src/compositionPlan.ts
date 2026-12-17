@@ -7,7 +7,9 @@
 // component ids, registered props/variant/type/status values and known
 // token ids survive validation; raw colors/spacing and invented components
 // are refused, never silently hardcoded or invented. A small set of safe
-// mappings (PascalCase component names, `var(--x)` token refs, case-only
+// mappings (PascalCase component names, unambiguous synonyms like
+// `dialog` -> `modal` from componentAliases.ts — the same table
+// `atomsystem add` resolves through — `var(--x)` token refs, case-only
 // variant differences) is applied explicitly and reported.
 //
 // The plan format is deliberately the template format
@@ -25,6 +27,22 @@ import {
   type ExistingFigmaComponent,
   type ManifestComponentLike,
 } from './manifestSync';
+import { resolveComponentAlias } from './componentAliases';
+import { resolveTokenAlias, tokenSuffixCandidates } from './tokenAliases';
+import { didYouMean } from './nameSuggestion';
+
+export { nearestName } from './nameSuggestion';
+
+export {
+  COMPONENT_NAME_ALIASES,
+  normalizeComponentNameInput,
+  resolveComponentAlias,
+} from './componentAliases';
+export {
+  normalizeTokenRefInput,
+  resolveTokenAlias,
+  tokenSuffixCandidates,
+} from './tokenAliases';
 
 export interface CompositionNode {
   component: string;
@@ -67,33 +85,6 @@ export interface CompositionResult {
   report: CompositionReport;
 }
 
-
-/** Nearest registered name by edit distance, for did-you-mean suggestions. */
-export function nearestName(input: string, candidates: Iterable<string>): string | null {
-  const a = input.toLowerCase();
-  let best: string | null = null;
-  let bestDist = Infinity;
-  for (const candidate of candidates) {
-    const b = candidate.toLowerCase();
-    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
-    for (let i = 1; i <= a.length; i++) {
-      for (let j = 1; j <= b.length; j++) {
-        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      }
-    }
-    // Prefix/substring matches (buton -> button, primar -> primary) count as near.
-    const dist = b.startsWith(a) || a.startsWith(b) ? Math.min(dp[a.length][b.length], 2) : dp[a.length][b.length];
-    if (dist < bestDist) { bestDist = dist; best = candidate; }
-  }
-  const threshold = Math.max(2, Math.floor(a.length / 3));
-  return bestDist <= threshold ? best : null;
-}
-
-function didYouMean(input: string, candidates: Iterable<string>): string | undefined {
-  const near = nearestName(input, candidates);
-  return near ? `did you mean "${near}"?` : undefined;
-}
 
 const COMMON_PROPS = [
   'variant',
@@ -221,13 +212,19 @@ export function validateCompositionRequest(
         figmaComponentSetName(c) === raw ||
         c.name === raw
     );
-    if (mapped) {
+    // Same alias table `atomsystem add` uses: dialog->modal, tag->badge,
+    // dropdownMenu/button.tsx/bottomnav forms. Only resolves when the
+    // target is a registered manifest component; reported like any
+    // other safe mapping, and the normalized plan carries the id.
+    const aliasId = mapped ? null : resolveComponentAlias(raw, byId.keys());
+    const resolved = mapped ?? (aliasId ? byId.get(aliasId) : undefined);
+    if (resolved) {
       mappings.push({
         path,
         code: 'component-name-mapped',
-        message: `component "${raw}" mapped to registered id "${mapped.id}"`,
+        message: `component "${raw}" mapped to registered id "${resolved.id}"`,
       });
-      return mapped;
+      return resolved;
     }
     errors.push({
       path,
@@ -248,22 +245,28 @@ export function validateCompositionRequest(
       return null;
     }
     let ref = raw.trim();
-    const varMatch = ref.match(/^var\(\s*(--[a-zA-Z0-9-]+)\s*\)$/);
-    if (varMatch) {
-      mappings.push({ path, code: 'token-ref-mapped', message: `token ref "${raw}" mapped to "${varMatch[1]}"` });
-      ref = varMatch[1];
-    } else if (!ref.startsWith('--') && knownTokens.has(`--${ref}`)) {
-      mappings.push({ path, code: 'token-ref-mapped', message: `token ref "${raw}" mapped to "--${ref}"` });
-      ref = `--${ref}`;
+    if (!knownTokens.has(ref)) {
+      // Same alias table everywhere a token ref is accepted:
+      // spacing-4 / color.primary / blue.600 / var(--x) forms that name
+      // exactly one registered token map to it and are reported.
+      const alias = resolveTokenAlias(ref, knownTokens);
+      if (alias) {
+        mappings.push({ path, code: 'token-ref-mapped', message: `token ref "${raw}" mapped to "${alias}"` });
+        ref = alias;
+      }
     }
     if (!ref.startsWith('--')) {
       const label = rawValueLabel(ref);
+      const ambiguous = label ? [] : tokenSuffixCandidates(ref, knownTokens);
       errors.push({
         path,
         code: label ? 'raw-value' : 'malformed-token-ref',
         message: label
           ? `raw ${label} "${raw}" is not allowed; reference a registered token instead`
           : `malformed token reference "${raw}" (expected a CSS variable id like "--atom-space-4")`,
+        suggestion: ambiguous.length
+          ? `"${raw}" is ambiguous; use one of: ${ambiguous.join(', ')}`
+          : undefined,
       });
       return null;
     }

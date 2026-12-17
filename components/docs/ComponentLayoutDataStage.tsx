@@ -351,7 +351,7 @@ export function ComponentPreviewStage({
             onClose={() => {}}
           />
           <Toast
-            variant="action"
+            variant="action-undo"
             title={locale === 'en' ? 'Item Deleted' : locale === 'ja' ? '項目を削除しました' : '항목 삭제됨'}
             description={locale === 'en' ? 'The selected project has been moved to trash.' : locale === 'ja' ? '選択したプロジェクトをゴミ箱に移動しました。' : '선택한 프로젝트가 휴지통으로 이동되었습니다.'}
             inline={true}

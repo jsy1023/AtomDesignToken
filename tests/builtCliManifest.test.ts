@@ -12,11 +12,39 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
  * checkout it may not exist yet — build it first, then run the *built*
  * CLI to prove the shipped artifact exposes current commands (a stale
  * dist once shipped without `manifest`).
+ *
+ * Existence is not freshness: a dist built hours ago still passes a
+ * help-text check while `init` prints guidance the source already
+ * fixed (observed 2026-12-17: stale dist told new projects to install
+ * Tailwind for atom-CSS-only components). Rebuild whenever any build
+ * input is newer than dist/cli.js.
  */
 const BUILT_CLI = path.resolve(process.cwd(), 'dist', 'cli.js');
 
+function newestInputMtime(dir: string): number {
+  let newest = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== 'node_modules') newest = Math.max(newest, newestInputMtime(full));
+    } else if (/\.(ts|tsx|json|mjs)$/.test(entry.name)) {
+      newest = Math.max(newest, fs.statSync(full).mtimeMs);
+    }
+  }
+  return newest;
+}
+
+function builtCliIsStale(): boolean {
+  if (!fs.existsSync(BUILT_CLI)) return true;
+  const builtAt = fs.statSync(BUILT_CLI).mtimeMs;
+  const root = process.cwd();
+  const inputs = ['src', 'lib', 'components'].map((d) => newestInputMtime(path.join(root, d)));
+  inputs.push(fs.statSync(path.join(root, 'package.json')).mtimeMs);
+  return Math.max(...inputs) > builtAt;
+}
+
 beforeAll(() => {
-  if (!fs.existsSync(BUILT_CLI)) {
+  if (builtCliIsStale()) {
     execFileSync('npm', ['run', 'build:lib'], {
       cwd: process.cwd(),
       encoding: 'utf-8',

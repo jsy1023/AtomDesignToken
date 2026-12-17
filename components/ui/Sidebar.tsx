@@ -1,3 +1,4 @@
+'use client';
 import React from 'react';
 
 export type SidebarVariant = 'default' | 'pills' | 'bordered' | 'floating';
@@ -110,7 +111,7 @@ export const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(
             <span>{label}</span>
             {collapsible && (
               <svg
-                className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 ${isOpen ? 'rotate-90' : ''}`}
+                className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 ${isOpen ? 'atom-u-rotate-90' : ''}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -175,7 +176,7 @@ export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemPr
           <div
             className={`atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer atom-u-select-none ${
               active
-                ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold atom-u-'
+                ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold'
                 : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary'
             }`}
           >
@@ -222,7 +223,7 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
           collapsed ? 'atom-u-justify-center atom-u-px-2' : 'atom-u-justify-between'
         } ${
           active
-            ? 'bg-(--atom-color-primary,var(--accent-primary)) text-white font-semibold'
+            ? 'atom-u-bg-color-primary atom-u-text-white atom-u-font-semibold'
             : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-primary'
         } ${className}`}
         {...props}
@@ -319,7 +320,7 @@ export const SidebarSubMenu: React.FC<SidebarSubMenuProps> = ({
           {badge && <span>{badge}</span>}
           <svg
             className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 atom-u-text-text-muted ${
-              isOpen ? 'rotate-90' : ''
+              isOpen ? 'atom-u-rotate-90' : ''
             }`}
             fill="none"
             viewBox="0 0 24 24"

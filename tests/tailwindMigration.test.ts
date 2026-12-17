@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const UTILITY = /^(flex|grid|block|hidden|p-\d|px-|py-|pt-|pb-|pl-|pr-|m-\d|mx-|my-|mt-|mb-|ml-|mr-|w-|h-|min-w-|min-h-|max-w-|max-h-|text-(xs|sm|base|lg|xl|left|center|right)|bg-|border($|-)|rounded|items-|justify-|gap-|absolute|relative|fixed|sticky|inset-|top-|bottom-|left-|right-|z-\d|shadow|font-(medium|semibold|bold|mono)|leading-|opacity-|cursor-|overflow-|space-|truncate|pointer-events-|select-|transition|duration-|animate-|aspect-|shrink-|grow|basis-|order-|col-|row-|hover:|focus:|dark:|sm:|md:|lg:|-translate|-ml-|-mr-)/;
+const UTILITY = /^(flex|grid|block|hidden|p-\d|px-|py-|pt-|pb-|pl-|pr-|m-\d|mx-|my-|mt-|mb-|ml-|mr-|w-|h-|min-w-|min-h-|max-w-|max-h-|text-(xs|sm|base|lg|xl|left|center|right|\()|bg-(|\()|border($|-|\()|fill-\(|stroke-\(|rounded|items-|justify-|gap-|absolute|relative|fixed|sticky|inset-|top-|bottom-|left-|right-|z-\d|shadow|font-(medium|semibold|bold|mono)|leading-|opacity-|cursor-|overflow-|space-|truncate|pointer-events-|select-|transition|duration-|animate-|aspect-|shrink-|grow|basis-|order-|col-|row-|hover:|focus:|dark:|sm:|md:|lg:|-translate|-ml-|-mr-)/;
 
 function classTokens(src: string): string[] {
   const tokens: string[] = [];
@@ -11,7 +11,7 @@ function classTokens(src: string): string[] {
     tokens.push(...raw.split(/\s+/).filter(Boolean));
   }
   // size/icon class string literals assigned to variables
-  for (const m of src.matchAll(/'([a-z][a-z0-9\-:./[\]()]+(?: [a-z][a-z0-9\-:./[\]()]+)+)'/g)) {
+  for (const m of src.matchAll(/'([a-z][a-z0-9\-:./[\](),]+(?: [a-z][a-z0-9\-:./[\](),]+)+)'/g)) {
     tokens.push(...m[1].split(/\s+/));
   }
   return tokens;

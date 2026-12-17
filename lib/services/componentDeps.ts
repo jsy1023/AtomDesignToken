@@ -9,6 +9,12 @@
  * (which would ship a broken install) fails the suite.
  */
 
+import {
+  COMPONENT_NAME_ALIASES,
+  normalizeComponentNameInput,
+  resolveComponentAlias,
+} from '../../packages/figma-plugin/src/componentAliases';
+
 export const COMPONENT_MAP: Record<string, string> = {
   accordion: 'Accordion.tsx',
   alert: 'Alert.tsx',
@@ -35,7 +41,6 @@ export const COMPONENT_MAP: Record<string, string> = {
   sheet: 'Sheet.tsx',
   'bottom-nav': 'BottomNav.tsx',
   sidebar: 'Sidebar.tsx',
-  sidemenu: 'SideMenu.tsx',
   skeleton: 'Skeleton.tsx',
   slider: 'Slider.tsx',
   switch: 'Switch.tsx',
@@ -65,7 +70,6 @@ export const COMPONENT_DEPS: Record<string, string[]> = {
   modal: ['button'],
   offcanvas: ['button'],
   'token-select': ['input', 'badge'],
-  sidemenu: ['sidebar'],
   'theme-switcher': ['select', 'button', 'badge', 'card', 'tabs'],
 };
 
@@ -73,18 +77,53 @@ export const COMPONENT_DEPS: Record<string, string[]> = {
 export const SUPPORT_MODULES = ['keyboardNav.ts'];
 
 export const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
-  'realtime-chart': { file: 'RealtimeChartBlock.tsx', deps: ['card', 'button', 'badge'] },
+  'realtime-chart': { file: 'RealtimeChartBlock.tsx', deps: ['card', 'button'] },
   'interactive-chat': { file: 'InteractiveChatBlock.tsx', deps: ['card', 'input', 'button'] },
   'pricing-table': { file: 'PricingPlanBlock.tsx', deps: ['card', 'button', 'badge'] },
   'card-list': { file: 'CardListBlock.tsx', deps: ['card', 'input', 'button', 'badge'] },
   'interactive-slider': { file: 'SliderShowcaseBlock.tsx', deps: ['card', 'button', 'slider'] },
-  'metric-stats': { file: 'MetricStatsBlock.tsx', deps: ['card', 'badge'] },
+  'metric-stats': { file: 'MetricStatsBlock.tsx', deps: ['card'] },
   'file-explorer': { file: 'FileExplorerBlock.tsx', deps: ['card', 'button', 'badge'] },
 };
 
 const FILE_TO_ID = new Map(
   Object.entries(COMPONENT_MAP).map(([id, file]) => [file.replace(/\.tsx$/, ''), id]),
 );
+
+/**
+ * Common names people (and AI agents) type for a registered component
+ * that this system calls something else. The table itself lives in
+ * packages/figma-plugin/src/componentAliases.ts — the single source
+ * shared with composition-plan validation, so `add dialog` and a plan
+ * naming "dialog" resolve to the same registered component.
+ */
+export const COMPONENT_ALIASES: Record<string, string> = COMPONENT_NAME_ALIASES;
+
+export interface ResolvedAddName {
+  /** Registered component/block id to install. */
+  name: string;
+  /** How the typed name reached the registered id. */
+  kind: 'exact' | 'normalized' | 'alias';
+}
+
+/**
+ * Resolve what the user typed to `atomsystem add` into a registered
+ * id. Accepts the forms people actually type: PascalCase/camelCase
+ * component names (`BottomNav`, `dropdownMenu`), file names
+ * (`button.tsx`, `ui/button`), squashed kebab (`bottomnav`), and the
+ * synonyms in COMPONENT_ALIASES. Returns null for genuinely unknown
+ * names so the caller can suggest instead of guessing.
+ */
+export function resolveAddName(input: string): ResolvedAddName | null {
+  const name = resolveComponentAlias(input, [
+    ...Object.keys(COMPONENT_MAP),
+    ...Object.keys(BLOCK_MAP),
+  ]);
+  if (!name) return null;
+  if (name === input.trim()) return { name, kind: 'exact' };
+  const kebab = normalizeComponentNameInput(input);
+  return { name, kind: COMPONENT_ALIASES[kebab] === name ? 'alias' : 'normalized' };
+}
 
 /** Sibling component ids imported by a ui component source (`./Button`). */
 export function siblingComponentImports(source: string): string[] {

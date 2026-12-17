@@ -446,7 +446,76 @@
     return `\u23F3 \uC77C\uAD04 \uB3D9\uAE30\uD654 \uC9C4\uD589 \uC911: ${done}/${total} (${batchProgressPercent(done, total)}%)`;
   }
 
-  // src/compositionPlan.ts
+  // src/componentAliases.ts
+  var COMPONENT_NAME_ALIASES = {
+    dialog: "modal",
+    popup: "modal",
+    drawer: "offcanvas",
+    dropdown: "dropdown-menu",
+    chip: "badge",
+    tag: "badge",
+    divider: "separator",
+    "text-field": "input",
+    textfield: "input",
+    "icon-button": "button",
+    stack: "layout",
+    grid: "layout"
+  };
+  function normalizeComponentNameInput(input) {
+    const base = input.trim().split("/").filter(Boolean).pop() ?? "";
+    const stem = base.replace(/\.tsx?$/i, "");
+    return stem.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/[\s_]+/g, "-").toLowerCase();
+  }
+  function resolveComponentAlias(input, registeredIds) {
+    const registered = new Set(registeredIds);
+    const kebab = normalizeComponentNameInput(input);
+    if (registered.has(kebab)) return kebab;
+    const alias = COMPONENT_NAME_ALIASES[kebab];
+    if (alias && registered.has(alias)) return alias;
+    const squashed = kebab.replace(/-/g, "");
+    for (const id of registered) {
+      if (id.replace(/-/g, "") === squashed) return id;
+    }
+    return null;
+  }
+
+  // src/tokenAliases.ts
+  var SEGMENT_SYNONYMS = {
+    spacing: "space",
+    colour: "color",
+    background: "bg"
+  };
+  function normalizeTokenRefInput(input) {
+    let ref = input.trim();
+    const varMatch = ref.match(/^var\(\s*(--[a-zA-Z0-9-]+)\s*\)$/);
+    if (varMatch) ref = varMatch[1];
+    return ref.replace(/^--/, "").replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/[._\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+  }
+  function resolveTokenAlias(input, registeredIds) {
+    const registered = new Set(registeredIds);
+    const norm = normalizeTokenRefInput(input);
+    if (!norm) return null;
+    const segments = norm.split("-");
+    const synonym = segments.map((s) => SEGMENT_SYNONYMS[s] ?? s).join("-");
+    const bases = [.../* @__PURE__ */ new Set([norm, synonym])];
+    const candidates = [];
+    for (const base of bases) {
+      candidates.push(`--${base}`);
+      if (!base.startsWith("atom-")) candidates.push(`--atom-${base}`);
+      if (!base.startsWith("palette-") && !base.startsWith("atom-")) {
+        candidates.push(`--atom-palette-${base}`);
+      }
+    }
+    const hits = [...new Set(candidates)].filter((c) => registered.has(c));
+    return hits.length === 1 ? hits[0] : null;
+  }
+  function tokenSuffixCandidates(input, registeredIds) {
+    const norm = normalizeTokenRefInput(input);
+    if (!norm || norm.includes("-")) return [];
+    return [...registeredIds].filter((id) => id.endsWith(`-${norm}`)).sort();
+  }
+
+  // src/nameSuggestion.ts
   function nearestName(input, candidates) {
     const a = input.toLowerCase();
     let best = null;
@@ -473,6 +542,8 @@
     const near = nearestName(input, candidates);
     return near ? `did you mean "${near}"?` : void 0;
   }
+
+  // src/compositionPlan.ts
   var COMMON_PROPS = [
     "variant",
     "variable",
@@ -554,13 +625,15 @@
       const mapped = manifest.components.find(
         (c) => c.id.toLowerCase() === raw.toLowerCase() || c.figma?.componentSetName === raw || figmaComponentSetName(c) === raw || c.name === raw
       );
-      if (mapped) {
+      const aliasId = mapped ? null : resolveComponentAlias(raw, byId.keys());
+      const resolved = mapped ?? (aliasId ? byId.get(aliasId) : void 0);
+      if (resolved) {
         mappings.push({
           path,
           code: "component-name-mapped",
-          message: `component "${raw}" mapped to registered id "${mapped.id}"`
+          message: `component "${raw}" mapped to registered id "${resolved.id}"`
         });
-        return mapped;
+        return resolved;
       }
       errors.push({
         path,
@@ -580,20 +653,21 @@
         return null;
       }
       let ref = raw.trim();
-      const varMatch = ref.match(/^var\(\s*(--[a-zA-Z0-9-]+)\s*\)$/);
-      if (varMatch) {
-        mappings.push({ path, code: "token-ref-mapped", message: `token ref "${raw}" mapped to "${varMatch[1]}"` });
-        ref = varMatch[1];
-      } else if (!ref.startsWith("--") && knownTokens.has(`--${ref}`)) {
-        mappings.push({ path, code: "token-ref-mapped", message: `token ref "${raw}" mapped to "--${ref}"` });
-        ref = `--${ref}`;
+      if (!knownTokens.has(ref)) {
+        const alias = resolveTokenAlias(ref, knownTokens);
+        if (alias) {
+          mappings.push({ path, code: "token-ref-mapped", message: `token ref "${raw}" mapped to "${alias}"` });
+          ref = alias;
+        }
       }
       if (!ref.startsWith("--")) {
         const label = rawValueLabel(ref);
+        const ambiguous = label ? [] : tokenSuffixCandidates(ref, knownTokens);
         errors.push({
           path,
           code: label ? "raw-value" : "malformed-token-ref",
-          message: label ? `raw ${label} "${raw}" is not allowed; reference a registered token instead` : `malformed token reference "${raw}" (expected a CSS variable id like "--atom-space-4")`
+          message: label ? `raw ${label} "${raw}" is not allowed; reference a registered token instead` : `malformed token reference "${raw}" (expected a CSS variable id like "--atom-space-4")`,
+          suggestion: ambiguous.length ? `"${raw}" is ambiguous; use one of: ${ambiguous.join(", ")}` : void 0
         });
         return null;
       }

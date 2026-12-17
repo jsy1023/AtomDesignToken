@@ -9,12 +9,12 @@ export interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const SIZE_MAP: Record<NonNullable<ContainerProps['size']>, string> = {
-  sm: 'max-w-(--atom-container-sm,640px)',
-  md: 'max-w-(--atom-container-md,768px)',
-  lg: 'max-w-(--atom-container-lg,1024px)',
-  xl: 'max-w-(--atom-container-xl,1280px)',
-  '2xl': 'max-w-(--atom-container-2xl,1536px)',
-  full: 'max-w-full',
+  sm: 'atom-u-max-w-container-sm',
+  md: 'atom-u-max-w-container-md',
+  lg: 'atom-u-max-w-container-lg',
+  xl: 'atom-u-max-w-container-xl',
+  '2xl': 'atom-u-max-w-container-2xl',
+  full: 'atom-u-max-w-full',
 };
 
 export const Container: React.FC<ContainerProps> = ({
@@ -28,13 +28,13 @@ export const Container: React.FC<ContainerProps> = ({
 }) => {
   const sizeClass = SIZE_MAP[size] || SIZE_MAP.xl;
   const gutterClass = gutters
-    ? 'px-[var(--atom-layout-gutter,16px)] sm:px-[var(--atom-layout-gutter-lg,24px)]'
+    ? 'atom-u-px-gutter atom-u-sm-px-gutter-lg'
     : '';
-  const centerClass = center ? 'mx-auto' : '';
+  const centerClass = center ? 'atom-u-mx-auto' : '';
 
   return (
     <Component
-      className={`w-full ${sizeClass} ${gutterClass} ${centerClass} ${className}`.trim()}
+      className={`atom-u-w-full ${sizeClass} ${gutterClass} ${centerClass} ${className}`.trim()}
       {...props}
     >
       {children}

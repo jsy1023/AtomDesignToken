@@ -1,3 +1,4 @@
+'use client';
 import React, { useState, useRef, useEffect } from 'react';
 
 export type NavVariant = 'default' | 'pills' | 'tabs' | 'segmented';
@@ -137,7 +138,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
     let variantClasses = '';
     if (variant === 'pills' || variant === 'segmented') {
       variantClasses = active
-        ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold atom-u-'
+        ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold'
         : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary';
     } else if (variant === 'tabs') {
       variantClasses = active
@@ -287,7 +288,7 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
           role="menu"
           className={`atom-u-absolute atom-u-top-full atom-u-mt-1-5 ${
             align === 'right' ? 'atom-u-right-0' : 'atom-u-left-0'
-          } atom-u-w-72 atom-u-p-2 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u- atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-gap-1 atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-150`}
+          } atom-u-w-72 atom-u-p-2 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-gap-1 atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-150`}
         >
           {children}
         </div>
@@ -340,7 +341,7 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
       </>
     );
 
-    const baseClass = `w-full flex items-start gap-2.5 p-2 rounded-(--radius-sm) transition text-left cursor-pointer no-underline ${
+    const baseClass = `atom-u-w-full atom-u-flex atom-u-items-start atom-u-gap-2-5 atom-u-p-2 atom-u-rounded-radius-sm atom-u-transition atom-u-text-left atom-u-cursor-pointer atom-u-no-underline ${
       active
         ? 'atom-u-bg-accent-primary-10 atom-u-text-accent-primary'
         : 'atom-u-hover-bg-bg-secondary atom-u-text-text-primary'

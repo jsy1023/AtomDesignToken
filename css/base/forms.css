@@ -85,8 +85,17 @@
   cursor: pointer;
   transition: background-color 0.1s ease;
 }
-.atom-select-option:hover {
+.atom-select-option:hover,
+.atom-select-option-active {
   background-color: var(--atom-bg-secondary);
+}
+.atom-select-option[aria-disabled="true"] {
+  color: var(--atom-text-muted);
+  cursor: not-allowed;
+}
+.atom-select-trigger:disabled {
+  color: var(--atom-text-muted);
+  cursor: not-allowed;
 }
 
 
@@ -121,6 +130,21 @@
   border-color: var(--atom-primary);
   background-color: var(--atom-primary);
   box-shadow: inset 0 0 0 3px var(--atom-bg-surface);
+}
+.atom-radio:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--atom-color-primary) 30%, transparent);
+}
+.atom-radio:checked:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--atom-bg-surface), 0 0 0 2px color-mix(in srgb, var(--atom-color-primary) 30%, transparent);
+}
+.atom-radio:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.atom-radio-label-disabled {
+  color: var(--atom-text-muted);
+  cursor: not-allowed;
 }
 
 /* Slider */

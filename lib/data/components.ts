@@ -87,9 +87,9 @@ export function SpacingDemo() {
   return (
     <Container size="md">
       <Stack gap="4">
-        <div className="p-3 bg-(--bg-secondary) rounded-(--radius)">Space-3 (12px)</div>
-        <div className="p-4 bg-(--bg-secondary) rounded-(--radius)">Space-4 (16px)</div>
-        <div className="p-6 bg-(--bg-secondary) rounded-(--radius)">Space-6 (24px)</div>
+        <div className="atom-u-p-3 atom-u-bg-bg-secondary atom-u-rounded-radius">Space-3 (12px)</div>
+        <div className="atom-u-p-4 atom-u-bg-bg-secondary atom-u-rounded-radius">Space-4 (16px)</div>
+        <div className="atom-u-p-6 atom-u-bg-bg-secondary atom-u-rounded-radius">Space-6 (24px)</div>
       </Stack>
     </Container>
   );
@@ -146,11 +146,11 @@ export function SpacingDemo() {
 </div>`,
     reactSnippet: `export function ColorStatusDemo() {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <div className="p-3 bg-(--color-primary) text-white rounded">Brand Primary</div>
-      <div className="p-3 bg-(--status-success) text-white rounded">Success</div>
-      <div className="p-3 bg-(--status-warning) text-white rounded">Warning</div>
-      <div className="p-3 bg-(--status-danger) text-white rounded">Destructive</div>
+    <div className="atom-u-grid atom-u-grid-cols-2 atom-u-gap-3">
+      <div className="atom-u-p-3 atom-u-bg-color-primary atom-u-text-white atom-u-rounded">Brand Primary</div>
+      <div className="atom-u-p-3 atom-u-bg-color-success atom-u-text-white atom-u-rounded">Success</div>
+      <div className="atom-u-p-3 atom-u-bg-color-warning atom-u-text-white atom-u-rounded">Warning</div>
+      <div className="atom-u-p-3 atom-u-bg-color-danger atom-u-text-white atom-u-rounded">Destructive</div>
     </div>
   );
 }`
@@ -202,11 +202,11 @@ export function SpacingDemo() {
 <span style="font: var(--atom-font-caption-1); color: var(--atom-text-muted);">Caption (12px)</span>`,
     reactSnippet: `export function TypographyDemo() {
   return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-bold text-(--text-primary)">Heading 1 (24px)</h1>
-      <h2 className="text-xl font-semibold text-(--text-primary)">Heading 2 (20px)</h2>
-      <p className="text-sm text-(--text-secondary) leading-relaxed">Body Text (14px)</p>
-      <span className="text-xs text-(--text-muted)">Caption (12px)</span>
+    <div className="atom-u-space-y-3">
+      <h1 className="atom-u-text-2xl atom-u-font-bold atom-u-text-text-primary">Heading 1 (24px)</h1>
+      <h2 className="atom-u-text-xl atom-u-font-semibold atom-u-text-text-primary">Heading 2 (20px)</h2>
+      <p className="atom-u-text-sm atom-u-text-text-secondary atom-u-leading-relaxed">Body Text (14px)</p>
+      <span className="atom-u-text-xs atom-u-text-text-muted">Caption (12px)</span>
     </div>
   );
 }`
@@ -278,9 +278,9 @@ import { Sparkles, Trash2, ArrowRight } from 'lucide-react';
 
 export function ButtonDemo() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="atom-u-flex atom-u-flex-col atom-u-gap-5">
       {/* 1. Type (외형 양식) */}
-      <div className="flex flex-wrap gap-2">
+      <div className="atom-u-flex atom-u-flex-wrap atom-u-gap-2">
         <Button componentType="solid" variable="primary">Solid</Button>
         <Button componentType="outline" variable="primary">Outline</Button>
         <Button componentType="ghost" variable="primary">Ghost</Button>
@@ -290,7 +290,7 @@ export function ButtonDemo() {
       </div>
 
       {/* 2. Variable (시맨틱 시스템 색상) */}
-      <div className="flex flex-wrap gap-2">
+      <div className="atom-u-flex atom-u-flex-wrap atom-u-gap-2">
         <Button variable="primary">Primary</Button>
         <Button variable="secondary">Secondary</Button>
         <Button variable="destructive">Destructive</Button>
@@ -300,7 +300,7 @@ export function ButtonDemo() {
       </div>
 
       {/* 3. Status (상태 피드백) */}
-      <div className="flex flex-wrap gap-2 items-center">
+      <div className="atom-u-flex atom-u-flex-wrap atom-u-gap-2 atom-u-items-center">
         <Button variable="primary">Default</Button>
         <Button variable="primary" status="hover">Hover</Button>
         <Button variable="primary" status="active">Active</Button>
@@ -311,7 +311,7 @@ export function ButtonDemo() {
   );
 }`,
     vueSnippet: `<template>
-  <div class="flex gap-2">
+  <div class="atom-u-flex atom-u-gap-2">
     <AtomButton variant="primary">저장하기</AtomButton>
     <AtomButton variant="outline">취소</AtomButton>
     <AtomButton :loading="isLoading">처리 중...</AtomButton>
@@ -353,12 +353,12 @@ export function ButtonDemo() {
       { name: 'error', type: 'string', defaultValue: 'undefined', description: '에러 메시지 및 레드 테두리 상태 표시' },
       { name: 'clearable', type: 'boolean', defaultValue: 'true', description: '텍스트 원클릭 클리어(X) 버튼 노출' }
     ],
-    htmlSnippet: `<div class="atom-form-group">
-  <label class="atom-label">이메일 주소</label>
+    htmlSnippet: `<div class="atom-field">
+  <label class="atom-field-label">이메일 주소</label>
   <input type="email" class="atom-input" placeholder="name@company.com" />
-  <span class="atom-error-text">유효한 이메일을 입력하세요.</span>
+  <span class="atom-field-error">유효한 이메일을 입력하세요.</span>
 </div>`,
-    reactSnippet: `import { Input } from '@/components/ui/input';
+    reactSnippet: `import { Input } from '@/components/ui/Input';
 
 export function InputDemo() {
   return (
@@ -367,7 +367,6 @@ export function InputDemo() {
       type="email"
       placeholder="name@company.com"
       error="유효한 이메일 형식을 입력하세요."
-      clearable
     />
   );
 }`,
@@ -410,20 +409,24 @@ export function InputDemo() {
     relatedPatternIds: ['kyc-verification', 'ecommerce-checkout', 'onboarding-wizard'],
     propsSpec: [
       { name: 'checked', type: 'boolean', defaultValue: 'false', description: '활성화 선택 여부' },
-      { name: 'onChange', type: '(checked: boolean) => void', defaultValue: 'undefined', description: '상태 변경 이벤트 콜백' },
-      { name: 'label', type: 'string', defaultValue: 'undefined', description: '인라인 라벨 텍스트' }
+      { name: 'onCheckedChange', type: '(checked: boolean) => void', defaultValue: 'undefined', description: '상태 변경 이벤트 콜백' },
+      { name: 'aria-label', type: 'string', defaultValue: 'undefined', description: '스크린리더용 접근 이름 (텍스트 콘텐츠가 없어 필수에 가까움)' }
     ],
     htmlSnippet: `<label class="atom-switch">
   <input type="checkbox" checked />
   <span class="atom-slider"></span>
 </label>`,
-    reactSnippet: `import { Switch, Checkbox } from '@/components/ui/selection';
+    reactSnippet: `import { useState } from 'react';
+import { Switch } from '@/components/ui/Switch';
+import { Checkbox } from '@/components/ui/Checkbox';
 
 export function SelectionDemo() {
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [isAgreed, setIsAgreed] = useState(false);
   return (
-    <div className="flex flex-col gap-3">
-      <Switch checked={isEnabled} onChange={setIsEnabled} label="야간 푸시 알림 수신" />
-      <Checkbox checked={isAgreed} onChange={setIsAgreed} label="이용약관 전체 동의" />
+    <div className="atom-u-flex atom-u-flex-col atom-u-gap-3">
+      <Switch checked={isEnabled} onCheckedChange={setIsEnabled} aria-label="야간 푸시 알림 수신" />
+      <Checkbox checked={isAgreed} onChange={(e) => setIsAgreed(e.target.checked)} label="이용약관 전체 동의" />
     </div>
   );
 }`,
@@ -461,37 +464,32 @@ export function SelectionDemo() {
     ],
     relatedPatternIds: ['fintech-transfer', 'blog-editor', 'flight-booking'],
     propsSpec: [
-      { name: 'open', type: 'boolean', defaultValue: 'false', description: '다이얼로그 노출 여부' },
+      { name: 'isOpen', type: 'boolean', defaultValue: 'false', description: '다이얼로그 노출 여부' },
       { name: 'onClose', type: '() => void', defaultValue: 'undefined', description: 'ESC 또는 바깥 클릭 시 닫기 콜백' },
       { name: 'title', type: 'string', defaultValue: "''", description: '다이얼로그 헤더 제목' }
     ],
-    htmlSnippet: `<div class="atom-modal-backdrop">
+    htmlSnippet: `<div class="atom-modal-overlay">
   <div class="atom-modal" role="dialog" aria-modal="true">
     <h3 class="atom-modal-title">정말 삭제하시겠습니까?</h3>
     <p class="atom-modal-body">삭제된 데이터는 복구할 수 없습니다.</p>
-    <div class="atom-modal-actions">
+    <div class="atom-u-flex atom-u-justify-end atom-u-gap-2">
       <button class="atom-btn atom-btn-outline">취소</button>
       <button class="atom-btn atom-btn-destructive">삭제</button>
     </div>
   </div>
 </div>`,
-    reactSnippet: `import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+    reactSnippet: `import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 
-export function ModalDemo({ isOpen, onClose }) {
+export function ModalDemo({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>송금 정보를 확인해주세요</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-(--text-secondary)">홍길동님에게 500,000원을 송금합니다.</p>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>취소</Button>
-          <Button variant="primary" onClick={onClose}>송금 실행</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal isOpen={isOpen} onClose={onClose} title="송금 정보를 확인해주세요">
+      <p>홍길동님에게 500,000원을 송금합니다.</p>
+      <div className="atom-u-flex atom-u-justify-end atom-u-gap-2">
+        <Button variant="outline" onClick={onClose}>취소</Button>
+        <Button variant="primary" onClick={onClose}>송금 실행</Button>
+      </div>
+    </Modal>
   );
 }`,
     vueSnippet: `<template>
@@ -529,27 +527,23 @@ export function ModalDemo({ isOpen, onClose }) {
     ],
     relatedPatternIds: ['map-location', 'ecommerce-checkout'],
     propsSpec: [
-      { name: 'open', type: 'boolean', defaultValue: 'false', description: '시트 오픈 상태' },
-      { name: 'side', type: "'bottom' | 'right' | 'left' | 'top'", defaultValue: "'bottom'", description: '슬라이드 인 진입 방향' }
+      { name: 'isOpen', type: 'boolean', defaultValue: 'false', description: '시트 오픈 상태' },
+      { name: 'onClose', type: '() => void', defaultValue: 'undefined', description: 'ESC 또는 바깥 클릭 시 닫기 콜백' },
+      { name: 'variable', type: "'bottom-action' | 'side-detail'", defaultValue: "'bottom-action'", description: '모바일 바텀시트 또는 우측 상세 패널' }
     ],
-    htmlSnippet: `<div class="atom-sheet atom-sheet-bottom">
+    htmlSnippet: `<div class="atom-sheet atom-sheet--bottom-action">
   <div class="atom-sheet-handle"></div>
-  <div class="atom-sheet-content">
+  <div class="atom-u-flex atom-u-flex-col atom-u-gap-2">
     <h3>블루보틀 성수점</h3>
     <p>영업 중 · 21:00 마감</p>
   </div>
 </div>`,
-    reactSnippet: `import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+    reactSnippet: `import { Sheet } from '@/components/ui/Sheet';
 
-export function SheetDemo({ isOpen, onClose }) {
+export function SheetDemo({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   return (
-    <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="bottom">
-        <SheetHeader>
-          <SheetTitle>상세 필터 옵션</SheetTitle>
-        </SheetHeader>
-        <div className="py-4">옵션 항목들...</div>
-      </SheetContent>
+    <Sheet isOpen={isOpen} onClose={onClose} title="상세 필터 옵션" variable="bottom-action">
+      <div>옵션 항목들...</div>
     </Sheet>
   );
 }`,
@@ -591,18 +585,19 @@ export function SheetDemo({ isOpen, onClose }) {
       { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger'", defaultValue: "'info'", description: '알림 테마 및 아이콘 색상' },
       { name: 'dismissible', type: 'boolean', defaultValue: 'true', description: '닫기(X) 버튼 표시 여부' }
     ],
-    htmlSnippet: `<div class="atom-alert atom-alert-info">
-  <span class="atom-icon">ℹ️</span>
+    htmlSnippet: `<div class="atom-alert--info atom-alert-layout">
+  <span class="atom-alert-icon">ℹ️</span>
   <div>새로운 토큰 시스템이 적용되었습니다.</div>
 </div>`,
-    reactSnippet: `import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+    reactSnippet: `import { Alert } from '@/components/ui/Alert';
 
 export function AlertDemo() {
   return (
-    <Alert variant="info" dismissible>
-      <AlertTitle>알림 안내</AlertTitle>
-      <AlertDescription>새로운 업데이트 버전이 배포되었습니다.</AlertDescription>
-    </Alert>
+    <Alert
+      variant="info"
+      title="알림 안내"
+      description="새로운 업데이트 버전이 배포되었습니다."
+    />
   );
 }`,
     vueSnippet: `<template>
@@ -644,11 +639,11 @@ export function AlertDemo() {
       { name: 'onChange', type: '(tab: string) => void', defaultValue: 'undefined', description: '탭 전환 시 콜백' }
     ],
     htmlSnippet: `<div class="atom-tabs">
-  <button class="atom-tab active">계정 설정</button>
-  <button class="atom-tab">보안</button>
-  <button class="atom-tab">결제 수단</button>
+  <button class="atom-tabs-trigger atom-tabs-trigger-active">계정 설정</button>
+  <button class="atom-tabs-trigger atom-tabs-trigger-inactive">보안</button>
+  <button class="atom-tabs-trigger atom-tabs-trigger-inactive">결제 수단</button>
 </div>`,
-    reactSnippet: `import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+    reactSnippet: `import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 
 export function TabsDemo() {
   return (
@@ -701,13 +696,13 @@ export function TabsDemo() {
     htmlSnippet: `<span class="atom-badge atom-badge-primary">NEW</span>
 <span class="atom-badge atom-badge-success">활성</span>
 <span class="atom-badge atom-badge-warning">대기</span>`,
-    reactSnippet: `import { Badge } from '@/components/ui/badge';
+    reactSnippet: `import { Badge } from '@/components/ui/Badge';
 
 export function BadgeDemo() {
   return (
-    <div className="flex gap-2">
+    <div className="atom-u-flex atom-u-gap-2">
       <Badge variant="primary">v1.2.4</Badge>
-      <Badge variant="success" pulse>온라인</Badge>
+      <Badge variant="success">온라인</Badge>
       <Badge variant="warning">심사 대기중</Badge>
     </div>
   );
@@ -749,9 +744,9 @@ export function BadgeDemo() {
     ],
     htmlSnippet: `<div class="atom-card atom-card-interactive">
   <h4 class="atom-card-title">계좌 잔액</h4>
-  <p class="atom-card-body">1,500,000원</p>
+  <p class="atom-card-content">1,500,000원</p>
 </div>`,
-    reactSnippet: `import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+    reactSnippet: `import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 
 export function CardDemo() {
   return (
@@ -760,8 +755,8 @@ export function CardDemo() {
         <CardTitle>스마트 자유적금</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">₩ 12,450,000</div>
-        <p className="text-xs text-(--text-secondary)">연 4.5% 최고 금리 적용 중</p>
+        <div className="atom-u-text-2xl atom-u-font-bold">₩ 12,450,000</div>
+        <p className="atom-u-text-xs atom-u-text-text-secondary">연 4.5% 최고 금리 적용 중</p>
       </CardContent>
     </Card>
   );
@@ -802,17 +797,18 @@ export function CardDemo() {
     relatedPatternIds: ['saas-dashboard', 'developer-docs'],
     propsSpec: [
       { name: 'striped', type: 'boolean', defaultValue: 'false', description: '홀수 행 배경 스트라이프 효과' },
-      { name: 'hoverable', type: 'boolean', defaultValue: 'true', description: '마우스 오버 시 행 하이라이트' }
+      { name: 'hoverable', type: 'boolean', defaultValue: 'true', description: '마우스 오버 시 행 하이라이트' },
+      { name: 'regionLabel', type: 'string', defaultValue: '-', description: '가로 스크롤 영역의 접근성 이름 (예: 표 주제). 지정하면 region으로 읽힘' }
     ],
-    htmlSnippet: `<table class="atom-table">
+    htmlSnippet: `<table class="atom-table atom-table-hoverable">
   <thead><tr><th>이름</th><th>상태</th><th>역할</th></tr></thead>
   <tbody><tr><td>김민수</td><td>정상</td><td>관리자</td></tr></tbody>
 </table>`,
-    reactSnippet: `import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+    reactSnippet: `import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/Table';
 
 export function TableDemo() {
   return (
-    <Table hoverable>
+    <Table>
       <TableHeader>
         <TableRow>
           <TableHead>사용자</TableHead>
@@ -891,18 +887,17 @@ export function TableDemo() {
     <button class="atom-calendar-day atom-calendar-day-selected">6</button>
   </div>
 </div>`,
-    reactSnippet: `import { Calendar } from '@/components/ui/calendar';
+    reactSnippet: `import { Calendar } from '@/components/ui/Calendar';
 import { useState } from 'react';
 
 export function CalendarDemo() {
   const [date, setDate] = useState<Date | undefined>(new Date());
 
   return (
-    <div className="p-4 border rounded-2xl bg-white dark:bg-neutral-900 w-fit">
+    <div className="atom-u-p-4 atom-u-border atom-u-rounded-radius atom-u-bg-bg-primary atom-u-w-auto">
       <Calendar
         selected={date}
         onSelect={setDate}
-        mode="single"
       />
     </div>
   );
@@ -956,7 +951,7 @@ export function CalendarDemo() {
     <li class="atom-select-option" role="option">옵션 2</li>
   </ul>
 </div>`,
-    reactSnippet: `import { Select } from '@/components/ui/select';
+    reactSnippet: `import { Select } from '@/components/ui/Select';
 import { useState } from 'react';
 
 const BANK_OPTIONS = [
@@ -1002,21 +997,22 @@ export function SelectDemo() {
     ],
     relatedPatternIds: ['developer-docs', 'saas-dashboard'],
     propsSpec: [
-      { name: 'items', type: 'Array<{ id: string; title: string; content: ReactNode }>', defaultValue: '[]', description: '아코디언 패널 목록' },
+      { name: 'items', type: 'Array<{ id: string; title: string; content: ReactNode; disabled?: boolean }>', defaultValue: '[]', description: '아코디언 패널 목록 (disabled 항목은 열 수 없음)' },
+      { name: 'defaultOpenIds', type: 'string[]', defaultValue: '[]', description: '처음부터 펼쳐둘 항목 id (single이면 첫 번째만)' },
       { name: 'type', type: "'single' | 'multiple'", defaultValue: "'single'", description: '단일 활성화 또는 다중 활성화 허용 여부' }
     ],
     htmlSnippet: `<div class="atom-accordion">
   <div class="atom-accordion-item">
-    <button class="atom-accordion-trigger">
+    <button type="button" id="faq-trigger-1" class="atom-accordion-trigger" aria-expanded="true" aria-controls="faq-panel-1">
       <span>수수료는 얼마인가요?</span>
-      <span class="atom-accordion-icon">▾</span>
+      <span class="atom-accordion-icon" aria-hidden="true">▾</span>
     </button>
-    <div class="atom-accordion-content">
+    <div id="faq-panel-1" role="region" aria-labelledby="faq-trigger-1" class="atom-accordion-content">
       <p>평생 무제한 무료 송금을 지원합니다.</p>
     </div>
   </div>
 </div>`,
-    reactSnippet: `import { Accordion } from '@/components/ui/accordion';
+    reactSnippet: `import { Accordion } from '@/components/ui/Accordion';
 
 const FAQ_ITEMS = [
   { id: '1', title: '송금 한도는 얼마인가요?', content: '1회 1,000만원, 1일 5,000만원까지 송금 가능합니다.' },
@@ -1068,7 +1064,7 @@ export function AccordionDemo() {
     추가 설명 내용입니다.
   </div>
 </div>`,
-    reactSnippet: `import { Tooltip } from '@/components/ui/tooltip';
+    reactSnippet: `import { Tooltip } from '@/components/ui/Tooltip';
 
 export function TooltipDemo() {
   return (
@@ -1123,7 +1119,7 @@ export function TooltipDemo() {
   <button class="atom-pagination-btn">3</button>
   <button class="atom-pagination-btn">다음 &gt;</button>
 </nav>`,
-    reactSnippet: `import { Pagination } from '@/components/ui/pagination';
+    reactSnippet: `import { Pagination } from '@/components/ui/Pagination';
 import { useState } from 'react';
 
 export function PaginationDemo() {
@@ -1178,16 +1174,21 @@ export function PaginationDemo() {
     <span>간편결제</span>
   </label>
 </div>`,
-    reactSnippet: `import { RadioGroup, RadioItem } from '@/components/ui/radio';
+    reactSnippet: `import { RadioGroup } from '@/components/ui/Radio';
 import { useState } from 'react';
 
 export function RadioDemo() {
   const [pay, setPay] = useState('card');
   return (
-    <RadioGroup value={pay} onChange={setPay}>
-      <RadioItem value="card" label="신용/체크카드" />
-      <RadioItem value="easy" label="간편결제" />
-    </RadioGroup>
+    <RadioGroup
+      name="payment"
+      value={pay}
+      onChange={setPay}
+      options={[
+        { value: 'card', label: '신용/체크카드' },
+        { value: 'easy', label: '간편결제' },
+      ]}
+    />
   );
 }`,
     vueSnippet: `<template>
@@ -1232,7 +1233,7 @@ export function RadioDemo() {
     htmlSnippet: `<div class="atom-slider">
   <input type="range" class="atom-slider-input" min="0" max="100" value="50" />
 </div>`,
-    reactSnippet: `import { Slider } from '@/components/ui/slider';
+    reactSnippet: `import { Slider } from '@/components/ui/Slider';
 import { useState } from 'react';
 
 export function SliderDemo() {
@@ -1282,11 +1283,11 @@ export function SliderDemo() {
   <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb" alt="이지은" class="atom-avatar-img" />
   <span class="atom-avatar-status atom-avatar-status-online"></span>
 </div>`,
-    reactSnippet: `import { Avatar } from '@/components/ui/avatar';
+    reactSnippet: `import { Avatar } from '@/components/ui/Avatar';
 
 export function AvatarDemo() {
   return (
-    <div className="flex items-center gap-3">
+    <div className="atom-u-flex atom-u-items-center atom-u-gap-3">
       <Avatar src="/user.jpg" alt="김철수" fallback="CS" size="md" status="online" />
       <Avatar fallback="JD" size="md" />
     </div>
@@ -1333,10 +1334,10 @@ export function AvatarDemo() {
     htmlSnippet: `<div class="atom-progress" role="progressbar" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100">
   <div class="atom-progress-bar atom-progress-primary" style="width: 70%"></div>
 </div>`,
-    reactSnippet: `import { Progress } from '@/components/ui/progress';
+    reactSnippet: `import { Progress } from '@/components/ui/Progress';
 
 export function ProgressDemo() {
-  return <Progress value={75} variant="primary" showLabel />;
+  return <Progress value={75} variant="primary" aria-label="업로드 진행률" />;
 }`,
     vueSnippet: `<template>
   <AtomProgress :value="uploadPercent" variant="success" />
@@ -1374,18 +1375,18 @@ export function ProgressDemo() {
       { name: 'height', type: 'string | number', defaultValue: "'1rem'", description: '높이' },
       { name: 'rounded', type: "'sm' | 'md' | 'lg' | 'full'", defaultValue: "'md'", description: '모서리 곡률' }
     ],
-    htmlSnippet: `<div class="atom-skeleton-card">
+    htmlSnippet: `<div class="atom-card atom-u-flex atom-u-flex-col atom-u-gap-3">
   <div class="atom-skeleton atom-skeleton-circle" style="width: 48px; height: 48px"></div>
-  <div class="atom-skeleton atom-skeleton-text" style="width: 80%"></div>
-  <div class="atom-skeleton atom-skeleton-text" style="width: 50%"></div>
+  <div class="atom-skeleton" style="width: 80%"></div>
+  <div class="atom-skeleton" style="width: 50%"></div>
 </div>`,
-    reactSnippet: `import { Skeleton } from '@/components/ui/skeleton';
+    reactSnippet: `import { Skeleton } from '@/components/ui/Skeleton';
 
 export function SkeletonDemo() {
   return (
-    <div className="flex items-center gap-3">
-      <Skeleton width="48px" height="48px" rounded="full" />
-      <div className="space-y-2 flex-1">
+    <div className="atom-u-flex atom-u-items-center atom-u-gap-3">
+      <Skeleton width="48px" height="48px" circle />
+      <div className="atom-u-space-y-1 atom-u-flex-1">
         <Skeleton width="70%" height="16px" />
         <Skeleton width="40%" height="12px" />
       </div>
@@ -1393,7 +1394,7 @@ export function SkeletonDemo() {
   );
 }`,
     vueSnippet: `<template>
-  <div class="flex gap-3">
+  <div class="atom-u-flex atom-u-gap-3">
     <AtomSkeleton width="40px" height="40px" rounded="full" />
     <AtomSkeleton width="80%" height="20px" />
   </div>
@@ -1429,18 +1430,17 @@ export function SkeletonDemo() {
     relatedPatternIds: ['developer-docs', 'ecommerce-checkout'],
     propsSpec: [
       { name: 'items', type: 'Array<{ label: string; href?: string }>', defaultValue: '[]', description: '경로 단계별 라벨 및 링크 배열' },
-      { name: 'separator', type: 'string | ReactNode', defaultValue: "'/'", description: '항목 간 구분자' }
+      { name: 'separator', type: 'string | ReactNode', defaultValue: "'/'", description: '항목 간 구분자 (장식용이라 스크린리더에서 숨김)' },
+      { name: 'ariaLabel', type: 'string', defaultValue: "'Breadcrumb'", description: 'nav 랜드마크 접근성 이름 (언어별 현지화)' }
     ],
     htmlSnippet: `<nav class="atom-breadcrumb" aria-label="브레드크럼">
   <ol class="atom-breadcrumb-list">
     <li class="atom-breadcrumb-item"><a href="/">홈</a></li>
-    <li class="atom-breadcrumb-separator">/</li>
-    <li class="atom-breadcrumb-item"><a href="/components">컴포넌트</a></li>
-    <li class="atom-breadcrumb-separator">/</li>
-    <li class="atom-breadcrumb-item atom-breadcrumb-current" aria-current="page">캘린더</li>
+    <li class="atom-breadcrumb-item"><span class="atom-breadcrumb-separator" aria-hidden="true">/</span><a href="/components">컴포넌트</a></li>
+    <li class="atom-breadcrumb-item atom-breadcrumb-current"><span class="atom-breadcrumb-separator" aria-hidden="true">/</span><span aria-current="page">캘린더</span></li>
   </ol>
 </nav>`,
-    reactSnippet: `import { Breadcrumb } from '@/components/ui/breadcrumb';
+    reactSnippet: `import { Breadcrumb } from '@/components/ui/Breadcrumb';
 
 const PATH = [
   { label: '홈', href: '/' },
@@ -1490,11 +1490,11 @@ export function BreadcrumbDemo() {
 <div class="atom-separator-with-label">
   <span>또는</span>
 </div>`,
-    reactSnippet: `import { Separator } from '@/components/ui/separator';
+    reactSnippet: `import { Separator } from '@/components/ui/Separator';
 
 export function SeparatorDemo() {
   return (
-    <div className="space-y-4">
+    <div className="atom-u-space-y-4">
       <div>섹션 A</div>
       <Separator label="또는" />
       <div>섹션 B</div>
@@ -1544,12 +1544,12 @@ export function SeparatorDemo() {
   <textarea class="atom-textarea" rows="4" placeholder="내용을 입력하세요"></textarea>
   <div class="atom-textarea-counter">0 / 500자</div>
 </div>`,
-    reactSnippet: `import { Textarea } from '@/components/ui/textarea';
+    reactSnippet: `import { Textarea } from '@/components/ui/Textarea';
 import { useState } from 'react';
 
 export function TextareaDemo() {
   const [text, setText] = useState('');
-  return <Textarea value={text} onChange={setText} maxLength={500} placeholder="피드백을 남겨주세요." />;
+  return <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="피드백을 남겨주세요." />;
 }`,
     vueSnippet: `<template>
   <AtomTextarea v-model="comment" :max-length="300" />
@@ -1635,7 +1635,7 @@ export function TextareaDemo() {
     ],
     relatedPatternIds: ['dashboard-overview', 'checkout-flow'],
     htmlSnippet: '<div class="atom-container atom-container-xl">\n  <h1>컨테이너 본문</h1>\n</div>',
-    reactSnippet: "import { Container } from 'atomsystem/components/Container';\n\nexport function ContainerDemo() {\n  return (\n    <Container size=\"xl\">\n      <h1 className=\"text-xl font-bold\">대시보드 뷰어</h1>\n      <p>토큰 시스템과 연동된 안전 패딩과 너비가 자동 적용됩니다.</p>\n    </Container>\n  );\n}",
+    reactSnippet: "import { Container } from 'atomsystem/components/Container';\n\nexport function ContainerDemo() {\n  return (\n    <Container size=\"xl\">\n      <h1 className=\"atom-u-text-xl atom-u-font-bold\">대시보드 뷰어</h1>\n      <p>토큰 시스템과 연동된 안전 패딩과 너비가 자동 적용됩니다.</p>\n    </Container>\n  );\n}",
     vueSnippet: '<template>\n  <div class="atom-container atom-container-xl">\n    <slot />\n  </div>\n</template>'
   },
   {
@@ -1674,7 +1674,7 @@ export function TextareaDemo() {
     ],
     relatedPatternIds: ['dashboard-overview', 'filter-search'],
     htmlSnippet: '<div class="atom-layout-shell">\n  <header class="atom-layout-header">헤더</header>\n  <main class="atom-layout-content">\n    <div class="atom-stack-v atom-gap-4">스택 본문</div>\n  </main>\n</div>',
-    reactSnippet: "import { Layout, Container, Stack, Grid } from 'atomsystem/components/Layout';\n\nexport function LayoutDemo() {\n  return (\n    <Layout>\n      <Layout.Header>헤더</Layout.Header>\n      <Layout.Content>\n        <Container size=\"xl\">\n          <Stack gap=\"6\">\n            <h1 className=\"text-2xl font-bold\">대시보드</h1>\n            <Grid cols={3} gap=\"4\">\n              <div>카드 1</div>\n              <div>카드 2</div>\n              <div>카드 3</div>\n            </Grid>\n          </Stack>\n        </Container>\n      </Layout.Content>\n    </Layout>\n  );\n}",
+    reactSnippet: "import { Layout, Stack, Grid } from 'atomsystem/components/Layout';\nimport { Container } from 'atomsystem/components/Container';\n\nexport function LayoutDemo() {\n  return (\n    <Layout>\n      <Layout.Header>헤더</Layout.Header>\n      <Layout.Content>\n        <Container size=\"xl\">\n          <Stack gap=\"6\">\n            <h1 className=\"atom-u-text-2xl atom-u-font-bold\">대시보드</h1>\n            <Grid cols={3} gap=\"4\">\n              <div>카드 1</div>\n              <div>카드 2</div>\n              <div>카드 3</div>\n            </Grid>\n          </Stack>\n        </Container>\n      </Layout.Content>\n    </Layout>\n  );\n}",
     vueSnippet: '<template>\n  <div class="atom-layout-shell">\n    <slot />\n  </div>\n</template>'
   },
   {
@@ -1691,7 +1691,10 @@ export function TextareaDemo() {
     propsSpec: [
       { name: 'sticky', type: 'boolean', defaultValue: 'false', description: '상단 고정 스티키 활성화 여부' },
       { name: 'bordered', type: 'boolean', defaultValue: 'true', description: '하단 테두리 구분선 표시 여부' },
-      { name: 'blur', type: 'boolean', defaultValue: 'true', description: '반투명 글래스모피즘(backdrop-blur) 배경 적용' },
+      { name: 'blur', type: 'boolean', defaultValue: 'false', description: '반투명 배경 블러(backdrop-blur) 적용' },
+      { name: 'mobileMenu', type: 'ReactNode', defaultValue: '-', description: 'NavbarMobileMenu 등 모바일 메뉴 영역 (토글의 controlsId와 id를 맞춤)' },
+      { name: 'NavbarLink.active', type: 'boolean', defaultValue: 'false', description: '현재 페이지 링크 표시 (aria-current="page" 자동 부여)' },
+      { name: 'NavbarToggle.controlsId', type: 'string', defaultValue: '-', description: '여닫는 모바일 메뉴의 id (aria-controls로 연결)' },
       { name: 'variable', type: "'default' | 'floating' | string", defaultValue: "'default'", description: '스튜디오 설정 변수 클래스 (atom-navbar--*)' }
     ],
     useCases: [
@@ -1710,12 +1713,14 @@ export function TextareaDemo() {
       }
     ],
     relatedPatternIds: ['saas-dashboard', 'developer-docs'],
-    htmlSnippet: `<header class="atom-navbar">
-  <div class="atom-navbar-brand">AtomSystem</div>
-  <nav class="atom-navbar-nav">
-    <a href="#" class="atom-navbar-link active">Home</a>
-    <a href="#" class="atom-navbar-link">Docs</a>
-  </nav>
+    htmlSnippet: `<header class="atom-navbar--default atom-u-relative atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-w-full">
+  <div class="atom-u-max-w-7xl atom-u-mx-auto atom-u-px-4 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-4 atom-u-h-14">
+    <a href="/" class="atom-u-no-underline atom-u-font-bold atom-u-text-base atom-u-text-text-primary">AtomSystem</a>
+    <nav aria-label="주요 메뉴" class="atom-u-flex atom-u-items-center atom-u-gap-4">
+      <a href="#overview" aria-current="page" class="atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-text-sm atom-u-font-semibold atom-u-text-accent-primary atom-u-bg-accent-primary-10 atom-u-no-underline">대시보드</a>
+      <a href="#analytics" class="atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-text-sm atom-u-font-medium atom-u-text-text-secondary atom-u-no-underline">통계 분석</a>
+    </nav>
+  </div>
 </header>`,
     reactSnippet: `import {
   Navbar,
@@ -1730,7 +1735,7 @@ export function NavbarDemo() {
   return (
     <Navbar sticky bordered blur variable="default">
       <NavbarBrand href="/">
-        <span className="w-2.5 h-2.5 rounded-full bg-(--accent-primary)" />
+        <span className="atom-u-w-2-5 atom-u-h-2-5 atom-u-rounded-full atom-u-bg-accent-primary" />
         <span>AtomSystem</span>
       </NavbarBrand>
       <NavbarNav>
@@ -1779,10 +1784,10 @@ export function NavbarDemo() {
       }
     ],
     relatedPatternIds: ['saas-dashboard', 'developer-docs'],
-    htmlSnippet: `<aside class="atom-sidebar">
-  <div class="atom-sidebar-header">대시보드</div>
-  <ul class="atom-sidebar-menu">
-    <li><a class="atom-sidebar-item active">홈</a></li>
+    htmlSnippet: `<aside class="atom-sidebar--default atom-u-flex atom-u-flex-col atom-u-gap-3 atom-u-p-4">
+  <div class="atom-u-font-bold">대시보드</div>
+  <ul class="atom-u-list-none atom-u-m-0 atom-u-p-0 atom-u-flex atom-u-flex-col atom-u-gap-1">
+    <li><a class="atom-u-block atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-bg-accent-primary atom-u-text-white atom-u-no-underline">홈</a></li>
   </ul>
 </aside>`,
     reactSnippet: `import {
@@ -1802,24 +1807,24 @@ export function SidebarDemo() {
   return (
     <Sidebar variable="default">
       <SidebarHeader>
-        <span className="font-bold text-sm">Atom Console</span>
+        <span className="atom-u-font-bold atom-u-text-sm">Atom Console</span>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Core</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton active icon={<LayoutDashboard className="w-4 h-4" />}>
+              <SidebarMenuButton active icon={<LayoutDashboard className="atom-u-w-4 atom-u-h-4" />}>
                 대시보드
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton icon={<Users className="w-4 h-4" />}>
+              <SidebarMenuButton icon={<Users className="atom-u-w-4 atom-u-h-4" />}>
                 사용자 관리
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton icon={<Settings className="w-4 h-4" />}>
+              <SidebarMenuButton icon={<Settings className="atom-u-w-4 atom-u-h-4" />}>
                 설정
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -1827,7 +1832,7 @@ export function SidebarDemo() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <span className="text-xs text-(--text-muted)">v1.2.0</span>
+        <span className="atom-u-text-xs atom-u-text-text-muted">v1.2.0</span>
       </SidebarFooter>
     </Sidebar>
   );
@@ -1864,7 +1869,7 @@ export function SidebarDemo() {
     dosAndDonts: [
       {
         do: '카테고리 필터나 탭 바 작성 시 <Nav variant="pills"> 또는 <Nav variant="tabs">를 사용하십시오.',
-        dont: '임의의 <div className="flex gap-2">와 날림 버튼 묶음을 직접 구현하지 마십시오.'
+        dont: '임의의 <div className="atom-u-flex atom-u-gap-2">와 날림 버튼 묶음을 직접 구현하지 마십시오.'
       },
       {
         do: '2-Depth 드롭다운이 필요할 때는 <NavDropdown label="..."> 컴포넌트를 사용하십시오.',
@@ -1873,14 +1878,14 @@ export function SidebarDemo() {
     ],
     relatedPatternIds: ['dashboard-analytics', 'table-master-detail'],
     htmlSnippet: `<nav class="atom-nav atom-nav--pills" role="navigation">
-  <div class="atom-nav-item">
-    <a href="#" class="atom-nav-link atom-nav-link--active">전체</a>
+  <div class="atom-u-flex">
+    <a href="#" class="atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-bg-accent-primary atom-u-text-white atom-u-no-underline">전체</a>
   </div>
-  <div class="atom-nav-item">
-    <a href="#" class="atom-nav-link">디자인</a>
+  <div class="atom-u-flex">
+    <a href="#" class="atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-text-secondary atom-u-no-underline">디자인</a>
   </div>
-  <div class="atom-nav-item">
-    <a href="#" class="atom-nav-link">개발</a>
+  <div class="atom-u-flex">
+    <a href="#" class="atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-text-secondary atom-u-no-underline">개발</a>
   </div>
 </nav>`,
     reactSnippet: `import { Nav, NavItem, NavLink, NavDropdown, NavDropdownItem } from '@/components/ui';
@@ -1951,7 +1956,7 @@ export function ExampleNav() {
     ],
     relatedPatternIds: ['dashboard-analytics', 'metric-stat-card'],
     htmlSnippet: `<div class="atom-chart" data-component="chart" data-type="line">
-  <svg viewBox="0 0 600 200" class="w-full">
+  <svg viewBox="0 0 600 200" class="atom-u-w-full">
     <!-- W3C Token-bound SVG elements -->
   </svg>
 </div>`,
@@ -2014,16 +2019,16 @@ export function ExampleChart() {
       }
     ],
     relatedPatternIds: ['navigation-drawer', 'detail-inspector-panel'],
-    htmlSnippet: `<aside class="atom-offcanvas atom-offcanvas--right atom-offcanvas--open" role="dialog" aria-modal="true">
-  <div class="atom-offcanvas__header">
-    <h3 class="atom-offcanvas__title">서랍 타이틀</h3>
-    <button class="atom-button atom-button--ghost atom-button--sm">✕</button>
+    htmlSnippet: `<aside class="atom-offcanvas atom-offcanvas--right-drawer" role="dialog" aria-modal="true">
+  <div class="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-p-4">
+    <h3 class="atom-u-font-bold">서랍 타이틀</h3>
+    <button class="atom-btn atom-btn-ghost atom-btn-size-sm">✕</button>
   </div>
-  <div class="atom-offcanvas__body">
+  <div class="atom-u-p-4">
     <p>오프캔버스 본문 콘텐츠</p>
   </div>
-  <div class="atom-offcanvas__footer">
-    <button class="atom-button atom-button--primary">확인</button>
+  <div class="atom-u-flex atom-u-justify-end atom-u-gap-2 atom-u-p-4">
+    <button class="atom-btn atom-btn-primary">확인</button>
   </div>
 </aside>`,
     reactSnippet: `import { useState } from 'react';
@@ -2041,13 +2046,13 @@ export function ExampleDrawer() {
         placement="right"
         title="항목 상세 속성"
         footer={
-          <div className="flex justify-end gap-2">
+          <div className="atom-u-flex atom-u-justify-end atom-u-gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>닫기</Button>
             <Button variant="primary">저장</Button>
           </div>
         }
       >
-        <div className="space-y-4">
+        <div className="atom-u-space-y-4">
           <p>여기에 상세 정보 또는 폼이 렌더링됩니다.</p>
         </div>
       </Offcanvas>
@@ -2067,7 +2072,7 @@ export function ExampleDrawer() {
       text: 'Toast 컴포넌트는 모달과 달리 사용자의 화면 상호작용 흐름을 가로막지 않고 성공, 경고, 오류 및 실행 취소(Undo) 액션을 자연스럽게 전달합니다.'
     },
     propsSpec: [
-      { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger' | 'action'", defaultValue: "'info'", description: '토스트 시맨틱 알림 유형' },
+      { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger' | 'action-undo'", defaultValue: "'info'", description: '토스트 시맨틱 알림 유형' },
       { name: 'title', type: 'ReactNode', defaultValue: '-', description: '토스트 상단 헤더 타이틀' },
       { name: 'description', type: 'ReactNode', defaultValue: '-', description: '토스트 본문 세부 설명 문구' },
       { name: 'icon', type: 'ReactNode', defaultValue: '자동 설정', description: '알림 유형에 따른 시맨틱 아이콘' },
@@ -2099,12 +2104,12 @@ export function ExampleDrawer() {
     ],
     relatedPatternIds: ['system-notification', 'interactive-chat-block'],
     htmlSnippet: `<div class="atom-toast atom-toast--success" role="status" aria-live="polite">
-  <div class="atom-toast__icon">✓</div>
-  <div class="atom-toast__content">
-    <div class="atom-toast__title">저장 완료</div>
-    <div class="atom-toast__desc">변경 사항이 클라우드에 반영되었습니다.</div>
+  <div class="atom-u-shrink-0">✓</div>
+  <div class="atom-u-flex-1">
+    <div class="atom-u-font-semibold">저장 완료</div>
+    <div class="atom-u-text-sm atom-u-text-text-secondary">변경 사항이 클라우드에 반영되었습니다.</div>
   </div>
-  <button class="atom-button atom-button--ghost atom-button--sm">✕</button>
+  <button class="atom-btn atom-btn-ghost atom-btn-size-sm">✕</button>
 </div>`,
     reactSnippet: `import { Toast } from '@/components/ui';
 
@@ -2155,12 +2160,13 @@ export function ExampleToast() {
     ],
     relatedPatternIds: ['settings-preference'],
     htmlSnippet: `<div class="atom-token-select">
-  <button type="button" class="atom-token-select__trigger">
-    <span class="atom-token-select__swatch" style="background: var(--accent-primary)"></span>
+  <button type="button" class="atom-u-flex atom-u-items-center atom-u-gap-2 atom-u-px-3 atom-u-py-2">
+    <span class="atom-u-w-4 atom-u-h-4 atom-u-rounded-full atom-u-shrink-0" style="background: var(--accent-primary)"></span>
     <span>--atom-palette-blue-500</span>
   </button>
 </div>`,
-    reactSnippet: `import { TokenSelect } from '@/components/ui';
+    reactSnippet: `import { useState } from 'react';
+import { TokenSelect } from '@/components/ui';
 import { INITIAL_PALETTE_VARIABLES } from '@/lib/data/studioData';
 
 export function ExampleTokenSelect() {

@@ -12,7 +12,9 @@ type ComponentInteractiveStatus =
   | 'disabled'
   | 'loading';
 
-export type ToastVariant = 'info' | 'success' | 'warning' | 'danger' | 'action';
+// 'action-undo' is the registered (manifest/CSS) name; 'action' stays as a
+// legacy alias so existing callers keep compiling and render the same style.
+export type ToastVariant = 'info' | 'success' | 'warning' | 'danger' | 'action-undo' | 'action';
 
 export interface ToastAction {
   label: string;
@@ -42,6 +44,7 @@ const defaultIcons: Record<ToastVariant, React.ReactNode> = {
   success: <CheckCircle2 className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-success-var-accent-primary atom-u-shrink-0" />,
   warning: <AlertTriangle className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-warning-b45309 atom-u-shrink-0" />,
   danger: <AlertCircle className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-destructive-e11d48 atom-u-shrink-0" />,
+  'action-undo': <Info className="atom-u-w-5 atom-u-h-5 atom-u-text-accent-primary atom-u-shrink-0" />,
   action: <Info className="atom-u-w-5 atom-u-h-5 atom-u-text-accent-primary atom-u-shrink-0" />,
 };
 
@@ -83,8 +86,9 @@ export const Toast: React.FC<ToastProps> = ({
 
   if (!visible) return null;
 
-  const resolvedIcon = icon !== undefined ? icon : defaultIcons[variant] || defaultIcons.info;
-  const liveMode = live ?? (variant === 'danger' || variant === 'warning' ? 'assertive' : 'polite');
+  const resolvedVariant = variant === 'action' ? 'action-undo' : variant;
+  const resolvedIcon = icon !== undefined ? icon : defaultIcons[resolvedVariant] || defaultIcons.info;
+  const liveMode = live ?? (resolvedVariant === 'danger' || resolvedVariant === 'warning' ? 'assertive' : 'polite');
   const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
 
   const content = (
@@ -93,11 +97,11 @@ export const Toast: React.FC<ToastProps> = ({
       aria-live={liveMode === 'off' ? undefined : liveMode}
       aria-atomic="true"
       data-component="toast"
-      data-variant={variant}
+      data-variant={resolvedVariant}
       data-status={status}
       data-type={componentType}
-      data-value={value || variant}
-      className={`atom-toast atom-toast--${variant} ${statusClass} atom-u-flex atom-u-items-start atom-u-gap-3 atom-u-p-4 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u- atom-u-text-text-primary atom-u-transition-all atom-u-duration-200 atom-u-select-none ${className}`}
+      data-value={value || resolvedVariant}
+      className={`atom-toast atom-toast--${resolvedVariant} ${statusClass} atom-u-flex atom-u-items-start atom-u-gap-3 atom-u-p-4 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-text-text-primary atom-u-transition-all atom-u-duration-200 atom-u-select-none ${className}`}
       style={style}
       {...props}
     >

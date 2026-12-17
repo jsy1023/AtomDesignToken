@@ -19,6 +19,7 @@
 
 ### Fixed
 - `add`가 첫 번째 컴포넌트만 설치하던 문제, 전이 의존성 누락(token-select/sidemenu)
+- `add`가 이미 설치된 컴포넌트·의존성·블록 파일을 경고 없이 덮어써 사용자 수정이 사라지던 문제: 기존 파일은 보존하고, 덮어쓰기는 `add <name> --force`로 명시할 때만 수행
 - Button ghost/outline variant 어휘 통일, `--radius` 별칭, 모든 테마(다크 포함) semantic 색상 전체 세트 출력
 - 접근성: Tabs tablist/tabpanel·화살표 키, BottomNav 키보드 이동, Sheet 라벨·포커스 트랩·포커스 복원, Slider aria-label
 - CLI help 누락(bundle·별칭·플래그) 보완, README 명령어 표 동기화, 낡은 package-lock 재생성
