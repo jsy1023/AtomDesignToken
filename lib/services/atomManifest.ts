@@ -5,6 +5,7 @@ import type { StudioRegistry } from '../data/studioData';
 import { resolveComponentAlias } from '../../packages/figma-plugin/src/componentAliases';
 import { resolveTokenAlias, tokenSuffixCandidates } from '../../packages/figma-plugin/src/tokenAliases';
 import { didYouMean } from '../../packages/figma-plugin/src/nameSuggestion';
+import { parsePlanOptions } from '../../packages/figma-plugin/src/planOptions';
 
 /**
  * atom.manifest.json — the small, deterministic contract that links the
@@ -118,6 +119,31 @@ const COMMON_COMPONENT_PROPS = [
   'children',
   'className',
 ];
+
+/**
+ * Semantic content props a composition plan may set per component.
+ * Without these the manifest only registered styling axes
+ * (variant/type/size/status), so a plan could not say what a form field
+ * is for: every template generated unlabeled blank inputs (the login
+ * template produced two identical empty <Input />s — no label, no
+ * email/password type, no name/autocomplete), which is unusable and
+ * inaccessible. `inputType` is the plan spelling for the HTML input
+ * type because plan `type` already means the design type.
+ */
+export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
+  input: ['label', 'placeholder', 'name', 'autoComplete', 'inputType', 'required', 'disabled', 'helperText', 'error'],
+  textarea: ['label', 'placeholder', 'name', 'required', 'disabled', 'rows', 'maxLength'],
+  select: ['label', 'aria-label', 'placeholder', 'disabled', 'options'],
+  combobox: ['label', 'aria-label', 'placeholder', 'disabled', 'options'],
+  'date-picker': ['label', 'aria-label', 'name', 'required', 'disabled', 'min', 'max', 'helperText', 'error'],
+  checkbox: ['label', 'description', 'name', 'required', 'disabled', 'error'],
+  switch: ['label', 'aria-label', 'disabled'],
+  radio: ['name', 'aria-label', 'disabled', 'options'],
+  'toggle-group': ['label', 'disabled', 'options'],
+  slider: ['label', 'aria-label', 'min', 'max', 'step'],
+  'token-select': ['label', 'aria-label', 'placeholder', 'disabled'],
+  rating: ['label', 'max', 'disabled'],
+};
 
 /**
  * Components whose React API hosts child nodes. Only these may receive
@@ -445,6 +471,10 @@ export function validateTemplate(
           );
         }
         checkToken(value, `${where}.props.${key}`);
+        if (key === 'options') {
+          const parsed = parsePlanOptions(value);
+          if (parsed.error) errors.push(`${relPath}: ${where} (${node.component}) ${parsed.error}`);
+        }
         // Type IDs belong to componentType/type only; passing one as
         // variant (e.g. Button variant="solid") renders no type style.
         // Button ghost/outline are genuine variant aliases in code/CSS.
@@ -522,6 +552,9 @@ export function buildAtomManifest(
       const props: string[] = [];
       for (const spec of comp.docs?.propsSpec || []) {
         if (spec.name && !props.includes(spec.name)) props.push(spec.name);
+      }
+      for (const prop of COMPONENT_CONTENT_PROPS[comp.id] ?? []) {
+        if (!props.includes(prop)) props.push(prop);
       }
       for (const prop of COMMON_COMPONENT_PROPS) {
         if (!props.includes(prop)) props.push(prop);

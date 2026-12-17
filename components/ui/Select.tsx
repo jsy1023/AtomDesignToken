@@ -15,6 +15,12 @@ export interface SelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** Visible label above the trigger; also the trigger's accessible name.
+      Without it (or aria-label) screen readers announce only the selected
+      value, so two selects in one form are indistinguishable. */
+  label?: string;
+  /** Accessible name when no visible label is shown. */
+  'aria-label'?: string;
 }
 
 export const Select: React.FC<SelectProps> = ({
@@ -24,6 +30,8 @@ export const Select: React.FC<SelectProps> = ({
   placeholder = '선택하세요',
   disabled,
   className = '',
+  label,
+  'aria-label': ariaLabel,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -32,6 +40,7 @@ export const Select: React.FC<SelectProps> = ({
   // another Select's listbox when several are on one page.
   const uid = useId().replace(/:/g, '');
   const listboxId = `atom-select-listbox-${uid}`;
+  const labelId = `atom-select-label-${uid}`;
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
   const selectedOption = options.find((opt) => opt.value === value);
@@ -61,7 +70,12 @@ export const Select: React.FC<SelectProps> = ({
   }, []);
 
   return (
-    <div ref={containerRef} className={`atom-select ${className}`}>
+    <div ref={containerRef} className={`atom-select ${label ? 'atom-field' : ''} ${className}`}>
+      {label && (
+        <span id={labelId} className="atom-field-label">
+          {label}
+        </span>
+      )}
       <button
         type="button"
         className="atom-select-trigger"
@@ -83,6 +97,8 @@ export const Select: React.FC<SelectProps> = ({
             closeList();
           }
         }}
+        aria-label={label ? undefined : ariaLabel}
+        aria-labelledby={label ? labelId : undefined}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listboxId}

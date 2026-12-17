@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
-import { treeNavAction, type TreeNavNode } from './keyboardNav';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { treeAncestorIds, treeNavAction, type TreeNavNode } from './keyboardNav';
 
 export interface TreeNode {
   id: string;
@@ -26,10 +26,36 @@ export const Tree: React.FC<TreeProps> = ({
   defaultExpandedIds = [],
   className = '',
 }) => {
-  const [expandedIds, setExpandedIds] = useState<string[]>(defaultExpandedIds);
+  // Reveal the selected node: a selectedId inside collapsed parents would
+  // otherwise render no selection at all (deep link, search result, restored
+  // state). Expand its ancestors on mount and whenever selectedId changes to
+  // a new value; revealedForRef remembers the value already revealed so the
+  // user collapsing a parent afterwards is not undone on re-render.
+  const initialAncestors =
+    selectedId !== undefined ? treeAncestorIds(data, selectedId) : null;
+  const [expandedIds, setExpandedIds] = useState<string[]>(() => [
+    ...new Set([...defaultExpandedIds, ...(initialAncestors ?? [])]),
+  ]);
   const [internalSelectedId, setInternalSelectedId] = useState<string | undefined>(selectedId);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const nodeRefs = useRef(new Map<string, HTMLDivElement>());
+  const revealedForRef = useRef<string | undefined>(
+    initialAncestors !== null ? selectedId : undefined,
+  );
+
+  useEffect(() => {
+    if (selectedId === undefined) {
+      revealedForRef.current = undefined;
+      return;
+    }
+    if (revealedForRef.current === selectedId) return;
+    const ancestors = treeAncestorIds(data, selectedId);
+    if (ancestors === null) return; // not loaded yet; reveal when data arrives
+    revealedForRef.current = selectedId;
+    if (ancestors.length > 0) {
+      setExpandedIds((prev) => [...new Set([...prev, ...ancestors])]);
+    }
+  }, [data, selectedId]);
 
   const activeSelectedId = selectedId !== undefined ? selectedId : internalSelectedId;
 

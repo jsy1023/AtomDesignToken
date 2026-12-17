@@ -116,11 +116,21 @@ components/ (Presentation Layer)
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `14be3247d6db3b9d62a2b58c906acd245927496b05229291d77a63d997222d1b` · schema v1 · studio port 4000
+- Manifest contentHash: `76322f8b4c96906521653555c2e5bae9fed8388815b71bfe18f4240fff5eb7fa` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
 - If this block is stale, regenerate it: `npx atomsystem manifest && npx atomsystem instructions --write` (CI: `npx atomsystem instructions --check`).
+
+### Design rules (mandatory, verifiable)
+
+1. Build screens ONLY from the registered atomsystem components below. Never re-implement a component surface (card, button, input, select, badge, tabs, modal, toast, progress, switch, checkbox, …) with custom CSS classes or raw HTML. Custom CSS is allowed for layout spacing/positioning only (flex/grid/gap/margin/padding with token values), never for a surface's background, border, radius, shadow, or typography.
+2. Never hardcode or copy token values (hex, px, font sizes). Reference tokens only as `var(--atom-*)` variables from the generated CSS, or as token ids in plans. Copying a token's current value into your own stylesheet is hardcoding, even if the value matches today.
+3. Get components through the consumer path before designing: `npx atomsystem init`, then `npx atomsystem recipe <purpose> --apply` and/or `npx atomsystem add <component>`, and import the installed source from the components directory. Do not write look-alike components from memory.
+4. If a needed component is not registered below, say so explicitly and stop or ask. Never fake it with custom CSS and never claim an unregistered imitation is an atomsystem component.
+5. Claiming "built with atomsystem" requires evidence: a mapping table of screen element → registered component id → rendered DOM `atom-*` class → installed source file path. Without that mapping, do not make the claim.
+6. Apply page background and surface colors from tokens on the outermost wrapper element itself (not only on `body`/`html`, which hosts may override), and verify the background is visibly distinct from card surfaces.
+7. Before reporting a screen complete, actually render it and inspect the result (screenshot and/or rendered DOM class list): confirm styles applied, background color visible, components present with their `atom-*` classes, and interactions working. If you did not render it, say "not rendered/verified" — never report unverified work as complete.
 
 ### Registered components (43)
 
@@ -136,13 +146,13 @@ components/ (Presentation Layer)
 | `calendar` | Calendar (달력) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `card` | Card (카드) | yes | variant, variable, componentType, type, size, status, children, className | elevated, surface-muted, accent-brand | outlined, elevated, flat, accent-border | — | default |
 | `chart` | Chart (차트) | yes | variant, variable, componentType, type, size, status, children, className | primary, area-volume, success, danger, bar-metric | default-type, outlined-type | — | — |
-| `checkbox` | Checkbox (체크박스) | yes | variant, variable, componentType, type, size, status, children, className | default, rounded | default-type, outlined-type | — | — |
-| `combobox` | Combobox (콤보박스) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `checkbox` | Checkbox (체크박스) | yes | label, description, name, required, disabled, error, variant, variable, componentType, type, size, status, children, className | default, rounded | default-type, outlined-type | — | — |
+| `combobox` | Combobox (콤보박스) | yes | label, aria-label, placeholder, disabled, options, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `command-palette` | CommandPalette (명령 팔레트) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `container` | Container (컨테이너) | yes | variant, variable, componentType, type, size, status, children, className | standard, surface, compact | boxed, fluid, bordered, centered | — | default |
-| `date-picker` | DatePicker (날짜 선택) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `date-picker` | DatePicker (날짜 선택) | yes | label, aria-label, name, required, disabled, min, max, helperText, error, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `dropdown-menu` | DropdownMenu (드롭다운 메뉴) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
-| `input` | Input (입력 필드) | yes | variant, variable, componentType, type, size, status, children, className | standard, pill-search | outlined, filled, underlined | — | — |
+| `input` | Input (입력 필드) | yes | label, placeholder, name, autoComplete, inputType, required, disabled, helperText, error, variant, variable, componentType, type, size, status, children, className | standard, pill-search | outlined, filled, underlined | — | — |
 | `layout` | Layout & Stack (레이아웃 & 스택) | yes | variant, variable, componentType, type, size, status, children, className | balanced, dense, spacious | stack-vertical, stack-horizontal, grid-3col, app-shell | — | default |
 | `modal` | Modal (모달 다이얼로그) | yes | variant, variable, componentType, type, size, status, children, className | standard | default-type | — | default |
 | `nav` | Nav & NavItem (유니버설 탐색) | yes | variant, variable, componentType, type, size, status, children, className | pills, segmented, default, tabs | default-type, outlined-type | — | default |
@@ -150,23 +160,23 @@ components/ (Presentation Layer)
 | `offcanvas` | Offcanvas (오프캔버스 / 서랍) | yes | variant, variable, componentType, type, size, status, children, className | right-drawer, left-nav, bottom-sheet, settings-panel | default-type, outlined-type | — | default |
 | `pagination` | Pagination (페이지네이션) | yes | variant, variable, componentType, type, size, status, children, className | default, rounded | default-type, outlined-type | — | — |
 | `progress` | Progress (진행 상태 바) | yes | variant, variable, componentType, type, size, status, children, className | default, success | default-type, outlined-type | — | — |
-| `radio` | Radio (라디오 버튼) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
-| `rating` | Rating (별점) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
-| `select` | Select (선택 상자) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `radio` | Radio (라디오 버튼) | yes | name, aria-label, disabled, options, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `rating` | Rating (별점) | yes | label, max, disabled, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `select` | Select (선택 상자) | yes | label, aria-label, placeholder, disabled, options, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `separator` | Separator (구분선) | yes | variant, variable, componentType, type, size, status, children, className | horizontal | default-type, outlined-type | — | — |
 | `sheet` | Sheet (바텀시트 & 드로어) | yes | variant, variable, componentType, type, size, status, children, className | bottom-action, side-detail | bottom-sheet, side-drawer, floating-sheet | — | default |
 | `sidebar` | Sidebar & SideMenu (사이드바 / 사이드메뉴) | yes | variant, variable, componentType, type, size, status, children, className | default, pills, bordered, floating | default-type, dark-side, dark-sidebar | — | default |
 | `skeleton` | Skeleton (스켈레톤 로더) | yes | variant, variable, componentType, type, size, status, children, className | default, circle | default-type, outlined-type | — | — |
-| `slider` | Slider (범위 슬라이더) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `slider` | Slider (범위 슬라이더) | yes | label, aria-label, min, max, step, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
 | `stepper` | Stepper (단계 표시) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
-| `switch` | Switch (토글 스위치) | yes | variant, variable, componentType, type, size, status, children, className | brand, emerald | default-type, outlined-type | — | — |
+| `switch` | Switch (토글 스위치) | yes | label, aria-label, disabled, variant, variable, componentType, type, size, status, children, className | brand, emerald | default-type, outlined-type | — | — |
 | `table` | Table (데이터 테이블) | yes | variant, variable, componentType, type, size, status, children, className | standard | default-type | — | — |
 | `tabs` | Tabs (탭 네비게이션) | yes | variant, variable, componentType, type, size, status, children, className | underlined, pills | default-type | — | default |
-| `textarea` | Textarea (다중행 입력) | yes | variant, variable, componentType, type, size, status, children, className | standard | default-type, outlined-type | — | — |
+| `textarea` | Textarea (다중행 입력) | yes | label, placeholder, name, required, disabled, rows, maxLength, variant, variable, componentType, type, size, status, children, className | standard | default-type, outlined-type | — | — |
 | `theme-switcher` | ThemeSwitcher (theme-switcher) | yes | variant, variable, componentType, type, size, status, children, className | default | standard | default, hover, active, focus, disabled | — |
 | `toast` | Toast (토스트 알림) | yes | variant, variable, componentType, type, size, status, children, className | info, success, warning, danger, action-undo | default-type, outlined-type | — | default |
-| `toggle-group` | ToggleGroup (토글 그룹) | yes | variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
-| `token-select` | TokenSelect (토큰 검색 드롭다운) | yes | variant, variable, componentType, type, size, status, children, className | primary, subtle-surface | outlined, filled, subtle | — | — |
+| `toggle-group` | ToggleGroup (토글 그룹) | yes | label, disabled, options, variant, variable, componentType, type, size, status, children, className | default | default-type, outlined-type | — | — |
+| `token-select` | TokenSelect (토큰 검색 드롭다운) | yes | label, aria-label, placeholder, disabled, variant, variable, componentType, type, size, status, children, className | primary, subtle-surface | outlined, filled, subtle | — | — |
 | `tooltip` | Tooltip (툴팁 말풍선) | yes | variant, variable, componentType, type, size, status, children, className | default, light | default-type, outlined-type | — | — |
 | `tree` | Tree View (트리 뷰) | yes | variant, variable, componentType, type, size, status, children, className | explorer, dark-sidebar | directory | — | — |
 

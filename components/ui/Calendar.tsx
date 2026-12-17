@@ -11,12 +11,46 @@ export interface CalendarProps {
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
+/** An invalid Date (e.g. from parsing bad input) counts as no selection. */
+export function validCalendarDate(date?: Date): Date | undefined {
+  return date && Number.isFinite(date.getTime()) ? date : undefined;
+}
+
+/**
+ * Month to show when the controlled `selected` prop changes from outside
+ * (a "today" button, a form reset, a date picked elsewhere). Returns null
+ * when the selection did not actually change — including a fresh Date
+ * object for the same moment — so month navigation the user did by hand
+ * is never yanked back on re-render.
+ */
+export function calendarViewDateForSelectedChange(
+  previousSelectedTime: number | undefined,
+  selected?: Date,
+): Date | null {
+  const next = validCalendarDate(selected);
+  if (!next || next.getTime() === previousSelectedTime) return null;
+  return next;
+}
+
 export const Calendar: React.FC<CalendarProps> = ({ selected, onSelect, className = '' }) => {
-  const [currentDate, setCurrentDate] = useState(selected || new Date());
+  const validSelected = validCalendarDate(selected);
+  const [currentDate, setCurrentDate] = useState(validSelected || new Date());
   // Roving focus: one tab stop for the whole grid, arrows move within it.
-  const [focusedDate, setFocusedDate] = useState(selected || new Date());
+  const [focusedDate, setFocusedDate] = useState(validSelected || new Date());
   const dayRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocus = useRef(false);
+  const previousSelectedTime = useRef(validSelected?.getTime());
+
+  // Follow external selection changes: without this the view stayed on the
+  // mount month and the new selection was simply not on screen. Focus is
+  // not moved — the change did not come from keyboard use here.
+  useEffect(() => {
+    const next = calendarViewDateForSelectedChange(previousSelectedTime.current, selected);
+    previousSelectedTime.current = validCalendarDate(selected)?.getTime();
+    if (!next) return;
+    setCurrentDate(next);
+    setFocusedDate(next);
+  }, [selected]);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -57,7 +91,7 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, onSelect, classNam
     days.push(new Date(year, month, i));
   }
 
-  const isSelected = (d: Date) => !!selected && sameDay(d, selected);
+  const isSelected = (d: Date) => !!validSelected && sameDay(d, validSelected);
   // Keep exactly one tab stop even if the roving date left the shown month.
   const tabbable =
     focusedDate.getFullYear() === year && focusedDate.getMonth() === month

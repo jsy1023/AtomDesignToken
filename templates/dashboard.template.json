@@ -23,7 +23,11 @@
                         "component": "input",
                         "props": {
                             "componentType": "outlined",
-                            "variant": "standard"
+                            "variant": "standard",
+                            "label": "프로젝트 이름",
+                            "placeholder": "프로젝트 이름을 입력하세요",
+                            "name": "projectName",
+                            "required": true
                         }
                     },
                     {

@@ -22,7 +22,11 @@
                 "component": "input",
                 "props": {
                     "componentType": "outlined",
-                    "variant": "pill-search"
+                    "variant": "pill-search",
+                    "label": "검색",
+                    "placeholder": "검색어를 입력하세요",
+                    "name": "q",
+                    "inputType": "search"
                 }
             },
             {

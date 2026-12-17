@@ -408,7 +408,9 @@ export function InputDemo() {
     ],
     relatedPatternIds: ['kyc-verification', 'ecommerce-checkout', 'onboarding-wizard'],
     propsSpec: [
-      { name: 'checked', type: 'boolean', defaultValue: 'false', description: '활성화 선택 여부' },
+      { name: 'checked', type: 'boolean', defaultValue: 'undefined', description: '제어 모드 활성화 여부 (생략하면 비제어)' },
+      { name: 'defaultChecked', type: 'boolean', defaultValue: 'false', description: '비제어 모드 초기값, 클릭으로 토글' },
+      { name: 'label', type: 'ReactNode', defaultValue: 'undefined', description: '보이는 레이블, 접근 이름으로도 연결' },
       { name: 'onCheckedChange', type: '(checked: boolean) => void', defaultValue: 'undefined', description: '상태 변경 이벤트 콜백' },
       { name: 'aria-label', type: 'string', defaultValue: 'undefined', description: '스크린리더용 접근 이름 (텍스트 콘텐츠가 없어 필수에 가까움)' }
     ],
@@ -425,7 +427,7 @@ export function SelectionDemo() {
   const [isAgreed, setIsAgreed] = useState(false);
   return (
     <div className="atom-u-flex atom-u-flex-col atom-u-gap-3">
-      <Switch checked={isEnabled} onCheckedChange={setIsEnabled} aria-label="야간 푸시 알림 수신" />
+      <Switch checked={isEnabled} onCheckedChange={setIsEnabled} label="야간 푸시 알림 수신" />
       <Checkbox checked={isAgreed} onChange={(e) => setIsAgreed(e.target.checked)} label="이용약관 전체 동의" />
     </div>
   );
@@ -1161,7 +1163,8 @@ export function PaginationDemo() {
     propsSpec: [
       { name: 'name', type: 'string', defaultValue: "''", description: '라디오 폼 필드 그룹명' },
       { name: 'options', type: 'Array<{ value: string; label: string; description?: string }>', defaultValue: '[]', description: '라디오 선택 옵션 목록' },
-      { name: 'value', type: 'string', defaultValue: "''", description: '현재 선택된 값' },
+      { name: 'value', type: 'string', defaultValue: 'undefined', description: '제어 모드 선택 값 (생략하면 비제어)' },
+      { name: 'defaultValue', type: 'string', defaultValue: 'undefined', description: '비제어 모드 초기 선택 값, 클릭으로 변경' },
       { name: 'onChange', type: '(val: string) => void', defaultValue: 'undefined', description: '선택 변경 핸들러' }
     ],
     htmlSnippet: `<div class="atom-radio-group" role="radiogroup">
@@ -1224,11 +1227,14 @@ export function RadioDemo() {
     ],
     relatedPatternIds: ['saas-dashboard', 'ecommerce-checkout'],
     propsSpec: [
-      { name: 'value', type: 'number', defaultValue: '50', description: '현재 슬라이더 수치' },
+      { name: 'value', type: 'number', defaultValue: 'undefined', description: '제어 모드 슬라이더 수치 (생략하면 비제어)' },
+      { name: 'defaultValue', type: 'number', defaultValue: 'undefined', description: '비제어 모드 초기 수치, 드래그로 변경' },
       { name: 'min', type: 'number', defaultValue: '0', description: '최소값' },
       { name: 'max', type: 'number', defaultValue: '100', description: '최대값' },
       { name: 'step', type: 'number', defaultValue: '1', description: '단계별 증감 폭' },
-      { name: 'onChange', type: '(val: number) => void', defaultValue: 'undefined', description: '수치 변경 콜백' }
+      { name: 'onChange', type: '(val: number) => void', defaultValue: 'undefined', description: '수치 변경 콜백' },
+      { name: 'label', type: 'string', defaultValue: 'undefined', description: '보이는 레이블 (htmlFor로 입력과 연결)' },
+      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '비활성화' }
     ],
     htmlSnippet: `<div class="atom-slider">
   <input type="range" class="atom-slider-input" min="0" max="100" value="50" />
@@ -1326,7 +1332,7 @@ export function AvatarDemo() {
     ],
     relatedPatternIds: ['fintech-transfer', 'ecommerce-checkout'],
     propsSpec: [
-      { name: 'value', type: 'number', defaultValue: '0', description: '현재 진행 수치 (0~100)' },
+      { name: 'value', type: 'number', defaultValue: '0', description: '현재 진행 수치 (0~max로 클램프, indeterminate면 생략)' },
       { name: 'max', type: 'number', defaultValue: '100', description: '최대 수치' },
       { name: 'variant', type: "'primary' | 'success' | 'warning'", defaultValue: "'primary'", description: '진행도 바 색상' },
       { name: 'indeterminate', type: 'boolean', defaultValue: 'false', description: '수치 미정 무한 애니메이션 모드' }
@@ -1568,7 +1574,7 @@ export function TextareaDemo() {
     },
     propsSpec: [
       { name: 'data', type: 'TreeNode[]', defaultValue: '[]', description: '트리 노드 계층 데이터 배열 ({ id, label, icon, children, disabled })' },
-      { name: 'selectedId', type: 'string', defaultValue: 'undefined', description: '현재 선택된 노드의 고유 ID' },
+      { name: 'selectedId', type: 'string', defaultValue: 'undefined', description: '현재 선택된 노드의 고유 ID (접힌 부모 안에 있으면 조상이 자동으로 펼쳐져 선택이 보임)' },
       { name: 'onSelect', type: '(node: TreeNode) => void', defaultValue: 'undefined', description: '노드 선택 시 호출되는 콜백 함수' },
       { name: 'defaultExpandedIds', type: 'string[]', defaultValue: '[]', description: '초기에 기본으로 펼쳐둘 노드 ID 목록' },
       { name: 'className', type: 'string', defaultValue: "''", description: '루트 컨테이너에 전달할 추가 CSS 클래스' }

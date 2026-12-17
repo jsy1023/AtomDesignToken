@@ -779,7 +779,7 @@
       "category": "Data",
       "sourcePath": "components/ui/Calendar.tsx",
       "installed": true,
-      "sourceHash": "40ec4245560c573ff12a676dd9d0b26b43ce06e7932e824611fe8321e7f9190a",
+      "sourceHash": "e229e0284f4bdc34a6777e802a0c1b01facc8f652f92431b64c949ecb9dc30fb",
       "props": [
         "variant",
         "variable",
@@ -1022,6 +1022,12 @@
       "installed": true,
       "sourceHash": "b436345829fb07860360e572f53216fcc543f7c2f4cffcd0610c2dcb75a198d5",
       "props": [
+        "label",
+        "description",
+        "name",
+        "required",
+        "disabled",
+        "error",
         "variant",
         "variable",
         "componentType",
@@ -1083,8 +1089,13 @@
       "category": "Forms",
       "sourcePath": "components/ui/Combobox.tsx",
       "installed": true,
-      "sourceHash": "ae3854147ec093b43a40c9f189b1438816f342e5a939ff8e4d83551f26844595",
+      "sourceHash": "60faceb7f536f58a6c4df2ebac2c34492b9817b000a04a2068b6d40c1b3eb182",
       "props": [
+        "label",
+        "aria-label",
+        "placeholder",
+        "disabled",
+        "options",
         "variant",
         "variable",
         "componentType",
@@ -1269,8 +1280,17 @@
       "category": "Forms",
       "sourcePath": "components/ui/DatePicker.tsx",
       "installed": true,
-      "sourceHash": "f47ec34917a5ea5c0a27629183e1997457f716684fbdef5b785edcfef49339f7",
+      "sourceHash": "35469b5fa5bf36d1c32712e1137b21b693c37a5ba9dff7b914d489b19abd3d7c",
       "props": [
+        "label",
+        "aria-label",
+        "name",
+        "required",
+        "disabled",
+        "min",
+        "max",
+        "helperText",
+        "error",
         "variant",
         "variable",
         "componentType",
@@ -1367,6 +1387,15 @@
       "installed": true,
       "sourceHash": "e75143f14fdf9414fe4d22b224250284983af744d3775b81211da7376e711df1",
       "props": [
+        "label",
+        "placeholder",
+        "name",
+        "autoComplete",
+        "inputType",
+        "required",
+        "disabled",
+        "helperText",
+        "error",
         "variant",
         "variable",
         "componentType",
@@ -1922,7 +1951,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Progress.tsx",
       "installed": true,
-      "sourceHash": "d17d7f9b7748a7c73191f8a223e8eec4e951bad97b3116e7eabc8f2d99a6d198",
+      "sourceHash": "1b37622a2940d26bc205eb558f1a37e2517e987dbb55cd9e30e78297d66c9d9a",
       "props": [
         "variant",
         "variable",
@@ -1982,8 +2011,12 @@
       "category": "Form",
       "sourcePath": "components/ui/Radio.tsx",
       "installed": true,
-      "sourceHash": "bba39707e396e02d91baf510c821f53af35c8a8592fd85b9783a608d0bf32e5a",
+      "sourceHash": "aa53adfbebe7a662594e44ef2fafd3117247ececbae7fdf966086f9d137c684a",
       "props": [
+        "name",
+        "aria-label",
+        "disabled",
+        "options",
         "variant",
         "variable",
         "componentType",
@@ -2034,8 +2067,11 @@
       "category": "Forms",
       "sourcePath": "components/ui/Rating.tsx",
       "installed": true,
-      "sourceHash": "54284f99b537b43f3460757d2cc6c6dbe4adac5634b62c7ed988dd933fe14095",
+      "sourceHash": "3689217b6e74d244c44f5b17f291e58fc6f007a7a8e1b5d53458cbb2ea1cca00",
       "props": [
+        "label",
+        "max",
+        "disabled",
         "variant",
         "variable",
         "componentType",
@@ -2082,8 +2118,13 @@
       "category": "Form",
       "sourcePath": "components/ui/Select.tsx",
       "installed": true,
-      "sourceHash": "7b2dbca5d2c72e831341062e0693eb48ea2b77f2da581034b3cde117a745035b",
+      "sourceHash": "1ff44a4983c44677aa2da77f002156b3c7a864bed1624d255d7dda876d53880d",
       "props": [
+        "label",
+        "aria-label",
+        "placeholder",
+        "disabled",
+        "options",
         "variant",
         "variable",
         "componentType",
@@ -2414,8 +2455,13 @@
       "category": "Form",
       "sourcePath": "components/ui/Slider.tsx",
       "installed": true,
-      "sourceHash": "caded223032127d913c7e153f2b606c5f7e7594bbd7a2753011289ea06f887a7",
+      "sourceHash": "f768cac265e84492b3efd45ec17a35c197546e3b1c4408f6c4521df38191b20a",
       "props": [
+        "label",
+        "aria-label",
+        "min",
+        "max",
+        "step",
         "variant",
         "variable",
         "componentType",
@@ -2467,7 +2513,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Stepper.tsx",
       "installed": true,
-      "sourceHash": "0f7ed5108d7db76c62ce49230f469f52b757121a9a31ed8ae7bcb50c22a08e87",
+      "sourceHash": "069e6694164dbae7260cb5e8f8f93158b0f182ca2360a3b533a25c16039d1117",
       "props": [
         "variant",
         "variable",
@@ -2515,8 +2561,11 @@
       "category": "Form",
       "sourcePath": "components/ui/Switch.tsx",
       "installed": true,
-      "sourceHash": "edd47d1a72a74e995d5de9537b389ffaba94d412d7ba1ca7ece36ba16e668acf",
+      "sourceHash": "4f987ba45d7eb63660025077284aeb3d9002ec60cbb07008feeb34767560bf09",
       "props": [
+        "label",
+        "aria-label",
+        "disabled",
         "variant",
         "variable",
         "componentType",
@@ -2693,8 +2742,15 @@
       "category": "Form",
       "sourcePath": "components/ui/Textarea.tsx",
       "installed": true,
-      "sourceHash": "eeaf046f31f64308e5e0a87b93c479aec7d21e340fdc6b4ce4870e7286a95f72",
+      "sourceHash": "5a44cee39ea74bee5e8b9905311ac2e4bb4efb0b2429ae1fdb53d2ba88e75ddc",
       "props": [
+        "label",
+        "placeholder",
+        "name",
+        "required",
+        "disabled",
+        "rows",
+        "maxLength",
         "variant",
         "variable",
         "componentType",
@@ -2807,7 +2863,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Toast.tsx",
       "installed": true,
-      "sourceHash": "20fe6e87ae6b77c8c253dc0910bdc418910f3b9424b0a24842b2a3906906bbbe",
+      "sourceHash": "9f4b7c0533dd40ccb9d549b02ec3857903029852ba5a3cf9777bcbb5a3e74b0b",
       "props": [
         "variant",
         "variable",
@@ -2935,8 +2991,11 @@
       "category": "Forms",
       "sourcePath": "components/ui/ToggleGroup.tsx",
       "installed": true,
-      "sourceHash": "d3d53616c054dc50e239be7d09726a7324cda71493fe0af7a906295f934e6a1c",
+      "sourceHash": "9721202c008a4575d0221d9ec3bb76a1b3713437414171a43aeb451d03cd17fc",
       "props": [
+        "label",
+        "disabled",
+        "options",
         "variant",
         "variable",
         "componentType",
@@ -2985,6 +3044,10 @@
       "installed": true,
       "sourceHash": "32a9676106150f2b4374ed1d513b3635ddcd5e60802b48e6922d7295fc1275db",
       "props": [
+        "label",
+        "aria-label",
+        "placeholder",
+        "disabled",
         "variant",
         "variable",
         "componentType",
@@ -3118,7 +3181,7 @@
       "category": "Data",
       "sourcePath": "components/ui/Tree.tsx",
       "installed": true,
-      "sourceHash": "7a4cca4ad0eb50d9fb2f99fbf5dcc9f869126ec53d77a4b41a7d296f8cbe58e6",
+      "sourceHash": "f099426bab8e50d9ee0c48886d26ef28d25c30de37318925443e4d1a07d8e0b7",
       "props": [
         "variant",
         "variable",
@@ -3189,7 +3252,7 @@
       "id": "dashboard",
       "name": "Dashboard (대시보드)",
       "path": "templates/dashboard.template.json",
-      "hash": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
+      "hash": "b8fa1358f1e0b121702ee09095e092110c830271501f5cef4bd462d290e106f2",
       "componentRefs": [
         "badge",
         "button",
@@ -3230,7 +3293,11 @@
                   "component": "input",
                   "props": {
                     "componentType": "outlined",
-                    "variant": "standard"
+                    "variant": "standard",
+                    "label": "프로젝트 이름",
+                    "placeholder": "프로젝트 이름을 입력하세요",
+                    "name": "projectName",
+                    "required": true
                   }
                 },
                 {
@@ -3282,7 +3349,7 @@
       "id": "list-detail",
       "name": "List Detail (목록·상세)",
       "path": "templates/list-detail.template.json",
-      "hash": "65b02fa28e4881b15ab2add3c48458707eee4165bb6c5ba0a73b55dd3a39ad75",
+      "hash": "b0f14891a694ebfd886cfe90bc9fcc469e872f2d2bb2b5d2bbd06fefcbcf6cfb",
       "componentRefs": [
         "avatar",
         "badge",
@@ -3329,7 +3396,11 @@
               "component": "input",
               "props": {
                 "componentType": "outlined",
-                "variant": "pill-search"
+                "variant": "pill-search",
+                "label": "검색",
+                "placeholder": "검색어를 입력하세요",
+                "name": "q",
+                "inputType": "search"
               }
             },
             {
@@ -3477,7 +3548,7 @@
       "id": "login",
       "name": "Login (로그인)",
       "path": "templates/login.template.json",
-      "hash": "7f9db569de45d4973970e52c549a8e0964de07b11aedd7edd4fe7319c83ccee9",
+      "hash": "5bd6330fbdddc30cfe4eb716fd3edc1ca3c1b4c6ebb276ab6c5c833105c40054",
       "componentRefs": [
         "badge",
         "button",
@@ -3521,14 +3592,26 @@
                   "component": "input",
                   "props": {
                     "componentType": "outlined",
-                    "variant": "standard"
+                    "variant": "standard",
+                    "label": "이메일",
+                    "placeholder": "name@company.com",
+                    "name": "email",
+                    "autoComplete": "username",
+                    "inputType": "email",
+                    "required": true
                   }
                 },
                 {
                   "component": "input",
                   "props": {
                     "componentType": "outlined",
-                    "variant": "standard"
+                    "variant": "standard",
+                    "label": "비밀번호",
+                    "placeholder": "비밀번호를 입력하세요",
+                    "name": "password",
+                    "autoComplete": "current-password",
+                    "inputType": "password",
+                    "required": true
                   }
                 },
                 {
@@ -3602,7 +3685,7 @@
       "id": "mobile-detail-form",
       "name": "Mobile Detail Form (모바일 상세·폼)",
       "path": "templates/mobile-detail-form.template.json",
-      "hash": "bfcab2d9a9bb54e75c8b6336989a486fb8d8ed2d486744d9d2f5b55148eda4bb",
+      "hash": "f81d485efe69a28cd446b902ce0995bdfa26f83aaa890b863581451c9a35598d",
       "componentRefs": [
         "bottom-nav",
         "button",
@@ -3639,21 +3722,32 @@
                   "component": "input",
                   "props": {
                     "componentType": "outlined",
-                    "variant": "standard"
+                    "variant": "standard",
+                    "label": "제목",
+                    "placeholder": "제목을 입력하세요",
+                    "name": "title",
+                    "required": true
                   }
                 },
                 {
                   "component": "select",
                   "props": {
                     "componentType": "default-type",
-                    "variant": "default"
+                    "variant": "default",
+                    "label": "분류",
+                    "placeholder": "분류를 선택하세요",
+                    "options": "general:일반,notice:공지,question:질문"
                   }
                 },
                 {
                   "component": "textarea",
                   "props": {
                     "componentType": "default-type",
-                    "variant": "standard"
+                    "variant": "standard",
+                    "label": "내용",
+                    "placeholder": "내용을 입력하세요",
+                    "name": "content",
+                    "rows": 5
                   }
                 },
                 {
@@ -3887,7 +3981,7 @@
       "id": "settings",
       "name": "Settings (설정)",
       "path": "templates/settings.template.json",
-      "hash": "85f9968674602fadf7e81f00c042776cbc42c61b3c09fc4d744d40af28017cc8",
+      "hash": "34c769b233af7487b10b495c622736bdfbc5eb3ad2ea84599a5a5938acd06e75",
       "componentRefs": [
         "alert",
         "avatar",
@@ -3952,21 +4046,33 @@
                   "component": "input",
                   "props": {
                     "componentType": "outlined",
-                    "variant": "standard"
+                    "variant": "standard",
+                    "label": "이름",
+                    "placeholder": "이름을 입력하세요",
+                    "name": "name",
+                    "autoComplete": "name",
+                    "required": true
                   }
                 },
                 {
                   "component": "select",
                   "props": {
                     "componentType": "default-type",
-                    "variant": "default"
+                    "variant": "default",
+                    "label": "언어",
+                    "placeholder": "언어를 선택하세요",
+                    "options": "ko:한국어, ja:日本語, en:English"
                   }
                 },
                 {
                   "component": "textarea",
                   "props": {
                     "componentType": "default-type",
-                    "variant": "standard"
+                    "variant": "standard",
+                    "label": "소개",
+                    "placeholder": "자기소개를 입력하세요",
+                    "name": "bio",
+                    "rows": 4
                   }
                 }
               ],
@@ -4067,14 +4173,14 @@
     "components/ui/BottomNav.tsx": "a0b559117a6852c475da88efb77e216cd3878a7bf896d881812eeb73c9600081",
     "components/ui/Breadcrumb.tsx": "414cbcee0c9670623b5ac64253d56f5e2e02bafb55cf6e7e09b286778d9bcd01",
     "components/ui/Button.tsx": "4e23b8ef65dce7680bca1c9556d600c7a147d5479707eb876662cce29cca9b46",
-    "components/ui/Calendar.tsx": "40ec4245560c573ff12a676dd9d0b26b43ce06e7932e824611fe8321e7f9190a",
+    "components/ui/Calendar.tsx": "e229e0284f4bdc34a6777e802a0c1b01facc8f652f92431b64c949ecb9dc30fb",
     "components/ui/Card.tsx": "fc914784641cab4f3372d2bde4622f96c3907cbd25bf875afb14c32b3ba0fcd3",
     "components/ui/Chart.tsx": "8b49b988697055836eba5e0790c46644a9917871154a16309e4894c9fa69b7a1",
     "components/ui/Checkbox.tsx": "b436345829fb07860360e572f53216fcc543f7c2f4cffcd0610c2dcb75a198d5",
-    "components/ui/Combobox.tsx": "ae3854147ec093b43a40c9f189b1438816f342e5a939ff8e4d83551f26844595",
+    "components/ui/Combobox.tsx": "60faceb7f536f58a6c4df2ebac2c34492b9817b000a04a2068b6d40c1b3eb182",
     "components/ui/CommandPalette.tsx": "742472a0533152b0b4825ec539ba30834256705e73086598ce3bdf550ceff8d9",
     "components/ui/Container.tsx": "3035687b6f708d4f997e01ca6d16955619ba2084e8abbb4e57a4d14489a90965",
-    "components/ui/DatePicker.tsx": "f47ec34917a5ea5c0a27629183e1997457f716684fbdef5b785edcfef49339f7",
+    "components/ui/DatePicker.tsx": "35469b5fa5bf36d1c32712e1137b21b693c37a5ba9dff7b914d489b19abd3d7c",
     "components/ui/DropdownMenu.tsx": "ee5878da9a0bf40e73821393c11b2f9e8d9bc6c2aaf6896ec105abb128b454b8",
     "components/ui/Input.tsx": "e75143f14fdf9414fe4d22b224250284983af744d3775b81211da7376e711df1",
     "components/ui/Layout.tsx": "ffc6b489b43d66c1d27278f23c37cdc94e02213c9ec2d86acb766bd2f9b30c76",
@@ -4083,35 +4189,35 @@
     "components/ui/Navbar.tsx": "2b7baba09862a75967e9c4b5805f4e9fc18d373a50a99f40982ab486def6ed1e",
     "components/ui/Offcanvas.tsx": "21129da2a8fe86ea2a82c8422630ada5e9789c654702e1b462320273ce2a51ea",
     "components/ui/Pagination.tsx": "a96cef2261a41d9850af63569bdb59fc45501a2d38e145aca22e8be5bbd18931",
-    "components/ui/Progress.tsx": "d17d7f9b7748a7c73191f8a223e8eec4e951bad97b3116e7eabc8f2d99a6d198",
-    "components/ui/Radio.tsx": "bba39707e396e02d91baf510c821f53af35c8a8592fd85b9783a608d0bf32e5a",
-    "components/ui/Rating.tsx": "54284f99b537b43f3460757d2cc6c6dbe4adac5634b62c7ed988dd933fe14095",
-    "components/ui/Select.tsx": "7b2dbca5d2c72e831341062e0693eb48ea2b77f2da581034b3cde117a745035b",
+    "components/ui/Progress.tsx": "1b37622a2940d26bc205eb558f1a37e2517e987dbb55cd9e30e78297d66c9d9a",
+    "components/ui/Radio.tsx": "aa53adfbebe7a662594e44ef2fafd3117247ececbae7fdf966086f9d137c684a",
+    "components/ui/Rating.tsx": "3689217b6e74d244c44f5b17f291e58fc6f007a7a8e1b5d53458cbb2ea1cca00",
+    "components/ui/Select.tsx": "1ff44a4983c44677aa2da77f002156b3c7a864bed1624d255d7dda876d53880d",
     "components/ui/Separator.tsx": "6671bbcb531839121de0550cbebf6e20816a994b879a9a68d27f6672db567eca",
     "components/ui/Sheet.tsx": "9471ccef8d414402a9075bc61fb429928e28610a5480ac9edc1fbdf1540153d2",
     "components/ui/Sidebar.tsx": "aaef5a7fe1ed667ca40d9e7c0a41499349dfc183eb4d85406e659b6b50b64546",
     "components/ui/Skeleton.tsx": "3d7b83bba1f5fe46645bdaf694223b98079a7e73f3431d1d5aaf9c4a501da5f7",
-    "components/ui/Slider.tsx": "caded223032127d913c7e153f2b606c5f7e7594bbd7a2753011289ea06f887a7",
-    "components/ui/Stepper.tsx": "0f7ed5108d7db76c62ce49230f469f52b757121a9a31ed8ae7bcb50c22a08e87",
-    "components/ui/Switch.tsx": "edd47d1a72a74e995d5de9537b389ffaba94d412d7ba1ca7ece36ba16e668acf",
+    "components/ui/Slider.tsx": "f768cac265e84492b3efd45ec17a35c197546e3b1c4408f6c4521df38191b20a",
+    "components/ui/Stepper.tsx": "069e6694164dbae7260cb5e8f8f93158b0f182ca2360a3b533a25c16039d1117",
+    "components/ui/Switch.tsx": "4f987ba45d7eb63660025077284aeb3d9002ec60cbb07008feeb34767560bf09",
     "components/ui/Table.tsx": "206108308a0c19da1c94fde4f37aa5fa076f3b54b2c7cfc45354a33b2c1e2fdf",
     "components/ui/Tabs.tsx": "782642f9ee46c61b1551111af00756996474b73d47f08ae0c618ade3db2a45ab",
-    "components/ui/Textarea.tsx": "eeaf046f31f64308e5e0a87b93c479aec7d21e340fdc6b4ce4870e7286a95f72",
+    "components/ui/Textarea.tsx": "5a44cee39ea74bee5e8b9905311ac2e4bb4efb0b2429ae1fdb53d2ba88e75ddc",
     "components/ui/ThemeSwitcher.tsx": "d7a0c4e474bc3e7eaeabc8af8d4c5c25e5022a0d034f6cc8e2294541185b89ff",
-    "components/ui/Toast.tsx": "20fe6e87ae6b77c8c253dc0910bdc418910f3b9424b0a24842b2a3906906bbbe",
-    "components/ui/ToggleGroup.tsx": "d3d53616c054dc50e239be7d09726a7324cda71493fe0af7a906295f934e6a1c",
+    "components/ui/Toast.tsx": "9f4b7c0533dd40ccb9d549b02ec3857903029852ba5a3cf9777bcbb5a3e74b0b",
+    "components/ui/ToggleGroup.tsx": "9721202c008a4575d0221d9ec3bb76a1b3713437414171a43aeb451d03cd17fc",
     "components/ui/TokenSelect.tsx": "32a9676106150f2b4374ed1d513b3635ddcd5e60802b48e6922d7295fc1275db",
     "components/ui/Tooltip.tsx": "984ed577cb36d785d8e45adab579beabea427df7d075a13c193044e4f31db507",
-    "components/ui/Tree.tsx": "7a4cca4ad0eb50d9fb2f99fbf5dcc9f869126ec53d77a4b41a7d296f8cbe58e6",
-    "css/atom-ui.css": "4dcf4a17eefdca0153e48249483898f86e6cb0bd8bd9a0058d67cdd63349b9a0",
+    "components/ui/Tree.tsx": "f099426bab8e50d9ee0c48886d26ef28d25c30de37318925443e4d1a07d8e0b7",
+    "css/atom-ui.css": "72829a2e1852be685b97d23f28ed4e9aac123ca1e3e2d81facee7598d7a7f778",
     "css/tokens.css": "d6e78e8a9a9e1d3d90cbcf7b72d9da32dda4532ecd1f934eb2069bde13b1cc83",
-    "templates/dashboard.template.json": "2af8fc7731913519e9defe82d8bc083f6a1f0a0ff6ec38ed196dd93637a920fb",
-    "templates/list-detail.template.json": "65b02fa28e4881b15ab2add3c48458707eee4165bb6c5ba0a73b55dd3a39ad75",
-    "templates/login.template.json": "7f9db569de45d4973970e52c549a8e0964de07b11aedd7edd4fe7319c83ccee9",
-    "templates/mobile-detail-form.template.json": "bfcab2d9a9bb54e75c8b6336989a486fb8d8ed2d486744d9d2f5b55148eda4bb",
+    "templates/dashboard.template.json": "b8fa1358f1e0b121702ee09095e092110c830271501f5cef4bd462d290e106f2",
+    "templates/list-detail.template.json": "b0f14891a694ebfd886cfe90bc9fcc469e872f2d2bb2b5d2bbd06fefcbcf6cfb",
+    "templates/login.template.json": "5bd6330fbdddc30cfe4eb716fd3edc1ca3c1b4c6ebb276ab6c5c833105c40054",
+    "templates/mobile-detail-form.template.json": "f81d485efe69a28cd446b902ce0995bdfa26f83aaa890b863581451c9a35598d",
     "templates/mobile-list.template.json": "52e039be5a6c7bd0ddcedad9b0c943025972ed7adb6bb70d6f2964f54224c056",
-    "templates/settings.template.json": "85f9968674602fadf7e81f00c042776cbc42c61b3c09fc4d744d40af28017cc8",
+    "templates/settings.template.json": "34c769b233af7487b10b495c622736bdfbc5eb3ad2ea84599a5a5938acd06e75",
     "tokens/tokens.json": "767c12f5fbda86625acefb67e012018f7df227b0a2a3579be1fe7b1774e3536a"
   },
-  "contentHash": "14be3247d6db3b9d62a2b58c906acd245927496b05229291d77a63d997222d1b"
+  "contentHash": "76322f8b4c96906521653555c2e5bae9fed8388815b71bfe18f4240fff5eb7fa"
 }

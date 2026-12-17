@@ -1,11 +1,23 @@
 'use client';
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { nextEnabledNavIndex } from './keyboardNav';
 
 export interface ComboboxOption { value: string; label: string; disabled?: boolean; }
-export interface ComboboxProps { options: ComboboxOption[]; value?: string; onChange?: (value: string) => void; placeholder?: string; emptyText?: string; disabled?: boolean; className?: string; }
+export interface ComboboxProps { options: ComboboxOption[]; value?: string; onChange?: (value: string) => void; placeholder?: string; emptyText?: string; disabled?: boolean; className?: string;
+  /** Visible label above the input, linked with htmlFor. Without it (or
+      aria-label) the input's only name is its placeholder/value. */
+  label?: string;
+  /** Accessible name when no visible label is shown. */
+  'aria-label'?: string;
+}
 
-export const Combobox: React.FC<ComboboxProps> = ({ options, value, onChange, placeholder = '검색', emptyText = '결과 없음', disabled, className = '' }) => {
+/** What the input shows: the search text while open, the selected label
+    once closed. A half-typed query must never pose as the chosen value. */
+export function comboboxDisplayValue(open: boolean, query: string, selectedLabel: string | undefined): string {
+  return open ? query : selectedLabel ?? '';
+}
+
+export const Combobox: React.FC<ComboboxProps> = ({ options, value, onChange, placeholder = '검색', emptyText = '결과 없음', disabled, className = '', label, 'aria-label': ariaLabel }) => {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -13,6 +25,7 @@ export const Combobox: React.FC<ComboboxProps> = ({ options, value, onChange, pl
   // comboboxes share values (and break on values containing spaces).
   const uid = useId().replace(/:/g, '');
   const listboxId = `atom-combobox-listbox-${uid}`;
+  const inputId = `atom-combobox-input-${uid}`;
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
   const filter = (q: string) => options.filter((o) => o.label.toLowerCase().includes(q.toLowerCase()));
@@ -21,22 +34,37 @@ export const Combobox: React.FC<ComboboxProps> = ({ options, value, onChange, pl
   const disabledFlags = (list: ComboboxOption[]) => list.map((o) => Boolean(o.disabled));
   const firstEnabled = (list: ComboboxOption[]) => nextEnabledNavIndex('Home', -1, disabledFlags(list)) ?? -1;
 
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelScheduledClose = () => {
+    if (closeTimer.current !== null) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+  };
+  useEffect(() => cancelScheduledClose, []);
+  // Every close path (pick, blur, Escape, Tab) goes through here so a
+  // half-typed query is discarded: otherwise it stays in the closed input
+  // looking like the selected value, and reopening shows a list filtered
+  // by text the user already abandoned.
+  const closeList = () => { cancelScheduledClose(); setOpen(false); setQuery(''); setActive(-1); };
+
   const openList = (list: ComboboxOption[] = filtered) => {
+    // Refocusing within the blur grace period must not let the pending
+    // blur-close fire and shut the list the user just reopened.
+    cancelScheduledClose();
     setOpen(true);
     const selectedIndex = list.findIndex((o) => o.value === value && !o.disabled);
     setActive(selectedIndex >= 0 ? selectedIndex : firstEnabled(list));
   };
-  const pick = (opt: ComboboxOption) => { if (opt.disabled) return; onChange?.(opt.value); setQuery(''); setOpen(false); setActive(-1); };
+  const pick = (opt: ComboboxOption) => { if (opt.disabled) return; onChange?.(opt.value); closeList(); };
 
   return (
-    <div className={`atom-combobox ${className}`}>
-      <input className="atom-combobox-input" role="combobox" aria-expanded={open} aria-controls={listboxId}
+    <div className={`atom-combobox ${label ? 'atom-field' : ''} ${className}`}>
+      {label && <label htmlFor={inputId} className="atom-field-label">{label}</label>}
+      <input id={inputId} aria-label={label ? undefined : ariaLabel} className="atom-combobox-input" role="combobox" aria-expanded={open} aria-controls={listboxId}
         aria-haspopup="listbox" aria-autocomplete="list"
         aria-activedescendant={open && active >= 0 && filtered[active] ? optionId(active) : undefined}
         placeholder={placeholder} disabled={disabled}
-        value={open ? query : selected?.label ?? query}
+        value={comboboxDisplayValue(open, query, selected?.label)}
         onFocus={() => openList()}
-        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onBlur={() => { cancelScheduledClose(); closeTimer.current = setTimeout(closeList, 120); }}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(firstEnabled(filter(e.target.value))); }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
@@ -46,8 +74,8 @@ export const Combobox: React.FC<ComboboxProps> = ({ options, value, onChange, pl
             if (next !== null) setActive(next);
           }
           else if (e.key === 'Enter' && open && active >= 0 && filtered[active]) { e.preventDefault(); pick(filtered[active]); }
-          else if (e.key === 'Escape') setOpen(false);
-          else if (e.key === 'Tab') setOpen(false);
+          else if (e.key === 'Escape') closeList();
+          else if (e.key === 'Tab') closeList();
         }} />
       {open && (
         <ul className="atom-combobox-menu" role="listbox" id={listboxId}>

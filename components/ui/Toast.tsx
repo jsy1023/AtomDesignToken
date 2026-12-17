@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Info, CheckCircle2, AlertTriangle, AlertCircle, X } from 'lucide-react';
 import { Button } from './Button';
 
@@ -39,6 +39,13 @@ export interface ToastProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   live?: 'polite' | 'assertive' | 'off';
 }
 
+/** Auto-dismiss delay for `duration`, or null when it must stay open. */
+export function toastAutoDismissMs(duration?: number): number | null {
+  return typeof duration === 'number' && Number.isFinite(duration) && duration > 0
+    ? duration
+    : null;
+}
+
 const defaultIcons: Record<ToastVariant, React.ReactNode> = {
   info: <Info className="atom-u-w-5 atom-u-h-5 atom-u-text-accent-primary atom-u-shrink-0" />,
   success: <CheckCircle2 className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-success-var-accent-primary atom-u-shrink-0" />,
@@ -74,15 +81,22 @@ export const Toast: React.FC<ToastProps> = ({
     setVisible(isOpen);
   }, [isOpen]);
 
+  // Latest onClose via ref: an inline arrow gets a new identity on every
+  // parent render, and depending on it restarted the timer each time —
+  // under frequent re-renders the toast never dismissed. Dismissal also
+  // must not require onClose: duration alone is the documented contract.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
-    if (visible && duration > 0 && onClose) {
-      const timer = setTimeout(() => {
-        setVisible(false);
-        onClose();
-      }, duration);
-      return () => clearTimeout(timer);
-    }
-  }, [visible, duration, onClose]);
+    const ms = toastAutoDismissMs(duration);
+    if (!visible || ms === null) return;
+    const timer = setTimeout(() => {
+      setVisible(false);
+      onCloseRef.current?.();
+    }, ms);
+    return () => clearTimeout(timer);
+  }, [visible, duration]);
 
   if (!visible) return null;
 

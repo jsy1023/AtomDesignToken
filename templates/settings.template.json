@@ -41,21 +41,33 @@
                         "component": "input",
                         "props": {
                             "componentType": "outlined",
-                            "variant": "standard"
+                            "variant": "standard",
+                            "label": "이름",
+                            "placeholder": "이름을 입력하세요",
+                            "name": "name",
+                            "autoComplete": "name",
+                            "required": true
                         }
                     },
                     {
                         "component": "select",
                         "props": {
                             "componentType": "default-type",
-                            "variant": "default"
+                            "variant": "default",
+                            "label": "언어",
+                            "placeholder": "언어를 선택하세요",
+                            "options": "ko:한국어, ja:日本語, en:English"
                         }
                     },
                     {
                         "component": "textarea",
                         "props": {
                             "componentType": "default-type",
-                            "variant": "standard"
+                            "variant": "standard",
+                            "label": "소개",
+                            "placeholder": "자기소개를 입력하세요",
+                            "name": "bio",
+                            "rows": 4
                         }
                     }
                 ],

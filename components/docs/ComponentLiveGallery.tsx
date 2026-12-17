@@ -179,7 +179,7 @@ export function ComponentLiveGallery() {
         placeholder={L({ ko: '도시 검색', en: 'Search city', ja: '都市検索' })}
       />
     ),
-    slider: <Slider value={40} aria-label={L({ ko: '슬라이더', en: 'Slider', ja: 'スライダー' })} />,
+    slider: <Slider defaultValue={40} aria-label={L({ ko: '슬라이더', en: 'Slider', ja: 'スライダー' })} />,
     'bottom-nav': (
       <BottomNav
         items={[

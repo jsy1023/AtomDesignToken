@@ -7,6 +7,7 @@
 // this generator only writes var(--atom-*) references from the plan.
 
 import type { CompositionNode, CompositionPlan } from '../../packages/figma-plugin/src/compositionPlan';
+import { parsePlanOptions } from '../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from './atomManifest';
 
 const LAYOUT_STYLE: Record<string, string> = {
@@ -98,6 +99,25 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       }
       continue;
     }
+    if (key === 'options') {
+      // Plan spelling "ko:한국어, ja:일본어" -> React options array.
+      // Validation already rejected malformed values; unparseable here
+      // (hand-built plan) falls back to the empty default below.
+      const parsed = parsePlanOptions(value);
+      if (parsed.options) {
+        const items = parsed.options
+          .map((o) => `{ value: ${JSON.stringify(o.value)}, label: ${JSON.stringify(o.label)} }`)
+          .join(', ');
+        attrs.push(`options={[${items}]}`);
+      }
+      continue;
+    }
+    if (key === 'inputType') {
+      // Plan spelling for the HTML type (plan `type` is the design type);
+      // only Input takes it, and validation already restricted the value.
+      if (name === 'Input') attrs.push(`type="${escapeJsxAttr(String(value))}"`);
+      continue;
+    }
     if (key === 'size' && !SUPPORTS_SIZE[name]?.includes(String(value))) continue;
     if (key === 'status' && !(SUPPORTS_STATUS.has(name) && INTERACTIVE_STATUSES.has(String(value)))) continue;
     if (key === 'variable' && !SUPPORTS_VARIABLE.has(name)) continue;
@@ -115,24 +135,32 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
     attrs.push(`items={[{ id: 'item-1', title: ${JSON.stringify(text ?? '항목')}, content: '' }]}`);
   }
   if (name === 'Chart') attrs.push('data={[]}');
-  if (name === 'Combobox' || name === 'RadioGroup' || name === 'ToggleGroup' || name === 'TokenSelect') {
+  if ((name === 'Combobox' || name === 'RadioGroup' || name === 'ToggleGroup' || name === 'TokenSelect')
+    && !attrs.some((a) => a.startsWith('options='))) {
     attrs.push('options={[]}');
   }
   if (name === 'CommandPalette') attrs.push('items={[]}');
   if (name === 'DropdownMenu') attrs.push(`trigger={${JSON.stringify(text ?? '메뉴')}}`, 'items={[]}');
   if (name === 'Modal' || name === 'Offcanvas') attrs.push('isOpen={false}', 'onClose={() => {}}');
-  if (name === 'Slider') attrs.push('value={0}');
   if (name === 'Tooltip') attrs.push(`content={${JSON.stringify(text ?? '')}}`);
   if (name === 'Tree') attrs.push('data={[]}');
-  if (name === 'Select') attrs.push('options={[]}');
-  if (name === 'Switch') attrs.push('checked={false}');
+  if (name === 'Select' && !attrs.some((a) => a.startsWith('options='))) attrs.push('options={[]}');
   if (name === 'Progress') attrs.push('value={0}');
   // Dogfood round 3: a generated screen must not mount with the sheet
   // already open covering the form; start closed, wire state in the app.
   if (name === 'Sheet') attrs.push('isOpen={false}', 'onClose={() => {}}');
-  if (name === 'Avatar' && text) attrs.push(`fallback="${escapeJsxAttr(text)}"`);
-  if (name === 'Checkbox' && text) attrs.push(`label="${escapeJsxAttr(text)}"`);
-  if ((name === 'Switch' || name === 'Progress') && text) attrs.push(`aria-label="${escapeJsxAttr(text)}"`);
+  const hasAttr = (attr: string) => attrs.some((a) => a.startsWith(`${attr}=`));
+  if (name === 'Avatar' && text && !hasAttr('fallback')) attrs.push(`fallback="${escapeJsxAttr(text)}"`);
+  // Form controls take their accessible name from label/aria-label, not
+  // children: a plan that puts the field name in children (the only text
+  // slot plans had) must not generate an unlabeled blank control.
+  if (['Input', 'Textarea', 'Select', 'Combobox', 'DatePicker', 'TokenSelect', 'Rating', 'Checkbox', 'Switch', 'Slider'].includes(name)
+    && text && !hasAttr('label')) {
+    attrs.push(`label="${escapeJsxAttr(text)}"`);
+  }
+  if (name === 'Progress' && text && !hasAttr('aria-label')) {
+    attrs.push(`aria-label="${escapeJsxAttr(text)}"`);
+  }
   if (name === 'Separator') {
     const v = node.props?.variant;
     if (v === 'horizontal' || v === 'vertical') attrs.push(`orientation="${v}"`);
@@ -142,7 +170,6 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
     const items = labels.map((label) => `{ label: ${JSON.stringify(label)} }`).join(', ');
     attrs.push(`items={[${items}]}`);
   }
-  if (name === 'Rating') attrs.push('value={0}');
   if (name === 'Stepper') {
     const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
     attrs.push(`steps={[${labels.map((l) => JSON.stringify(l)).join(', ')}]}`, 'current={0}');
@@ -163,9 +190,6 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   const showText = text && !NO_CHILDREN.has(name) ? text
     : NEEDS_CHILDREN.has(name) && childNodes.length === 0 ? (text ?? '내용') : null;
   if (childNodes.length === 0) {
-    if (name === 'Switch' && text) {
-      return [`${indent}<><${name}${attrText} />${escapeJsxText(text)}</>`];
-    }
     return showText
       ? [`${indent}<${name}${attrText}>${escapeJsxText(showText)}</${name}>`]
       : [`${indent}<${name}${attrText} />`];

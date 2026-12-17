@@ -371,7 +371,20 @@
   transition: width 0.3s ease;
 }
 .atom-progress-primary { background-color: var(--atom-primary); }
-.atom-progress-success { background-color: #047857; }
+.atom-progress-success { background-color: var(--atom-color-success); }
+.atom-progress-warning { background-color: var(--atom-color-warning); }
+.atom-progress-indeterminate {
+  width: 40%;
+  animation: atom-progress-indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes atom-progress-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atom-progress-indeterminate { animation: none; width: 100%; opacity: .55; }
+  .atom-progress-bar { transition: none; }
+}
 
 /* Skeleton */
 .atom-skeleton { background: var(--atom-bg-secondary); border-radius: var(--atom-radius-md); animation: atom-pulse 1.5s ease-in-out infinite; }
@@ -934,12 +947,14 @@
 .atom-date-picker-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); color: var(--atom-text-secondary); }
 .atom-date-picker-input { padding: var(--atom-space-2) var(--atom-space-3); border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); }
 .atom-date-picker-input:focus { outline: none; border-color: var(--atom-color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-color-primary) 16%, transparent); }
+.atom-date-picker-input:disabled { opacity: 0.55; cursor: not-allowed; background: var(--atom-bg-muted); }
 .atom-dropdown { position: relative; display: inline-block; }
 .atom-dropdown-trigger { padding: var(--atom-space-2) var(--atom-space-3); border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); cursor: pointer; font-size: var(--atom-typography-sm); }
 .atom-dropdown-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 10rem; margin: 0; padding: var(--atom-space-1); list-style: none; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-md); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
 .atom-dropdown-item { display: block; width: 100%; text-align: left; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
 .atom-dropdown-item:hover:not(:disabled) { background: var(--atom-bg-secondary); }
 .atom-dropdown-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.atom-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .atom-stepper { display: flex; gap: var(--atom-space-4); margin: 0; padding: 0; list-style: none; }
 .atom-stepper-step { display: flex; align-items: center; gap: var(--atom-space-2); color: var(--atom-text-muted); font-size: var(--atom-typography-sm); }
 .atom-stepper-dot { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: var(--atom-radius-full); border: 1px solid var(--atom-border-strong); font-size: var(--atom-typography-xs); }
@@ -983,6 +998,7 @@
 .atom-rating-wrap { display: inline-flex; align-items: center; gap: var(--atom-space-2); }
 .atom-rating-sm .atom-rating-star { font-size: 1rem; } .atom-rating-lg .atom-rating-star { font-size: 1.75rem; }
 .atom-rating-star:disabled { cursor: default; } .atom-rating-label { font-size: var(--atom-typography-sm); color: var(--atom-text-secondary); }
+.atom-rating-star:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 2px; border-radius: var(--atom-radius-sm); }
 .atom-date-picker-error { border-color: var(--atom-color-danger); }
 .atom-field-error { display: block; margin-top: var(--atom-space-1); font-size: var(--atom-typography-xs); color: var(--atom-color-danger); }
 .atom-field-helper { display: block; margin-top: var(--atom-space-1); font-size: var(--atom-typography-xs); color: var(--atom-text-muted); }
