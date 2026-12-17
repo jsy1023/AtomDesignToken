@@ -3862,6 +3862,13 @@
   --atom-progress-success-borderRadius: var(--atom-radius-full);
 }
 
+[data-component="progress"][data-variable="warning"],
+.atom-progress--warning {
+  --atom-progress-warning-background: var(--atom-palette-gray-200);
+  --atom-progress-warning-fillColor: var(--atom-palette-amber-700);
+  --atom-progress-warning-borderRadius: var(--atom-radius-full);
+}
+
 [data-component="skeleton"][data-variable="default"],
 .atom-skeleton--default {
   --atom-skeleton-default-background: var(--atom-palette-gray-200);
