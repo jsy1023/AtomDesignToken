@@ -2,8 +2,8 @@
 import React, { useRef, useState } from 'react';
 import { nextEnabledNavIndex } from './keyboardNav';
 export interface ToggleGroupOption { value: string; label: string; disabled?: boolean; }
-export interface ToggleGroupProps { options: ToggleGroupOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; disabled?: boolean; size?: 'sm' | 'md'; label?: string; className?: string; }
-export const ToggleGroup: React.FC<ToggleGroupProps> = ({ options, value, defaultValue, onChange, disabled = false, size = 'md', label, className = '' }) => {
+export interface ToggleGroupProps { options: ToggleGroupOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; disabled?: boolean; size?: 'sm' | 'md'; label?: string; name?: string; className?: string; }
+export const ToggleGroup: React.FC<ToggleGroupProps> = ({ options, value, defaultValue, onChange, disabled = false, size = 'md', label, name, className = '' }) => {
   const groupRef = useRef<HTMLDivElement>(null);
   // Uncontrolled when value is omitted: a generated screen with no parent
   // state must still respond to clicks (same contract as Switch).
@@ -27,6 +27,7 @@ export const ToggleGroup: React.FC<ToggleGroupProps> = ({ options, value, defaul
   };
   return (
     <div ref={groupRef} className={`atom-toggle-group atom-toggle-group-${size} ${className}`} role="radiogroup" aria-label={label}>
+      {name && <input type="hidden" name={name} value={currentValue ?? ''} />}
       {options.map((opt, i) => (
         <button key={opt.value} type="button" role="radio" aria-checked={currentValue === opt.value}
           disabled={disabled || opt.disabled}

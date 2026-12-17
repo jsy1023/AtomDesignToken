@@ -132,7 +132,7 @@ export function ComponentLiveGallery() {
     skeleton: <Skeleton />,
     separator: <Separator />,
     breadcrumb: <Breadcrumb items={[{ label: L({ ko: '홈', en: 'Home', ja: 'ホーム' }) }, { label: L({ ko: '설정', en: 'Settings', ja: '設定' }) }]} />,
-    pagination: <Pagination currentPage={2} totalPages={5} />,
+    pagination: <Pagination defaultPage={2} totalPages={5} />,
     accordion: (
       <Accordion
         items={[

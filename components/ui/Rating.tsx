@@ -1,8 +1,8 @@
 'use client';
 import React, { useRef, useState } from 'react';
 import { nextEnabledNavIndex } from './keyboardNav';
-export interface RatingProps { value?: number; defaultValue?: number; max?: number; onChange?: (value: number) => void; readOnly?: boolean; disabled?: boolean; size?: 'sm' | 'md' | 'lg'; label?: string; className?: string; }
-export const Rating: React.FC<RatingProps> = ({ value, defaultValue, max = 5, onChange, readOnly = false, disabled = false, size = 'md', label, className = '' }) => {
+export interface RatingProps { value?: number; defaultValue?: number; max?: number; onChange?: (value: number) => void; readOnly?: boolean; disabled?: boolean; size?: 'sm' | 'md' | 'lg'; label?: string; name?: string; className?: string; }
+export const Rating: React.FC<RatingProps> = ({ value, defaultValue, max = 5, onChange, readOnly = false, disabled = false, size = 'md', label, name, className = '' }) => {
   // Uncontrolled when value is omitted, so a generated screen's stars
   // respond without parent state; readOnly/disabled stay display-only.
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
@@ -35,6 +35,7 @@ export const Rating: React.FC<RatingProps> = ({ value, defaultValue, max = 5, on
   };
   return (
     <span className={`atom-rating-wrap ${className}`}>
+      {name && <input type="hidden" name={name} value={safeValue} />}
       <span ref={groupRef} className={`atom-rating atom-rating-${size}`} role="radiogroup" aria-label={label ?? '평점'} aria-readonly={readOnly || undefined}>
         {Array.from({ length: safeMax }, (_, i) => (
           <button key={i} type="button" role="radio" aria-checked={checked === i + 1} aria-label={`${safeMax}점 만점에 ${i + 1}점`}

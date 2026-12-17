@@ -17,6 +17,11 @@ export interface SliderProps {
   disabled?: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
+  'aria-describedby'?: string;
+  /** Validation message shown under the slider; marks it aria-invalid. */
+  error?: string;
+  /** Hint shown under the slider when there is no error. */
+  helperText?: string;
   className?: string;
 }
 
@@ -33,10 +38,15 @@ export const Slider: React.FC<SliderProps> = ({
   disabled = false,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  error,
+  helperText,
   className = '',
 }) => {
   const generatedId = useId();
-  const inputId = id ?? (label ? generatedId : undefined);
+  const inputId = id ?? (label || error || helperText ? generatedId : undefined);
+  const messageId = error || helperText ? `${inputId}-message` : undefined;
+  const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
   // A controlled value outside min..max (or NaN) leaves the thumb clamped
   // by the browser while the attribute says something else; render the
   // clamped value so what is shown is what the form holds.
@@ -68,8 +78,15 @@ export const Slider: React.FC<SliderProps> = ({
         onChange={(e) => { const next = Number(e.target.value); if (value === undefined) setUncontrolledValue(next); onChange?.(next); }}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
         className="atom-slider-input"
       />
+      {error ? (
+        <span id={messageId} className="atom-field-error">{error}</span>
+      ) : helperText ? (
+        <span id={messageId} className="atom-field-help">{helperText}</span>
+      ) : null}
     </div>
   );
 };

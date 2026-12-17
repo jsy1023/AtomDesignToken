@@ -129,6 +129,7 @@
             {
                 "component": "button",
                 "props": {
+                    "buttonType": "submit",
                     "children": "변경 사항 저장",
                     "componentType": "solid",
                     "size": "md",

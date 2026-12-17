@@ -8,6 +8,8 @@ export interface SwitchProps {
   /** Initial state for uncontrolled use; clicking toggles it. */
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
+  /** Form field name: checked state rides a hidden input ("true"/"false") on submit. */
+  name?: string;
   /** Visible label next to the switch; also its accessible name. */
   label?: React.ReactNode;
   disabled?: boolean;
@@ -22,6 +24,7 @@ export const Switch: React.FC<SwitchProps> = ({
   checked,
   defaultChecked = false,
   onCheckedChange,
+  name,
   label,
   disabled = false,
   className = '',
@@ -44,6 +47,8 @@ export const Switch: React.FC<SwitchProps> = ({
   };
 
   const control = (
+    <>
+    {name && <input type="hidden" name={name} value={String(isChecked)} />}
     <button
       id={id}
       type="button"
@@ -59,6 +64,7 @@ export const Switch: React.FC<SwitchProps> = ({
         className={`atom-switch-thumb ${isChecked ? 'atom-switch-thumb-checked' : 'atom-switch-thumb-unchecked'}`}
       />
     </button>
+    </>
   );
 
   if (!label) return control;

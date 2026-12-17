@@ -1,7 +1,12 @@
+'use client';
+
 import React from 'react';
 
 export interface PaginationProps {
-  currentPage: number;
+  /** Controlled page. Omit for uncontrolled use (clicks update internal state). */
+  currentPage?: number;
+  /** Page shown first when uncontrolled. */
+  defaultPage?: number;
   totalPages: number;
   onPageChange?: (page: number) => void;
   className?: string;
@@ -39,20 +44,30 @@ export function paginationItems(currentPage: number, totalPages: number): Pagina
 
 export const Pagination: React.FC<PaginationProps> = ({
   currentPage,
+  defaultPage = 1,
   totalPages,
   onPageChange,
   className = '',
 }) => {
   const total = Number.isFinite(totalPages) ? Math.max(Math.floor(totalPages), 1) : 1;
-  const current = clampPage(currentPage, total);
+  // Uncontrolled fallback: generated screens and live previews render
+  // <Pagination totalPages={5} /> with no state wiring; without internal
+  // state every page button was a dead click.
+  const [uncontrolledPage, setUncontrolledPage] = React.useState(defaultPage);
+  const current = clampPage(currentPage ?? uncontrolledPage, total);
   const items = paginationItems(current, total);
+  const goTo = (page: number) => {
+    const next = clampPage(page, total);
+    if (currentPage === undefined) setUncontrolledPage(next);
+    onPageChange?.(next);
+  };
 
   return (
     <nav className={`atom-pagination ${className}`} aria-label="페이지 네비게이션">
       <button
         type="button"
         disabled={current <= 1}
-        onClick={() => onPageChange?.(current - 1)}
+        onClick={() => goTo(current - 1)}
         className="atom-pagination-btn"
         aria-label="이전 페이지"
       >
@@ -67,7 +82,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           <button
             key={item}
             type="button"
-            onClick={() => onPageChange?.(item)}
+            onClick={() => goTo(item)}
             className={`atom-pagination-btn ${item === current ? 'atom-pagination-active' : ''}`}
             aria-current={item === current ? 'page' : undefined}
             aria-label={`${item} 페이지`}
@@ -79,7 +94,7 @@ export const Pagination: React.FC<PaginationProps> = ({
       <button
         type="button"
         disabled={current >= total}
-        onClick={() => onPageChange?.(current + 1)}
+        onClick={() => goTo(current + 1)}
         className="atom-pagination-btn"
         aria-label="다음 페이지"
       >

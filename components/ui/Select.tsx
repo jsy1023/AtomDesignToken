@@ -10,8 +10,16 @@ export interface SelectOption {
 
 export interface SelectProps {
   options: SelectOption[];
+  /** Controlled value. Omit for uncontrolled use (see defaultValue). */
   value?: string;
+  /** Initial value when uncontrolled: picking updates the trigger itself,
+      so generated screens without a parent state still work. */
+  defaultValue?: string;
   onChange?: (value: string) => void;
+  /** Form field name: the current value rides a hidden input on submit. */
+  name?: string;
+  /** Trigger id, for an external <label htmlFor>. */
+  id?: string;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -21,17 +29,28 @@ export interface SelectProps {
   label?: string;
   /** Accessible name when no visible label is shown. */
   'aria-label'?: string;
+  /** Validation message shown under the trigger; marks it aria-invalid. */
+  error?: string;
+  /** Hint shown under the trigger when there is no error. */
+  helperText?: string;
+  'aria-describedby'?: string;
 }
 
 export const Select: React.FC<SelectProps> = ({
   options,
   value,
+  defaultValue,
   onChange,
+  name,
+  id,
   placeholder = '선택하세요',
   disabled,
   className = '',
   label,
   'aria-label': ariaLabel,
+  error,
+  helperText,
+  'aria-describedby': ariaDescribedBy,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -41,20 +60,25 @@ export const Select: React.FC<SelectProps> = ({
   const uid = useId().replace(/:/g, '');
   const listboxId = `atom-select-listbox-${uid}`;
   const labelId = `atom-select-label-${uid}`;
+  const messageId = error || helperText ? `atom-select-${uid}-message` : undefined;
+  const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
-  const selectedOption = options.find((opt) => opt.value === value);
+  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const currentValue = value === undefined ? uncontrolledValue : value;
+  const selectedOption = options.find((opt) => opt.value === currentValue);
   const disabledFlags = options.map((o) => Boolean(o.disabled));
 
   const openList = () => {
     if (disabled) return;
     setIsOpen(true);
-    const selectedIndex = options.findIndex((o) => o.value === value && !o.disabled);
+    const selectedIndex = options.findIndex((o) => o.value === currentValue && !o.disabled);
     setActive(selectedIndex >= 0 ? selectedIndex : nextEnabledNavIndex('Home', -1, disabledFlags) ?? -1);
   };
   const closeList = () => { setIsOpen(false); setActive(-1); };
   const pick = (opt: SelectOption) => {
     if (opt.disabled) return;
+    if (value === undefined) setUncontrolledValue(opt.value);
     onChange?.(opt.value);
     closeList();
   };
@@ -70,15 +94,17 @@ export const Select: React.FC<SelectProps> = ({
   }, []);
 
   return (
-    <div ref={containerRef} className={`atom-select ${label ? 'atom-field' : ''} ${className}`}>
+    <div ref={containerRef} className={`atom-select ${label || error || helperText ? 'atom-field' : ''} ${className}`}>
       {label && (
         <span id={labelId} className="atom-field-label">
           {label}
         </span>
       )}
+      {name && <input type="hidden" name={name} value={currentValue ?? ''} />}
       <button
         type="button"
-        className="atom-select-trigger"
+        id={id}
+        className={`atom-select-trigger${error ? ' atom-field-invalid' : ''}`}
         disabled={disabled}
         onClick={() => (isOpen ? closeList() : openList())}
         onKeyDown={(e) => {
@@ -103,12 +129,19 @@ export const Select: React.FC<SelectProps> = ({
         aria-expanded={isOpen}
         aria-controls={listboxId}
         aria-activedescendant={isOpen && active >= 0 && options[active] ? optionId(active) : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
       >
         <span>{selectedOption ? selectedOption.label : placeholder}</span>
         <span className="atom-select-arrow" aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }}>
           ▼
         </span>
       </button>
+      {error ? (
+        <span id={messageId} className="atom-field-error">{error}</span>
+      ) : helperText ? (
+        <span id={messageId} className="atom-field-help">{helperText}</span>
+      ) : null}
       {isOpen && (
         <ul className="atom-select-menu" role="listbox" id={listboxId}>
           {options.map((opt, i) => (
@@ -117,7 +150,7 @@ export const Select: React.FC<SelectProps> = ({
               id={optionId(i)}
               className={`atom-select-option${i === active ? ' atom-select-option-active' : ''}`}
               role="option"
-              aria-selected={opt.value === value}
+              aria-selected={opt.value === currentValue}
               aria-disabled={opt.disabled || undefined}
               onMouseEnter={() => { if (!opt.disabled) setActive(i); }}
               onClick={() => pick(opt)}

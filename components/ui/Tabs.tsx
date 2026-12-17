@@ -9,15 +9,38 @@ export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   onValueChange?: (value: string) => void;
   children?: React.ReactNode;
 }
-const TabsContext = React.createContext<{ value?: string; select: (v: string) => void }>({ select: () => {} });
+
+interface TabsContextValue {
+  value?: string;
+  select: (v: string) => void;
+  baseId?: string;
+}
+const TabsContext = React.createContext<TabsContextValue>({ select: () => {} });
+
+// Trigger and panel ids derive from one base id per Tabs group, so a screen
+// reader can announce the panel by its tab (aria-labelledby) and the tab by
+// its panel (aria-controls). Without the linkage the tablist is a row of
+// buttons and the panel an unnamed region. Overriding a trigger/panel `id`
+// also requires overriding the matching aria-controls/aria-labelledby.
+function tabId(baseId: string | undefined, value: string | undefined): string | undefined {
+  if (!baseId || value === undefined) return undefined;
+  return `${baseId}-tab-${value.replace(/[^A-Za-z0-9_-]+/g, '-')}`;
+}
+function panelId(baseId: string | undefined, value: string | undefined): string | undefined {
+  if (!baseId || value === undefined) return undefined;
+  return `${baseId}-panel-${value.replace(/[^A-Za-z0-9_-]+/g, '-')}`;
+}
+
 export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
-  ({ value, defaultValue, onValueChange, className = '', children, ...props }, ref) => {
+  ({ value, defaultValue, onValueChange, className = '', id, children, ...props }, ref) => {
     const [internal, setInternal] = React.useState(defaultValue);
+    const generatedId = React.useId().replace(/:/g, '');
     const current = value !== undefined ? value : internal;
     const select = (v: string) => { if (value === undefined) setInternal(v); onValueChange?.(v); };
+    const baseId = id ?? `atom-tabs-${generatedId}`;
     return (
-      <TabsContext.Provider value={{ value: current, select }}>
-        <div ref={ref} className={className} {...props}>{children}</div>
+      <TabsContext.Provider value={{ value: current, select, baseId }}>
+        <div ref={ref} id={id} className={className} {...props}>{children}</div>
       </TabsContext.Provider>
     );
   }
@@ -56,7 +79,7 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
 TabsList.displayName = 'TabsList';
 
 export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
-  ({ active, value, onClick, className = '', children, ...props }, ref) => {
+  ({ active, value, onClick, className = '', id, 'aria-controls': ariaControls, children, ...props }, ref) => {
     const ctx = React.useContext(TabsContext);
     const isActive = active !== undefined ? active : value !== undefined && ctx.value === value;
     return (
@@ -64,6 +87,8 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       ref={ref}
       type="button"
       role="tab"
+      id={id ?? tabId(ctx.baseId, value)}
+      aria-controls={ariaControls ?? panelId(ctx.baseId, value)}
       aria-selected={isActive}
       tabIndex={props.tabIndex ?? (isActive || (active === undefined && ctx.value === undefined) ? 0 : -1)}
       onClick={(e) => { if (value !== undefined) ctx.select(value); onClick?.(e); }}
@@ -78,7 +103,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
 TabsTrigger.displayName = 'TabsTrigger';
 
 export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
-  ({ active, value, className = '', children, ...props }, ref) => {
+  ({ active, value, className = '', id, 'aria-labelledby': ariaLabelledBy, children, ...props }, ref) => {
     const ctx = React.useContext(TabsContext);
     const isActive = active !== undefined ? active : value !== undefined && ctx.value === value;
     if (!isActive) return null;
@@ -86,6 +111,8 @@ export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
       <div
         ref={ref}
         role="tabpanel"
+        id={id ?? panelId(ctx.baseId, value)}
+        aria-labelledby={ariaLabelledBy ?? tabId(ctx.baseId, value)}
         tabIndex={0}
         className={`atom-tabs-content ${className}`}
         {...props}

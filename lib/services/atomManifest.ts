@@ -131,18 +131,27 @@ const COMMON_COMPONENT_PROPS = [
  * type because plan `type` already means the design type.
  */
 export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
+  // `buttonType` is the plan spelling for the HTML button type (plan
+  // `type` is the design type); without it a plan could not mark the
+  // login button as the form's submit button.
+  button: ['buttonType'],
   input: ['label', 'placeholder', 'name', 'autoComplete', 'inputType', 'required', 'disabled', 'helperText', 'error'],
-  textarea: ['label', 'placeholder', 'name', 'required', 'disabled', 'rows', 'maxLength'],
-  select: ['label', 'aria-label', 'placeholder', 'disabled', 'options'],
-  combobox: ['label', 'aria-label', 'placeholder', 'disabled', 'options'],
+  textarea: ['label', 'placeholder', 'name', 'required', 'disabled', 'rows', 'maxLength', 'helperText', 'error'],
+  select: ['label', 'aria-label', 'name', 'placeholder', 'disabled', 'options', 'helperText', 'error'],
+  combobox: ['label', 'aria-label', 'name', 'placeholder', 'disabled', 'options', 'helperText', 'error'],
   'date-picker': ['label', 'aria-label', 'name', 'required', 'disabled', 'min', 'max', 'helperText', 'error'],
   checkbox: ['label', 'description', 'name', 'required', 'disabled', 'error'],
-  switch: ['label', 'aria-label', 'disabled'],
+  switch: ['label', 'aria-label', 'name', 'disabled'],
   radio: ['name', 'aria-label', 'disabled', 'options'],
-  'toggle-group': ['label', 'disabled', 'options'],
-  slider: ['label', 'aria-label', 'name', 'disabled', 'min', 'max', 'step'],
-  'token-select': ['label', 'aria-label', 'placeholder', 'disabled'],
-  rating: ['label', 'max', 'disabled'],
+  'toggle-group': ['label', 'name', 'disabled', 'options'],
+  slider: ['label', 'aria-label', 'name', 'disabled', 'min', 'max', 'step', 'helperText', 'error'],
+  'token-select': ['label', 'aria-label', 'name', 'placeholder', 'disabled', 'helperText', 'error'],
+  rating: ['label', 'name', 'max', 'disabled'],
+  // Dialogs: title names the panel, trigger labels the built-in open
+  // button — without them a plan could not say how the dialog opens.
+  modal: ['title', 'trigger', 'aria-label'],
+  sheet: ['title', 'trigger', 'aria-label'],
+  offcanvas: ['title', 'trigger', 'aria-label', 'description'],
 };
 
 /**

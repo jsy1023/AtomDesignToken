@@ -99,6 +99,7 @@ const COMMON_PROPS = [
 ];
 const KNOWN_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'];
 const KNOWN_INPUT_TYPES = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'month', 'week'];
+const KNOWN_BUTTON_TYPES = ['button', 'submit', 'reset'];
 const NODE_KEYS = ['component', 'componentId', 'props', 'layout', 'tokenRefs', 'children', 'slots', 'text'];
 const LAYOUT_ENUMS: Record<string, string[]> = {
   direction: ['vertical', 'horizontal'],
@@ -411,6 +412,11 @@ export function validateCompositionRequest(
       }
       if (key === 'inputType') {
         const resolved = resolveEnum(value, KNOWN_INPUT_TYPES, keyPath, 'inputType', component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (key === 'buttonType') {
+        const resolved = resolveEnum(value, KNOWN_BUTTON_TYPES, keyPath, 'buttonType', component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
       }

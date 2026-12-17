@@ -58,6 +58,7 @@
                     {
                         "component": "button",
                         "props": {
+                            "buttonType": "submit",
                             "children": "로그인",
                             "componentType": "solid",
                             "size": "md",

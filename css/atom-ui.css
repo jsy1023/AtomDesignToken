@@ -4908,6 +4908,14 @@
   border-color: var(--atom-destructive);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
 }
+/* Shared invalid border for field controls that show an error message
+   (Textarea, Select, Combobox): same danger treatment as Input. */
+.atom-field-invalid {
+  border-color: var(--atom-color-danger, var(--atom-destructive));
+}
+.atom-field-invalid:focus {
+  border-color: var(--atom-color-danger, var(--atom-destructive));
+}
 .atom-input::placeholder {
   color: var(--atom-text-muted);
 }

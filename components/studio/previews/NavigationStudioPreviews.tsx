@@ -274,7 +274,7 @@ export function BreadcrumbStudioPreview({ variable }: StudioPreviewItemProps) {
 }
 
 export function PaginationStudioPreview() {
-  return <Pagination currentPage={3} totalPages={8} onPageChange={() => {}} />;
+  return <Pagination defaultPage={3} totalPages={8} />;
 }
 
 export function TreeStudioPreview({

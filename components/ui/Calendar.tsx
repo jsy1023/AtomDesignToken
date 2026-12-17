@@ -3,7 +3,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { calendarNavDate } from './keyboardNav';
 
 export interface CalendarProps {
+  /** Controlled selection. Omit for uncontrolled use (see defaultSelected). */
   selected?: Date;
+  /** Initial selection when uncontrolled: picking a day highlights it
+      itself, so generated screens without a parent state still work. */
+  defaultSelected?: Date;
   onSelect?: (date: Date) => void;
   className?: string;
 }
@@ -32,8 +36,11 @@ export function calendarViewDateForSelectedChange(
   return next;
 }
 
-export const Calendar: React.FC<CalendarProps> = ({ selected, onSelect, className = '' }) => {
-  const validSelected = validCalendarDate(selected);
+export const Calendar: React.FC<CalendarProps> = ({ selected, defaultSelected, onSelect, className = '' }) => {
+  const [uncontrolledSelected, setUncontrolledSelected] = useState<Date | undefined>(
+    () => validCalendarDate(defaultSelected),
+  );
+  const validSelected = validCalendarDate(selected === undefined ? uncontrolledSelected : selected);
   const [currentDate, setCurrentDate] = useState(validSelected || new Date());
   // Roving focus: one tab stop for the whole grid, arrows move within it.
   const [focusedDate, setFocusedDate] = useState(validSelected || new Date());
@@ -139,6 +146,7 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, onSelect, classNam
               tabIndex={sameDay(d, tabbable) ? 0 : -1}
               onClick={() => {
                 setFocusedDate(d);
+                if (selected === undefined) setUncontrolledSelected(d);
                 onSelect?.(d);
               }}
               onKeyDown={(e) => handleDayKeyDown(e, d)}
