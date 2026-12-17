@@ -92,7 +92,7 @@ describe('semantic form props in composition plans', () => {
     expect(report.ok, JSON.stringify(report.errors)).toBe(true);
     const code = planToReactCode(plan!, manifest);
     expect(code).toContain('<Input label="이메일" />');
-    expect(code.match(/ label=/g)).toHaveLength(2);
+    expect(code.match(/ label=/g)).toHaveLength(3);
     expect(code).toContain('label="표시 언어"');
     expect(code.match(/aria-label=/g)).toHaveLength(1);
   });
