@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { treeNavAction, type TreeNavNode } from './keyboardNav';
 
 export interface TreeNode {
   id: string;
@@ -27,8 +28,39 @@ export const Tree: React.FC<TreeProps> = ({
 }) => {
   const [expandedIds, setExpandedIds] = useState<string[]>(defaultExpandedIds);
   const [internalSelectedId, setInternalSelectedId] = useState<string | undefined>(selectedId);
+  const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
+  const nodeRefs = useRef(new Map<string, HTMLDivElement>());
 
   const activeSelectedId = selectedId !== undefined ? selectedId : internalSelectedId;
+
+  // Visible nodes in render order, for APG arrow-key navigation.
+  const visibleNodes = useMemo<TreeNavNode[]>(() => {
+    const out: TreeNavNode[] = [];
+    const walk = (nodes: TreeNode[], parentId: string | null) => {
+      for (const node of nodes) {
+        const hasChildren = Boolean(node.children && node.children.length > 0);
+        const expanded = hasChildren && expandedIds.includes(node.id);
+        out.push({ id: node.id, parentId, hasChildren, expanded, disabled: node.disabled });
+        if (expanded) walk(node.children!, node.id);
+      }
+    };
+    walk(data, null);
+    return out;
+  }, [data, expandedIds]);
+
+  // Roving tabindex: one tab stop for the whole tree — the last focused node
+  // while it is still visible, otherwise the selected/first enabled node.
+  const rovingId =
+    (focusedId && visibleNodes.some((n) => n.id === focusedId && !n.disabled)
+      ? focusedId
+      : undefined) ??
+    visibleNodes.find((n) => n.id === activeSelectedId && !n.disabled)?.id ??
+    visibleNodes.find((n) => !n.disabled)?.id;
+
+  const focusNode = (id: string) => {
+    setFocusedId(id);
+    nodeRefs.current.get(id)?.focus();
+  };
 
   const toggleExpand = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -45,6 +77,28 @@ export const Tree: React.FC<TreeProps> = ({
     }
   };
 
+  const handleKeyDown = (node: TreeNode, e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (node.children && node.children.length > 0) {
+        setExpandedIds((prev) =>
+          prev.includes(node.id)
+            ? prev.filter((item) => item !== node.id)
+            : [...prev, node.id]
+        );
+      }
+      handleSelect(node);
+      return;
+    }
+    const action = treeNavAction(e.key, visibleNodes, node.id);
+    if (!action) return;
+    e.preventDefault();
+    if (action.type === 'focus') focusNode(action.id);
+    else if (action.type === 'expand')
+      setExpandedIds((prev) => (prev.includes(action.id) ? prev : [...prev, action.id]));
+    else setExpandedIds((prev) => prev.filter((item) => item !== action.id));
+  };
+
   const renderNodes = (nodes: TreeNode[]) => {
     return (
       <ul className="atom-tree-list" role="group">
@@ -54,38 +108,28 @@ export const Tree: React.FC<TreeProps> = ({
           const isSelected = activeSelectedId === node.id;
 
           return (
-            <li
-              key={node.id}
-              className="atom-tree-item"
-              role="treeitem"
-              aria-expanded={hasChildren ? isExpanded : undefined}
-              aria-selected={isSelected}
-              aria-disabled={node.disabled}
-            >
+            <li key={node.id} className="atom-tree-item" role="none">
               <div
+                ref={(el) => {
+                  if (el) nodeRefs.current.set(node.id, el);
+                  else nodeRefs.current.delete(node.id);
+                }}
                 className={`atom-tree-node ${isSelected ? 'is-selected' : ''} ${
                   node.disabled ? 'is-disabled' : ''
                 }`}
+                role="treeitem"
+                aria-expanded={hasChildren ? isExpanded : undefined}
+                aria-selected={isSelected}
+                aria-disabled={node.disabled}
                 onClick={() => {
+                  setFocusedId(node.id);
                   if (hasChildren && !isExpanded) {
                     setExpandedIds((prev) => [...prev, node.id]);
                   }
                   handleSelect(node);
                 }}
-                tabIndex={node.disabled ? -1 : 0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    if (hasChildren) {
-                      setExpandedIds((prev) =>
-                        prev.includes(node.id)
-                          ? prev.filter((item) => item !== node.id)
-                          : [...prev, node.id]
-                      );
-                    }
-                    handleSelect(node);
-                  }
-                }}
+                tabIndex={node.id === rovingId ? 0 : -1}
+                onKeyDown={(e) => handleKeyDown(node, e)}
               >
                 {hasChildren ? (
                   <button

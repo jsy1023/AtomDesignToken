@@ -377,7 +377,7 @@ export function ComplexFormSettingsScreen() {
                   </div>
                   <p className="text-[11px] text-(--text-secondary) mt-0.5">모든 팀원이 로그인 시 OTP 또는 하드웨어 보안키를 필수로 인증합니다.</p>
                 </div>
-                <Switch checked={formValues.enable2FA} onCheckedChange={(checked: boolean) => setFormValues({ ...formValues, enable2FA: checked })} />
+                <Switch aria-label="조직원 2단계 인증(2FA) 강제" checked={formValues.enable2FA} onCheckedChange={(checked: boolean) => setFormValues({ ...formValues, enable2FA: checked })} />
               </div>
 
               <div className="p-4 rounded-xl border border-(--border-subtle) bg-(--bg-primary) space-y-2">
@@ -406,7 +406,7 @@ export function ComplexFormSettingsScreen() {
                   </div>
                   <p className="text-[11px] text-(--text-secondary) mt-0.5">주문, 결제, 회원 상태 변경 시 외부 서버로 HTTP POST 요청을 보냅니다.</p>
                 </div>
-                <Switch checked={formValues.enableWebhooks} onCheckedChange={(checked: boolean) => setFormValues({ ...formValues, enableWebhooks: checked })} />
+                <Switch aria-label="실시간 웹훅(Webhooks) 이벤트 발송" checked={formValues.enableWebhooks} onCheckedChange={(checked: boolean) => setFormValues({ ...formValues, enableWebhooks: checked })} />
               </div>
 
               {formValues.enableWebhooks ? (

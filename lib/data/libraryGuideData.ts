@@ -107,24 +107,24 @@ import { Sparkles, ArrowRight } from 'lucide-react';
 
 export function PaymentSummaryCard() {
   return (
-    <div className="atom-card atom-card-interactive max-w-md p-6">
-      <div className="flex items-center justify-between mb-4">
-        <span className="atom-badge atom-badge-primary flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
+    <div className="atom-card atom-card-interactive atom-u-max-w-md atom-u-p-6">
+      <div className="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-mb-4">
+        <span className="atom-badge atom-badge-primary atom-u-flex atom-u-items-center atom-u-gap-1-5">
+          <Sparkles className="atom-u-w-3-5 atom-u-h-3-5" />
           VIP 구독 플랜
         </span>
-        <span className="atom-caption text-(--text-muted)">월간 자동 결제</span>
+        <span className="atom-u-text-xs atom-u-text-text-muted">월간 자동 결제</span>
       </div>
 
-      <h3 className="atom-title-2 mb-2">프리미엄 워크스페이스</h3>
-      <p className="atom-body-2 text-(--text-secondary) dark:text-(--text-muted) mb-6">
+      <h3 className="atom-title-2 atom-u-mb-2">프리미엄 워크스페이스</h3>
+      <p className="atom-body-2 atom-u-text-text-secondary atom-u-mb-6">
         AI 에이전트 무제한 토큰 생성 및 실시간 협업 도구를 제공합니다.
       </p>
 
-      <div className="flex gap-3">
-        <button className="atom-btn atom-btn-primary flex-1">
+      <div className="atom-u-flex atom-u-gap-3">
+        <button className="atom-btn atom-btn-primary atom-u-flex-1">
           지금 구독하기
-          <ArrowRight className="w-4 h-4 ml-2" />
+          <ArrowRight className="atom-u-w-4 atom-u-h-4 atom-u-ml-2" />
         </button>
         <button className="atom-btn atom-btn-secondary">
           혜택 보기
@@ -148,9 +148,9 @@ export function PaymentSummaryCard() {
       "v-bind:class와 조합하여 토큰 변형(variant)을 손쉽게 바인딩할 수 있습니다."
     ],
     code: `<template>
-  <div class="atom-card p-6 max-w-sm">
-    <div class="flex items-center gap-4 mb-4">
-      <div class="atom-avatar w-12 h-12 rounded-full bg-(--accent-primary)/10 flex items-center justify-center font-bold text-(--accent-primary)">
+  <div class="atom-card atom-u-p-6 atom-u-max-w-420px">
+    <div class="atom-u-flex atom-u-items-center atom-u-gap-4 atom-u-mb-4">
+      <div class="atom-avatar atom-avatar-lg atom-u-rounded-full atom-u-bg-accent-primary-10 atom-u-flex atom-u-items-center atom-u-justify-center atom-u-font-bold atom-u-text-accent-primary">
         SY
       </div>
       <div>
@@ -159,14 +159,14 @@ export function PaymentSummaryCard() {
       </div>
     </div>
 
-    <div class="space-y-3">
+    <div class="atom-u-space-y-3">
       <input 
         v-model="displayName" 
         type="text" 
-        class="atom-input w-full" 
+        class="atom-input atom-u-w-full" 
         placeholder="표시될 닉네임 입력" 
       />
-      <button @click="saveProfile" class="atom-btn atom-btn-primary w-full">
+      <button @click="saveProfile" class="atom-btn atom-btn-primary atom-u-w-full">
         프로필 설정 저장
       </button>
     </div>
@@ -251,7 +251,7 @@ const saveProfile = () => {
    - 카드: .atom-card, .atom-card-interactive
    - 인풋: .atom-input
    - 뱃지: .atom-badge, .atom-badge-primary, .atom-badge-success
-   - 타이포: .atom-title-1, .atom-title-2, .atom-body-1, .atom-body-2, .atom-caption
+   - 타이포: .atom-title-1, .atom-title-2, .atom-body-1, .atom-body-2, .atom-u-text-xs
 2. 임의의 ad-hoc 색상 헥스코드를 하드코딩하지 않고 CSS 변수(var(--atom-primary) 등)를 참조한다.
 3. 반응형 및 모바일 접근성(A11y, ARIA)을 기본 적용한다.
 
@@ -384,11 +384,11 @@ import 'atomsystem/css/atom-ui.css';
 
 export function TransferModal({ amount, toAccount, onConfirm }: TransferProps) {
   return (
-    <div className="atom-modal-backdrop" role="dialog" aria-modal="true">
-      <div className="atom-card atom-modal max-w-sm p-6">
-        <h3 className="atom-title-2 mb-2">{toAccount} 님께</h3>
-        <p className="text-2xl font-black mb-6">{amount.toLocaleString()}원을 보낼까요?</p>
-        <button onClick={onConfirm} className="atom-btn atom-btn-primary w-full">
+    <div className="atom-modal-overlay" role="dialog" aria-modal="true">
+      <div className="atom-card atom-modal atom-u-max-w-420px atom-u-p-6">
+        <h3 className="atom-title-2 atom-u-mb-2">{toAccount} 님께</h3>
+        <p className="atom-u-text-2xl atom-u-font-bold atom-u-mb-6">{amount.toLocaleString()}원을 보낼까요?</p>
+        <button onClick={onConfirm} className="atom-btn atom-btn-primary atom-u-w-full">
           보내기
         </button>
       </div>

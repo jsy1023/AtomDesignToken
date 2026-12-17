@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useLocale } from 'next-intl';
+import React, { useState, useEffect } from 'react';
 import { Card, Button, Badge } from '../ui';
 import {
   Folder,
@@ -67,7 +66,7 @@ const FILE_TREE: FileNode[] = [
         extension: 'tsx',
         size: '3.4 KB',
         updatedAt: '2026.11.11 09:30',
-        content: `export function Button({ children, variant = 'primary' }) {\n  return (\n    <button className="px-4 py-2 rounded-(--radius) bg-(--accent-primary) text-white font-medium">\n      {children}\n    </button>\n  );\n}`,
+        content: `export function Button({ children, variant = 'primary' }) {\n  return (\n    <button className="atom-u-px-4 atom-u-py-2 atom-u-rounded-radius atom-u-bg-accent-primary atom-u-text-white atom-u-font-medium">\n      {children}\n    </button>\n  );\n}`,
       },
       {
         id: 'f-card',
@@ -76,15 +75,34 @@ const FILE_TREE: FileNode[] = [
         extension: 'tsx',
         size: '4.2 KB',
         updatedAt: '2026.11.10 16:20',
-        content: `export function Card({ title, children }) {\n  return (\n    <div className="p-4 rounded-(--radius) border border-(--border-subtle) bg-(--bg-primary)">\n      <h3>{title}</h3>\n      {children}\n    </div>\n  );\n}`,
+        content: `export function Card({ title, children }) {\n  return (\n    <div className="atom-u-p-4 atom-u-rounded-radius atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary">\n      <h3>{title}</h3>\n      {children}\n    </div>\n  );\n}`,
       },
     ],
   },
 ];
 
-export function FileExplorerBlock() {
-  const rawLocale = useLocale();
-  const locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+
+type BlockLocale = 'ko' | 'en' | 'ja';
+
+/**
+ * Locale for block copy without a framework i18n dependency: pass
+ * `locale` explicitly, or it follows <html lang> / the browser language
+ * after mount (initial render uses 'ko', the system default).
+ */
+function useBlockLocale(localeProp?: BlockLocale): BlockLocale {
+  const [detected, setDetected] = useState<BlockLocale>('ko');
+  useEffect(() => {
+    if (localeProp) return;
+    const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    if (lang.startsWith('ja')) setDetected('ja');
+    else if (lang.startsWith('en')) setDetected('en');
+    else if (lang.startsWith('ko')) setDetected('ko');
+  }, [localeProp]);
+  return localeProp ?? detected;
+}
+
+export function FileExplorerBlock({ locale: localeProp }: { locale?: BlockLocale } = {}) {
+  const locale = useBlockLocale(localeProp);
   const t = {
     ko: { copied: '복사됨', copyCode: '코드 복사' },
     en: { copied: 'Copied', copyCode: 'Copy Code' },
@@ -109,13 +127,13 @@ export function FileExplorerBlock() {
     switch (ext) {
       case 'tsx':
       case 'ts':
-        return <FileCode className="w-3.5 h-3.5 text-(--accent-primary)" />;
+        return <FileCode className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />;
       case 'json':
-        return <FileJson className="w-3.5 h-3.5 text-amber-500" />;
+        return <FileJson className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-color-warning" />;
       case 'md':
-        return <FileText className="w-3.5 h-3.5 text-purple-500" />;
+        return <FileText className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-palette-purple-500" />;
       default:
-        return <File className="w-3.5 h-3.5 text-(--text-secondary)" />;
+        return <File className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-text-secondary" />;
     }
   };
 
@@ -128,37 +146,37 @@ export function FileExplorerBlock() {
   };
 
   return (
-    <Card className="flex flex-col md:flex-row h-[380px] overflow-hidden transition-colors">
+    <Card className="atom-u-flex atom-u-flex-col atom-u-md-flex-row atom-u-h-380px atom-u-overflow-hidden atom-u-transition-colors">
       {/* 1. Left Tree Nav */}
-      <aside className="w-full md:w-56 border-r border-(--border-subtle) bg-(--bg-secondary)/20 p-3 overflow-y-auto shrink-0 space-y-1 text-xs">
-        <div className="text-[11px] font-mono text-(--text-secondary) uppercase tracking-wider px-2 py-1 mb-1">
+      <aside className="atom-u-w-full atom-u-md-w-56 atom-u-border-r atom-u-border-border-subtle atom-u-bg-bg-secondary-20 atom-u-p-3 atom-u-overflow-y-auto atom-u-shrink-0 atom-u-space-y-1 atom-u-text-xs">
+        <div className="atom-u-text-11px atom-u-font-mono atom-u-text-text-secondary atom-u-uppercase atom-u-tracking-wider atom-u-px-2 atom-u-py-1 atom-u-mb-1">
           Project Files
         </div>
         {FILE_TREE.map((node) => {
           const isOpen = openFolders[node.id];
           return (
-            <div key={node.id} className="space-y-0.5">
+            <div key={node.id} className="atom-u-space-y-0-5">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => toggleFolder(node.id)}
-                className="w-full flex items-center justify-start gap-1.5 px-2 py-1 text-(--text-secondary) hover:text-(--text-primary) text-left h-auto"
+                className="atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-start atom-u-gap-1-5 atom-u-px-2 atom-u-py-1 atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-text-left atom-u-h-auto"
               >
                 {isOpen ? (
-                  <ChevronDown className="w-3 h-3 text-(--text-secondary)" />
+                  <ChevronDown className="atom-u-w-3 atom-u-h-3 atom-u-text-text-secondary" />
                 ) : (
-                  <ChevronRight className="w-3 h-3 text-(--text-secondary)" />
+                  <ChevronRight className="atom-u-w-3 atom-u-h-3 atom-u-text-text-secondary" />
                 )}
                 {isOpen ? (
-                  <FolderOpen className="w-3.5 h-3.5 text-(--accent-primary)" />
+                  <FolderOpen className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />
                 ) : (
-                  <Folder className="w-3.5 h-3.5 text-(--text-secondary)" />
+                  <Folder className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-text-secondary" />
                 )}
-                <span className="font-medium truncate">{node.name}</span>
+                <span className="atom-u-font-medium atom-u-truncate">{node.name}</span>
               </Button>
 
               {isOpen && node.children && (
-                <div className="pl-4 space-y-0.5 border-l border-(--border-subtle) ml-3">
+                <div className="atom-u-pl-4 atom-u-space-y-0-5 atom-u-border-l atom-u-border-border-subtle atom-u-ml-3">
                   {node.children.map((file) => {
                     const isSelected = selectedFile?.id === file.id;
                     return (
@@ -167,14 +185,14 @@ export function FileExplorerBlock() {
                         variant={isSelected ? 'secondary' : 'ghost'}
                         size="sm"
                         onClick={() => setSelectedFile(file)}
-                        className={`w-full flex items-center justify-start gap-1.5 px-2 py-1 text-left h-auto ${
+                        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-start atom-u-gap-1-5 atom-u-px-2 atom-u-py-1 atom-u-text-left atom-u-h-auto ${
                           isSelected
-                            ? 'text-(--accent-primary) font-semibold'
-                            : 'text-(--text-secondary) hover:text-(--text-primary)'
+                            ? 'atom-u-text-accent-primary atom-u-font-semibold'
+                            : 'atom-u-text-text-secondary atom-u-hover-text-text-primary'
                         }`}
                       >
                         {getFileIcon(file.extension)}
-                        <span className="truncate">{file.name}</span>
+                        <span className="atom-u-truncate">{file.name}</span>
                       </Button>
                     );
                   })}
@@ -186,12 +204,12 @@ export function FileExplorerBlock() {
       </aside>
 
       {/* 2. File Preview & Code Area composed with Button & Card */}
-      <main className="flex-1 flex flex-col bg-(--bg-primary) overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-(--border-subtle) bg-(--bg-secondary)/30 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
+      <main className="atom-u-flex-1 atom-u-flex atom-u-flex-col atom-u-bg-bg-primary atom-u-overflow-hidden">
+        <div className="atom-u-px-4 atom-u-py-2-5 atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-secondary-30 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-text-xs">
+          <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
             {getFileIcon(selectedFile.extension)}
-            <span className="font-mono font-medium text-(--text-primary)">{selectedFile.name}</span>
-            <Badge variant="neutral" className="text-xs">
+            <span className="atom-u-font-mono atom-u-font-medium atom-u-text-text-primary">{selectedFile.name}</span>
+            <Badge variant="neutral" className="atom-u-text-xs">
               {selectedFile.size}
             </Badge>
           </div>
@@ -200,15 +218,15 @@ export function FileExplorerBlock() {
             variant="secondary"
             size="sm"
             onClick={handleCopy}
-            className="text-xs py-1 px-2.5 flex items-center gap-1"
+            className="atom-u-text-xs atom-u-py-1 atom-u-px-2-5 atom-u-flex atom-u-items-center atom-u-gap-1"
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="atom-u-w-3 atom-u-h-3 atom-u-text-color-success" /> : <Copy className="atom-u-w-3 atom-u-h-3" />}
             <span>{copied ? t.copied : t.copyCode}</span>
           </Button>
         </div>
 
-        <div className="flex-1 p-4 overflow-auto font-mono text-xs leading-relaxed bg-(--bg-secondary)/10">
-          <pre className="text-(--text-primary)">{selectedFile.content}</pre>
+        <div className="atom-u-flex-1 atom-u-p-4 atom-u-overflow-auto atom-u-font-mono atom-u-text-xs atom-u-leading-relaxed atom-u-bg-bg-secondary-10">
+          <pre className="atom-u-text-text-primary">{selectedFile.content}</pre>
         </div>
       </main>
     </Card>

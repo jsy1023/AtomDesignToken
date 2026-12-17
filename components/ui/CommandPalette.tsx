@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { nextNavIndex } from './keyboardNav';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { nextEnabledNavIndex, useDialogFocus } from './keyboardNav';
 
 export interface CommandItem {
   id: string;
@@ -38,7 +38,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Instance-scoped ids: two palettes on one page must not share
+  // listbox/option ids, or aria-controls/activedescendant point at the
+  // other palette's list.
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const listId = `atom-command-palette-list-${uid}`;
+  const optionId = (id: string) => `atom-command-${uid}-${id}`;
 
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
   const setOpen = (next: boolean) => {
     if (openProp === undefined) setInternalOpen(next);
     onOpenChange?.(next);
@@ -57,7 +66,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, openProp]);
 
-  useEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
+  const close = useCallback(() => {
+    if (openProp === undefined) setInternalOpen(false);
+    onOpenChangeRef.current?.(false);
+    setQuery(''); setActive(0);
+  }, [openProp]);
+  // aria-modal dialog: trap Tab inside, close on Escape, restore focus
+  // to whatever opened the palette (previously focus fell to <body>).
+  useDialogFocus(panelRef, open, close);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -67,6 +83,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   }, [items, query]);
 
   useEffect(() => { setActive(0); }, [query]);
+
+  // The highlighted option must never be a disabled one: Enter on it
+  // silently does nothing and screen readers announce a dead option.
+  // Fall back to the first enabled item (e.g. first item disabled, or
+  // the item list shrank under the previous active index).
+  const firstEnabled = filtered.findIndex((i) => !i.disabled);
+  const activeIndex = filtered[active] && !filtered[active].disabled ? active : firstEnabled;
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    document.getElementById(optionId(filtered[activeIndex].id))
+      ?.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, activeIndex, filtered]);
 
   if (!open) return null;
 
@@ -81,10 +111,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
-      setActive((cur) => nextNavIndex(e.key, cur, filtered.length) ?? cur);
+      setActive(nextEnabledNavIndex(e.key, activeIndex, filtered.map((i) => !!i.disabled)) ?? activeIndex);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      run(filtered[active]);
+      run(filtered[activeIndex]);
     }
   };
 
@@ -92,6 +122,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     <div className="atom-command-palette-backdrop" onClick={() => setOpen(false)}>
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="명령 팔레트"
@@ -104,14 +136,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           className="atom-command-palette-input"
           role="combobox"
           aria-expanded="true"
-          aria-controls="atom-command-palette-list"
-          aria-activedescendant={filtered[active] ? `atom-command-${filtered[active].id}` : undefined}
+          aria-controls={listId}
+          aria-activedescendant={activeIndex >= 0 ? optionId(filtered[activeIndex].id) : undefined}
           placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onInputKey}
         />
-        <ul id="atom-command-palette-list" role="listbox" className="atom-command-palette-list">
+        <ul id={listId} role="listbox" className="atom-command-palette-list">
           {filtered.length === 0 && <li className="atom-command-palette-empty">{emptyText}</li>}
           {filtered.map((item, i) => {
             const groupHeader = item.group && item.group !== lastGroup ? item.group : null;
@@ -122,12 +154,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 <li>
                   <button
                     type="button"
-                    id={`atom-command-${item.id}`}
+                    id={optionId(item.id)}
                     role="option"
-                    aria-selected={i === active}
+                    aria-selected={i === activeIndex}
+                    tabIndex={-1}
                     disabled={item.disabled}
-                    className={`atom-command-palette-item${i === active ? ' atom-command-palette-item--active' : ''}`}
-                    onMouseEnter={() => setActive(i)}
+                    className={`atom-command-palette-item${i === activeIndex ? ' atom-command-palette-item--active' : ''}`}
+                    onMouseEnter={() => { if (!item.disabled) setActive(i); }}
                     onClick={() => run(item)}
                   >
                     <span>{item.label}</span>

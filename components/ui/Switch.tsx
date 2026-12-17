@@ -8,6 +8,9 @@ export interface SwitchProps {
   disabled?: boolean;
   className?: string;
   id?: string;
+  /** Accessible name. A switch has no text content, so without this (or aria-labelledby) screen readers announce an unnamed switch. */
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }
 
 export const Switch: React.FC<SwitchProps> = ({
@@ -16,6 +19,8 @@ export const Switch: React.FC<SwitchProps> = ({
   disabled = false,
   className = '',
   id,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
 }) => {
   return (
     <button
@@ -23,6 +28,8 @@ export const Switch: React.FC<SwitchProps> = ({
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       disabled={disabled}
       onClick={() => onCheckedChange?.(!checked)}
       className={`atom-switch ${checked ? 'atom-switch-checked' : 'atom-switch-unchecked'} ${className}`}

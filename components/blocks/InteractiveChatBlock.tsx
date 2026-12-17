@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { useLocale } from 'next-intl';
 import { Card, Button, Input } from '../ui';
 import {
   Send,
@@ -98,9 +97,28 @@ const getChatCopy = (locale: Locale) => {
   };
 };
 
-export function InteractiveChatBlock() {
-  const rawLocale = useLocale();
-  const locale: Locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+
+type BlockLocale = 'ko' | 'en' | 'ja';
+
+/**
+ * Locale for block copy without a framework i18n dependency: pass
+ * `locale` explicitly, or it follows <html lang> / the browser language
+ * after mount (initial render uses 'ko', the system default).
+ */
+function useBlockLocale(localeProp?: BlockLocale): BlockLocale {
+  const [detected, setDetected] = useState<BlockLocale>('ko');
+  useEffect(() => {
+    if (localeProp) return;
+    const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    if (lang.startsWith('ja')) setDetected('ja');
+    else if (lang.startsWith('en')) setDetected('en');
+    else if (lang.startsWith('ko')) setDetected('ko');
+  }, [localeProp]);
+  return localeProp ?? detected;
+}
+
+export function InteractiveChatBlock({ locale: localeProp }: { locale?: BlockLocale } = {}) {
+  const locale = useBlockLocale(localeProp);
   const t = useMemo(() => getChatCopy(locale), [locale]);
   const quickPrompts = useMemo(() => getQuickPrompts(locale), [locale]);
   const initialMessages = useMemo(() => getInitialMessages(locale), [locale]);
@@ -168,18 +186,18 @@ export function InteractiveChatBlock() {
   };
 
   return (
-    <Card className="flex flex-col h-[480px] overflow-hidden bg-(--bg-primary) border border-(--border-subtle) transition-colors">
+    <Card className="atom-u-flex atom-u-flex-col atom-u-h-480px atom-u-overflow-hidden atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-transition-colors">
       {/* 1. Chat Header */}
-      <div className="px-4 py-3 border-b border-(--border-subtle) flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle) text-(--text-primary) flex items-center justify-center font-bold text-xs">
-            <Bot className="w-3.5 h-3.5" />
+      <div className="atom-u-px-4 atom-u-py-3 atom-u-border-b atom-u-border-border-subtle atom-u-flex atom-u-items-center atom-u-justify-between">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
+          <div className="atom-u-w-7 atom-u-h-7 atom-u-rounded-radius-sm atom-u-bg-bg-secondary atom-u-border atom-u-border-border-subtle atom-u-text-text-primary atom-u-flex atom-u-items-center atom-u-justify-center atom-u-font-bold atom-u-text-xs">
+            <Bot className="atom-u-w-3-5 atom-u-h-3-5" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-(--text-primary)">
+            <div className="atom-u-text-xs atom-u-font-semibold atom-u-text-text-primary">
               {t.title}
             </div>
-            <div className="text-[11px] text-(--text-muted)">{t.subtitle}</div>
+            <div className="atom-u-text-11px atom-u-text-text-muted">{t.subtitle}</div>
           </div>
         </div>
 
@@ -187,42 +205,42 @@ export function InteractiveChatBlock() {
           variant="secondary"
           size="sm"
           onClick={() => setMessages(initialMessages.slice(0, 1))}
-          className="text-xs py-1 px-2.5 h-auto"
+          className="atom-u-text-xs atom-u-py-1 atom-u-px-2-5 atom-u-h-auto"
         >
           {t.reset}
         </Button>
       </div>
 
       {/* 2. Messages Scroll Area */}
-      <div ref={scrollRef} className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-(--bg-primary)">
+      <div ref={scrollRef} className="atom-u-flex-1 atom-u-p-4 atom-u-overflow-y-auto atom-u-space-y-3-5 atom-u-bg-bg-primary">
         {messages.map((m) => {
           const isUser = m.sender === 'user';
           return (
             <div
               key={m.id}
-              className={`flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+              className={`atom-u-flex atom-u-items-start atom-u-gap-2-5 ${isUser ? 'atom-u-flex-row-reverse' : 'atom-u-flex-row'}`}
             >
               <div
-                className={`w-6 h-6 rounded-(--radius-sm) flex items-center justify-center text-xs shrink-0 ${
+                className={`atom-u-w-6 atom-u-h-6 atom-u-rounded-radius-sm atom-u-flex atom-u-items-center atom-u-justify-center atom-u-text-xs atom-u-shrink-0 ${
                   isUser
-                    ? 'bg-(--text-primary) text-(--bg-primary)'
-                    : 'bg-(--bg-secondary) text-(--text-primary) border border-(--border-subtle)'
+                    ? 'atom-u-bg-text-primary atom-u-text-bg-primary'
+                    : 'atom-u-bg-bg-secondary atom-u-text-text-primary atom-u-border atom-u-border-border-subtle'
                 }`}
               >
-                {isUser ? <User className="w-3 h-3" /> : <Bot className="w-3 h-3" />}
+                {isUser ? <User className="atom-u-w-3 atom-u-h-3" /> : <Bot className="atom-u-w-3 atom-u-h-3" />}
               </div>
 
-              <div className={`max-w-[75%] space-y-1 ${isUser ? 'items-end' : 'items-start'}`}>
+              <div className={`atom-u-max-w-75pct atom-u-space-y-1 ${isUser ? 'atom-u-items-end' : 'atom-u-items-start'}`}>
                 <div
-                  className={`p-3 rounded-(--radius) text-xs leading-relaxed ${
+                  className={`atom-u-p-3 atom-u-rounded-radius atom-u-text-xs atom-u-leading-relaxed ${
                     isUser
-                      ? 'bg-(--text-primary) text-(--bg-primary) font-medium'
-                      : 'bg-(--bg-secondary) text-(--text-primary) border border-(--border-subtle)'
+                      ? 'atom-u-bg-text-primary atom-u-text-bg-primary atom-u-font-medium'
+                      : 'atom-u-bg-bg-secondary atom-u-text-text-primary atom-u-border atom-u-border-border-subtle'
                   }`}
                 >
                   {m.text}
                 </div>
-                <div className={`text-[11px] text-(--text-muted) px-1 ${isUser ? 'text-right' : 'text-left'}`}>
+                <div className={`atom-u-text-11px atom-u-text-text-muted atom-u-px-1 ${isUser ? 'atom-u-text-right' : 'atom-u-text-left'}`}>
                   {m.timestamp}
                 </div>
               </div>
@@ -231,22 +249,22 @@ export function InteractiveChatBlock() {
         })}
 
         {isTyping && (
-          <div className="flex items-center gap-2 text-xs text-(--text-muted)">
-            <Bot className="w-3.5 h-3.5" />
+          <div className="atom-u-flex atom-u-items-center atom-u-gap-2 atom-u-text-xs atom-u-text-text-muted">
+            <Bot className="atom-u-w-3-5 atom-u-h-3-5" />
             <span>{t.thinking}</span>
           </div>
         )}
       </div>
 
       {/* 3. Quick Suggestion Pills */}
-      <div className="px-3 py-2 border-t border-(--border-subtle) flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+      <div className="atom-u-px-3 atom-u-py-2 atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-overflow-x-auto atom-u-scrollbar-none">
         {quickPrompts.map((q, idx) => (
           <Button
             key={idx}
             variant="secondary"
             size="sm"
             onClick={() => handleSend(q)}
-            className="shrink-0 text-xs py-1 px-2.5 h-auto whitespace-nowrap"
+            className="atom-u-shrink-0 atom-u-text-xs atom-u-py-1 atom-u-px-2-5 atom-u-h-auto atom-u-whitespace-nowrap"
           >
             {q}
           </Button>
@@ -254,8 +272,8 @@ export function InteractiveChatBlock() {
       </div>
 
       {/* 4. Bottom Input Bar composed with Input & Button */}
-      <div className="p-3 border-t border-(--border-subtle) bg-(--bg-primary)">
-        <div className="flex items-center gap-2">
+      <div className="atom-u-p-3 atom-u-border-t atom-u-border-border-subtle atom-u-bg-bg-primary">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
           <Input
             type="text"
             value={inputVal}
@@ -267,7 +285,7 @@ export function InteractiveChatBlock() {
               }
             }}
             placeholder={t.placeholder}
-            className="flex-1 text-xs"
+            className="atom-u-flex-1 atom-u-text-xs"
           />
           <Button
             type="button"
@@ -276,9 +294,9 @@ export function InteractiveChatBlock() {
             onClick={() => handleSend()}
             aria-label={t.send}
             title={t.send}
-            className="p-2 h-auto"
+            className="atom-u-p-2 atom-u-h-auto"
           >
-            <Send className="w-3.5 h-3.5" />
+            <Send className="atom-u-w-3-5 atom-u-h-3-5" />
           </Button>
         </div>
       </div>

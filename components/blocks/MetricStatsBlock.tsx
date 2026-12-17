@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { useLocale } from 'next-intl';
-import { Card, Badge } from '../ui';
+import React, { useMemo, useState, useEffect } from 'react';
+import { Card } from '../ui';
 import {
   TrendingUp,
   TrendingDown,
@@ -78,27 +77,46 @@ const VS_LAST_MONTH: Record<Locale, string> = {
   ja: '前月比',
 };
 
-export function MetricStatsBlock() {
-  const rawLocale = useLocale();
-  const locale: Locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+
+type BlockLocale = 'ko' | 'en' | 'ja';
+
+/**
+ * Locale for block copy without a framework i18n dependency: pass
+ * `locale` explicitly, or it follows <html lang> / the browser language
+ * after mount (initial render uses 'ko', the system default).
+ */
+function useBlockLocale(localeProp?: BlockLocale): BlockLocale {
+  const [detected, setDetected] = useState<BlockLocale>('ko');
+  useEffect(() => {
+    if (localeProp) return;
+    const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    if (lang.startsWith('ja')) setDetected('ja');
+    else if (lang.startsWith('en')) setDetected('en');
+    else if (lang.startsWith('ko')) setDetected('ko');
+  }, [localeProp]);
+  return localeProp ?? detected;
+}
+
+export function MetricStatsBlock({ locale: localeProp }: { locale?: BlockLocale } = {}) {
+  const locale = useBlockLocale(localeProp);
   const metrics = useMemo(() => getMetrics(locale), [locale]);
   const vsLastMonth = VS_LAST_MONTH[locale];
   const getIcon = (type: MetricItem['icon']) => {
     switch (type) {
       case 'dollar':
-        return <DollarSign className="w-3.5 h-3.5 text-(--accent-primary)" />;
+        return <DollarSign className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />;
       case 'users':
-        return <Users className="w-3.5 h-3.5 text-(--accent-primary)" />;
+        return <Users className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />;
       case 'target':
-        return <Target className="w-3.5 h-3.5 text-(--atom-color-warning)" />;
+        return <Target className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-atom-color-warning-b45309" />;
       case 'server':
-        return <Server className="w-3.5 h-3.5 text-(--atom-color-success)" />;
+        return <Server className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-atom-color-success-var-accent-primary" />;
     }
   };
 
   return (
-    <Card className="overflow-hidden transition-colors">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-(--border-subtle)">
+    <Card className="atom-u-overflow-hidden atom-u-transition-colors">
+      <div className="atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-lg-grid-cols-4 atom-u-divide-y-subtle atom-u-sm-divide-y-0 atom-u-sm-divide-x-subtle">
         {metrics.map((m) => {
           const maxVal = Math.max(...m.sparkline);
           const minVal = Math.min(...m.sparkline);
@@ -113,27 +131,27 @@ export function MetricStatsBlock() {
             .join(' ');
 
           return (
-            <div key={m.id} className="p-4 sm:p-5 flex flex-col justify-between space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle)">
+            <div key={m.id} className="atom-u-p-4 atom-u-sm-p-5 atom-u-flex atom-u-flex-col atom-u-justify-between atom-u-space-y-3">
+              <div className="atom-u-flex atom-u-items-center atom-u-justify-between">
+                <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
+                  <div className="atom-u-p-1-5 atom-u-rounded-radius-sm atom-u-bg-bg-secondary atom-u-border atom-u-border-border-subtle">
                     {getIcon(m.icon)}
                   </div>
-                  <span className="text-xs text-(--text-secondary) font-medium">{m.label}</span>
+                  <span className="atom-u-text-xs atom-u-text-text-secondary atom-u-font-medium">{m.label}</span>
                 </div>
               </div>
 
-              <div className="flex items-baseline justify-between">
+              <div className="atom-u-flex atom-u-items-baseline atom-u-justify-between">
                 <div>
-                  <div className="text-xl font-bold tracking-tight text-(--text-primary)">
+                  <div className="atom-u-text-xl atom-u-font-bold atom-u-tracking-tight atom-u-text-text-primary">
                     {m.value}
                   </div>
-                  <div className="text-[11px] text-(--text-secondary) mt-0.5">{m.subLabel}</div>
+                  <div className="atom-u-text-11px atom-u-text-text-secondary atom-u-mt-0-5">{m.subLabel}</div>
                 </div>
 
                 {/* Mini SVG Sparkline */}
-                <div className="w-18 h-7">
-                  <svg className="w-full h-full overflow-visible" viewBox="0 0 70 24">
+                <div className="atom-u-w-18 atom-u-h-7">
+                  <svg className="atom-u-w-full atom-u-h-full atom-u-overflow-visible" viewBox="0 0 70 24">
                     <polyline
                       fill="none"
                       stroke="currentColor"
@@ -141,20 +159,20 @@ export function MetricStatsBlock() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       points={points}
-                      className={m.isPositive ? 'text-(--atom-color-success)' : 'text-(--atom-color-destructive)'}
+                      className={m.isPositive ? 'atom-u-text-atom-color-success-var-accent-primary' : 'atom-u-text-atom-color-destructive-e11d48'}
                     />
                   </svg>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-(--border-subtle) flex items-center justify-between text-[11px]">
-                <span className="text-(--text-secondary)">{vsLastMonth}</span>
+              <div className="atom-u-pt-2 atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-items-center atom-u-justify-between atom-u-text-11px">
+                <span className="atom-u-text-text-secondary">{vsLastMonth}</span>
                 <span
-                  className={`font-semibold flex items-center gap-0.5 ${
-                    m.isPositive ? 'text-(--atom-color-success) dark:text-(--atom-color-success)' : 'text-(--atom-color-destructive) dark:text-(--atom-color-destructive)'
+                  className={`atom-u-font-semibold atom-u-flex atom-u-items-center atom-u-gap-0-5 ${
+                    m.isPositive ? 'atom-u-text-atom-color-success-var-accent-primary' : 'atom-u-text-atom-color-destructive-e11d48'
                   }`}
                 >
-                  {m.isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                  {m.isPositive ? <TrendingUp className="atom-u-w-3 atom-u-h-3" /> : <TrendingDown className="atom-u-w-3 atom-u-h-3" />}
                   <span>{m.change}</span>
                 </span>
               </div>

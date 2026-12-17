@@ -5,6 +5,7 @@
  * surfaces show the same grouped catalog instead of a flat list.
  */
 import { COMPONENT_DEPS, COMPONENT_MAP } from './componentDeps';
+import { resolveComponentAlias } from '../../packages/figma-plugin/src/componentAliases';
 
 export type InitComponentCategory =
   | 'foundation' | 'form' | 'navigation' | 'feedback' | 'data' | 'overlay';
@@ -49,8 +50,7 @@ const CATALOG: Record<string, [InitComponentCategory, string]> = {
   'token-select': ['form', '토큰 검색 드롭다운'],
   navbar: ['navigation', '상단 내비게이션 바'],
   nav: ['navigation', '유니버설 탐색 메뉴'],
-  sidebar: ['navigation', '사이드바'],
-  sidemenu: ['navigation', '사이드 메뉴'],
+  sidebar: ['navigation', '사이드바·사이드메뉴'],
   'bottom-nav': ['navigation', '모바일 하단 내비게이션'],
   breadcrumb: ['navigation', '경로 탐색'],
   tabs: ['navigation', '탭 내비게이션'],
@@ -173,9 +173,13 @@ export function parseInitSelectionFlags(args: string[]): ParsedInitSelectionFlag
     }
     const components = value('--components');
     if (components !== undefined) {
-      const ids = components.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-      out.components = ids.filter((id) => COMPONENT_MAP[id]);
-      out.unknown.push(...ids.filter((id) => !COMPONENT_MAP[id]));
+      const ids = components.split(',').map((s) => s.trim()).filter(Boolean);
+      // Same name resolution as `add`/plans: dialog -> modal,
+      // sidemenu -> sidebar, BottomNav -> bottom-nav. Genuinely
+      // unknown names are still reported, never guessed.
+      const resolved = ids.map((id) => resolveComponentAlias(id, Object.keys(COMPONENT_MAP)));
+      out.components = [...new Set(resolved.filter((id): id is string => Boolean(id)))];
+      out.unknown.push(...ids.filter((_, i) => !resolved[i]));
     }
   }
   return out;

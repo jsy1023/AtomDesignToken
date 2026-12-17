@@ -165,7 +165,7 @@ describe('figma composition plan core', () => {
     expect(unknown.report.errors[0].code).toBe('unknown-token');
 
     const malformed = validateCompositionRequest(
-      { component: 'card', layout: { gapToken: 'space-4' } },
+      { component: 'card', layout: { gapToken: 'neon-glow' } },
       manifest
     );
     expect(malformed.report.errors[0].code).toBe('malformed-token-ref');

@@ -209,9 +209,9 @@ export interface ${pascalName}Props extends Omit<React.HTMLAttributes<HTMLDivEle
 }
 
 const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'text-xs px-2.5 py-1.5 gap-1.5',
-  md: 'text-sm px-3.5 py-2 gap-2',
-  lg: 'text-base px-4 py-2.5 gap-2.5',
+  sm: 'atom-u-text-xs atom-u-px-2-5 atom-u-py-1-5 atom-u-gap-1-5',
+  md: 'atom-u-text-sm atom-u-px-3 atom-u-py-2 atom-u-gap-2',
+  lg: 'atom-u-text-base atom-u-px-4 atom-u-py-2-5 atom-u-gap-2-5',
 };
 
 /**
@@ -278,16 +278,16 @@ export const ${pascalName} = React.forwardRef<HTMLDivElement, ${pascalName}Props
         aria-disabled={isDisabled}
         aria-busy={isLoading}
         style={computedStyle}
-        className={\`atom-${spec.id} atom-${spec.id}--\${activeVariable} atom-${spec.id}--type-\${activeType} \${statusClass} inline-flex items-center font-medium transition-all \${SIZE_CLASSES[size]} \${className}\`}
+        className={\`atom-${spec.id} atom-${spec.id}--\${activeVariable} atom-${spec.id}--type-\${activeType} \${statusClass} atom-u-inline-flex atom-u-items-center atom-u-font-medium atom-u-transition-all \${SIZE_CLASSES[size]} \${className}\`}
         {...props}
       >
-        {leftIcon && <span className="shrink-0 inline-flex items-center">{leftIcon}</span>}
-        <div className="min-w-0 flex-1">
-          {title && <div className="font-semibold leading-tight">{title}</div>}
-          {description && <div className="text-xs opacity-85 mt-0.5">{description}</div>}
+        {leftIcon && <span className="atom-u-shrink-0 atom-u-inline-flex atom-u-items-center">{leftIcon}</span>}
+        <div className="atom-u-min-w-0 atom-u-flex-1">
+          {title && <div className="atom-u-font-semibold atom-u-leading-tight">{title}</div>}
+          {description && <div className="atom-u-text-xs atom-u-opacity-85 atom-u-mt-0-5">{description}</div>}
           {children}
         </div>
-        {rightIcon && <span className="shrink-0 inline-flex items-center">{rightIcon}</span>}
+        {rightIcon && <span className="atom-u-shrink-0 atom-u-inline-flex atom-u-items-center">{rightIcon}</span>}
       </div>
     );
   }

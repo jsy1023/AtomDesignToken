@@ -261,7 +261,7 @@ export function ToastStudioPreview({
     : isDanger
     ? 'danger'
     : isAction
-    ? 'action'
+    ? 'action-undo'
     : 'info';
 
   const title = isSuccess

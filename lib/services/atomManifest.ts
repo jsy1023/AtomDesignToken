@@ -2,6 +2,9 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { StudioRegistry } from '../data/studioData';
+import { resolveComponentAlias } from '../../packages/figma-plugin/src/componentAliases';
+import { resolveTokenAlias, tokenSuffixCandidates } from '../../packages/figma-plugin/src/tokenAliases';
+import { didYouMean } from '../../packages/figma-plugin/src/nameSuggestion';
 
 /**
  * atom.manifest.json — the small, deterministic contract that links the
@@ -384,17 +387,31 @@ export function validateTemplate(
   // ids; anything else there is a typo, not a free-form value, so reject it
   // instead of skipping validation. Prop values stay lenient: only strings
   // that look like variable ids are checked, other strings are plain props.
+  // Templates are the strict layer: only registered ids survive, so an
+  // alias that `add`/plan accept (dialog, spacing-4) is still an error
+  // here — but the error must name the registered id to write instead,
+  // or the author is stuck guessing why a name that worked elsewhere
+  // fails in a template file.
+  const tokenHint = (ref: string): string => {
+    const alias = resolveTokenAlias(ref, tokenIds);
+    if (alias && alias !== ref) return `; did you mean "${alias}"? (templates must use the registered token id)`;
+    const suffix = tokenSuffixCandidates(ref, tokenIds);
+    if (suffix.length > 1) return `; ambiguous — registered tokens ending in that word: ${suffix.join(', ')}`;
+    const near = didYouMean(ref, tokenIds);
+    return near ? `; ${near}` : '';
+  };
   const checkToken = (ref: unknown, where: string, strict = false) => {
     if (typeof ref !== 'string' || !ref.startsWith('--')) {
       if (strict) {
+        const hint = typeof ref === 'string' ? tokenHint(ref) : '';
         errors.push(
-          `${relPath}: ${where} has malformed token reference ${JSON.stringify(ref)} (expected a CSS variable id like "--atom-space-4")`
+          `${relPath}: ${where} has malformed token reference ${JSON.stringify(ref)} (expected a CSS variable id like "--atom-space-4")${hint}`
         );
       }
       return;
     }
     if (!knownTokens.has(ref)) {
-      errors.push(`${relPath}: ${where} references unknown token "${ref}"`);
+      errors.push(`${relPath}: ${where} references unknown token "${ref}"${tokenHint(ref)}`);
     }
   };
   const checkLayout = (layout: Record<string, unknown> | undefined, where: string) => {
@@ -413,13 +430,18 @@ export function validateTemplate(
     }
     const component = byId.get(node.component);
     if (!component) {
-      errors.push(`${relPath}: ${where} references unknown component "${node.component}"`);
+      const alias = resolveComponentAlias(node.component, byId.keys());
+      const hint = alias
+        ? `; did you mean "${alias}"? ("${node.component}" is an alias accepted by add/plan; templates must use the registered component id)`
+        : (() => { const near = didYouMean(node.component, byId.keys()); return near ? `; ${near}` : ''; })();
+      errors.push(`${relPath}: ${where} references unknown component "${node.component}"${hint}`);
     } else {
       const allowedProps = new Set([...component.props, ...COMMON_COMPONENT_PROPS]);
       for (const [key, value] of Object.entries(node.props || {})) {
         if (!allowedProps.has(key)) {
+          const near = didYouMean(key, allowedProps);
           errors.push(
-            `${relPath}: ${where} (${node.component}) uses unknown prop "${key}"`
+            `${relPath}: ${where} (${node.component}) uses unknown prop "${key}"${near ? `; ${near}` : ''}`
           );
         }
         checkToken(value, `${where}.props.${key}`);
@@ -435,7 +457,7 @@ export function validateTemplate(
           !variantAliases.includes(value)
         ) {
           errors.push(
-            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}" (known: ${[...component.variants, ...variantAliases].join(', ')})`
+            `${relPath}: ${where} (${node.component}) uses unknown variant "${value}"${didYouMean(value, [...component.variants, ...variantAliases]) ? `; ${didYouMean(value, [...component.variants, ...variantAliases])}` : ''} (known: ${[...component.variants, ...variantAliases].join(', ')})`
           );
         }
         if (
@@ -445,7 +467,7 @@ export function validateTemplate(
           !component.types.includes(value)
         ) {
           errors.push(
-            `${relPath}: ${where} (${node.component}) uses unknown type "${value}" (known: ${component.types.join(', ')})`
+            `${relPath}: ${where} (${node.component}) uses unknown type "${value}"${didYouMean(value, component.types) ? `; ${didYouMean(value, component.types)}` : ''} (known: ${component.types.join(', ')})`
           );
         }
       }
@@ -461,7 +483,7 @@ export function validateTemplate(
     for (const slot of Object.keys(node.slots || {})) {
       if (component && !registeredSlots.includes(slot)) {
         errors.push(
-          `${relPath}: ${where} (${node.component}) uses unknown slot "${slot}" (registered slots: ${registeredSlots.join(', ') || 'none'})`
+          `${relPath}: ${where} (${node.component}) uses unknown slot "${slot}"${didYouMean(slot, registeredSlots) ? `; ${didYouMean(slot, registeredSlots)}` : ''} (registered slots: ${registeredSlots.join(', ') || 'none'})`
         );
       }
     }
@@ -584,7 +606,7 @@ export function buildAtomManifest(
     version: registry.version || '0.0.0',
     generatedBy: 'atomsystem manifest',
     studio: { port: options?.port ?? readAtomManifest(cwd)?.studio.port ?? 4000 },
-    styling: { tailwind: options?.tailwind ?? readAtomManifest(cwd)?.styling?.tailwind ?? true },
+    styling: { tailwind: options?.tailwind ?? readAtomManifest(cwd)?.styling?.tailwind ?? false },
     ssot: { tokens: 'tokens/tokens.json' },
     outputs: {
       css: ['css/tokens.css', 'css/atom-ui.css'],

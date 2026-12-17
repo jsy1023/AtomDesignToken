@@ -50,6 +50,7 @@ const RADIUS_OPTIONS = ['4px', '8px', '12px', '9999px'];
 
 export default function Home() {
   const locale = useLocale();
+  const blockLocale = locale === 'en' || locale === 'ja' ? locale : 'ko';
   const { theme, colorMode, toggleColorMode, updateColor, updateBorderRadius } = useThemeEditor();
   const { t } = useI18n();
   
@@ -531,13 +532,13 @@ ${refactorAfterComment}
             </p>
           </div>
           {[
-            { id: 'realtime-chart', title: 'Realtime Chart', node: <RealtimeChartBlock /> },
-            { id: 'metric-stats', title: 'Metric Stats', node: <MetricStatsBlock /> },
-            { id: 'interactive-chat', title: 'Interactive Chat', node: <InteractiveChatBlock /> },
-            { id: 'card-list', title: 'Card List', node: <CardListBlock /> },
-            { id: 'pricing-plan', title: 'Pricing Plan', node: <PricingPlanBlock /> },
-            { id: 'file-explorer', title: 'File Explorer', node: <FileExplorerBlock /> },
-            { id: 'slider-showcase', title: 'Slider Showcase', node: <SliderShowcaseBlock /> },
+            { id: 'realtime-chart', title: 'Realtime Chart', node: <RealtimeChartBlock locale={blockLocale} /> },
+            { id: 'metric-stats', title: 'Metric Stats', node: <MetricStatsBlock locale={blockLocale} /> },
+            { id: 'interactive-chat', title: 'Interactive Chat', node: <InteractiveChatBlock locale={blockLocale} /> },
+            { id: 'card-list', title: 'Card List', node: <CardListBlock locale={blockLocale} /> },
+            { id: 'pricing-plan', title: 'Pricing Plan', node: <PricingPlanBlock locale={blockLocale} /> },
+            { id: 'file-explorer', title: 'File Explorer', node: <FileExplorerBlock locale={blockLocale} /> },
+            { id: 'slider-showcase', title: 'Slider Showcase', node: <SliderShowcaseBlock locale={blockLocale} /> },
           ].map((block) => (
             <div key={block.id} data-block-preview={block.id} className="border border-(--border-subtle) bg-(--bg-primary) overflow-hidden" style={{ borderRadius: radius }}>
               <div className="px-4 py-2.5 border-b border-(--border-subtle) bg-(--bg-secondary)/40 flex items-center justify-between text-xs">

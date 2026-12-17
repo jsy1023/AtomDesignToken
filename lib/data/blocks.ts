@@ -126,32 +126,32 @@ export function RealtimeChartBlock() {
   }, [isPlaying]);
 
   return (
-    <div className="p-6 rounded-2xl bg-(--bg-primary) border border-(--border-subtle) shadow-sm">
-      <div className="flex justify-between items-center mb-4">
+    <div className="atom-u-p-6 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle">
+      <div className="atom-u-flex atom-u-justify-between atom-u-items-center atom-u-mb-4">
         <div>
-          <span className="text-xs text-(--text-muted)">KRW-ATOM / 실시간 체결가</span>
-          <h3 className="text-2xl font-bold text-(--text-primary)">₩84,200 <span className="text-sm font-medium text-emerald-500">+4.8%</span></h3>
+          <span className="atom-u-text-xs atom-u-text-text-muted">KRW-ATOM / 실시간 체결가</span>
+          <h3 className="atom-u-text-2xl atom-u-font-bold atom-u-text-text-primary">₩84,200 <span className="atom-u-text-sm atom-u-font-medium atom-u-text-color-success">+4.8%</span></h3>
         </div>
-        <button onClick={() => setIsPlaying(!isPlaying)} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-(--bg-secondary) text-(--text-primary)">
+        <button onClick={() => setIsPlaying(!isPlaying)} className="atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-text-xs atom-u-font-semibold atom-u-bg-bg-secondary atom-u-text-text-primary">
           {isPlaying ? '일시정지' : '실시간 재생'}
         </button>
       </div>
-      <svg className="w-full h-44 overflow-visible" viewBox="0 0 400 150">
-        <path d="M 0 100 Q 100 40, 200 80 T 400 20" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-(--accent-primary)" />
+      <svg className="atom-u-w-full atom-u-h-48 atom-u-overflow-visible" viewBox="0 0 400 150">
+        <path d="M 0 100 Q 100 40, 200 80 T 400 20" fill="none" stroke="currentColor" strokeWidth="2.5" className="atom-u-text-accent-primary" />
       </svg>
     </div>
   );
 }`,
-      htmlCss: `<div class="atom-realtime-chart-card">
-  <div class="chart-header">
-    <div class="title-group">
-      <span class="symbol">KRW-ATOM / 실시간 체결가</span>
-      <h3 class="price">₩84,200 <span class="badge positive">+4.8%</span></h3>
+      htmlCss: `<div class="atom-card atom-u-p-6">
+  <div class="atom-u-flex atom-u-justify-between atom-u-items-center atom-u-mb-4">
+    <div>
+      <span class="atom-u-text-xs atom-u-text-text-muted">KRW-ATOM / 실시간 체결가</span>
+      <h3 class="atom-u-text-2xl atom-u-font-bold">₩84,200 <span class="atom-badge atom-badge-success">+4.8%</span></h3>
     </div>
-    <button class="control-btn" id="stream-toggle">실시간 틱 수신 중</button>
+    <button class="atom-btn atom-btn-secondary atom-btn-sm" id="stream-toggle">실시간 틱 수신 중</button>
   </div>
-  <svg class="chart-canvas" viewBox="0 0 400 150">
-    <path class="trend-line" d="M 0 120 L 50 110 L 100 80 L 150 90 L 200 60 L 250 70 L 300 40 L 350 45 L 400 20" />
+  <svg class="atom-u-w-full atom-u-h-48" viewBox="0 0 400 150">
+    <path class="atom-u-text-accent-primary" d="M 0 120 L 50 110 L 100 80 L 150 90 L 200 60 L 250 70 L 300 40 L 350 45 L 400 20" fill="none" stroke="currentColor" stroke-width="2.5" />
   </svg>
 </div>`
     }
@@ -191,36 +191,35 @@ export function ChatBlock() {
   };
 
   return (
-    <div className="flex flex-col h-96 rounded-2xl bg-(--bg-primary) border border-(--border-subtle) overflow-hidden">
-      <div className="p-4 border-b border-(--border-subtle) font-semibold">AI Assistant</div>
-      <div className="flex-1 p-4 overflow-y-auto space-y-3">
+    <div className="atom-u-flex atom-u-flex-col atom-u-h-96 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden">
+      <div className="atom-u-p-4 atom-u-border-b atom-u-border-border-subtle atom-u-font-semibold">AI Assistant</div>
+      <div className="atom-u-flex-1 atom-u-p-4 atom-u-overflow-y-auto atom-u-space-y-3">
         {messages.map(m => (
-          <div key={m.id} className={\`flex \${m.role === 'user' ? 'justify-end' : 'justify-start'}\`}>
-            <div className={\`p-3 rounded-2xl text-sm max-w-[80%] \${m.role === 'user' ? 'bg-(--accent-primary) text-white' : 'bg-(--bg-secondary) text-(--text-primary)'}\`}>
+          <div key={m.id} className={\`atom-u-flex \${m.role === 'user' ? 'atom-u-justify-end' : 'atom-u-justify-start'}\`}>
+            <div className={\`atom-u-p-3 atom-u-rounded-radius atom-u-text-sm atom-u-max-w-75pct \${m.role === 'user' ? 'atom-u-bg-accent-primary atom-u-text-white' : 'atom-u-bg-bg-secondary atom-u-text-text-primary'}\`}>
               {m.text}
             </div>
           </div>
         ))}
       </div>
-      <div className="p-3 border-t border-(--border-subtle) flex gap-2">
-        <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="메시지를 입력하세요..." className="flex-1 px-3 py-2 rounded-xl bg-(--bg-secondary) text-sm outline-none" />
-        <button onClick={send} className="px-4 py-2 rounded-xl bg-(--accent-primary) text-white text-sm font-semibold">전송</button>
+      <div className="atom-u-p-3 atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-gap-2">
+        <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="메시지를 입력하세요..." className="atom-input atom-u-flex-1" />
+        <button onClick={send} className="atom-btn atom-btn-primary">전송</button>
       </div>
     </div>
   );
 }`,
-      htmlCss: `<div class="atom-chat-block">
-  <div class="chat-header">
-    <span class="status-indicator online"></span>
-    <span class="bot-name">AI Assistant</span>
+      htmlCss: `<div class="atom-card atom-u-flex atom-u-flex-col atom-u-h-96 atom-u-overflow-hidden">
+  <div class="atom-u-p-4 atom-u-border-b atom-u-border-border-subtle atom-u-font-semibold">
+    <span class="atom-avatar-status atom-avatar-status-online"></span> AI Assistant
   </div>
-  <div class="chat-messages">
-    <div class="message incoming"><p>디자인 시스템 구축 무엇을 도와드릴까요?</p></div>
-    <div class="message outgoing"><p>색상 토큰을 확장하고 싶습니다.</p></div>
+  <div class="atom-u-flex-1 atom-u-p-4 atom-u-overflow-y-auto atom-u-space-y-3">
+    <div class="atom-u-flex atom-u-justify-start"><div class="atom-u-p-3 atom-u-rounded-radius atom-u-text-sm atom-u-max-w-75pct atom-u-bg-bg-secondary">디자인 시스템 구축 무엇을 도와드릴까요?</div></div>
+    <div class="atom-u-flex atom-u-justify-end"><div class="atom-u-p-3 atom-u-rounded-radius atom-u-text-sm atom-u-max-w-75pct atom-u-bg-accent-primary atom-u-text-white">색상 토큰을 확장하고 싶습니다.</div></div>
   </div>
-  <div class="chat-input-bar">
-    <input type="text" placeholder="메시지 입력..." />
-    <button class="send-btn">전송</button>
+  <div class="atom-u-p-3 atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-gap-2">
+    <input class="atom-input atom-u-flex-1" type="text" placeholder="메시지 입력..." />
+    <button class="atom-btn atom-btn-primary">전송</button>
   </div>
 </div>`
     }
@@ -251,39 +250,39 @@ export function CardListBlock() {
   const [filter, setFilter] = useState('All');
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div className="flex gap-2">
+    <div className="atom-u-space-y-4">
+      <div className="atom-u-flex atom-u-justify-between atom-u-items-center">
+        <div className="atom-u-flex atom-u-gap-2">
           {['All', 'Design', 'Code', 'Tokens'].map(tab => (
-            <button key={tab} onClick={() => setFilter(tab)} className={\`px-3 py-1.5 rounded-lg text-xs font-medium \${filter === tab ? 'bg-(--accent-primary) text-white' : 'bg-(--bg-secondary) text-(--text-secondary)'}\`}>
+            <button key={tab} onClick={() => setFilter(tab)} className={\`atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-text-xs atom-u-font-medium \${filter === tab ? 'atom-u-bg-accent-primary atom-u-text-white' : 'atom-u-bg-bg-secondary atom-u-text-text-secondary'}\`}>
               {tab}
             </button>
           ))}
         </div>
-        <div className="flex gap-1 border border-(--border-subtle) rounded-lg p-1">
-          <button onClick={() => setView('grid')} className={\`p-1 rounded \${view === 'grid' ? 'bg-(--bg-secondary)' : ''}\`}>Grid</button>
-          <button onClick={() => setView('list')} className={\`p-1 rounded \${view === 'list' ? 'bg-(--bg-secondary)' : ''}\`}>List</button>
+        <div className="atom-u-flex atom-u-gap-1 atom-u-border atom-u-border-border-subtle atom-u-rounded-radius-sm atom-u-p-1">
+          <button onClick={() => setView('grid')} className={\`atom-u-p-1 atom-u-rounded \${view === 'grid' ? 'atom-u-bg-bg-secondary' : ''}\`}>Grid</button>
+          <button onClick={() => setView('list')} className={\`atom-u-p-1 atom-u-rounded \${view === 'list' ? 'atom-u-bg-bg-secondary' : ''}\`}>List</button>
         </div>
       </div>
-      <div className={view === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-3'}>
+      <div className={view === 'grid' ? 'atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-md-grid-cols-3 atom-u-gap-4' : 'atom-u-space-y-3'}>
         {/* Card Items */}
       </div>
     </div>
   );
 }`,
-      htmlCss: `<div class="atom-card-grid-block">
-  <div class="filter-toolbar">
-    <div class="tabs">
-      <button class="active">전체</button>
-      <button>디자인</button>
-      <button>개발</button>
+      htmlCss: `<div class="atom-u-space-y-4">
+  <div class="atom-u-flex atom-u-justify-between atom-u-items-center">
+    <div class="atom-u-flex atom-u-gap-2">
+      <button class="atom-btn atom-btn-primary atom-btn-sm">전체</button>
+      <button class="atom-btn atom-btn-secondary atom-btn-sm">디자인</button>
+      <button class="atom-btn atom-btn-secondary atom-btn-sm">개발</button>
     </div>
   </div>
-  <div class="cards-wrapper grid-view">
-    <article class="atom-card">
-      <div class="card-badge">인기</div>
-      <h3>디자인 토큰 규격 가이드</h3>
-      <p>W3C DTCG 표준 기반 토큰 컴파일 가이드라인</p>
+  <div class="atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-md-grid-cols-3 atom-u-gap-4">
+    <article class="atom-card atom-u-p-5">
+      <span class="atom-badge atom-badge-primary">인기</span>
+      <h3 class="atom-card-title">디자인 토큰 규격 가이드</h3>
+      <p class="atom-card-description">W3C DTCG 표준 기반 토큰 컴파일 가이드라인</p>
     </article>
   </div>
 </div>`
@@ -317,43 +316,47 @@ export function CostSimulatorBlock() {
   const monthlyPrice = (users * 8) + Math.round(storage * 0.15);
 
   return (
-    <div className="p-6 rounded-2xl bg-(--bg-primary) border border-(--border-subtle) max-w-xl mx-auto">
-      <h3 className="text-lg font-bold mb-6">사용량 맞춤 실시간 견적</h3>
-      <div className="space-y-6">
+    <div className="atom-u-p-6 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-max-w-md atom-u-mx-auto">
+      <h3 className="atom-u-text-xl atom-u-font-bold atom-u-mb-6">사용량 맞춤 실시간 견적</h3>
+      <div className="atom-u-space-y-6">
         <div>
-          <div className="flex justify-between text-sm font-semibold mb-2">
+          <div className="atom-u-flex atom-u-justify-between atom-u-text-sm atom-u-font-semibold atom-u-mb-2">
             <span>활성 팀원 수</span>
-            <span className="text-(--accent-primary)">{users} 명</span>
+            <span className="atom-u-text-accent-primary">{users} 명</span>
           </div>
-          <input type="range" min="1" max="100" value={users} onChange={e => setUsers(Number(e.target.value))} className="w-full accent-(--accent-primary)" />
+          <input type="range" min="1" max="100" value={users} onChange={e => setUsers(Number(e.target.value))} className="atom-u-w-full atom-slider-input" />
         </div>
         <div>
-          <div className="flex justify-between text-sm font-semibold mb-2">
+          <div className="atom-u-flex atom-u-justify-between atom-u-text-sm atom-u-font-semibold atom-u-mb-2">
             <span>클라우드 저장 공간</span>
-            <span className="text-(--accent-primary)">{storage} GB</span>
+            <span className="atom-u-text-accent-primary">{storage} GB</span>
           </div>
-          <input type="range" min="10" max="1000" step="10" value={storage} onChange={e => setStorage(Number(e.target.value))} className="w-full accent-(--accent-primary)" />
+          <input type="range" min="10" max="1000" step="10" value={storage} onChange={e => setStorage(Number(e.target.value))} className="atom-u-w-full atom-slider-input" />
         </div>
-        <div className="pt-4 border-t border-(--border-subtle) flex justify-between items-center">
+        <div className="atom-u-pt-4 atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-justify-between atom-u-items-center">
           <div>
-            <span className="text-xs text-(--text-muted)">월 예상 결제 금액</span>
-            <div className="text-3xl font-extrabold text-(--text-primary)">\${monthlyPrice} <span className="text-sm font-normal text-(--text-secondary)">/월</span></div>
+            <span className="atom-u-text-xs atom-u-text-text-muted">월 예상 결제 금액</span>
+            <div className="atom-u-text-2xl atom-u-font-bold atom-u-text-text-primary">\${monthlyPrice} <span className="atom-u-text-sm atom-u-font-medium atom-u-text-text-secondary">/월</span></div>
           </div>
-          <button className="px-5 py-2.5 rounded-xl bg-(--accent-primary) text-white font-semibold text-sm">시작하기</button>
+          <button className="atom-u-px-4 atom-u-py-2-5 atom-u-rounded-radius atom-u-bg-accent-primary atom-u-text-white atom-u-font-semibold atom-u-text-sm">시작하기</button>
         </div>
       </div>
     </div>
   );
 }`,
-      htmlCss: `<div class="atom-slider-calculator">
-  <h3>사용량 기반 요금 계산기</h3>
-  <div class="slider-group">
-    <label>팀원 수: <span id="user-count">15명</span></label>
-    <input type="range" min="1" max="100" value="15" class="atom-range" />
-  </div>
-  <div class="total-summary">
-    <span>예상 요금:</span>
-    <strong class="total-amount">$157 /월</strong>
+      htmlCss: `<div class="atom-card atom-u-p-6 atom-u-max-w-md atom-u-mx-auto">
+  <h3 class="atom-u-text-xl atom-u-font-bold atom-u-mb-6">사용량 기반 요금 계산기</h3>
+  <div class="atom-u-space-y-6">
+    <div>
+      <div class="atom-u-flex atom-u-justify-between atom-u-text-sm atom-u-font-semibold atom-u-mb-2">
+        <label for="user-count-range">팀원 수</label><span class="atom-u-text-accent-primary" id="user-count">15명</span>
+      </div>
+      <input id="user-count-range" type="range" min="1" max="100" value="15" class="atom-slider-input atom-u-w-full" />
+    </div>
+    <div class="atom-u-pt-4 atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-justify-between atom-u-items-center">
+      <span class="atom-u-text-xs atom-u-text-text-muted">예상 요금</span>
+      <strong class="atom-u-text-2xl atom-u-font-bold">$157 /월</strong>
+    </div>
   </div>
 </div>`
     }
@@ -383,35 +386,35 @@ export function PricingBlock() {
   const [annual, setAnnual] = useState(true);
 
   return (
-    <div className="space-y-8">
-      <div className="flex justify-center items-center gap-3">
-        <span className={\`text-sm \${!annual ? 'font-bold' : 'text-(--text-muted)'}\`}>월간 결제</span>
-        <button onClick={() => setAnnual(!annual)} className="w-12 h-6 rounded-full bg-(--accent-primary) p-1 flex items-center">
-          <div className={\`w-4 h-4 rounded-full bg-white transition-transform \${annual ? 'translate-x-6' : ''}\`} />
+    <div className="atom-u-space-y-6">
+      <div className="atom-u-flex atom-u-justify-center atom-u-items-center atom-u-gap-3">
+        <span className={\`atom-u-text-sm \${!annual ? 'atom-u-font-bold' : 'atom-u-text-text-muted'}\`}>월간 결제</span>
+        <button onClick={() => setAnnual(!annual)} className="atom-switch atom-switch-checked">
+          <div className={\`atom-switch-thumb \${annual ? 'atom-switch-thumb-checked' : 'atom-switch-thumb-unchecked'}\`} />
         </button>
-        <span className={\`text-sm \${annual ? 'font-bold text-(--accent-primary)' : 'text-(--text-muted)'}\`}>연간 결제 (20% 할인)</span>
+        <span className={\`atom-u-text-sm \${annual ? 'atom-u-font-bold atom-u-text-accent-primary' : 'atom-u-text-text-muted'}\`}>연간 결제 (20% 할인)</span>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="atom-u-grid atom-u-grid-cols-1 atom-u-md-grid-cols-3 atom-u-gap-6">
         {/* Pricing Cards */}
       </div>
     </div>
   );
 }`,
-      htmlCss: `<div class="atom-pricing-section">
-  <div class="billing-cycle-switch">
-    <span>월간</span>
-    <input type="checkbox" id="cycle-toggle" />
-    <span>연간 (20% OFF)</span>
+      htmlCss: `<div class="atom-u-space-y-6">
+  <div class="atom-u-flex atom-u-justify-center atom-u-items-center atom-u-gap-3">
+    <span class="atom-u-text-sm">월간</span>
+    <button class="atom-switch atom-switch-checked" role="switch" aria-checked="true" aria-label="연간 결제"><span class="atom-switch-thumb atom-switch-thumb-checked"></span></button>
+    <span class="atom-u-text-sm atom-u-font-bold atom-u-text-accent-primary">연간 (20% OFF)</span>
   </div>
-  <div class="pricing-grid">
-    <div class="pricing-card">
-      <div class="plan-name">Starter</div>
-      <div class="plan-price">$0</div>
+  <div class="atom-u-grid atom-u-grid-cols-1 atom-u-md-grid-cols-3 atom-u-gap-6">
+    <div class="atom-card atom-u-p-6">
+      <div class="atom-u-text-sm atom-u-font-semibold">Starter</div>
+      <div class="atom-u-text-2xl atom-u-font-bold">$0</div>
     </div>
-    <div class="pricing-card highlighted">
-      <div class="popular-badge">가장 인기있는 선택</div>
-      <div class="plan-name">Pro</div>
-      <div class="plan-price">$29</div>
+    <div class="atom-card atom-card--accent-brand atom-u-p-6">
+      <span class="atom-badge atom-badge-primary">가장 인기있는 선택</span>
+      <div class="atom-u-text-sm atom-u-font-semibold">Pro</div>
+      <div class="atom-u-text-2xl atom-u-font-bold">$29</div>
     </div>
   </div>
 </div>`
@@ -447,12 +450,12 @@ export function MetricStatsBlock() {
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-lg-grid-cols-4 atom-u-gap-4">
       {stats.map((s, i) => (
-        <div key={i} className="p-5 rounded-2xl bg-(--bg-primary) border border-(--border-subtle) shadow-sm">
-          <span className="text-xs text-(--text-muted) font-medium">{s.label}</span>
-          <div className="text-2xl font-bold text-(--text-primary) my-2">{s.value}</div>
-          <span className={\`text-xs font-semibold px-2 py-0.5 rounded-md \${s.isPos ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}\`}>
+        <div key={i} className="atom-u-p-5 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle">
+          <span className="atom-u-text-xs atom-u-text-text-muted atom-u-font-medium">{s.label}</span>
+          <div className="atom-u-text-2xl atom-u-font-bold atom-u-text-text-primary atom-u-mt-1 atom-u-mb-2">{s.value}</div>
+          <span className={\`atom-badge \${s.isPos ? 'atom-badge-success' : 'atom-badge-destructive'}\`}>
             {s.change} 전월 대비
           </span>
         </div>
@@ -460,11 +463,11 @@ export function MetricStatsBlock() {
     </div>
   );
 }`,
-      htmlCss: `<div class="atom-metric-stats-grid">
-  <div class="stat-card">
-    <div class="stat-title">총 매출 (ARR)</div>
-    <div class="stat-value">₩128,450,000</div>
-    <span class="badge positive">+18.2%</span>
+      htmlCss: `<div class="atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-lg-grid-cols-4 atom-u-gap-4">
+  <div class="atom-card atom-u-p-5">
+    <span class="atom-u-text-xs atom-u-text-text-muted atom-u-font-medium">총 매출 (ARR)</span>
+    <div class="atom-u-text-2xl atom-u-font-bold atom-u-mt-1 atom-u-mb-2">₩128,450,000</div>
+    <span class="atom-badge atom-badge-success">+18.2% 전월 대비</span>
   </div>
 </div>`
     }
@@ -502,24 +505,24 @@ export function FileExplorerBlock() {
   ];
 
   return (
-    <div className="flex h-96 rounded-2xl bg-(--bg-primary) border border-(--border-subtle) overflow-hidden">
+    <div className="atom-u-flex atom-u-h-96 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden">
       {/* Sidebar Tree */}
-      <div className="w-56 border-r border-(--border-subtle) p-3 bg-(--bg-secondary)/40">
-        <div className="text-xs font-bold text-(--text-muted) mb-2">PROJECT ROOT</div>
-        <div className="space-y-1 text-xs">
-          <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-(--bg-primary) font-semibold">
-            <Folder className="w-4 h-4 text-amber-500 fill-amber-500/20" />
+      <div className="atom-u-md-w-56 atom-u-border-r atom-u-border-border-subtle atom-u-p-3 atom-u-bg-bg-secondary-40">
+        <div className="atom-u-text-xs atom-u-font-bold atom-u-text-text-muted atom-u-mb-2">PROJECT ROOT</div>
+        <div className="atom-u-space-y-1 atom-u-text-xs">
+          <div className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-p-1-5 atom-u-rounded-radius-sm atom-u-bg-bg-primary atom-u-font-semibold">
+            <Folder className="atom-u-w-4 atom-u-h-4 atom-u-text-color-warning" />
             <span>src</span>
           </div>
         </div>
       </div>
       {/* File List */}
-      <div className="flex-1 p-4">
-        <div className="grid grid-cols-3 gap-3">
+      <div className="atom-u-flex-1 atom-u-p-4">
+        <div className="atom-u-grid atom-u-grid-cols-2 atom-u-gap-3">
           {files.map(f => (
-            <div key={f.name} onClick={() => setSelectedFile(f.name)} className={\`p-3 rounded-xl border cursor-pointer \${selectedFile === f.name ? 'border-(--accent-primary) bg-(--accent-primary)/5' : 'border-(--border-subtle)'}\`}>
-              <div className="text-sm font-semibold">{f.name}</div>
-              <div className="text-xs text-(--text-muted)">{f.size}</div>
+            <div key={f.name} onClick={() => setSelectedFile(f.name)} className={\`atom-u-p-3 atom-u-rounded-radius atom-u-border atom-u-cursor-pointer \${selectedFile === f.name ? 'atom-u-border-accent-primary atom-u-bg-accent-primary-10' : 'atom-u-border-border-subtle'}\`}>
+              <div className="atom-u-text-sm atom-u-font-semibold">{f.name}</div>
+              <div className="atom-u-text-xs atom-u-text-text-muted">{f.size}</div>
             </div>
           ))}
         </div>
@@ -527,14 +530,17 @@ export function FileExplorerBlock() {
     </div>
   );
 }`,
-      htmlCss: `<div class="atom-file-explorer">
-  <aside class="folder-tree">
-    <div class="tree-item active"><span class="folder-icon">📁</span> src</div>
+      htmlCss: `<div class="atom-card atom-u-flex atom-u-h-96 atom-u-overflow-hidden">
+  <aside class="atom-u-md-w-56 atom-u-border-r atom-u-border-border-subtle atom-u-p-3 atom-u-bg-bg-secondary-40">
+    <div class="atom-u-text-xs atom-u-font-bold atom-u-text-text-muted atom-u-mb-2">PROJECT ROOT</div>
+    <div class="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-p-1-5 atom-u-rounded-radius-sm atom-u-bg-bg-primary atom-u-font-semibold atom-u-text-xs">src</div>
   </aside>
-  <main class="file-grid">
-    <div class="file-card selected">
-      <span class="file-icon">📄</span>
-      <span class="file-name">tokens.json</span>
+  <main class="atom-u-flex-1 atom-u-p-4">
+    <div class="atom-u-grid atom-u-grid-cols-2 atom-u-gap-3">
+      <div class="atom-u-p-3 atom-u-rounded-radius atom-u-border atom-u-border-accent-primary atom-u-bg-accent-primary-10 atom-u-cursor-pointer">
+        <div class="atom-u-text-sm atom-u-font-semibold">tokens.json</div>
+        <div class="atom-u-text-xs atom-u-text-text-muted">14.2 KB</div>
+      </div>
     </div>
   </main>
 </div>`

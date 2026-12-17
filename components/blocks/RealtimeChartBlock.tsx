@@ -1,15 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useLocale } from 'next-intl';
-import { Card, Button, Badge } from '../ui';
-import {
-  Play,
-  Pause,
-  TrendingUp,
-  TrendingDown,
-  Activity,
-} from 'lucide-react';
+import { Card, Button } from '../ui';
+import { Play, Pause } from 'lucide-react';
 
 interface ChartPoint {
   time: string;
@@ -32,9 +25,28 @@ const INITIAL_POINTS: ChartPoint[] = [
   { time: '09:45', price: 85300, high: 85600, low: 84600, volume: 6200 },
 ];
 
-export function RealtimeChartBlock() {
-  const rawLocale = useLocale();
-  const locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+
+type BlockLocale = 'ko' | 'en' | 'ja';
+
+/**
+ * Locale for block copy without a framework i18n dependency: pass
+ * `locale` explicitly, or it follows <html lang> / the browser language
+ * after mount (initial render uses 'ko', the system default).
+ */
+function useBlockLocale(localeProp?: BlockLocale): BlockLocale {
+  const [detected, setDetected] = useState<BlockLocale>('ko');
+  useEffect(() => {
+    if (localeProp) return;
+    const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    if (lang.startsWith('ja')) setDetected('ja');
+    else if (lang.startsWith('en')) setDetected('en');
+    else if (lang.startsWith('ko')) setDetected('ko');
+  }, [localeProp]);
+  return localeProp ?? detected;
+}
+
+export function RealtimeChartBlock({ locale: localeProp }: { locale?: BlockLocale } = {}) {
+  const locale = useBlockLocale(localeProp);
   const t = {
     ko: {
       pause: '일시정지',
@@ -111,31 +123,31 @@ export function RealtimeChartBlock() {
   const pointsPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.price)}`).join(' ');
 
   return (
-    <Card className="overflow-hidden bg-(--bg-primary) border border-(--border-subtle) transition-colors">
+    <Card className="atom-u-overflow-hidden atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-transition-colors">
       {/* 1. Header: Minimalist Price & Controls */}
-      <div className="p-4 sm:p-5 border-b border-(--border-subtle) flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="atom-u-p-4 atom-u-sm-p-5 atom-u-border-b atom-u-border-border-subtle atom-u-flex atom-u-flex-col atom-u-sm-flex-row atom-u-sm-items-center atom-u-justify-between atom-u-gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-0.5">
-            <span className="font-mono text-xs font-semibold text-(--text-secondary)">KRW-ATOM</span>
-            <span className={`text-xs font-mono font-medium ${isPositive ? 'text-(--atom-color-success) dark:text-(--atom-color-success)' : 'text-(--atom-color-destructive) dark:text-(--atom-color-destructive)'}`}>
+          <div className="atom-u-flex atom-u-items-center atom-u-gap-2 atom-u-mb-0-5">
+            <span className="atom-u-font-mono atom-u-text-xs atom-u-font-semibold atom-u-text-text-secondary">KRW-ATOM</span>
+            <span className={`atom-u-text-xs atom-u-font-mono atom-u-font-medium ${isPositive ? 'atom-u-text-color-success' : 'atom-u-text-color-destructive'}`}>
               {isPositive ? '+' : ''}{pctDiff}%
             </span>
           </div>
-          <div className="text-xl font-bold tracking-tight text-(--text-primary)">
+          <div className="atom-u-text-xl atom-u-font-bold atom-u-tracking-tight atom-u-text-text-primary">
             ₩{currentPoint.price.toLocaleString()}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
           {/* Timeframe Button Group */}
-          <div className="flex rounded-(--radius-sm) border border-(--border-subtle) p-0.5 text-xs bg-(--bg-secondary)">
+          <div className="atom-u-flex atom-u-rounded-radius-sm atom-u-border atom-u-border-border-subtle atom-u-p-0-5 atom-u-text-xs atom-u-bg-bg-secondary">
             {(['1m', '5m', '1h', '1d'] as const).map((tf) => (
               <Button
                 key={tf}
                 variant={timeframe === tf ? 'primary' : 'ghost'}
                 size="sm"
                 onClick={() => setTimeframe(tf)}
-                className="px-2 py-0.5 text-xs h-auto"
+                className="atom-u-px-2 atom-u-py-0-5 atom-u-text-xs atom-u-h-auto"
               >
                 {tf}
               </Button>
@@ -143,12 +155,12 @@ export function RealtimeChartBlock() {
           </div>
 
           {/* Type Button Group */}
-          <div className="flex rounded-(--radius-sm) border border-(--border-subtle) p-0.5 text-xs bg-(--bg-secondary)">
+          <div className="atom-u-flex atom-u-rounded-radius-sm atom-u-border atom-u-border-border-subtle atom-u-p-0-5 atom-u-text-xs atom-u-bg-bg-secondary">
             <Button
               variant={chartType === 'line' ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => setChartType('line')}
-              className="px-2 py-0.5 text-xs h-auto"
+              className="atom-u-px-2 atom-u-py-0-5 atom-u-text-xs atom-u-h-auto"
             >
               Line
             </Button>
@@ -156,7 +168,7 @@ export function RealtimeChartBlock() {
               variant={chartType === 'candle' ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => setChartType('candle')}
-              className="px-2 py-0.5 text-xs h-auto"
+              className="atom-u-px-2 atom-u-py-0-5 atom-u-text-xs atom-u-h-auto"
             >
               Candle
             </Button>
@@ -169,19 +181,19 @@ export function RealtimeChartBlock() {
             onClick={() => setIsPlaying(!isPlaying)}
             aria-label={isPlaying ? t.pauseStream : t.resumeStream}
             title={isPlaying ? t.pauseStream : t.resumeStream}
-            className="px-2.5 py-1 text-xs h-auto flex items-center gap-1.5"
+            className="atom-u-px-2-5 atom-u-py-1 atom-u-text-xs atom-u-h-auto atom-u-flex atom-u-items-center atom-u-gap-1-5"
           >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span className="text-xs font-medium">{isPlaying ? t.pause : t.play}</span>
+            {isPlaying ? <Pause className="atom-u-w-3-5 atom-u-h-3-5" /> : <Play className="atom-u-w-3-5 atom-u-h-3-5" />}
+            <span className="atom-u-text-xs atom-u-font-medium">{isPlaying ? t.pause : t.play}</span>
           </Button>
         </div>
       </div>
 
       {/* 2. Pure SVG Canvas (Zero-dependency, Token-based) */}
-      <div className="p-4 sm:p-5">
-        <div className="relative w-full h-56">
+      <div className="atom-u-p-4 atom-u-sm-p-5">
+        <div className="atom-u-relative atom-u-w-full atom-u-h-56">
           <svg
-            className="w-full h-full overflow-visible"
+            className="atom-u-w-full atom-u-h-full atom-u-overflow-visible"
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             preserveAspectRatio="none"
           >
@@ -223,7 +235,7 @@ export function RealtimeChartBlock() {
                 fill="var(--bg-primary)"
                 stroke="var(--accent-primary)"
                 strokeWidth="2"
-                className="cursor-pointer transition-all"
+                className="atom-u-cursor-pointer atom-u-transition-all"
                 onMouseEnter={() => setHoveredPoint(d)}
               />
             ))}
@@ -231,35 +243,35 @@ export function RealtimeChartBlock() {
 
           {hoveredPoint && (
             <div
-              className="absolute top-2 pointer-events-none transform -translate-x-1/2 bg-(--bg-primary) px-2.5 py-1 rounded-(--radius-sm) border border-(--border-strong) text-xs"
+              className="atom-u-absolute atom-u-top-2 atom-u-pointer-events-none atom-u-translate-x-1-2 atom-u-bg-bg-primary atom-u-px-2-5 atom-u-py-1 atom-u-rounded-radius-sm atom-u-border atom-u-border-border-strong atom-u-text-xs"
               style={{
                 left: `${(data.indexOf(hoveredPoint) / (data.length - 1)) * 100}%`,
               }}
             >
-              <div className="font-semibold text-(--text-primary)">₩{hoveredPoint.price.toLocaleString()}</div>
-              <div className="text-[11px] text-(--text-secondary)">{hoveredPoint.time} · Vol: {hoveredPoint.volume}</div>
+              <div className="atom-u-font-semibold atom-u-text-text-primary">₩{hoveredPoint.price.toLocaleString()}</div>
+              <div className="atom-u-text-11px atom-u-text-text-secondary">{hoveredPoint.time} · Vol: {hoveredPoint.volume}</div>
             </div>
           )}
         </div>
       </div>
 
       {/* 3. Metrics Summary Strip: Clean Monochrome */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-(--border-subtle) divide-x divide-(--border-subtle) text-xs">
-        <div className="p-3 px-4">
-          <div className="text-[11px] text-(--text-muted)">24h High</div>
-          <div className="font-mono text-xs text-(--text-primary) mt-0.5">₩{maxPrice.toFixed(0)}</div>
+      <div className="atom-u-grid atom-u-grid-cols-2 atom-u-sm-grid-cols-4 atom-u-border-t atom-u-border-border-subtle atom-u-divide-x-subtle atom-u-text-xs">
+        <div className="atom-u-p-3 atom-u-px-4">
+          <div className="atom-u-text-11px atom-u-text-text-muted">24h High</div>
+          <div className="atom-u-font-mono atom-u-text-xs atom-u-text-text-primary atom-u-mt-0-5">₩{maxPrice.toFixed(0)}</div>
         </div>
-        <div className="p-3 px-4">
-          <div className="text-[11px] text-(--text-muted)">24h Low</div>
-          <div className="font-mono text-xs text-(--text-primary) mt-0.5">₩{minPrice.toFixed(0)}</div>
+        <div className="atom-u-p-3 atom-u-px-4">
+          <div className="atom-u-text-11px atom-u-text-text-muted">24h Low</div>
+          <div className="atom-u-font-mono atom-u-text-xs atom-u-text-text-primary atom-u-mt-0-5">₩{minPrice.toFixed(0)}</div>
         </div>
-        <div className="p-3 px-4">
-          <div className="text-[11px] text-(--text-muted)">24h Volume</div>
-          <div className="font-mono text-xs text-(--text-primary) mt-0.5">38,420 ATOM</div>
+        <div className="atom-u-p-3 atom-u-px-4">
+          <div className="atom-u-text-11px atom-u-text-text-muted">24h Volume</div>
+          <div className="atom-u-font-mono atom-u-text-xs atom-u-text-text-primary atom-u-mt-0-5">38,420 ATOM</div>
         </div>
-        <div className="p-3 px-4">
-          <div className="text-[11px] text-(--text-muted)">Change</div>
-          <div className={`font-mono text-xs mt-0.5 ${isPositive ? 'text-(--atom-color-success) dark:text-(--atom-color-success)' : 'text-(--atom-color-destructive) dark:text-(--atom-color-destructive)'}`}>
+        <div className="atom-u-p-3 atom-u-px-4">
+          <div className="atom-u-text-11px atom-u-text-text-muted">Change</div>
+          <div className={`atom-u-font-mono atom-u-text-xs atom-u-mt-0-5 ${isPositive ? 'atom-u-text-color-success' : 'atom-u-text-color-destructive'}`}>
             {isPositive ? '+' : ''}{priceDiff.toLocaleString()} {t.currencyUnit}
           </div>
         </div>

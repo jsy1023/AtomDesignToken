@@ -72,7 +72,7 @@ npx atomsystem add realtime-chart
 | `npx atomsystem studio` | ローカル Studio・コードプレビュー・Docs 起動（`http://localhost:4000`） |
 | `npx atomsystem skill install` | Cursor / Claude Code / Antigravity 用 Agent Skill インストール |
 | `npx atomsystem build:tokens` | `tokens/tokens.json` を `css/atom-ui.css` へコンパイル |
-| `npx atomsystem add <name>` | 検証済みコンポーネントやブロックをプロジェクトへ追加 |
+| `npx atomsystem add <name> [--force]` | 検証済みコンポーネントやブロックをプロジェクトへ追加（既存ファイルは `--force` なしでは保持） |
 | `npx atomsystem list` | 利用可能なコンポーネント・ブロック一覧を表示 |
 | `npx atomsystem manifest` | `atom.manifest.json` 契約を生成（`--check` で studio/プロジェクトの drift と `templates/*.template.json` 参照を検証） |
 | `npx atomsystem plan --check <file>` | composition plan を manifest に対して検証（`--code` で React JSX 生成、`--figma` で組み立て dry-run、`--fix` で安全なマッピングを自動修正） |

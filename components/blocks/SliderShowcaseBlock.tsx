@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useLocale } from 'next-intl';
+import React, { useState, useEffect } from 'react';
 import { Card, Button, Slider } from '../ui';
 import {
   Users,
@@ -12,9 +11,28 @@ import {
 
 type Locale = 'ko' | 'en' | 'ja';
 
-export function SliderShowcaseBlock() {
-  const rawLocale = useLocale();
-  const locale: Locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+
+type BlockLocale = 'ko' | 'en' | 'ja';
+
+/**
+ * Locale for block copy without a framework i18n dependency: pass
+ * `locale` explicitly, or it follows <html lang> / the browser language
+ * after mount (initial render uses 'ko', the system default).
+ */
+function useBlockLocale(localeProp?: BlockLocale): BlockLocale {
+  const [detected, setDetected] = useState<BlockLocale>('ko');
+  useEffect(() => {
+    if (localeProp) return;
+    const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    if (lang.startsWith('ja')) setDetected('ja');
+    else if (lang.startsWith('en')) setDetected('en');
+    else if (lang.startsWith('ko')) setDetected('ko');
+  }, [localeProp]);
+  return localeProp ?? detected;
+}
+
+export function SliderShowcaseBlock({ locale: localeProp }: { locale?: BlockLocale } = {}) {
+  const locale = useBlockLocale(localeProp);
   const [teamMembers, setTeamMembers] = useState<number>(15);
   const [storageGb, setStorageGb] = useState<number>(200);
   const [computeUnits, setComputeUnits] = useState<number>(4);
@@ -43,18 +61,18 @@ export function SliderShowcaseBlock() {
   };
 
   return (
-    <Card className="overflow-hidden transition-colors">
-      <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <Card className="atom-u-overflow-hidden atom-u-transition-colors">
+      <div className="atom-u-p-5 atom-u-sm-p-6 atom-u-grid atom-u-grid-cols-1 atom-u-lg-grid-cols-12 atom-u-gap-6">
         {/* Sliders Input Panel composed with UI Slider */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="atom-u-lg-col-span-7 atom-u-space-y-5">
           {/* Slider 1: Team Members */}
-          <div className="space-y-2">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-(--text-primary) flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-(--accent-primary)" />
+          <div className="atom-u-space-y-2">
+            <div className="atom-u-flex atom-u-justify-between atom-u-items-center atom-u-text-xs">
+              <span className="atom-u-font-medium atom-u-text-text-primary atom-u-flex atom-u-items-center atom-u-gap-1-5">
+                <Users className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />
                 <span>{t.teamMembers}</span>
               </span>
-              <span className="font-mono font-semibold text-xs px-2 py-0.5 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-secondary)">
+              <span className="atom-u-font-mono atom-u-font-semibold atom-u-text-xs atom-u-px-2 atom-u-py-0-5 atom-u-rounded-radius-sm atom-u-border atom-u-border-border-subtle atom-u-bg-bg-secondary">
                 {t.membersBadge}
               </span>
             </div>
@@ -64,20 +82,20 @@ export function SliderShowcaseBlock() {
               value={teamMembers}
               onChange={(val) => setTeamMembers(val)}
             />
-            <div className="flex justify-between text-[11px] text-(--text-secondary)">
+            <div className="atom-u-flex atom-u-justify-between atom-u-text-11px atom-u-text-text-secondary">
               <span>{t.minMembers}</span>
               <span>{t.maxMembers}</span>
             </div>
           </div>
 
           {/* Slider 2: Storage */}
-          <div className="space-y-2">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-(--text-primary) flex items-center gap-1.5">
-                <HardDrive className="w-3.5 h-3.5 text-(--accent-primary)" />
+          <div className="atom-u-space-y-2">
+            <div className="atom-u-flex atom-u-justify-between atom-u-items-center atom-u-text-xs">
+              <span className="atom-u-font-medium atom-u-text-text-primary atom-u-flex atom-u-items-center atom-u-gap-1-5">
+                <HardDrive className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />
                 <span>{t.cloudStorage}</span>
               </span>
-              <span className="font-mono font-semibold text-xs px-2 py-0.5 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-secondary)">
+              <span className="atom-u-font-mono atom-u-font-semibold atom-u-text-xs atom-u-px-2 atom-u-py-0-5 atom-u-rounded-radius-sm atom-u-border atom-u-border-border-subtle atom-u-bg-bg-secondary">
                 {storageGb} GB
               </span>
             </div>
@@ -88,20 +106,20 @@ export function SliderShowcaseBlock() {
               value={storageGb}
               onChange={(val) => setStorageGb(val)}
             />
-            <div className="flex justify-between text-[11px] text-(--text-secondary)">
+            <div className="atom-u-flex atom-u-justify-between atom-u-text-11px atom-u-text-text-secondary">
               <span>10 GB</span>
               <span>1 TB</span>
             </div>
           </div>
 
           {/* Slider 3: Compute */}
-          <div className="space-y-2">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-(--text-primary) flex items-center gap-1.5">
-                <Cpu className="w-3.5 h-3.5 text-(--accent-primary)" />
+          <div className="atom-u-space-y-2">
+            <div className="atom-u-flex atom-u-justify-between atom-u-items-center atom-u-text-xs">
+              <span className="atom-u-font-medium atom-u-text-text-primary atom-u-flex atom-u-items-center atom-u-gap-1-5">
+                <Cpu className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />
                 <span>{t.buildCores}</span>
               </span>
-              <span className="font-mono font-semibold text-xs px-2 py-0.5 rounded-(--radius-sm) border border-(--border-subtle) bg-(--bg-secondary)">
+              <span className="atom-u-font-mono atom-u-font-semibold atom-u-text-xs atom-u-px-2 atom-u-py-0-5 atom-u-rounded-radius-sm atom-u-border atom-u-border-border-subtle atom-u-bg-bg-secondary">
                 {computeUnits} Core
               </span>
             </div>
@@ -111,7 +129,7 @@ export function SliderShowcaseBlock() {
               value={computeUnits}
               onChange={(val) => setComputeUnits(val)}
             />
-            <div className="flex justify-between text-[11px] text-(--text-secondary)">
+            <div className="atom-u-flex atom-u-justify-between atom-u-text-11px atom-u-text-text-secondary">
               <span>1 Core</span>
               <span>16 Core</span>
             </div>
@@ -119,35 +137,35 @@ export function SliderShowcaseBlock() {
         </div>
 
         {/* Calculation Summary Card composed with Card & Button */}
-        <Card className="lg:col-span-5 p-5 bg-(--bg-secondary)/30 flex flex-col justify-between space-y-4">
-          <div className="space-y-2.5 text-xs">
-            <div className="font-semibold text-(--text-primary)">{t.costBreakdown}</div>
-            <div className="flex justify-between text-(--text-secondary)">
+        <Card className="atom-u-lg-col-span-5 atom-u-p-5 atom-u-bg-bg-secondary-30 atom-u-flex atom-u-flex-col atom-u-justify-between atom-u-space-y-4">
+          <div className="atom-u-space-y-2-5 atom-u-text-xs">
+            <div className="atom-u-font-semibold atom-u-text-text-primary">{t.costBreakdown}</div>
+            <div className="atom-u-flex atom-u-justify-between atom-u-text-text-secondary">
               <span>{t.teamSeats}</span>
-              <span className="font-medium text-(--text-primary)">₩{memberCost.toLocaleString()}</span>
+              <span className="atom-u-font-medium atom-u-text-text-primary">₩{memberCost.toLocaleString()}</span>
             </div>
-            <div className="flex justify-between text-(--text-secondary)">
+            <div className="atom-u-flex atom-u-justify-between atom-u-text-text-secondary">
               <span>{t.storageRow}</span>
-              <span className="font-medium text-(--text-primary)">₩{storageCost.toLocaleString()}</span>
+              <span className="atom-u-font-medium atom-u-text-text-primary">₩{storageCost.toLocaleString()}</span>
             </div>
-            <div className="flex justify-between text-(--text-secondary)">
+            <div className="atom-u-flex atom-u-justify-between atom-u-text-text-secondary">
               <span>{t.coresRow}</span>
-              <span className="font-medium text-(--text-primary)">₩{computeCost.toLocaleString()}</span>
+              <span className="atom-u-font-medium atom-u-text-text-primary">₩{computeCost.toLocaleString()}</span>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-(--border-subtle)">
-            <div className="text-[11px] text-(--text-secondary)">{t.estimatedMonthly}</div>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-bold tracking-tight text-(--text-primary)">
+          <div className="atom-u-pt-3 atom-u-border-t atom-u-border-border-subtle">
+            <div className="atom-u-text-11px atom-u-text-text-secondary">{t.estimatedMonthly}</div>
+            <div className="atom-u-flex atom-u-items-baseline atom-u-gap-1 atom-u-mt-0-5">
+              <span className="atom-u-text-2xl atom-u-font-bold atom-u-tracking-tight atom-u-text-text-primary">
                 ₩{totalCost.toLocaleString()}
               </span>
-              <span className="text-xs text-(--text-secondary)">{t.perMonth}</span>
+              <span className="atom-u-text-xs atom-u-text-text-secondary">{t.perMonth}</span>
             </div>
             <Button
               variant="primary"
               size="md"
-              className="w-full mt-3 text-xs"
+              className="atom-u-w-full atom-u-mt-3 atom-u-text-xs"
             >
               {t.downloadQuote}
             </Button>

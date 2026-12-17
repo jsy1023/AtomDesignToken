@@ -73,19 +73,19 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
   const renderBlock = () => {
     switch (block.id) {
       case 'realtime-chart':
-        return <RealtimeChartBlock />;
+        return <RealtimeChartBlock locale={locale} />;
       case 'interactive-chat':
-        return <InteractiveChatBlock />;
+        return <InteractiveChatBlock locale={locale} />;
       case 'card-list':
-        return <CardListBlock />;
+        return <CardListBlock locale={locale} />;
       case 'interactive-slider':
-        return <SliderShowcaseBlock />;
+        return <SliderShowcaseBlock locale={locale} />;
       case 'pricing-table':
-        return <PricingPlanBlock />;
+        return <PricingPlanBlock locale={locale} />;
       case 'metric-stats':
-        return <MetricStatsBlock />;
+        return <MetricStatsBlock locale={locale} />;
       case 'file-explorer':
-        return <FileExplorerBlock />;
+        return <FileExplorerBlock locale={locale} />;
       default:
         return null;
     }

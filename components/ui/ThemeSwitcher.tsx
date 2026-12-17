@@ -356,7 +356,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
         className={`atom-u-fixed atom-u-bottom-5 atom-u-right-5 atom-u-flex atom-u-flex-col atom-u-items-end atom-u-gap-2 ${className}`}
       >
         {floatingOpen && (
-          <Card className="atom-u-w-80 atom-u-p-3-5 atom-u- atom-u-border atom-u-border-border-strong atom-u-bg-bg-primary atom-u-space-y-3">
+          <Card className="atom-u-w-80 atom-u-p-3-5 atom-u-border atom-u-border-border-strong atom-u-bg-bg-primary atom-u-space-y-3">
             <div className="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-pb-2 atom-u-border-b atom-u-border-border-subtle">
               <span className="atom-u-text-xs atom-u-font-bold atom-u-text-text-primary atom-u-flex atom-u-items-center atom-u-gap-1-5">
                 <Palette className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-accent-primary" />
@@ -568,7 +568,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
           variant="primary"
           size={size === 'lg' ? 'lg' : 'md'}
           onClick={() => setFloatingOpen((prev) => !prev)}
-          className="atom-u-rounded-full atom-u- atom-u-gap-2"
+          className="atom-u-rounded-full atom-u-gap-2"
         >
           <Palette className="atom-u-w-4 atom-u-h-4" />
           <span className="atom-u-text-xs atom-u-font-semibold">{currentTheme?.name || 'Theme'}</span>

@@ -64,6 +64,40 @@ describe('componentScaffold', () => {
     }
   });
 
+  it('generates atom CSS classes only, so no-Tailwind projects render styled', () => {
+    const valid = validateSubmissionSpec({
+      id: 'status-pill',
+      name: 'Status Pill',
+      category: 'Feedback',
+      description: 'Compact semantic status pill',
+      types: [{ id: 'soft', name: 'Soft', whenToUse: 'Inline status labels' }],
+      variables: [
+        {
+          id: 'primary',
+          name: 'Primary',
+          tokenBindings: { background: '--atom-color-primary-subtle' },
+        },
+      ],
+    });
+    expect(valid.valid).toBe(true);
+    if (!valid.valid) return;
+    const tsx = generateComponentTsx(valid.spec);
+    // Bare Tailwind utilities are undefined in the default no-Tailwind mode.
+    expect(tsx).not.toMatch(
+      /(?<![-\w])(?:text-(?:xs|sm|base)|px-[\d.]+|py-[\d.]+|gap-[\d.]+|inline-flex|items-center|font-(?:medium|semibold)|transition-all|shrink-0|min-w-0|flex-1|leading-tight|opacity-85|mt-0\.5)(?![-\w])/
+    );
+    // Every atom-u utility the scaffold emits must exist in the shipped CSS,
+    // otherwise the generated component is silently unstyled after submit.
+    const css = fs.readFileSync(path.join(process.cwd(), 'css/atom-ui.css'), 'utf-8');
+    const used = new Set(tsx.match(/atom-u-[a-z0-9-]+/g) ?? []);
+    expect(used.size).toBeGreaterThan(0);
+    for (const cls of used) {
+      expect(css, `${cls} missing from css/atom-ui.css`).toMatch(
+        new RegExp(`\\.${cls}(?=[\\s{,:])`)
+      );
+    }
+  });
+
   it('updates components/ui/index.ts barrel exports idempotently', () => {
     const uiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-barrel-'));
     tempDirs.push(uiDir);

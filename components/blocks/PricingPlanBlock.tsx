@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { useLocale } from 'next-intl';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Card, Button, Badge } from '../ui';
 import {
   Check,
@@ -104,33 +103,52 @@ const PRICING_COPY: Record<Locale, { title: string; subtitle: string; monthly: s
   },
 };
 
-export function PricingPlanBlock() {
-  const rawLocale = useLocale();
-  const locale: Locale = rawLocale === 'ko' || rawLocale === 'ja' || rawLocale === 'en' ? rawLocale : 'en';
+
+type BlockLocale = 'ko' | 'en' | 'ja';
+
+/**
+ * Locale for block copy without a framework i18n dependency: pass
+ * `locale` explicitly, or it follows <html lang> / the browser language
+ * after mount (initial render uses 'ko', the system default).
+ */
+function useBlockLocale(localeProp?: BlockLocale): BlockLocale {
+  const [detected, setDetected] = useState<BlockLocale>('ko');
+  useEffect(() => {
+    if (localeProp) return;
+    const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    if (lang.startsWith('ja')) setDetected('ja');
+    else if (lang.startsWith('en')) setDetected('en');
+    else if (lang.startsWith('ko')) setDetected('ko');
+  }, [localeProp]);
+  return localeProp ?? detected;
+}
+
+export function PricingPlanBlock({ locale: localeProp }: { locale?: BlockLocale } = {}) {
+  const locale = useBlockLocale(localeProp);
   const t = PRICING_COPY[locale];
   const tiers = useMemo(() => getTiers(locale), [locale]);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
 
   return (
-    <Card className="p-5 sm:p-6 transition-colors">
+    <Card className="atom-u-p-5 atom-u-sm-p-6 atom-u-transition-colors">
       {/* 1. Header & Billing Toggle (Using Button & Badge Component) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="atom-u-flex atom-u-flex-col atom-u-sm-flex-row atom-u-sm-items-center atom-u-justify-between atom-u-gap-4 atom-u-mb-6">
         <div>
-          <h3 className="text-base font-semibold text-(--text-primary)">
+          <h3 className="atom-u-text-base atom-u-font-semibold atom-u-text-text-primary">
             {t.title}
           </h3>
-          <p className="text-xs text-(--text-secondary) mt-0.5">
+          <p className="atom-u-text-xs atom-u-text-text-secondary atom-u-mt-0-5">
             {t.subtitle}
           </p>
         </div>
 
         {/* Billing Switch composed with Button components */}
-        <div className="flex items-center gap-1 p-0.5 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle) text-xs self-start sm:self-auto">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-1 atom-u-p-0-5 atom-u-rounded-radius-sm atom-u-bg-bg-secondary atom-u-border atom-u-border-border-subtle atom-u-text-xs atom-u-self-start atom-u-sm-self-auto">
           <Button
             size="sm"
             variant={billingCycle === 'monthly' ? 'primary' : 'ghost'}
             onClick={() => setBillingCycle('monthly')}
-            className="text-xs py-1 px-3 h-auto"
+            className="atom-u-text-xs atom-u-py-1 atom-u-px-3 atom-u-h-auto"
           >
             {t.monthly}
           </Button>
@@ -138,10 +156,10 @@ export function PricingPlanBlock() {
             size="sm"
             variant={billingCycle === 'annual' ? 'primary' : 'ghost'}
             onClick={() => setBillingCycle('annual')}
-            className="text-xs py-1 px-3 h-auto flex items-center gap-1"
+            className="atom-u-text-xs atom-u-py-1 atom-u-px-3 atom-u-h-auto atom-u-flex atom-u-items-center atom-u-gap-1"
           >
             <span>{t.annual}</span>
-            <Badge variant="success" className="text-xs px-1.5 py-0 font-bold">
+            <Badge variant="success" className="atom-u-text-xs atom-u-px-1-5 atom-u-py-0 atom-u-font-bold">
               -20%
             </Badge>
           </Button>
@@ -149,47 +167,47 @@ export function PricingPlanBlock() {
       </div>
 
       {/* 2. Three Column Pricing Cards composed with Card & Button */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="atom-u-grid atom-u-grid-cols-1 atom-u-md-grid-cols-3 atom-u-gap-4">
         {tiers.map((tier) => {
           const price = billingCycle === 'annual' ? tier.annualPrice : tier.monthlyPrice;
           return (
             <Card
               key={tier.id}
-              className={`p-5 flex flex-col justify-between transition-colors bg-(--bg-primary) ${
+              className={`atom-u-p-5 atom-u-flex atom-u-flex-col atom-u-justify-between atom-u-transition-colors atom-u-bg-bg-primary ${
                 tier.isPopular
-                  ? 'border-(--text-primary)'
-                  : 'border-(--border-subtle)'
+                  ? 'atom-u-border-text-primary'
+                  : 'atom-u-border-border-subtle'
               }`}
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-semibold text-sm text-(--text-primary)">{tier.name}</h4>
+                <div className="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-mb-2">
+                  <h4 className="atom-u-font-semibold atom-u-text-sm atom-u-text-text-primary">{tier.name}</h4>
                   {tier.badge && (
-                    <Badge variant="primary" className="text-xs">
+                    <Badge variant="primary" className="atom-u-text-xs">
                       {tier.badge}
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs text-(--text-secondary) mb-4 leading-relaxed">
+                <p className="atom-u-text-xs atom-u-text-text-secondary atom-u-mb-4 atom-u-leading-relaxed">
                   {tier.description}
                 </p>
 
-                <div className="flex items-baseline gap-1 mb-5">
-                  <span className="text-2xl font-bold tracking-tight text-(--text-primary)">
+                <div className="atom-u-flex atom-u-items-baseline atom-u-gap-1 atom-u-mb-5">
+                  <span className="atom-u-text-2xl atom-u-font-bold atom-u-tracking-tight atom-u-text-text-primary">
                     ₩{price.toLocaleString()}
                   </span>
-                  <span className="text-xs text-(--text-secondary)">{t.perMonth}</span>
+                  <span className="atom-u-text-xs atom-u-text-text-secondary">{t.perMonth}</span>
                 </div>
 
-                <div className="space-y-2.5 pt-4 border-t border-(--border-subtle) text-xs">
+                <div className="atom-u-space-y-2-5 atom-u-pt-4 atom-u-border-t atom-u-border-border-subtle atom-u-text-xs">
                   {tier.features.map((feat, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div key={idx} className="atom-u-flex atom-u-items-center atom-u-gap-2">
                       {feat.included ? (
-                        <Check className="w-3.5 h-3.5 text-(--atom-color-success) dark:text-(--atom-color-success) shrink-0" />
+                        <Check className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-color-success atom-u-shrink-0" />
                       ) : (
-                        <X className="w-3.5 h-3.5 text-(--text-muted) shrink-0 opacity-40" />
+                        <X className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-text-muted atom-u-shrink-0 atom-u-opacity-40" />
                       )}
-                      <span className={feat.included ? 'text-(--text-primary)' : 'text-(--text-muted) line-through opacity-60'}>
+                      <span className={feat.included ? 'atom-u-text-text-primary' : 'atom-u-text-text-muted atom-u-line-through atom-u-opacity-60'}>
                         {feat.text}
                       </span>
                     </div>
@@ -200,7 +218,7 @@ export function PricingPlanBlock() {
               <Button
                 variant={tier.isPopular ? 'primary' : 'secondary'}
                 size="md"
-                className="w-full mt-6 text-xs"
+                className="atom-u-w-full atom-u-mt-6 atom-u-text-xs"
               >
                 {tier.ctaText}
               </Button>
