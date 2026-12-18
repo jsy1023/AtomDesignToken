@@ -93,8 +93,8 @@ async function main() {
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
   console.log(`✅ Updated package.json version to ${nextVersion}`);
 
-  // 4. Update src/index.ts
-  const indexPath = path.join(ROOT_DIR, 'src', 'index.ts');
+  // 4. Update lib/version.ts (ATOM_VERSION single source)
+  const indexPath = path.join(ROOT_DIR, 'lib', 'version.ts');
   if (fs.existsSync(indexPath)) {
     let indexContent = fs.readFileSync(indexPath, 'utf-8');
     indexContent = indexContent.replace(
@@ -102,7 +102,7 @@ async function main() {
       `export const ATOM_VERSION = '${nextVersion}';`
     );
     fs.writeFileSync(indexPath, indexContent, 'utf-8');
-    console.log(`✅ Updated src/index.ts ATOM_VERSION to ${nextVersion}`);
+    console.log(`✅ Updated lib/version.ts ATOM_VERSION to ${nextVersion}`);
   }
 
   // 5. Update src/cli.ts

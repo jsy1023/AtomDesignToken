@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 import { useDialogFocus } from './keyboardNav';
+import { OverlayPortal } from './overlay';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
 export type OffcanvasPlacement = 'left' | 'right' | 'top' | 'bottom';
 export type OffcanvasSize = 'sm' | 'md' | 'lg' | 'full';
 
-export interface OffcanvasProps {
+export interface OffcanvasProps extends DataAttrs {
   /** Controlled open state. Omit for uncontrolled mode (see trigger/defaultIsOpen). */
   isOpen?: boolean;
   defaultIsOpen?: boolean;
@@ -31,11 +34,13 @@ export interface OffcanvasProps {
   backdropClassName?: string;
   inline?: boolean; // For Studio stage or documentation preview embedding
   componentType?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   value?: string;
   style?: React.CSSProperties;
 }
 
-export const Offcanvas: React.FC<OffcanvasProps> = ({
+export const Offcanvas = React.forwardRef<HTMLDivElement, OffcanvasProps>(function Offcanvas({
   isOpen: isOpenProp,
   defaultIsOpen = false,
   onClose,
@@ -44,6 +49,8 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   title,
   description,
   'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
   placement = 'right',
   size = 'md',
   showCloseButton = true,
@@ -55,10 +62,12 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   backdropClassName = '',
   inline = false,
   componentType,
+  locale,
   value,
   style,
-}) => {
-  const panelRef = useRef<HTMLDivElement>(null);
+  ...rest
+}, forwardedRef) {
+  const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
@@ -71,6 +80,14 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   const close = () => setOpen(false);
   // Inline previews are not modal: no focus trap, scroll lock, or Escape.
   useDialogFocus(panelRef, isOpen && !inline, close, closeOnEscape);
+  // The panel doubles as the focus-trap node, so the forwarded ref
+  // merges into the same node instead of replacing the internal one.
+  const setPanelNode = (el: HTMLDivElement | null) => {
+    setPanelRef(el);
+    if (typeof forwardedRef === 'function') forwardedRef(el);
+    else if (forwardedRef) forwardedRef.current = el;
+  };
+
 
   // Size mappings based on placement
   const sizeClasses: Record<OffcanvasPlacement, Record<OffcanvasSize, string>> = {
@@ -112,6 +129,8 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
   if (inline) {
     return (
       <div
+        ref={forwardedRef}
+        {...pickDataAttrs(rest)}
         className={`atom-u-w-full atom-u-max-w-md atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden atom-u-flex atom-u-flex-col atom-u-transition-all ${className}`}
         style={style}
         data-component="offcanvas"
@@ -140,7 +159,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
                 isIconOnly
                 onClick={close}
                 className="atom-u-p-1 atom-u-h-auto atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-shrink-0"
-                aria-label="닫기"
+                aria-label={atomLabels(locale).close}
               >
                 <X className="atom-u-w-4 atom-u-h-4" />
               </Button>
@@ -172,6 +191,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
         </Button>
       )}
       {isOpen && (
+    <OverlayPortal>
     <div className="atom-u-fixed atom-u-inset-0 atom-u-z-50 atom-u-flex atom-u-overflow-hidden">
       {/* Backdrop */}
       <div
@@ -182,12 +202,13 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
 
       {/* Slide-over Panel */}
       <div
-        ref={panelRef}
+        ref={setPanelNode}
+        {...pickDataAttrs(rest)}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        aria-label={title ? undefined : (ariaLabel ?? '다이얼로그')}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-labelledby={title ? titleId : ariaLabelledBy}
+        aria-label={title || ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).dialog)}
+        aria-describedby={[ariaDescribedBy, description ? descriptionId : undefined].filter(Boolean).join(' ') || undefined}
         tabIndex={-1}
         className={`atom-u-fixed atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-bg-bg-primary atom-u-border-border-subtle atom-u-overflow-hidden ${placementClasses[placement]} ${sizeClasses[placement][size]} ${className}`}
         style={style}
@@ -217,7 +238,7 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
                 isIconOnly
                 onClick={close}
                 className="atom-u-p-1-5 atom-u-h-auto atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-shrink-0 atom-u-rounded-radius-sm"
-                aria-label="닫기"
+                aria-label={atomLabels(locale).close}
               >
                 <X className="atom-u-w-4 atom-u-h-4" />
               </Button>
@@ -238,38 +259,43 @@ export const Offcanvas: React.FC<OffcanvasProps> = ({
         )}
       </div>
     </div>
+    </OverlayPortal>
       )}
     </>
   );
-};
+});
+Offcanvas.displayName = 'Offcanvas';
 
 // Compound Components for Modular Layouts
-export const OffcanvasHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
+export const OffcanvasHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({
   className = '',
   children,
   ...props
-}) => (
-  <div className={`atom-u-p-4 atom-u-border-b atom-u-border-border-subtle atom-u-flex atom-u-items-center atom-u-justify-between ${className}`} {...props}>
+}, ref) => (
+  <div ref={ref} className={`atom-u-p-4 atom-u-border-b atom-u-border-border-subtle atom-u-flex atom-u-items-center atom-u-justify-between ${className}`} {...props}>
     {children}
   </div>
-);
+));
+OffcanvasHeader.displayName = 'OffcanvasHeader';
 
-export const OffcanvasBody: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
+export const OffcanvasBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({
   className = '',
   children,
   ...props
-}) => (
-  <div className={`atom-u-flex-1 atom-u-overflow-y-auto atom-u-p-4 ${className}`} {...props}>
+}, ref) => (
+  <div ref={ref} className={`atom-u-flex-1 atom-u-overflow-y-auto atom-u-p-4 ${className}`} {...props}>
     {children}
   </div>
-);
+));
+OffcanvasBody.displayName = 'OffcanvasBody';
 
-export const OffcanvasFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
+export const OffcanvasFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({
   className = '',
   children,
   ...props
-}) => (
-  <div className={`atom-u-p-4 atom-u-border-t atom-u-border-border-subtle atom-u-bg-bg-secondary-30 atom-u-flex atom-u-items-center atom-u-justify-end atom-u-gap-2 ${className}`} {...props}>
+}, ref) => (
+  <div ref={ref} className={`atom-u-p-4 atom-u-border-t atom-u-border-border-subtle atom-u-bg-bg-secondary-30 atom-u-flex atom-u-items-center atom-u-justify-end atom-u-gap-2 ${className}`} {...props}>
     {children}
   </div>
-);
+));
+OffcanvasFooter.displayName = 'OffcanvasFooter';

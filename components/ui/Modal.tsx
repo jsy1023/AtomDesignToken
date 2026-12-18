@@ -1,9 +1,12 @@
 'use client';
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Button } from './Button';
 import { useDialogFocus } from './keyboardNav';
+import { OverlayPortal } from './overlay';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface ModalProps {
+export interface ModalProps extends DataAttrs {
   /** Controlled open state. Omit for uncontrolled mode (see trigger/defaultIsOpen). */
   isOpen?: boolean;
   /** Initial open state in uncontrolled mode. */
@@ -17,6 +20,13 @@ export interface ModalProps {
   /** Accessible name when no title is shown. */
   'aria-label'?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  /** Backdrop click closes. Set false for destructive confirmations or
+   * unsaved-input forms that must not dismiss accidentally. Default true. */
+  closeOnBackdrop?: boolean;
+  /** Escape closes. Same opt-out as closeOnBackdrop. Default true. */
+  closeOnEscape?: boolean;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
   children: React.ReactNode;
 }
@@ -29,7 +39,7 @@ const MODAL_SIZE_MAP: Record<NonNullable<ModalProps['size']>, string> = {
   '2xl': 'atom-modal-2xl',
 };
 
-export const Modal: React.FC<ModalProps> = ({
+export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(function Modal({
   isOpen: isOpenProp,
   defaultIsOpen = false,
   onClose,
@@ -37,11 +47,17 @@ export const Modal: React.FC<ModalProps> = ({
   trigger,
   title,
   'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
   size = 'md',
+  closeOnBackdrop = true,
+  closeOnEscape = true,
+  locale,
   className = '',
   children,
-}) => {
-  const panelRef = useRef<HTMLDivElement>(null);
+  ...rest
+}, forwardedRef) {
+  const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
   const titleId = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
   const isOpen = isOpenProp ?? uncontrolledOpen;
@@ -51,7 +67,15 @@ export const Modal: React.FC<ModalProps> = ({
     if (!next) onClose?.();
   };
   const close = () => setOpen(false);
-  useDialogFocus(panelRef, isOpen, close);
+  useDialogFocus(panelRef, isOpen, close, closeOnEscape);
+  // The panel doubles as the focus-trap node, so the forwarded ref
+  // merges into the same node instead of replacing the internal one.
+  const setPanelNode = (el: HTMLDivElement | null) => {
+    setPanelRef(el);
+    if (typeof forwardedRef === 'function') forwardedRef(el);
+    else if (forwardedRef) forwardedRef.current = el;
+  };
+
 
   return (
     <>
@@ -61,16 +85,19 @@ export const Modal: React.FC<ModalProps> = ({
         </Button>
       )}
       {isOpen && (
+    <OverlayPortal>
     <div
       className="atom-modal-overlay"
-      onClick={close}
+      onClick={closeOnBackdrop ? close : undefined}
     >
       <div
-        ref={panelRef}
+        ref={setPanelNode}
+        {...pickDataAttrs(rest)}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        aria-label={title ? undefined : (ariaLabel ?? '다이얼로그')}
+        aria-labelledby={title ? titleId : ariaLabelledBy}
+        aria-label={title || ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).dialog)}
+        aria-describedby={ariaDescribedBy}
         tabIndex={-1}
         className={`atom-card atom-modal-panel ${MODAL_SIZE_MAP[size]} ${className}`.trim()}
         onClick={(e) => e.stopPropagation()}
@@ -82,7 +109,7 @@ export const Modal: React.FC<ModalProps> = ({
             size="sm"
             isIconOnly
             onClick={close}
-            aria-label="닫기"
+            aria-label={atomLabels(locale).close}
             className="atom-modal-close"
           >
             ✕
@@ -91,7 +118,9 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="atom-modal-body">{children}</div>
       </div>
     </div>
+    </OverlayPortal>
       )}
     </>
   );
-};
+});
+Modal.displayName = 'Modal';

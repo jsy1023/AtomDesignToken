@@ -1,14 +1,30 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 import { calendarNavDate } from './keyboardNav';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface CalendarProps {
+export interface CalendarProps extends DataAttrs {
   /** Controlled selection. Omit for uncontrolled use (see defaultSelected). */
   selected?: Date;
   /** Initial selection when uncontrolled: picking a day highlights it
       itself, so generated screens without a parent state still work. */
   defaultSelected?: Date;
   onSelect?: (date: Date) => void;
+  /** Earliest selectable day (inclusive, by calendar day). Days before it
+      are disabled and month navigation stops at its month. */
+  min?: Date;
+  /** Latest selectable day (inclusive, by calendar day). */
+  max?: Date;
+  /** Individual unavailable days (holidays, sold-out dates), by calendar
+      day. Invalid entries are ignored. */
+  disabledDates?: Date[];
+  /** Group name override — name each calendar when a screen has two
+      (depart/return) so a screen reader can tell them apart.
+      Defaults to the locale calendar string. */
+  'aria-label'?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
@@ -18,6 +34,46 @@ const sameDay = (a: Date, b: Date) =>
 /** An invalid Date (e.g. from parsing bad input) counts as no selection. */
 export function validCalendarDate(date?: Date): Date | undefined {
   return date && Number.isFinite(date.getTime()) ? date : undefined;
+}
+
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/** Effective [min, max] day bounds; an inverted pair reads as the range
+    between them rather than disabling every day (plan validation rejects
+    inverted ranges outright). */
+function calendarBounds(min?: Date, max?: Date): { lo?: Date; hi?: Date } {
+  let lo = validCalendarDate(min) ? dayStart(min!) : undefined;
+  let hi = validCalendarDate(max) ? dayStart(max!) : undefined;
+  if (lo && hi && lo.getTime() > hi.getTime()) [lo, hi] = [hi, lo];
+  return { lo, hi };
+}
+
+/**
+ * Whether a day is unselectable under min/max/disabledDates, compared by
+ * calendar day so a min of "Dec 10 15:00" still allows Dec 10.
+ */
+export function isCalendarDateDisabled(
+  date: Date,
+  min?: Date,
+  max?: Date,
+  disabledDates?: Date[],
+): boolean {
+  const day = dayStart(date).getTime();
+  const { lo, hi } = calendarBounds(min, max);
+  if (lo && day < lo.getTime()) return true;
+  if (hi && day > hi.getTime()) return true;
+  return (disabledDates ?? []).some((d) => {
+    const valid = validCalendarDate(d);
+    return !!valid && sameDay(valid, date);
+  });
+}
+
+/** Clamp a date into the min/max range (by calendar day). */
+export function clampCalendarDate(date: Date, min?: Date, max?: Date): Date {
+  const { lo, hi } = calendarBounds(min, max);
+  if (lo && dayStart(date).getTime() < lo.getTime()) return lo;
+  if (hi && dayStart(date).getTime() > hi.getTime()) return hi;
+  return date;
 }
 
 /**
@@ -36,14 +92,19 @@ export function calendarViewDateForSelectedChange(
   return next;
 }
 
-export const Calendar: React.FC<CalendarProps> = ({ selected, defaultSelected, onSelect, className = '' }) => {
+export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calendar({ selected, defaultSelected, onSelect, min, max, disabledDates, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, locale, className = '', ...rest }, ref) {
+  const labels = atomLabels(locale);
   const [uncontrolledSelected, setUncontrolledSelected] = useState<Date | undefined>(
     () => validCalendarDate(defaultSelected),
   );
   const validSelected = validCalendarDate(selected === undefined ? uncontrolledSelected : selected);
-  const [currentDate, setCurrentDate] = useState(validSelected || new Date());
+  const isDisabled = (d: Date) => isCalendarDateDisabled(d, min, max, disabledDates);
+  // Open inside the selectable range: a booking calendar whose min is next
+  // month must not open on this month with every day disabled.
+  const initialDate = clampCalendarDate(validSelected || new Date(), min, max);
+  const [currentDate, setCurrentDate] = useState(initialDate);
   // Roving focus: one tab stop for the whole grid, arrows move within it.
-  const [focusedDate, setFocusedDate] = useState(validSelected || new Date());
+  const [focusedDate, setFocusedDate] = useState(initialDate);
   const dayRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocus = useRef(false);
   const previousSelectedTime = useRef(validSelected?.getTime());
@@ -55,8 +116,9 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, defaultSelected, o
     const next = calendarViewDateForSelectedChange(previousSelectedTime.current, selected);
     previousSelectedTime.current = validCalendarDate(selected)?.getTime();
     if (!next) return;
-    setCurrentDate(next);
-    setFocusedDate(next);
+    const clamped = clampCalendarDate(next, min, max);
+    setCurrentDate(clamped);
+    setFocusedDate(clamped);
   }, [selected]);
 
   const year = currentDate.getFullYear();
@@ -72,19 +134,41 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, defaultSelected, o
     dayRefs.current.get(focusedDate.toDateString())?.focus();
   }, [focusedDate]);
 
+  const { lo, hi } = calendarBounds(min, max);
+  const canPrevMonth = !lo || new Date(year, month, 0).getTime() >= lo.getTime();
+  const canNextMonth = !hi || new Date(year, month + 1, 1).getTime() <= hi.getTime();
+
   const moveMonth = (delta: number) => {
+    if (delta < 0 && !canPrevMonth) return;
+    if (delta > 0 && !canNextMonth) return;
     const target = new Date(year, month + delta, 1);
     const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
     setCurrentDate(target);
     setFocusedDate(
-      new Date(target.getFullYear(), target.getMonth(), Math.min(focusedDate.getDate(), lastDay)),
+      clampCalendarDate(
+        new Date(target.getFullYear(), target.getMonth(), Math.min(focusedDate.getDate(), lastDay)),
+        min,
+        max,
+      ),
     );
   };
 
   const handleDayKeyDown = (e: React.KeyboardEvent, d: Date) => {
-    const next = calendarNavDate(e.key, d, e.shiftKey);
-    if (!next) return;
+    const navTarget = calendarNavDate(e.key, d, e.shiftKey);
+    if (!navTarget) return;
+    let next: Date = navTarget;
     e.preventDefault();
+    // Skip disabled days in the direction of travel; stop at the range
+    // edge instead of landing on a day that cannot be picked.
+    const step = next.getTime() >= d.getTime() ? 1 : -1;
+    for (let i = 0; i < 366 && isDisabled(next); i++) {
+      const candidate = new Date(next.getFullYear(), next.getMonth(), next.getDate() + step);
+      if ((lo && candidate.getTime() < lo.getTime()) || (hi && candidate.getTime() > hi.getTime())) {
+        return;
+      }
+      next = candidate;
+    }
+    if (isDisabled(next)) return;
     pendingFocus.current = true;
     setFocusedDate(next);
     setCurrentDate(next);
@@ -99,37 +183,53 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, defaultSelected, o
   }
 
   const isSelected = (d: Date) => !!validSelected && sameDay(d, validSelected);
-  // Keep exactly one tab stop even if the roving date left the shown month.
-  const tabbable =
-    focusedDate.getFullYear() === year && focusedDate.getMonth() === month
-      ? focusedDate
-      : new Date(year, month, 1);
+  // Keep exactly one tab stop even if the roving date left the shown month,
+  // and never on a disabled day (a disabled button cannot take focus, so
+  // the whole grid would drop out of the tab order). Search forward from
+  // the roving date, then backward, within the shown month.
+  const tabbable = (() => {
+    const start =
+      focusedDate.getFullYear() === year && focusedDate.getMonth() === month
+        ? focusedDate.getDate()
+        : 1;
+    for (let day = start; day <= daysInMonth; day++) {
+      const d = new Date(year, month, day);
+      if (!isDisabled(d)) return d;
+    }
+    for (let day = start - 1; day >= 1; day--) {
+      const d = new Date(year, month, day);
+      if (!isDisabled(d)) return d;
+    }
+    return null;
+  })();
 
   return (
-    <div className={`atom-calendar ${className}`} role="group" aria-label="달력">
+    <div ref={ref} className={`atom-calendar ${className}`} role="group" aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.calendar)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
       <div className="atom-calendar-header">
         <button
           type="button"
           onClick={() => moveMonth(-1)}
+          disabled={!canPrevMonth}
           className="atom-calendar-nav-btn"
-          aria-label="이전 달"
+          aria-label={labels.prevMonth}
         >
           &lt;
         </button>
         <span className="atom-calendar-title" aria-live="polite">
-          {year}년 {month + 1}월
+          {labels.monthTitle(year, month + 1)}
         </span>
         <button
           type="button"
           onClick={() => moveMonth(1)}
+          disabled={!canNextMonth}
           className="atom-calendar-nav-btn"
-          aria-label="다음 달"
+          aria-label={labels.nextMonth}
         >
           &gt;
         </button>
       </div>
       <div className="atom-calendar-grid">
-        {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
+        {labels.weekdays.map((w) => (
           <div key={w} className="atom-calendar-weekday" aria-hidden="true">
             {w}
           </div>
@@ -143,14 +243,15 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, defaultSelected, o
                 else dayRefs.current.delete(d.toDateString());
               }}
               type="button"
-              tabIndex={sameDay(d, tabbable) ? 0 : -1}
+              tabIndex={tabbable && sameDay(d, tabbable) ? 0 : -1}
+              disabled={isDisabled(d)}
               onClick={() => {
                 setFocusedDate(d);
                 if (selected === undefined) setUncontrolledSelected(d);
                 onSelect?.(d);
               }}
               onKeyDown={(e) => handleDayKeyDown(e, d)}
-              aria-label={`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`}
+              aria-label={labels.dayLabel(d.getFullYear(), d.getMonth() + 1, d.getDate())}
               aria-pressed={isSelected(d)}
               aria-current={sameDay(d, today) ? 'date' : undefined}
               className={`atom-calendar-day ${isSelected(d) ? 'atom-calendar-day-selected' : ''} ${sameDay(d, today) ? 'atom-calendar-day-today' : ''}`}
@@ -164,4 +265,5 @@ export const Calendar: React.FC<CalendarProps> = ({ selected, defaultSelected, o
       </div>
     </div>
   );
-};
+});
+Calendar.displayName = 'Calendar';

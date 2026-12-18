@@ -7,7 +7,6 @@ import { Header } from '@/components/Header';
 import { PATTERNS_COLLECTION, PatternPlatform } from '@/lib/data/patterns';
 import { PatternDocsSidebar } from '@/components/patterns/PatternDocsSidebar';
 import { PatternDocsLayout } from '@/components/patterns/PatternDocsLayout';
-import { LocalOnlyGuard } from '@/components/common/LocalOnlyGuard';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 
 function PatternsDocsContent() {
@@ -115,8 +114,7 @@ export default function PatternsPage() {
   const locale = useLocale();
 
   return (
-    <LocalOnlyGuard pageLabel="UX Patterns">
-      <Suspense
+    <Suspense
         fallback={
           <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] text-(--text-muted) text-xs">
             {locale === 'en'
@@ -128,7 +126,6 @@ export default function PatternsPage() {
         }
       >
         <PatternsDocsContent />
-      </Suspense>
-    </LocalOnlyGuard>
+    </Suspense>
   );
 }

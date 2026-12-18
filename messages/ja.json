@@ -23,7 +23,10 @@
     "toggleColorMode": "カラーモード切替",
     "foundationsSpecs": "Foundations & Specs",
     "openMenu": "メニューを開く",
-    "closeMenu": "メニューを閉じる"
+    "closeMenu": "メニューを閉じる",
+    "openSiteSearch": "サイト検索を開く (Cmd+K)",
+    "siteSearchPlaceholder": "コンポーネント・トークン・ブロック・レシピ・テーマを検索…",
+    "siteSearchEmpty": "結果がありません"
   },
   "home": {
     "heroTitle": "AIのハードコーディングを防ぐ\nデザイントークン＆UIパッケージ",
@@ -56,12 +59,48 @@
     "countsBadge": "43コンポーネント · 147トークン · 7ブロック",
     "browseComponents": "コンポーネント一覧",
     "usageVideoLabel": "atomsystem 使用動画",
-    "usageCaption": "実際のCLI実行: init → コンポーネント追加 → ルール検証",
+    "usageCaption": "実際のCLI実行: init --mcp → studio → recipe / MCP",
     "viewComponents": "43種のコンポーネント",
     "studioPreviewTitle": "リアルタイムトークンテーマ体験",
     "studioPreviewDesc": "色と角丸を変更すると下のUIとドキュメント全体のCSS変数が即座に反映されます。ローカル環境では {command} でGUI編集できます。",
     "studioGuideLink": "ローカルStudioガイド",
     "studioCommandLabel": "ローカルStudioを起動 (localhost:4000)",
+    "workflowTitle": "ゲートウェイ3ステップ: 初期化 → スタジオ → AI組み立て",
+    "workflowDesc": "Figma ↔ ローカルスタジオ(SSOT) ↔ プロジェクトコード ↔ AIエージェント(MCP)を一つの流れで接続します。",
+    "workflow": {
+      "initTab": "1. 初期化 & MCP接続",
+      "studioTab": "2. ローカルスタジオ · Figma同期",
+      "assembleTab": "3. AIが規格どおり組み立て (recipe / MCP)",
+      "initHead": "$ npx atomsystem init --mcp — トークン・CSS・AI規約・.mcp.jsonを一括生成",
+      "studioHead": "$ npx atomsystem studio — localhost:4000でトークン編集・Figma同期 (ローカル専用)",
+      "assembleHead": "目的別レシピを選び、MCPで検証済みのplanだけをコード生成",
+      "learnMore": "詳しく見る",
+      "cliReference": "CLIリファレンス",
+      "studioGuide": "スタジオガイド",
+      "initComment": "# Cursor / Claude にこう指示してみてください:\n\"atomsystem MCPでコンポーネント規格を調べて決済確認モーダルを作って\"",
+      "studioComment": "# localhost:4000を開く — トークンを保存するとtokens.json・CSS・AI規約が一緒に更新され、\n# MCPサーバー再起動なしでAIの参照結果にも即反映されます。Figma同期もここでのみ実行されます。",
+      "assembleComment": "# 目的別レシピを確認して適用 (必要なコンポーネント・テンプレートを自動インストール)",
+      "assemblePrompt": "# またはAIエージェントへ: \"list_recipesでログインレシピを探し、validate_planを通ったplanだけgenerate_code_from_planで生成して\""
+    },
+    "preview": {
+      "brandColor": "ブランドカラー (--accent-primary)",
+      "radius": "角丸 (--radius)",
+      "inviteTitle": "チームワークスペースに招待",
+      "cancel": "キャンセル",
+      "sendInvite": "招待リンクを送信"
+    },
+    "blocks": {
+      "title": "ライブデザインブロック",
+      "desc": "タブを切り替えて実際のブロックを確認し、addコマンドをコピーしてプロジェクトへ取り込めます。",
+      "copyAdd": "addコマンドをコピー"
+    },
+    "coreTokens": {
+      "title": "コアトークン",
+      "desc": "トークンをクリックするとCSS変数をコピーします。",
+      "copied": "✓ コピー済み"
+    },
+    "exploreTitle": "ドキュメント＆カタログ",
+    "openLink": "開く",
     "directory": {
       "guideTitle": "Docs & CLI ガイド",
       "guideDesc": "3分セットアップ・CLIリファレンス",
@@ -92,6 +131,8 @@
     "dependencies": "依存関係",
     "guide": "ガイド",
     "studio": "ローカルスタジオ",
+    "themes": "テーマ",
+    "recipes": "レシピ",
     "subDescriptions": {
       "/principles": "SSOT、ゼロランタイム、3層アーキテクチャなど6大設計仕様",
       "/tokens": "カラー、タイポ、角丸、余白、シャドウのW3C DTCG標準仕様",
@@ -103,7 +144,9 @@
       "/patterns": "ダッシュボード、フォーム検証、決済など実務検証済みUXパターン",
       "/dependencies": "0KBランタイム設計とフレームワーク互換性マトリックス",
       "/guide": "React、Vue、Vanilla HTMLで依存関係なく使える導入ガイド",
-      "/studio": "npx atomsystem studio の実行方法とトークン/コンポーネントGUIの使い方ガイド"
+      "/studio": "npx atomsystem studio の実行方法とトークン/コンポーネントGUIの使い方ガイド",
+      "/themes": "登録テーマをリアルタイム適用し theme --set で導入",
+      "/recipes": "目的別スターターレシピ6種と plan プレイグラウンド"
     },
     "docs": "ドキュメント"
   },
@@ -1108,6 +1151,23 @@
     "tabPalette": "パレット管理者 (Palette Manager)",
     "tabJson": "W3C JSON & CSS表示",
     "tabBrand": "ブランド設定 (Brand Settings)",
+    "tabGateway": "ゲートウェイハブ",
+    "gatewayTitle": "Gateway Hub — 4方向の接続状態",
+    "gatewayDesc": "SSOTファイル・Figma登録・MCP設定・テーマ適用を一か所で確認できます。ローカルスタジオ専用です。",
+    "gatewaySsot": "SSOTファイル",
+    "gatewayFigma": "Figma同期対象",
+    "gatewayFigmaNote": "Figmaファイル側の状態はプラグインで確認します。ここではmanifest登録とローカルdriftを表示します。",
+    "gatewayMcp": "MCP（AIエージェント）",
+    "gatewayThemes": "テーマをワンクリック適用",
+    "gatewayDoctor": "doctor自己診断",
+    "gatewayCopyMcp": ".mcp.jsonをコピー",
+    "gatewayCopied": "コピー済み",
+    "gatewayApply": "適用",
+    "gatewayActive": "適用中",
+    "gatewayRefresh": "更新",
+    "gatewayUnavailable": "ローカルスタジオAPIに接続できません。npx atomsystem studioが実行中か確認してください。",
+    "gatewayDriftOk": "driftなし",
+    "gatewayDriftBad": "driftあり",
     "searchComponent": "コンポーネント検索...",
     "categoryAll": "すべて",
     "variableLabel": "デザインバリエーション (Variables)",
@@ -1137,5 +1197,101 @@
     "deleteBtn": "削除",
     "livePreview": "リアルタイムプレビュー (Live Stage)",
     "codeSnippet": "使用コードスニペット"
+  },
+  "themes": {
+    "title": "テーマ — ライブギャラリー",
+    "description": "登録テーマ{count}種を実際の色の組み合わせでプレビューできます。適用するとこのサイト全体に即座に反映され、プロジェクトにはtheme --setコマンド1行で同じテーマを適用できます。",
+    "categoryLabel": "テーマカテゴリー",
+    "categories": {
+      "all": "すべて",
+      "fintech": "フィンテック",
+      "lifestyle": "ライフスタイル",
+      "developer": "開発者",
+      "dark": "ダーク",
+      "minimal": "ミニマル"
+    },
+    "searchPlaceholder": "テーマ検索",
+    "showing": "{count}種を表示中",
+    "emptyTitle": "検索結果がありません",
+    "emptyDescription": "カテゴリーや検索キーワードを変更してみてください。",
+    "applied": "適用中: {name}",
+    "reset": "デフォルトテーマに戻す",
+    "apply": "サイトに適用",
+    "appliedButton": "適用済み",
+    "applyLabel": "{name}テーマをサイトに適用",
+    "copy": "コピー",
+    "copied": "コピー済み",
+    "copyLabel": "{name}のtheme --setコマンドをコピー",
+    "downloadTokensLabel": "{name}のtokens.jsonをダウンロード",
+    "downloadCssLabel": "{name}のatom-ui.cssをダウンロード",
+    "sampleTitle": "ミニアプリプレビュー",
+    "sampleBody": "サーフェス・テキスト・プライマリカラーが実際のトークン値で描画されます。",
+    "sampleAction": "始める"
+  },
+  "recipes": {
+    "title": "レシピ — 目的から始める画面",
+    "description": "コンポーネント名ではなく作りたい画面から始めるレシピ{count}種です。各レシピは登録済みテンプレートplanと結び付いているため、ライブプレビュー・plan.json・生成コードが実際のレジストリと常に一致します。",
+    "searchPlaceholder": "レシピを検索",
+    "showing": "{count}種を表示中",
+    "emptyTitle": "検索結果がありません",
+    "emptyDescription": "検索語を変更してください。",
+    "componentsLabel": "必要なコンポーネント",
+    "nodesLabel": "ノード{count}個",
+    "view": "詳細を見る",
+    "viewing": "表示中",
+    "copy": "コピー",
+    "copied": "コピー済み",
+    "copyLabel": "{name} recipe --apply コマンドをコピー",
+    "tabs": {
+      "preview": "ライブプレビュー",
+      "code": "生成コード",
+      "run": "CLI & MCP 実行方法"
+    },
+    "cliTitle": "CLIで適用する",
+    "mcpTitle": "AIエージェント(MCP)で組み立てる",
+    "playground": {
+      "title": "Planプレイグラウンド",
+      "description": "plan.jsonを直接編集してください。登録済みコンポーネント・トークンのルールで即座に検証し、通過したplanからのみReactコードを生成します。AIエージェントがMCPで受ける検証と同じルールです。",
+      "planLabel": "plan.json",
+      "valid": "検証通過 · ノード{count}個",
+      "invalid": "検証失敗",
+      "fix": "安全な自動修正",
+      "reset": "選択中のレシピに戻す",
+      "generatedCode": "生成されたReactコード",
+      "fixApplied": "{count}件を自動修正しました。",
+      "noFix": "自動修正できる項目がありません。"
+    },
+    "items": {
+      "login": {
+        "title": "ログイン画面",
+        "goal": "メール・パスワード入力とログインボタンがある画面を作る",
+        "when": "サービス入口、会員認証画面を始めるとき"
+      },
+      "admin-list": {
+        "title": "管理者リスト・詳細",
+        "goal": "検索・フィルター・リスト・詳細とページ移動がある管理画面を作る",
+        "when": "データリストを照会し1件を詳しく見る画面を始めるとき"
+      },
+      "settings": {
+        "title": "設定画面",
+        "goal": "プロフィール入力と通知トグル、保存動作がある設定画面を作る",
+        "when": "ユーザー設定・環境設定画面を始めるとき"
+      },
+      "dashboard": {
+        "title": "ダッシュボード",
+        "goal": "主要指標と状態を一目で見るダッシュボードを作る",
+        "when": "現況サマリー・モニタリング画面を始めるとき"
+      },
+      "mobile-list": {
+        "title": "モバイルリスト",
+        "goal": "フィルタタブとカードリスト、下部ナビゲーションがあるモバイル画面を作る",
+        "when": "モバイルWebリスト画面を始めるとき"
+      },
+      "mobile-detail": {
+        "title": "モバイル詳細・フォーム",
+        "goal": "入力フォームと下部の確認動作、下部ナビゲーションがあるモバイル画面を作る",
+        "when": "モバイル詳細入力・修正画面を始めるとき"
+      }
+    }
   }
 }

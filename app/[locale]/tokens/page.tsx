@@ -31,7 +31,7 @@ import {
   LAYOUT_TOKENS,
 } from '@/lib/data/tokens';
 import { copyTextToClipboard, matchesTokenQuery } from '@/lib/services/tokenDisplay';
-import { LocalOnlyGuard } from '@/components/common/LocalOnlyGuard';
+import { ATOM_VERSION } from '@/lib/version';
 import { useI18n } from '@/lib/i18n';
 import { Button, Input, Nav, NavItem, NavLink } from '@/components/ui';
 import { TokensHeroSection } from '@/components/tokens/TokensHeroSection';
@@ -61,6 +61,11 @@ export default function TokensPage() {
   }, []);
   const [copiedJson, setCopiedJson] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  // Header Cmd+K links here as /tokens?q=<css-var>; start filtered to it.
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q');
+    if (q) setSearchQuery(q);
+  }, []);
 
   const liveBrandColor = theme?.color?.primary || 'var(--accent-primary)';
   const liveRadius = theme?.borderRadius || '16px';
@@ -203,8 +208,7 @@ export default function TokensPage() {
   ];
 
   return (
-    <LocalOnlyGuard pageLabel="Tokens">
-      <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors">
+    <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors">
         <Header brandColor={liveBrandColor} />
 
         <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-7 flex-1 flex flex-col gap-6 sm:gap-7">
@@ -307,7 +311,7 @@ export default function TokensPage() {
             {activeCategory === 'json' ? (
               <TokensJsonPreviewSection
                 locale={locale}
-                version={tokenJsonData.version || '0.14.2'}
+                version={ATOM_VERSION}
                 jsonLayer={jsonLayer}
                 displayedJsonText={displayedJsonText}
                 isDirty={isDirty}
@@ -370,11 +374,10 @@ export default function TokensPage() {
                 <span>W3C DTCG</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
-              <span className="text-(--text-muted) font-mono">v0.1.48</span>
+              <span className="text-(--text-muted) font-mono">v{ATOM_VERSION}</span>
             </div>
           </div>
         </footer>
-      </div>
-    </LocalOnlyGuard>
+    </div>
   );
 }

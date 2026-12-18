@@ -75,7 +75,10 @@ npx atomsystem add realtime-chart
 | `npx atomsystem add <name> [--force]` | 検証済みコンポーネントやブロックをプロジェクトへ追加（既存ファイルは `--force` なしでは保持） |
 | `npx atomsystem list` | 利用可能なコンポーネント・ブロック一覧を表示 |
 | `npx atomsystem manifest` | `atom.manifest.json` 契約を生成（`--check` で studio/プロジェクトの drift と `templates/*.template.json` 参照を検証） |
-| `npx atomsystem plan --check <file>` | composition plan を manifest に対して検証（`--code` で React JSX 生成、`--figma` で組み立て dry-run、`--fix` で安全なマッピングを自動修正） |
+| `npx atomsystem mcp` | AI エージェント向け内蔵 MCP サーバー（stdio JSON-RPC、依存なし）: リアルタイム SSOT ツール — プロジェクト状態・コンポーネント・トークン・レシピ・plan 検証/修正/コード生成・監査 — と manifest/tokens/guidelines リソース。`--print-config` は `.mcp.json` スニペット出力、`--write-config` は作成/マージ、`init --mcp` は初期化時に接続 |
+| `npx atomsystem doctor [--fix] [--json]` | インストール済みプロジェクトの自己診断: トークン/CSS の有無とグローバル CSS リンク、tsconfig `@/*` alias、manifest・AI 指示の drift、`.mcp.json` 接続、インストール済みコンポーネント依存、WCAG AA コントラスト。既定は読み取り専用、`--fix` は機械的な問題だけを直して（コントラストや壊れた設定には触れない）再点検 |
+| `npx atomsystem ci init [--force] [--budget=<gzipKB>]` | `.github/workflows/atomsystem-guard.yml` を生成し、PR でもローカルと同じゲート（`check`、`refactor --check`、`tokens --contrast`、`bundle --budget=30`）を実行。内容の異なる既存ワークフローは `--force` なしでは保持 |
+| `npx atomsystem plan --check <file>` | composition plan を manifest に対して検証（`--code --format=react|html|vue` で React JSX・セマンティック HTML・Vue SFC 生成、`--figma` で組み立て dry-run、`--fix` で安全なマッピングを自動修正） |
 | `npx atomsystem tokens --audit` | 使用/未使用トークンを報告（`--contrast` WCAG 監査、`--rename=<旧>=<新>` dry-run 影響） |
 | `npx atomsystem bundle` | コンポーネントのソース/gzip サイズを報告（`--budget=<gzipKB>` で予算超過時に失敗） |
 | `npx atomsystem instructions` | manifest から AI 指示ブロックを生成（`--write`、`--check`） |

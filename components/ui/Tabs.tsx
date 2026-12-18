@@ -79,7 +79,7 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
 TabsList.displayName = 'TabsList';
 
 export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
-  ({ active, value, onClick, className = '', id, 'aria-controls': ariaControls, children, ...props }, ref) => {
+  ({ active, value, onClick, className = '', id, disabled, 'aria-controls': ariaControls, children, ...props }, ref) => {
     const ctx = React.useContext(TabsContext);
     const isActive = active !== undefined ? active : value !== undefined && ctx.value === value;
     return (
@@ -90,7 +90,8 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       id={id ?? tabId(ctx.baseId, value)}
       aria-controls={ariaControls ?? panelId(ctx.baseId, value)}
       aria-selected={isActive}
-      tabIndex={props.tabIndex ?? (isActive || (active === undefined && ctx.value === undefined) ? 0 : -1)}
+      disabled={disabled}
+      tabIndex={props.tabIndex ?? (disabled ? -1 : isActive || (active === undefined && ctx.value === undefined) ? 0 : -1)}
       onClick={(e) => { if (value !== undefined) ctx.select(value); onClick?.(e); }}
       className={`atom-tabs-trigger ${isActive ? 'atom-tabs-trigger-active' : 'atom-tabs-trigger-inactive'} ${className}`}
       {...props}

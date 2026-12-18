@@ -55,7 +55,9 @@ describe('Pagination/BottomNav work uncontrolled', () => {
 
   it('plan codegen no longer emits dead Pagination/BottomNav wiring', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'lib/services/planCodegen.ts'), 'utf-8');
-    expect(src).toContain("'defaultPage={1}', 'totalPages={5}'");
+    // plan 값이 없을 때만 기본값으로 채운다 (fdf0b3f에서 totalPages가 plan prop이 됨)
+    expect(src).toContain("attrs.push('defaultPage={1}')");
+    expect(src).toContain("attrs.push('totalPages={5}')");
     expect(src).not.toContain('onValueChange={() => {}}');
   });
 });

@@ -33,6 +33,16 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
 );
 Table.displayName = 'Table';
 
+export const TableCaption = React.forwardRef<
+  HTMLTableCaptionElement,
+  React.HTMLAttributes<HTMLTableCaptionElement>
+>(({ className = '', children, ...props }, ref) => (
+  <caption ref={ref} className={`atom-table-caption ${className}`} {...props}>
+    {children}
+  </caption>
+));
+TableCaption.displayName = 'TableCaption';
+
 export const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>

@@ -1,27 +1,41 @@
 import React from 'react';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { safeLinkRel } from './linkAttrs';
 
 export interface BreadcrumbItem {
   label: string;
   href?: string;
+  /** Link target (e.g. '_blank' for an external doc). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
 }
 
-export interface BreadcrumbProps {
+export interface BreadcrumbProps extends DataAttrs {
   items: BreadcrumbItem[];
   separator?: React.ReactNode;
-  /** Accessible name for the nav landmark. Localize for non-English UIs. */
+  /** Accessible name for the nav landmark. Defaults to the locale label. */
+  'aria-label'?: string;
+  /** @deprecated Use 'aria-label' (the spelling every other component and plan codegen use). */
   ariaLabel?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
-export const Breadcrumb: React.FC<BreadcrumbProps> = ({
+export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(function Breadcrumb({
   items,
   separator = '/',
-  ariaLabel = 'Breadcrumb',
+  'aria-label': ariaLabelProp,
+  ariaLabel: ariaLabelAlias,
+  'aria-labelledby': ariaLabelledBy,
+  locale,
   className = '',
-}) => {
+  ...rest
+}, ref) {
   if (items.length === 0) return null;
   return (
-    <nav className={`atom-breadcrumb ${className}`} aria-label={ariaLabel}>
+    <nav ref={ref} className={`atom-breadcrumb ${className}`} aria-label={ariaLabelledBy ? undefined : (ariaLabelProp ?? ariaLabelAlias ?? atomLabels(locale).breadcrumb)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
       <ol className="atom-breadcrumb-list">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
@@ -38,7 +52,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
               {isLast || !item.href ? (
                 <span aria-current={isLast ? 'page' : undefined}>{item.label}</span>
               ) : (
-                <a href={item.href}>{item.label}</a>
+                <a href={item.href} target={item.target} rel={safeLinkRel(item.target, item.rel)}>{item.label}</a>
               )}
             </li>
           );
@@ -46,4 +60,5 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
       </ol>
     </nav>
   );
-};
+});
+Breadcrumb.displayName = 'Breadcrumb';

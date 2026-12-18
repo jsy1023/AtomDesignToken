@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { atomLabels, type AtomLocale } from './labels';
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   maxLength?: number;
@@ -9,6 +10,8 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
   error?: string;
   /** Hint shown under the field when there is no error. */
   helperText?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 function textLength(value: React.TextareaHTMLAttributes<HTMLTextAreaElement>['value']): number {
@@ -17,7 +20,7 @@ function textLength(value: React.TextareaHTMLAttributes<HTMLTextAreaElement>['va
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ maxLength, label, error, helperText, value, defaultValue, onChange, className = '', id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+  ({ maxLength, label, error, helperText, locale, value, defaultValue, onChange, className = '', id, required, readOnly, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     // Unconditional: a conditional useId changes the hook count when the
     // id prop appears/disappears between renders and React unmounts the form.
     const generatedId = React.useId();
@@ -33,13 +36,17 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     return (
       <div className="atom-textarea-group">
-        {label && <label htmlFor={textareaId} className="atom-textarea-label">{label}</label>}
+        {label && <label htmlFor={textareaId} className="atom-textarea-label">{label}{required ? <span aria-hidden="true"> *</span> : null}</label>}
         <textarea
           ref={ref}
           id={textareaId}
           value={value}
           defaultValue={defaultValue}
           maxLength={maxLength}
+          required={required}
+          readOnly={readOnly}
+          aria-readonly={readOnly || undefined}
+          aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={`atom-textarea${error ? ' atom-field-invalid' : ''} ${className}`}
@@ -56,7 +63,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : null}
         {maxLength && (
           <div id={counterId} className="atom-textarea-counter">
-            {currentLength} / {maxLength}자
+            {atomLabels(locale).charCount(currentLength, maxLength)}
           </div>
         )}
       </div>

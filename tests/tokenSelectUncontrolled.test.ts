@@ -48,11 +48,15 @@ describe('TokenSelect works uncontrolled', () => {
     expect(html).toContain('value="--atom-palette-rose-500"');
   });
 
-  it('label htmlFor points at the trigger id', () => {
+  it('visible label names the trigger via aria-labelledby', () => {
+    // The trigger is a div combobox, so a <label htmlFor> neither focused
+    // nor named it; Select links its label span the same way.
     const html = renderToStaticMarkup(React.createElement(TokenSelect, {
       options: OPTIONS, label: '강조 색상', id: 'accent-picker',
     } as never));
-    expect(html).toContain('for="accent-picker"');
+    const labelId = html.match(/id="(atom-token-select-label-[^"]+)"/)?.[1];
+    expect(labelId).toBeTruthy();
+    expect(html).toContain(`aria-labelledby="${labelId}"`);
     expect(html).toContain('id="accent-picker"');
   });
 });

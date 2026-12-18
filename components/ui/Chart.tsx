@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { atomLabels, type AtomLocale } from './labels';
 
 export interface ChartDataPoint {
   label: string;
@@ -24,14 +25,20 @@ export interface ChartProps extends React.HTMLAttributes<HTMLDivElement> {
   fillColor?: string;
   gridColor?: string;
   loading?: boolean;
+  /** Loading message override. Defaults to the locale string. */
+  loadingText?: string;
+  /** Empty-data message override. Defaults to the locale string. */
+  emptyText?: string;
   disabled?: boolean;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   componentType?: string;
   value?: string;
   className?: string;
   style?: React.CSSProperties;
 }
 
-export const Chart: React.FC<ChartProps> = ({
+export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
   data = [],
   type = 'line',
   variant = 'primary',
@@ -44,15 +51,19 @@ export const Chart: React.FC<ChartProps> = ({
   fillColor,
   gridColor,
   loading = false,
+  loadingText,
+  emptyText,
   disabled = false,
+  locale,
   componentType,
   value,
   className = '',
   style,
   'aria-label': ariaLabel,
   ...rest
-}) => {
+}, ref) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const labels = atomLabels(locale);
 
   // Variant color mapping fallbacks
   const variantColorMap: Record<ChartVariant, { stroke: string; fill: string }> = {
@@ -70,12 +81,15 @@ export const Chart: React.FC<ChartProps> = ({
   if (loading) {
     return (
       <div
+        ref={ref}
         className={`atom-u-w-full atom-u-flex atom-u-flex-col atom-u-items-center atom-u-justify-center atom-u-p-6 atom-u-rounded-radius atom-u-bg-bg-secondary-40 atom-u-border atom-u-border-border-subtle atom-u-animate-pulse ${className}`}
         style={{ height, ...style }}
+        role="status"
+        aria-label={ariaLabel}
         {...rest}
       >
         <div className="atom-u-w-8 atom-u-h-8 atom-u-rounded-full atom-u-border-2 atom-u-border-border-subtle atom-u-border-t-accent-primary atom-u-animate-spin atom-u-mb-2" />
-        <span className="atom-u-text-xs atom-u-font-mono atom-u-text-text-muted">Loading chart...</span>
+        <span className="atom-u-text-xs atom-u-font-mono atom-u-text-text-muted">{loadingText ?? labels.chartLoading}</span>
       </div>
     );
   }
@@ -85,11 +99,13 @@ export const Chart: React.FC<ChartProps> = ({
   if (points.length === 0) {
     return (
       <div
+        ref={ref}
         className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-center atom-u-p-6 atom-u-rounded-radius atom-u-bg-bg-secondary-30 atom-u-border atom-u-border-border-subtle atom-u-text-xs atom-u-text-text-muted ${className}`}
         style={{ height, ...style }}
+        aria-label={ariaLabel}
         {...rest}
       >
-        No chart data available
+        {emptyText ?? labels.chartEmpty}
       </div>
     );
   }
@@ -138,10 +154,11 @@ export const Chart: React.FC<ChartProps> = ({
   const gridLevels = [0, 0.33, 0.66, 1];
 
   const hoveredItem = hoveredIndex !== null && points[hoveredIndex] ? points[hoveredIndex] : null;
-  const summary = ariaLabel ?? `${type} chart: ${points.map((d) => `${d.label} ${d.value.toLocaleString()}`).join(', ')}`;
+  const summary = ariaLabel ?? labels.chartSummary(type, points.map((d) => `${d.label} ${d.value.toLocaleString()}`).join(', '));
 
   return (
     <div
+      ref={ref}
       className={`atom-u-relative atom-u-w-full atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-p-2 atom-u-overflow-hidden atom-u-transition-all ${disabled ? 'atom-u-opacity-40 atom-u-pointer-events-none' : ''} ${className}`}
       style={style}
       role="graphics-document"
@@ -310,4 +327,5 @@ export const Chart: React.FC<ChartProps> = ({
       )}
     </div>
   );
-};
+});
+Chart.displayName = 'Chart';

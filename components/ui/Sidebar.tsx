@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { atomLabels, type AtomLocale } from './labels';
 
 export type SidebarVariant = 'default' | 'pills' | 'bordered' | 'floating';
 export type SidebarSize = 'sm' | 'md' | 'lg';
@@ -93,24 +94,50 @@ export interface SidebarGroupProps extends React.HTMLAttributes<HTMLDivElement> 
   label?: React.ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  /** Controlled open state. Omit for uncontrolled use (see defaultOpen). */
+  open?: boolean;
+  /** Called whenever a collapsible group opens or closes. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 export const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(
-  ({ label, collapsible = false, defaultOpen = true, className = '', children, ...props }, ref) => {
-    const [isOpen, setIsOpen] = React.useState(defaultOpen);
+  (
+    {
+      label,
+      collapsible = false,
+      defaultOpen = true,
+      open: controlledOpen,
+      onOpenChange,
+      className = '',
+      children,
+      ...props
+    },
+    ref
+  ) => {
+    const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+    const isOpen = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
+    const setIsOpen = (next: boolean) => {
+      if (controlledOpen === undefined) setUncontrolledOpen(next);
+      if (next !== isOpen) onOpenChange?.(next);
+    };
+    const panelId = React.useId();
+    const headerClassName =
+      'atom-u-px-3 atom-u-py-1-5 atom-u-text-11px atom-u-font-mono atom-u-font-bold atom-u-uppercase atom-u-tracking-wider atom-u-text-text-muted atom-u-truncate atom-u-flex atom-u-items-center atom-u-justify-between';
 
     return (
       <div ref={ref} data-component="sidebar-group" className={`atom-u-space-y-1 ${className}`} {...props}>
-        {label && (
-          <div
-            onClick={collapsible ? () => setIsOpen(!isOpen) : undefined}
-            className={`atom-u-px-3 atom-u-py-1-5 atom-u-text-11px atom-u-font-mono atom-u-font-bold atom-u-uppercase atom-u-tracking-wider atom-u-text-text-muted atom-u-truncate atom-u-flex atom-u-items-center atom-u-justify-between ${
-              collapsible ? 'atom-u-cursor-pointer atom-u-select-none atom-u-hover-text-text-primary' : ''
-            }`}
-          >
-            <span>{label}</span>
-            {collapsible && (
+        {label &&
+          (collapsible ? (
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+              className={`${headerClassName} atom-u-w-full atom-u-text-left atom-u-cursor-pointer atom-u-select-none atom-u-hover-text-text-primary`}
+            >
+              <span>{label}</span>
               <svg
+                aria-hidden="true"
                 className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 ${isOpen ? 'atom-u-rotate-90' : ''}`}
                 fill="none"
                 viewBox="0 0 24 24"
@@ -119,10 +146,17 @@ export const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
-            )}
-          </div>
-        )}
-        {(!collapsible || isOpen) && children}
+            </button>
+          ) : (
+            <div className={headerClassName}>
+              <span>{label}</span>
+            </div>
+          ))}
+        {/* A controlled `open` gates visibility even without `collapsible`,
+            so a parent can hide a plain group; uncontrolled plain groups
+            always show their children as before. */}
+        {(collapsible || controlledOpen !== undefined ? isOpen : true) &&
+          (collapsible ? <div id={panelId}>{children}</div> : children)}
       </div>
     );
   }
@@ -159,32 +193,52 @@ export const SidebarMenu = React.forwardRef<HTMLUListElement, SidebarMenuProps>(
 );
 SidebarMenu.displayName = 'SidebarMenu';
 
-export interface SidebarMenuItemProps extends React.LiHTMLAttributes<HTMLLIElement> {
+export interface SidebarMenuItemProps extends Omit<React.LiHTMLAttributes<HTMLLIElement>, 'onClick'> {
+  /** Label mode: renders a real button. Children mode: handler on the <li>. */
+  onClick?: React.MouseEventHandler<HTMLElement>;
   active?: boolean;
+  /** Disabled label item (e.g. "coming soon"). Children mode: disable the child control instead. */
+  disabled?: boolean;
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   label?: React.ReactNode;
 }
 
 export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemProps>(
-  ({ active = false, icon, badge, label, className = '', children, ...props }, ref) => {
+  ({ active = false, disabled = false, icon, badge, label, className = '', children, onClick, ...props }, ref) => {
+    const labelContent = (
+      <>
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
+          {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
+          <span className="atom-u-truncate">{label}</span>
+        </div>
+        {badge && <span className="atom-u-shrink-0 atom-u-ml-2">{badge}</span>}
+      </>
+    );
+    const labelClassName = `atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition atom-u-select-none ${
+      active
+        ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold'
+        : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary'
+    } ${disabled ? 'atom-u-opacity-50 atom-u-cursor-not-allowed' : ''}`;
     return (
-      <li ref={ref} data-active={active} className={`atom-u-list-none ${className}`} {...props}>
+      <li ref={ref} data-active={active} className={`atom-u-list-none ${className}`} onClick={children ? onClick : undefined} {...props}>
         {children ? (
           children
-        ) : (
-          <div
-            className={`atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer atom-u-select-none ${
-              active
-                ? 'atom-u-bg-accent-primary atom-u-text-bg-primary atom-u-font-semibold'
-                : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary'
-            }`}
+        ) : onClick || disabled ? (
+          // Label + onClick is a real button (keyboard, focus, disabled),
+          // not a cursor-pointer div with the handler on the <li>.
+          <button
+            type="button"
+            disabled={disabled}
+            aria-current={active ? 'page' : undefined}
+            onClick={onClick}
+            className={`${labelClassName} ${disabled ? '' : 'atom-u-cursor-pointer'}`}
           >
-            <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
-              {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
-              <span className="atom-u-truncate">{label}</span>
-            </div>
-            {badge && <span className="atom-u-shrink-0 atom-u-ml-2">{badge}</span>}
+            {labelContent}
+          </button>
+        ) : (
+          <div aria-current={active ? 'page' : undefined} className={labelClassName}>
+            {labelContent}
           </div>
         )}
       </li>
@@ -207,6 +261,7 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
       icon,
       badge,
       collapsed = false,
+      disabled = false,
       className = '',
       children,
       ...props
@@ -217,9 +272,10 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
       <button
         ref={ref}
         type="button"
+        disabled={disabled}
         aria-current={active ? 'page' : undefined}
         title={collapsed && typeof children === 'string' ? children : undefined}
-        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-gap-3 atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer ${
+        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-gap-3 atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition ${disabled ? 'atom-u-opacity-50 atom-u-cursor-not-allowed' : 'atom-u-cursor-pointer'} ${
           collapsed ? 'atom-u-justify-center atom-u-px-2' : 'atom-u-justify-between'
         } ${
           active
@@ -259,16 +315,18 @@ SidebarFooter.displayName = 'SidebarFooter';
 export interface SidebarToggleProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   collapsed?: boolean;
   onToggle?: () => void;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const SidebarToggle = React.forwardRef<HTMLButtonElement, SidebarToggleProps>(
-  ({ collapsed = false, onToggle, className = '', ...props }, ref) => {
+  ({ collapsed = false, onToggle, locale, className = '', ...props }, ref) => {
     return (
       <button
         ref={ref}
         type="button"
         onClick={onToggle}
-        aria-label={collapsed ? '사이드바 펼치기' : '사이드바 접기'}
+        aria-label={collapsed ? atomLabels(locale).sidebarExpand : atomLabels(locale).sidebarCollapse}
         className={`atom-u-p-1-5 atom-u-rounded-radius-sm atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary atom-u-transition ${className}`}
         {...props}
       >
@@ -291,25 +349,38 @@ export interface SidebarSubMenuProps extends React.HTMLAttributes<HTMLDivElement
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   defaultOpen?: boolean;
+  /** Controlled open state. Omit for uncontrolled use (see defaultOpen). */
+  open?: boolean;
+  /** Called whenever the sub-menu opens or closes. */
+  onOpenChange?: (open: boolean) => void;
 }
 
-export const SidebarSubMenu: React.FC<SidebarSubMenuProps> = ({
+export const SidebarSubMenu = React.forwardRef<HTMLDivElement, SidebarSubMenuProps>(({
   label,
   icon,
   badge,
   defaultOpen = false,
+  open: controlledOpen,
+  onOpenChange,
   className = '',
   children,
   ...props
-}) => {
-  const [isOpen, setIsOpen] = React.useState(defaultOpen);
+}, ref) => {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+  const isOpen = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
+  const setIsOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    if (next !== isOpen) onOpenChange?.(next);
+  };
+  const panelId = React.useId();
 
   return (
-    <div data-component="sidebar-sub-menu" className={`atom-u-space-y-0-5 ${className}`} {...props}>
+    <div ref={ref} data-component="sidebar-sub-menu" className={`atom-u-space-y-0-5 ${className}`} {...props}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
+        aria-controls={panelId}
         className="atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary atom-u-transition atom-u-cursor-pointer atom-u-select-none"
       >
         <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
@@ -333,13 +404,14 @@ export const SidebarSubMenu: React.FC<SidebarSubMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div className="atom-u-pl-6 atom-u-pr-1 atom-u-py-0-5 atom-u-space-y-0-5 atom-u-border-l atom-u-border-border-subtle atom-u-ml-4">
+        <div id={panelId} className="atom-u-pl-6 atom-u-pr-1 atom-u-py-0-5 atom-u-space-y-0-5 atom-u-border-l atom-u-border-border-subtle atom-u-ml-4">
           {children}
         </div>
       )}
     </div>
   );
-};
+});
+
 SidebarSubMenu.displayName = 'SidebarSubMenu';
 
 // 🔄 SideMenu Aliases for 100% unified naming & backwards compatibility

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const COMMANDS = [
   'init', 'add', 'list', 'studio', 'refactor', 'build:tokens',
-  'manifest', 'plan', 'tokens', 'bundle', 'instructions',
+  'manifest', 'plan', 'tokens', 'bundle', 'instructions', 'mcp', 'doctor', 'ci',
 ];
 const READMES = ['README.md', 'README.ko.md', 'README.ja.md'];
 

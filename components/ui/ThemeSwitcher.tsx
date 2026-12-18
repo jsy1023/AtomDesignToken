@@ -11,8 +11,10 @@ import { Button } from './Button';
 import { Badge } from './Badge';
 import { Card } from './Card';
 import { TabsList, TabsTrigger, TabsContent } from './Tabs';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface ThemeSwitcherProps {
+export interface ThemeSwitcherProps extends DataAttrs {
   /** Visual presentation type: 'dropdown' | 'pills' | 'compact' | 'floating' */
   variant?: 'dropdown' | 'pills' | 'compact' | 'floating';
   /** Control size */
@@ -35,6 +37,8 @@ export interface ThemeSwitcherProps {
   className?: string;
   /** Callback fired when theme changes */
   onThemeChange?: (theme: StudioTheme) => void;
+  /** Internal strings language; defaults to 'ko'. */
+  locale?: AtomLocale;
 }
 
 interface TokenOverrides {
@@ -53,7 +57,7 @@ const ICON_STYLE_ID = 'atom-floating-icon-overrides';
 
 const STUDIO_FONT_OPTIONS = [
   {
-    label: 'Spoqa Han Sans Neo (기본)',
+    label: 'Spoqa Han Sans Neo',
     value: "'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif",
     cdnUrl: 'https://spoqa.github.io/spoqa-han-sans/css/SpoqaHanSansNeo.css',
   },
@@ -202,7 +206,7 @@ export function applyStudioThemeToRoot(theme: StudioTheme): void {
  * Embeddable ThemeSwitcher component that loads themes & tokens from AtomSystem Studio (`tokens/tokens.json`)
  * and applies the selected theme and token overrides across the entire project in real time.
  */
-export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
+export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps>(({
   variant = 'dropdown',
   size = 'md',
   themes: themesProp,
@@ -214,7 +218,10 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
   allowInProduction = false,
   className = '',
   onThemeChange,
-}) => {
+  locale,
+  ...rest
+}, ref) => {
+  const labels = atomLabels(locale);
   const [isLocalHost, setIsLocalHost] = useState(false);
   const [floatingTab, setFloatingTab] = useState<'theme' | 'space' | 'font' | 'icon'>('theme');
   const [overrides, setOverrides] = useState<TokenOverrides>(() => {
@@ -237,7 +244,9 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
       h.endsWith('.local') ||
       h.startsWith('192.168.') ||
       h.startsWith('10.');
-    setIsLocalHost(isDev || isLocal);
+    const isForceEnabled =
+      new URLSearchParams(window.location.search).get('dev_editor') === 'true';
+    setIsLocalHost(isDev || isLocal || isForceEnabled);
   }, []);
 
   const availableThemes = useMemo(
@@ -350,8 +359,13 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
     if (!allowInProduction && !isLocalHost) return null;
     return (
       <div
+        {...pickDataAttrs(rest)}
+        ref={ref}
         data-component="theme-switcher"
         data-variable="floating"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setFloatingOpen(false);
+        }}
         style={{ zIndex: 9999 }}
         className={`atom-u-fixed atom-u-bottom-5 atom-u-right-5 atom-u-flex atom-u-flex-col atom-u-items-end atom-u-gap-2 ${className}`}
       >
@@ -368,7 +382,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                   size="sm"
                   isIconOnly
                   onClick={resetOverrides}
-                  title="토큰 초기화"
+                  title={labels.resetTokens}
                 >
                   <RotateCcw className="atom-u-w-3-5 atom-u-h-3-5" />
                 </Button>
@@ -377,7 +391,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                   size="sm"
                   isIconOnly
                   onClick={() => setFloatingOpen(false)}
-                  title="닫기"
+                  title={labels.close}
                 >
                   <X className="atom-u-w-3-5 atom-u-h-3-5" />
                 </Button>
@@ -386,16 +400,16 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
 
             <TabsList className="atom-u-w-full atom-u-grid atom-u-grid-cols-4 atom-u-gap-0-5 atom-u-p-0-5 atom-u-text-11px">
               <TabsTrigger active={floatingTab === 'theme'} onClick={() => setFloatingTab('theme')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
-                테마
+                {labels.themeTab}
               </TabsTrigger>
               <TabsTrigger active={floatingTab === 'space'} onClick={() => setFloatingTab('space')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
-                간격
+                {labels.spacingTab}
               </TabsTrigger>
               <TabsTrigger active={floatingTab === 'font'} onClick={() => setFloatingTab('font')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
-                글씨
+                {labels.fontTab}
               </TabsTrigger>
               <TabsTrigger active={floatingTab === 'icon'} onClick={() => setFloatingTab('icon')} className="atom-u-px-1-5 atom-u-py-1 atom-u-text-11px">
-                아이콘
+                {labels.iconTab}
               </TabsTrigger>
             </TabsList>
 
@@ -434,7 +448,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
               <div className="atom-u-space-y-1">
                 <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary atom-u-flex atom-u-items-center atom-u-gap-1">
                   <Maximize2 className="atom-u-w-3 atom-u-h-3" />
-                  <span>모서리 곡률 (--radius)</span>
+                  <span>{labels.radiusLabel}</span>
                 </div>
                 <NativeSelect
                   value={overrides.radius || currentTheme?.borderRadius || '8px'}
@@ -451,7 +465,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
 
               <div className="atom-u-space-y-1">
                 <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
-                  레이아웃 간격 (--atom-layout-gutter)
+                  {labels.layoutGutter}
                 </div>
                 <NativeSelect
                   value={overrides.spacing || '16px'}
@@ -472,7 +486,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
               <div className="atom-u-space-y-1">
                 <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary atom-u-flex atom-u-items-center atom-u-gap-1">
                   <Type className="atom-u-w-3 atom-u-h-3" />
-                  <span>폰트 패밀리 (--font-sans)</span>
+                  <span>{labels.fontFamily}</span>
                 </div>
                 <NativeSelect
                   value={overrides.fontFamily || STUDIO_FONT_OPTIONS[0].value}
@@ -482,9 +496,9 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                   }}
                   className="atom-u-h-8 atom-u-text-xs"
                 >
-                  {STUDIO_FONT_OPTIONS.map((f) => (
+                  {STUDIO_FONT_OPTIONS.map((f, i) => (
                     <option key={f.label} value={f.value}>
-                      {f.label}
+                      {i === 0 ? `${f.label} ${labels.fontDefaultSuffix}` : f.label}
                     </option>
                   ))}
                 </NativeSelect>
@@ -492,7 +506,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
 
               <div className="atom-u-space-y-1">
                 <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
-                  기본 글자 크기 (--atom-typography-base)
+                  {labels.baseFontSize}
                 </div>
                 <NativeSelect
                   value={overrides.fontSize || '16px'}
@@ -513,14 +527,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
               <div className="atom-u-space-y-1">
                 <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary atom-u-flex atom-u-items-center atom-u-gap-1">
                   <Sparkles className="atom-u-w-3 atom-u-h-3" />
-                  <span>아이콘 크기 (--atom-icon-size)</span>
+                  <span>{labels.iconSize}</span>
                 </div>
                 <NativeSelect
                   value={overrides.iconSize || ''}
                   onChange={(e) => updateOverrides({ iconSize: e.target.value || undefined })}
                   className="atom-u-h-8 atom-u-text-xs"
                 >
-                  <option value="">기본값 (컴포넌트별 규격)</option>
+                  <option value="">{labels.defaultPerComponent}</option>
                   <option value="14px">Small (14px)</option>
                   <option value="16px">Medium (16px)</option>
                   <option value="18px">Large (18px)</option>
@@ -530,14 +544,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
 
               <div className="atom-u-space-y-1">
                 <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
-                  선 두께 (--atom-icon-stroke)
+                  {labels.iconStroke}
                 </div>
                 <NativeSelect
                   value={overrides.iconStroke || ''}
                   onChange={(e) => updateOverrides({ iconStroke: e.target.value || undefined })}
                   className="atom-u-h-8 atom-u-text-xs"
                 >
-                  <option value="">기본값 (2)</option>
+                  <option value="">{labels.defaultStroke}</option>
                   <option value="1.5">Thin (1.5)</option>
                   <option value="1.75">Regular (1.75)</option>
                   <option value="2">Medium (2)</option>
@@ -547,17 +561,17 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
 
               <div className="atom-u-space-y-1">
                 <div className="atom-u-text-11px atom-u-font-semibold atom-u-text-text-secondary">
-                  아이콘 색상 (--atom-icon-color)
+                  {labels.iconColor}
                 </div>
                 <NativeSelect
                   value={overrides.iconColor || ''}
                   onChange={(e) => updateOverrides({ iconColor: e.target.value || undefined })}
                   className="atom-u-h-8 atom-u-text-xs"
                 >
-                  <option value="">기본값 (상속)</option>
-                  <option value="var(--accent-primary)">브랜드 강조색 (--accent-primary)</option>
-                  <option value="var(--text-primary)">기본 텍스트 (--text-primary)</option>
-                  <option value="var(--text-secondary)">보조 텍스트 (--text-secondary)</option>
+                  <option value="">{labels.defaultInherit}</option>
+                  <option value="var(--accent-primary)">{labels.brandAccent}</option>
+                  <option value="var(--text-primary)">{labels.textPrimaryLabel}</option>
+                  <option value="var(--text-secondary)">{labels.textSecondaryLabel}</option>
                 </NativeSelect>
               </div>
             </TabsContent>
@@ -568,6 +582,11 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
           variant="primary"
           size={size === 'lg' ? 'lg' : 'md'}
           onClick={() => setFloatingOpen((prev) => !prev)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setFloatingOpen(false);
+          }}
+          aria-label={labels.themeEditor}
+          aria-expanded={floatingOpen}
           className="atom-u-rounded-full atom-u-gap-2"
         >
           <Palette className="atom-u-w-4 atom-u-h-4" />
@@ -581,6 +600,8 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
     const btnSize = size === 'lg' ? 'md' : 'sm';
     return (
       <div
+        {...pickDataAttrs(rest)}
+        ref={ref}
         data-component="theme-switcher"
         data-variable="pills"
         className={`atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-gap-2 ${className}`}
@@ -617,6 +638,8 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
 
   return (
     <div
+      {...pickDataAttrs(rest)}
+      ref={ref}
       data-component="theme-switcher"
       data-variable={variant}
       className={`atom-u-inline-flex atom-u-items-center atom-u-gap-2 ${className}`}
@@ -631,7 +654,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
         <NativeSelect
           value={currentTheme?.id || ''}
           onChange={(e) => selectTheme(e.target.value)}
-          aria-label={label || 'Select theme'}
+          aria-label={label || labels.selectTheme}
           className={`atom-u-w-auto atom-u-min-w-160px ${selectSizeClass}`}
         >
           {availableThemes.map((theme) => (
@@ -653,6 +676,6 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
       )}
     </div>
   );
-};
+});
 
 ThemeSwitcher.displayName = 'ThemeSwitcher';

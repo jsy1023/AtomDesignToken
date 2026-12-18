@@ -110,6 +110,24 @@ export interface ManifestDriftReport {
 }
 
 const COMMON_COMPONENT_PROPS = [
+  // Every component carries an id anchor (native spread or DataAttrs
+  // passthrough), so a plan can name the section it builds.
+  'id',
+  // Descriptive aria references work on every component the same way:
+  // a plan can point a Calendar at the booking-rules text beside it or
+  // name a Tree by the heading above it (ids of sibling plan nodes).
+  'aria-describedby',
+  'aria-labelledby',
+  // Subtree language/direction when it differs from the page: a plan
+  // embedding a Japanese Calendar in a Korean screen needs lang="ja" on
+  // the root, not only locale="ja" internal strings.
+  'lang',
+  'dir',
+  // Mounted-but-not-rendered / unfocusable-unclickable subtree state:
+  // a plan hiding a panel without unmounting it, or inerting the page
+  // behind a modal, needs hidden/inert on the root.
+  'hidden',
+  'inert',
   'variant',
   'variable',
   'componentType',
@@ -134,24 +152,115 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // `buttonType` is the plan spelling for the HTML button type (plan
   // `type` is the design type); without it a plan could not mark the
   // login button as the form's submit button.
-  button: ['buttonType'],
-  input: ['label', 'placeholder', 'name', 'autoComplete', 'inputType', 'required', 'disabled', 'helperText', 'error'],
-  textarea: ['label', 'placeholder', 'name', 'required', 'disabled', 'rows', 'maxLength', 'helperText', 'error'],
-  select: ['label', 'aria-label', 'name', 'placeholder', 'disabled', 'options', 'helperText', 'error'],
-  combobox: ['label', 'aria-label', 'name', 'placeholder', 'disabled', 'options', 'helperText', 'error'],
-  'date-picker': ['label', 'aria-label', 'name', 'required', 'disabled', 'min', 'max', 'helperText', 'error'],
-  checkbox: ['label', 'description', 'name', 'required', 'disabled', 'error'],
-  switch: ['label', 'aria-label', 'name', 'disabled'],
-  radio: ['name', 'aria-label', 'disabled', 'options'],
-  'toggle-group': ['label', 'name', 'disabled', 'options'],
-  slider: ['label', 'aria-label', 'name', 'disabled', 'min', 'max', 'step', 'helperText', 'error'],
-  'token-select': ['label', 'aria-label', 'name', 'placeholder', 'disabled', 'helperText', 'error'],
-  rating: ['label', 'name', 'max', 'disabled'],
+  // disabled/loading/isIconOnly are the real Button props: without them
+  // a plan could not disable or spin its submit button (statuses are
+  // empty for button, so status="loading" is rejected too).
+  // `form` associates a control/button outside the <form> element
+  // (modal footer, sticky submit bar) with its form by id, like the
+  // native form attribute; without it the value never submits.
+  button: ['buttonType', 'form', 'name', 'disabled', 'loading', 'isIconOnly'],
+  // Input constraints/keyboard hints: without minLength/pattern/
+  // inputMode/enterKeyHint and numeric min/max/step a plan could not
+  // express an OTP numeric keypad, a password minimum, or a bounded
+  // quantity — the generated screen silently lost the constraint.
+  // Initial values: defaultValue/defaultChecked are the uncontrolled
+  // starting state of every form control. Without them an edit-form
+  // plan generated blank fields and lost the saved selection.
+  input: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'inputType', 'required', 'disabled', 'readOnly', 'autoFocus', 'minLength', 'maxLength', 'pattern', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'min', 'max', 'step', 'helperText', 'error'],
+  textarea: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'required', 'disabled', 'readOnly', 'autoFocus', 'rows', 'minLength', 'maxLength', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'helperText', 'error', 'locale'],
+  select: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error', 'locale'],
+  combobox: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'options', 'helperText', 'error', 'locale'],
+  'date-picker': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'min', 'max', 'helperText', 'error'],
+  checkbox: ['defaultChecked', 'label', 'description', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'indeterminate', 'helperText', 'error'],
+  switch: ['defaultChecked', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error'],
+  radio: ['defaultValue', 'name', 'form', 'aria-label', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
+  'toggle-group': ['defaultValue', 'label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
+  slider: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'disabled', 'readOnly', 'autoFocus', 'min', 'max', 'step', 'helperText', 'error'],
+  'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
+  rating: ['defaultValue', 'label', 'name', 'form', 'max', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error', 'locale'],
   // Dialogs: title names the panel, trigger labels the built-in open
   // button — without them a plan could not say how the dialog opens.
-  modal: ['title', 'trigger', 'aria-label'],
-  sheet: ['title', 'trigger', 'aria-label'],
-  offcanvas: ['title', 'trigger', 'aria-label', 'description'],
+  modal: ['title', 'trigger', 'aria-label', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
+  sheet: ['title', 'trigger', 'aria-label', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
+  offcanvas: ['title', 'trigger', 'aria-label', 'description', 'placement', 'showCloseButton', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
+  // Display/navigation: without these a plan validated but generated a
+  // hollow screen (Accordion content '', DropdownMenu items=[],
+  // Pagination always 5 pages, Stepper current=0, Progress value=0).
+  // `items` reuses the options spelling: Accordion "제목:내용, …",
+  // DropdownMenu "edit:수정, delete:삭제".
+  // `mode`/`openIds` are the plan spellings for Accordion type
+  // single|multiple (plan `type` is the design type) and its initially
+  // open item ids ("item-1,item-2", the ids generated from `items`).
+  accordion: ['items', 'mode', 'openIds', 'emptyText', 'locale'],
+  'dropdown-menu': ['trigger', 'items', 'emptyText', 'locale'],
+  pagination: ['totalPages', 'currentPage', 'aria-label', 'locale'],
+  stepper: ['current', 'aria-label', 'locale'],
+  progress: ['value', 'max', 'indeterminate', 'aria-label'],
+  alert: ['title', 'description', 'live', 'locale'],
+  toast: ['title', 'description', 'live', 'duration', 'showCloseButton', 'locale'],
+  // `presence` is the plan spelling for Avatar status online|offline|busy
+  // (plan `status` is the interaction status enum).
+  avatar: ['src', 'alt', 'fallback', 'presence', 'locale'],
+  // Tooltip children is the trigger text; content is the bubble text.
+  tooltip: ['content', 'position'],
+  // Structured data (round 2): without these chart/tree/command-palette
+  // always generated data={[]}/items={[]}, breadcrumb/bottom-nav could
+  // only take slash labels (no href, no active item), and calendar could
+  // not name a selected day. Scalar spellings: chart data
+  // "1월:120, 2월:180", tree data "src > lib, README" (path segments),
+  // breadcrumb items "홈:/, 프로필" (label:href), bottom-nav/command
+  // items "home:홈, …" (id:label) with `active` naming the bottom-nav
+  // item id, calendar selected "2026-12-25". `chartType` is the plan
+  // spelling for Chart type line|bar|area.
+  // Chart colors are token variables only ("var(--atom-…)"), matching
+  // the studio token bindings; raw hex/named colors stay off-system.
+  chart: ['data', 'chartType', 'height', 'loading', 'loadingText', 'emptyText', 'aria-label', 'locale', 'showGrid', 'showPoints', 'showLabels', 'showTooltip', 'disabled', 'strokeColor', 'fillColor', 'gridColor'],
+  // Initial state: tabs defaultValue names the tab label to open on
+  // (children "전체 / 완료", defaultValue "완료" — codegen maps it to
+  // the generated tab-N value); tree defaultExpandedIds is a comma
+  // list of node ids from `data` ("src,docs") to start expanded.
+  tabs: ['defaultValue'],
+  tree: ['data', 'selectedId', 'defaultExpandedIds', 'emptyText', 'locale'],
+  'command-palette': ['items', 'placeholder', 'emptyText', 'loading', 'loadingText', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
+  breadcrumb: ['items', 'aria-label', 'locale', 'separator'],
+  'bottom-nav': ['items', 'active', 'aria-label', 'locale'],
+  // Calendar range: min/max are date strings like selected, disabledDates
+  // is a comma list of them ("2026-12-13,2026-12-14") — without these a
+  // booking plan could not block past days or holidays.
+  calendar: ['selected', 'min', 'max', 'disabledDates', 'aria-label', 'locale'],
+  // ThemeSwitcher initial/display state: without these a plan screen
+  // always started on the SSOT theme, unlabeled, with the mode badge
+  // and localStorage persistence on. allowInProduction is deliberately
+  // NOT registered — the floating editor stays local-only.
+  'theme-switcher': ['defaultThemeId', 'label', 'showModeBadge', 'persistKey', 'locale'],
+  // Table scalar spelling: columns "이름, 상태", rows "홍길동, 활성;
+  // 김영희, 대기" (";" separates rows). Without these a plan table
+  // generated <Table>Table</Table> — bare text inside <table>.
+  // caption names the table, emptyText fills the body when rows is
+  // absent, striped/hoverable are the real Table props.
+  table: ['columns', 'rows', 'caption', 'regionLabel', 'emptyText', 'striped', 'hoverable'],
+  // Round 3: Separator/Skeleton were the last display components with no
+  // content props — a plan could not label a divider ("또는"), turn it
+  // vertical (only the horizontal variant is registered), or size/circle
+  // a loading skeleton (variant "circle" is not a real Skeleton prop).
+  // Skeleton width/height are pixel numbers, like chart height.
+  separator: ['label', 'orientation'],
+  skeleton: ['circle', 'width', 'height'],
+  // Layout/navigation structure: without these a plan could not make a
+  // card interactive, drop container gutters for a full-bleed section,
+  // stack a nav vertically, pin the navbar, or collapse the sidebar —
+  // the generated layout reverted to defaults. nav/navbar/sidebar are
+  // landmarks, so they take aria-label like breadcrumb/bottom-nav.
+  card: ['interactive'],
+  // `as` names the semantic element (main/article/aside/…) so a plan
+  // page body can be a landmark instead of always a plain div.
+  container: ['as', 'gutters', 'center'],
+  layout: ['as'],
+  nav: ['orientation', 'fluid', 'aria-label'],
+  navbar: ['sticky', 'bordered', 'aria-label'],
+  // Sidebar widths are CSS length strings ("20rem", "var(--…)") in
+  // React; without them a plan sidebar always reverted to 260px/72px.
+  sidebar: ['collapsed', 'width', 'collapsedWidth', 'aria-label'],
 };
 
 /**
@@ -480,8 +589,8 @@ export function validateTemplate(
           );
         }
         checkToken(value, `${where}.props.${key}`);
-        if (key === 'options') {
-          const parsed = parsePlanOptions(value);
+        if (key === 'options' || key === 'items') {
+          const parsed = parsePlanOptions(value, key);
           if (parsed.error) errors.push(`${relPath}: ${where} (${node.component}) ${parsed.error}`);
         }
         // Type IDs belong to componentType/type only; passing one as

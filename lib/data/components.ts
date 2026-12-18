@@ -1437,7 +1437,7 @@ export function SkeletonDemo() {
     propsSpec: [
       { name: 'items', type: 'Array<{ label: string; href?: string }>', defaultValue: '[]', description: '경로 단계별 라벨 및 링크 배열' },
       { name: 'separator', type: 'string | ReactNode', defaultValue: "'/'", description: '항목 간 구분자 (장식용이라 스크린리더에서 숨김)' },
-      { name: 'ariaLabel', type: 'string', defaultValue: "'Breadcrumb'", description: 'nav 랜드마크 접근성 이름 (언어별 현지화)' }
+      { name: 'aria-label', type: 'string', defaultValue: "'Breadcrumb'", description: 'nav 랜드마크 접근성 이름 (언어별 현지화)' }
     ],
     htmlSnippet: `<nav class="atom-breadcrumb" aria-label="브레드크럼">
   <ol class="atom-breadcrumb-list">
@@ -1656,6 +1656,7 @@ export function TextareaDemo() {
       text: 'Layout.Header, Layout.Sidebar, Layout.Content, Layout.Stack, Layout.Grid를 활용하여 100% 토큰화된 레이아웃을 구축합니다.'
     },
     propsSpec: [
+      { name: 'as', type: 'ElementType', defaultValue: "'div'", description: '렌더링할 시맨틱 HTML 태그 (div, section, main, article 등)' },
       { name: 'direction', type: "'vertical' | 'horizontal'", defaultValue: "'vertical'", description: 'Stack 배치 방향' },
       { name: 'gap', type: "'1' | '2' | '3' | '4' | '6' | '8' | '12'", defaultValue: "'4'", description: '스페이싱 토큰 단위 간격 (--atom-space-*)' },
       { name: 'align', type: "'start' | 'center' | 'end' | 'stretch'", defaultValue: "'stretch'", description: '교차축 정렬' },
@@ -1700,6 +1701,7 @@ export function TextareaDemo() {
       { name: 'blur', type: 'boolean', defaultValue: 'false', description: '반투명 배경 블러(backdrop-blur) 적용' },
       { name: 'mobileMenu', type: 'ReactNode', defaultValue: '-', description: 'NavbarMobileMenu 등 모바일 메뉴 영역 (토글의 controlsId와 id를 맞춤)' },
       { name: 'NavbarLink.active', type: 'boolean', defaultValue: 'false', description: '현재 페이지 링크 표시 (aria-current="page" 자동 부여)' },
+      { name: 'NavbarLink.disabled', type: 'boolean', defaultValue: 'false', description: '준비 중 링크 비활성 (href 제거·탭 순서 제외·aria-disabled)' },
       { name: 'NavbarToggle.controlsId', type: 'string', defaultValue: '-', description: '여닫는 모바일 메뉴의 id (aria-controls로 연결)' },
       { name: 'variable', type: "'default' | 'floating' | string", defaultValue: "'default'", description: '스튜디오 설정 변수 클래스 (atom-navbar--*)' }
     ],

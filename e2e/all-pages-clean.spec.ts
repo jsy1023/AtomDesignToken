@@ -18,12 +18,21 @@ test.describe('전체 페이지 렌더링 및 다국어/네비게이션 E2E 스�
   });
 
   test('2. 다국어 전환 (/ko -> /en -> /ja) 검증', async ({ page }) => {
+    // Mobile (<sm) hides the header language switcher; it lives in the
+    // mobile menu instead, so open the menu when no locale button shows.
+    const switchLocale = async (label: string) => {
+      const visible = page.getByRole('button', { name: label, exact: true }).filter({ visible: true });
+      if ((await visible.count()) === 0) {
+        await page.getByRole('button', { name: /메뉴 열기|Open menu|メニューを開く/ }).click();
+      }
+      await page.getByRole('button', { name: label, exact: true }).filter({ visible: true }).first().click();
+    };
     await page.goto('/ko', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await switchLocale('EN');
     await page.waitForURL('**/en');
     await expect(page.locator('h1')).toContainText(/Zero-Hardcoding Design Tokens/i);
 
-    await page.getByRole('button', { name: 'JA', exact: true }).click();
+    await switchLocale('JA');
     await page.waitForURL('**/ja');
     await expect(page.locator('h1')).toContainText(/デザイントークン/);
   });
@@ -37,10 +46,8 @@ test.describe('전체 페이지 렌더링 및 다국어/네비게이션 E2E 스�
 
   test('4. 컴포넌트 문서(/ko/components/button) 상세 페이지 렌더링', async ({ page }) => {
     await page.goto('/ko/components', { waitUntil: 'domcontentloaded' });
-    const galleryH1 = page.locator('h1');
-    await expect(galleryH1).toBeVisible();
-    await expect(galleryH1).toContainText(/라이브 프리뷰/);
-
+    const detailLink = page.locator('a[href$="/components/button"]').first();
+    await expect(detailLink).toHaveCount(1);
     await page.goto('/ko/components/button', { waitUntil: 'domcontentloaded' });
     const h1 = page.locator('h1');
     await expect(h1).toBeVisible();

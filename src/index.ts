@@ -20,7 +20,6 @@ export * from '../lib/services/themeEngine';
 export * from '../lib/services/breakpoints';
 export * from '../lib/services/studioEngine';
 export * from '../lib/utils';
-export * from './refactorEngine';
 
 // 3. Real-world UseCase Solutions
 export * from '../components/usecases/EnterpriseDashboardUseCase';
@@ -33,5 +32,5 @@ export const ATOM_STUDIO_REGISTRY_PATH = ATOM_TOKENS_PATH;
 /**
  * CLI Banner & Metadata
  */
-export const ATOM_VERSION = '0.23.1';
+export { ATOM_VERSION } from '../lib/version';
 export const ATOM_LIB_NAME = 'atomsystem';

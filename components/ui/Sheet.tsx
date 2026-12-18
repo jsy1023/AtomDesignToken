@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useDialogFocus } from './keyboardNav';
+import { OverlayPortal } from './overlay';
 import { Button } from './Button';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface SheetProps {
+export interface SheetProps extends DataAttrs {
   /** Controlled open state. Omit for uncontrolled mode (see trigger/defaultIsOpen). */
   isOpen?: boolean;
   defaultIsOpen?: boolean;
@@ -17,6 +20,13 @@ export interface SheetProps {
   'aria-label'?: string;
   /** bottom-action: mobile bottom sheet (default). side-detail: right side panel. */
   variable?: 'bottom-action' | 'side-detail' | (string & {});
+  /** Backdrop click closes. Set false when the sheet holds unsaved
+   * input that must not dismiss accidentally. Default true. */
+  closeOnBackdrop?: boolean;
+  /** Escape closes. Same opt-out as closeOnBackdrop. Default true. */
+  closeOnEscape?: boolean;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
   children: React.ReactNode;
 }
@@ -26,8 +36,8 @@ export interface SheetProps {
  * previously had no component file, so `atomsystem add sheet` failed.
  * Mobile-first: bottom sheet with safe-area padding.
  */
-export const Sheet: React.FC<SheetProps> = ({ isOpen: isOpenProp, defaultIsOpen = false, onClose, onOpenChange, trigger, title, 'aria-label': ariaLabel, variable = 'bottom-action', className = '', children }) => {
-  const panelRef = useRef<HTMLDivElement>(null);
+export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet({ isOpen: isOpenProp, defaultIsOpen = false, onClose, onOpenChange, trigger, title, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, variable = 'bottom-action', closeOnBackdrop = true, closeOnEscape = true, locale, className = '', children, ...rest }, forwardedRef) {
+  const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
   const titleId = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
   const isOpen = isOpenProp ?? uncontrolledOpen;
@@ -37,7 +47,15 @@ export const Sheet: React.FC<SheetProps> = ({ isOpen: isOpenProp, defaultIsOpen 
     if (!next) onClose?.();
   };
   const close = () => setOpen(false);
-  useDialogFocus(panelRef, isOpen, close);
+  useDialogFocus(panelRef, isOpen, close, closeOnEscape);
+  // The panel doubles as the focus-trap node, so the forwarded ref
+  // merges into the same node instead of replacing the internal one.
+  const setPanelNode = (el: HTMLDivElement | null) => {
+    setPanelRef(el);
+    if (typeof forwardedRef === 'function') forwardedRef(el);
+    else if (forwardedRef) forwardedRef.current = el;
+  };
+
 
   const side = variable === 'side-detail';
   return (
@@ -48,24 +66,27 @@ export const Sheet: React.FC<SheetProps> = ({ isOpen: isOpenProp, defaultIsOpen 
         </Button>
       )}
       {isOpen && (
-    <div onClick={close}
+    <OverlayPortal>
+    <div onClick={closeOnBackdrop ? close : undefined}
       className={`atom-sheet-overlay ${side ? 'atom-sheet-overlay-side' : 'atom-sheet-overlay-bottom'}`}>
-      <div ref={panelRef} role="dialog" aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        aria-label={title ? undefined : (ariaLabel ?? '다이얼로그')}
+      <div ref={setPanelNode} {...pickDataAttrs(rest)} role="dialog" aria-modal="true"
+        aria-labelledby={title ? titleId : ariaLabelledBy}
+        aria-label={title || ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).dialog)}
+        aria-describedby={ariaDescribedBy}
         tabIndex={-1} onClick={(e) => e.stopPropagation()}
         style={side ? undefined : { paddingBottom: 'calc(var(--atom-space-4) + env(safe-area-inset-bottom))' }}
         className={`atom-card atom-sheet-panel ${side ? 'atom-sheet-panel-side' : 'atom-sheet-panel-bottom'} ${className}`.trim()}>
         {!side && <div aria-hidden className="atom-sheet-handle" />}
         <div className="atom-sheet-header">
           {title ? <h3 id={titleId} className="atom-sheet-title">{title}</h3> : <span />}
-          <Button variant="ghost" size="sm" onClick={close} aria-label="닫기">✕</Button>
+          <Button variant="ghost" size="sm" onClick={close} aria-label={atomLabels(locale).close}>✕</Button>
         </div>
         {children}
       </div>
     </div>
+    </OverlayPortal>
       )}
     </>
   );
-};
+});
 Sheet.displayName = 'Sheet';

@@ -32,8 +32,8 @@ describe('Calendar keyboard pattern', () => {
     const src = read('Calendar.tsx');
     expect(src).toContain('calendarNavDate');
     expect(src).toContain('onKeyDown');
-    expect(src).toContain('tabIndex={sameDay(d, tabbable) ? 0 : -1}');
-    expect(src).toContain('aria-label={`${d.getFullYear()}년');
+    expect(src).toContain('tabIndex={tabbable && sameDay(d, tabbable) ? 0 : -1}');
+    expect(src).toContain('aria-label={labels.dayLabel(d.getFullYear(), d.getMonth() + 1, d.getDate())}');
     expect(src).toContain('aria-pressed={isSelected(d)}');
     expect(src).toContain("aria-current={sameDay(d, today) ? 'date' : undefined}");
     expect(src).toContain('aria-live="polite"');

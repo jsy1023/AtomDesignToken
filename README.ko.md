@@ -80,7 +80,10 @@ npx atomsystem add realtime-chart
 | `npx atomsystem add <name> [--force]` | 검증된 컴포넌트 또는 기능형 블록 소스 추가 (기존 파일은 `--force` 없이는 보존) |
 | `npx atomsystem list` | 사용 가능한 컴포넌트 및 블록 전체 목록 출력 |
 | `npx atomsystem manifest` | `atom.manifest.json` 계약 생성 (`--check`: 스튜디오↔프로젝트 drift와 `templates/*.template.json` 참조 검증) |
-| `npx atomsystem plan --check <file>` | composition plan을 manifest로 검증 (`--code` React JSX 생성, `--figma` 조립 dry-run, `--fix` 안전 매핑 자동 수정) |
+| `npx atomsystem mcp` | AI 에이전트용 내장 MCP 서버(stdio JSON-RPC, 의존성 없음): 실시간 SSOT 툴 — 프로젝트 상태·컴포넌트·토큰·레시피·plan 검증/수정/코드생성·감사 — 와 manifest/tokens/guidelines 리소스. `--print-config`는 `.mcp.json` 스니펫 출력, `--write-config`는 생성/병합, `init --mcp`는 초기화 때 함께 연결 |
+| `npx atomsystem doctor [--fix] [--json]` | 설치된 프로젝트 자가 진단: 토큰/CSS 존재·전역 CSS 링크, tsconfig `@/*` alias, manifest·AI 지침 drift, `.mcp.json` 연결, 설치 컴포넌트 의존성, WCAG AA 대비. 기본은 읽기 전용, `--fix`는 기계적 문제만 고치고(대비·깨진 설정은 건드리지 않음) 다시 점검 |
+| `npx atomsystem ci init [--force] [--budget=<gzipKB>]` | `.github/workflows/atomsystem-guard.yml`을 생성해 PR에서도 로컬과 같은 게이트(`check`, `refactor --check`, `tokens --contrast`, `bundle --budget=30`)를 실행. 내용이 다른 기존 워크플로는 `--force` 없이는 유지 |
+| `npx atomsystem plan --check <file>` | composition plan을 manifest로 검증 (`--code` React JSX·시맨틱 HTML·Vue SFC 생성 `--format=react|html|vue`, `--figma` 조립 dry-run, `--fix` 안전 매핑 자동 수정) |
 | `npx atomsystem tokens --audit` | 사용/미사용 토큰 보고 (`--contrast` WCAG 감사, `--rename=<기존>=<새>` dry-run 영향) |
 | `npx atomsystem bundle` | 컴포넌트 원본/gzip 크기 보고 (`--budget=<gzipKB>` 초과 시 실패) |
 | `npx atomsystem instructions` | manifest에서 AI 지시문 블록 생성 (`--write`, `--check`) |

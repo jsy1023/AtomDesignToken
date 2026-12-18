@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { treeAncestorIds, treeNavAction, type TreeNavNode } from './keyboardNav';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
 export interface TreeNode {
   id: string;
@@ -11,21 +13,34 @@ export interface TreeNode {
   disabled?: boolean;
 }
 
-export interface TreeProps {
+export interface TreeProps extends DataAttrs {
   data: TreeNode[];
   selectedId?: string;
   onSelect?: (node: TreeNode) => void;
   defaultExpandedIds?: string[];
+  /** Controlled expanded node ids. Omit for uncontrolled use. */
+  expandedIds?: string[];
+  /** Called with the next expanded ids whenever a node expands/collapses. */
+  onExpandedChange?: (expandedIds: string[]) => void;
+  /** Message shown when data is empty. Defaults to the locale list-empty string. */
+  emptyText?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
-export const Tree: React.FC<TreeProps> = ({
+export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   data,
   selectedId,
   onSelect,
   defaultExpandedIds = [],
+  expandedIds: controlledExpandedIds,
+  onExpandedChange,
+  emptyText,
+  locale,
   className = '',
-}) => {
+  ...rest
+}, ref) {
   // Reveal the selected node: a selectedId inside collapsed parents would
   // otherwise render no selection at all (deep link, search result, restored
   // state). Expand its ancestors on mount and whenever selectedId changes to
@@ -33,9 +48,17 @@ export const Tree: React.FC<TreeProps> = ({
   // user collapsing a parent afterwards is not undone on re-render.
   const initialAncestors =
     selectedId !== undefined ? treeAncestorIds(data, selectedId) : null;
-  const [expandedIds, setExpandedIds] = useState<string[]>(() => [
+  const [uncontrolledExpandedIds, setUncontrolledExpandedIds] = useState<string[]>(() => [
     ...new Set([...defaultExpandedIds, ...(initialAncestors ?? [])]),
   ]);
+  const expandedIds =
+    controlledExpandedIds !== undefined ? controlledExpandedIds : uncontrolledExpandedIds;
+  // Single write path so controlled parents observe every expansion change,
+  // including keyboard navigation and the selected-node reveal below.
+  const applyExpanded = (next: string[]) => {
+    if (controlledExpandedIds === undefined) setUncontrolledExpandedIds(next);
+    onExpandedChange?.(next);
+  };
   const [internalSelectedId, setInternalSelectedId] = useState<string | undefined>(selectedId);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const nodeRefs = useRef(new Map<string, HTMLDivElement>());
@@ -53,7 +76,8 @@ export const Tree: React.FC<TreeProps> = ({
     if (ancestors === null) return; // not loaded yet; reveal when data arrives
     revealedForRef.current = selectedId;
     if (ancestors.length > 0) {
-      setExpandedIds((prev) => [...new Set([...prev, ...ancestors])]);
+      const base = controlledExpandedIds !== undefined ? controlledExpandedIds : uncontrolledExpandedIds;
+      applyExpanded([...new Set([...base, ...ancestors])]);
     }
   }, [data, selectedId]);
 
@@ -90,8 +114,8 @@ export const Tree: React.FC<TreeProps> = ({
 
   const toggleExpand = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setExpandedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    applyExpanded(
+      expandedIds.includes(id) ? expandedIds.filter((item) => item !== id) : [...expandedIds, id]
     );
   };
 
@@ -107,10 +131,10 @@ export const Tree: React.FC<TreeProps> = ({
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       if (node.children && node.children.length > 0) {
-        setExpandedIds((prev) =>
-          prev.includes(node.id)
-            ? prev.filter((item) => item !== node.id)
-            : [...prev, node.id]
+        applyExpanded(
+          expandedIds.includes(node.id)
+            ? expandedIds.filter((item) => item !== node.id)
+            : [...expandedIds, node.id]
         );
       }
       handleSelect(node);
@@ -120,9 +144,9 @@ export const Tree: React.FC<TreeProps> = ({
     if (!action) return;
     e.preventDefault();
     if (action.type === 'focus') focusNode(action.id);
-    else if (action.type === 'expand')
-      setExpandedIds((prev) => (prev.includes(action.id) ? prev : [...prev, action.id]));
-    else setExpandedIds((prev) => prev.filter((item) => item !== action.id));
+    else if (action.type === 'expand') {
+      if (!expandedIds.includes(action.id)) applyExpanded([...expandedIds, action.id]);
+    } else applyExpanded(expandedIds.filter((item) => item !== action.id));
   };
 
   const renderNodes = (nodes: TreeNode[]) => {
@@ -150,7 +174,7 @@ export const Tree: React.FC<TreeProps> = ({
                 onClick={() => {
                   setFocusedId(node.id);
                   if (hasChildren && !isExpanded) {
-                    setExpandedIds((prev) => [...prev, node.id]);
+                    applyExpanded([...expandedIds, node.id]);
                   }
                   handleSelect(node);
                 }}
@@ -162,7 +186,7 @@ export const Tree: React.FC<TreeProps> = ({
                     type="button"
                     className={`atom-tree-toggle ${isExpanded ? 'is-expanded' : ''}`}
                     onClick={(e) => toggleExpand(node.id, e)}
-                    aria-label={isExpanded ? '접기' : '펼치기'}
+                    aria-label={isExpanded ? atomLabels(locale).treeCollapse : atomLabels(locale).treeExpand}
                     tabIndex={-1}
                   >
                     ▶
@@ -186,8 +210,11 @@ export const Tree: React.FC<TreeProps> = ({
   };
 
   return (
-    <div className={`atom-tree ${className}`} role="tree">
-      {renderNodes(data)}
+    <div ref={ref} className={`atom-tree ${className}`} role="tree" {...pickDataAttrs(rest)}>
+      {data.length === 0 ? (
+        <p className="atom-tree-empty" role="status">{emptyText ?? atomLabels(locale).listEmpty}</p>
+      ) : renderNodes(data)}
     </div>
   );
-};
+});
+Tree.displayName = 'Tree';

@@ -1,4 +1,6 @@
 import React from 'react';
+import { atomLabels, type AtomLocale } from './labels';
+import { safeLinkRel } from './linkAttrs';
 
 export interface NavbarProps extends React.HTMLAttributes<HTMLElement> {
   sticky?: boolean;
@@ -48,14 +50,31 @@ Navbar.displayName = 'Navbar';
 
 export interface NavbarBrandProps extends React.HTMLAttributes<HTMLDivElement> {
   href?: string;
+  /** Link target (e.g. '_blank' for an external home). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
 }
 
 export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
-  ({ href, className = '', children, ...props }, ref) => {
+  ({ href, target, rel, className = '', children, onClick, onKeyDown, ...props }, ref) => {
+    // A brand with neither href nor onClick is plain text — it must not
+    // look clickable. An onClick brand (no href) is a button for
+    // keyboard/AT users, not a mouse-only div.
+    const clickable = !!href || !!onClick;
     const content = (
       <div
         ref={ref}
-        className={`atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-font-bold atom-u-text-base atom-u-text-text-primary atom-u-tracking-tight atom-u-select-none atom-u-cursor-pointer ${className}`}
+        role={!href && onClick ? 'button' : undefined}
+        tabIndex={!href && onClick ? 0 : undefined}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          onKeyDown?.(e);
+          if (!href && onClick && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            (e.currentTarget as HTMLDivElement).click();
+          }
+        }}
+        className={`atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-font-bold atom-u-text-base atom-u-text-text-primary atom-u-tracking-tight atom-u-select-none ${clickable ? 'atom-u-cursor-pointer' : ''} ${className}`}
         {...props}
       >
         {children}
@@ -64,7 +83,7 @@ export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
 
     if (href) {
       return (
-        <a href={href} className="atom-u-no-underline">
+        <a href={href} target={target} rel={safeLinkRel(target, rel)} className="atom-u-no-underline">
           {content}
         </a>
       );
@@ -74,14 +93,17 @@ export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
 );
 NavbarBrand.displayName = 'NavbarBrand';
 
-export interface NavbarNavProps extends React.HTMLAttributes<HTMLElement> {}
+export interface NavbarNavProps extends React.HTMLAttributes<HTMLElement> {
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
+}
 
 export const NavbarNav = React.forwardRef<HTMLElement, NavbarNavProps>(
-  ({ className = '', children, ...props }, ref) => {
+  ({ locale, className = '', children, ...props }, ref) => {
     return (
       <nav
         ref={ref}
-        aria-label="주요 메뉴"
+        aria-label={atomLabels(locale).mainMenu}
         className={`atom-u-hidden atom-u-lg-flex atom-u-items-center atom-u-gap-1 atom-u-text-sm atom-u-font-medium atom-u-shrink-0 ${className}`}
         {...props}
       >
@@ -94,19 +116,27 @@ NavbarNav.displayName = 'NavbarNav';
 
 export interface NavbarLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   active?: boolean;
+  /** Disabled link (e.g. "coming soon"): not navigable or focusable. */
+  disabled?: boolean;
 }
 
 export const NavbarLink = React.forwardRef<HTMLAnchorElement, NavbarLinkProps>(
-  ({ active = false, className = '', children, ...props }, ref) => {
+  ({ active = false, disabled = false, className = '', children, href, target, rel, onClick, tabIndex, ...props }, ref) => {
     return (
       <a
         ref={ref}
         aria-current={active ? 'page' : undefined}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : tabIndex}
+        href={disabled ? undefined : href}
+        target={disabled ? undefined : target}
+        rel={disabled ? undefined : safeLinkRel(target, rel)}
+        onClick={disabled ? (e) => e.preventDefault() : onClick}
         className={`atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-transition-colors atom-u-text-sm atom-u-font-medium ${
           active
             ? 'atom-u-text-accent-primary atom-u-font-semibold atom-u-bg-accent-primary-10'
             : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary'
-        } ${className}`}
+        } ${disabled ? 'atom-u-opacity-50 atom-u-pointer-events-none atom-u-cursor-not-allowed' : ''} ${className}`}
         {...props}
       >
         {children}
@@ -138,16 +168,18 @@ export interface NavbarToggleProps extends React.ButtonHTMLAttributes<HTMLButton
   onToggle?: () => void;
   /** id of the NavbarMobileMenu this toggle opens/closes (aria-controls). */
   controlsId?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const NavbarToggle = React.forwardRef<HTMLButtonElement, NavbarToggleProps>(
-  ({ isOpen = false, onToggle, controlsId, className = '', ...props }, ref) => {
+  ({ isOpen = false, onToggle, controlsId, locale, className = '', ...props }, ref) => {
     return (
       <button
         ref={ref}
         type="button"
         onClick={onToggle}
-        aria-label={isOpen ? '메뉴 닫기' : '메뉴 열기'}
+        aria-label={isOpen ? atomLabels(locale).menuClose : atomLabels(locale).menuOpen}
         aria-expanded={isOpen}
         aria-controls={controlsId}
         className={`atom-u-lg-hidden atom-u-p-2 atom-u-rounded-radius-sm atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary atom-u-transition ${className}`}
@@ -175,18 +207,22 @@ NavbarToggle.displayName = 'NavbarToggle';
 
 export interface NavbarMobileMenuProps extends React.HTMLAttributes<HTMLElement> {
   isOpen: boolean;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
-export const NavbarMobileMenu: React.FC<NavbarMobileMenuProps> = ({
+export const NavbarMobileMenu = React.forwardRef<HTMLElement, NavbarMobileMenuProps>(({
   isOpen,
+  locale,
   className = '',
   children,
   ...props
-}) => {
+}, ref) => {
   if (!isOpen) return null;
   return (
     <nav
-      aria-label="모바일 메뉴"
+      ref={ref}
+      aria-label={atomLabels(locale).mobileMenu}
       data-component="navbar-mobile-menu"
       className={`atom-u-lg-hidden atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-px-4 atom-u-py-3 atom-u-space-y-3 ${className}`}
       {...props}
@@ -194,5 +230,5 @@ export const NavbarMobileMenu: React.FC<NavbarMobileMenuProps> = ({
       {children}
     </nav>
   );
-};
+});
 NavbarMobileMenu.displayName = 'NavbarMobileMenu';

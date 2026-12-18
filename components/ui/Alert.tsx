@@ -3,6 +3,7 @@
 import React from 'react';
 import { Info, CheckCircle2, AlertTriangle, AlertCircle, Bell, X } from 'lucide-react';
 import { Button } from './Button';
+import { atomLabels, type AtomLocale } from './labels';
 
 type ComponentInteractiveStatus =
   | 'default'
@@ -27,6 +28,8 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   onClose?: () => void;
   /** Live region politeness. Defaults: warning/destructive=assertive, others=polite. */
   live?: 'polite' | 'assertive' | 'off';
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 const TONE_TOKEN_MAP: Record<string, { color: string; bgVar: string; borderVar: string }> = {
@@ -78,6 +81,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       action,
       onClose,
       live,
+      locale,
       children,
       className = '',
       style,
@@ -169,7 +173,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
             size="sm"
             isIconOnly
             onClick={onClose}
-            aria-label="닫기"
+            aria-label={atomLabels(locale).close}
             className="atom-alert-close"
           >
             <X className="atom-icon-3-5" />

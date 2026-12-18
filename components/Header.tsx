@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from '@/i18n/routing';
-import { usePathname } from '@/i18n/routing';
+import { usePathname, useRouter } from '@/i18n/routing';
 import {
   Terminal,
   Check,
@@ -10,11 +10,13 @@ import {
   Star,
   Sun,
   Moon,
+  Search,
 } from 'lucide-react';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { NAVIGATION_DEPTH, DOCS_EXTRA_LINKS, NavGroup } from '@/lib/data/navigation';
 import { useI18n, LOCALES } from '@/lib/i18n';
 import { useIsLocalHost } from '@/lib/hooks/useIsLocalHost';
+import { buildSiteSearchEntries } from '@/lib/data/siteSearch';
 import {
   Button,
   Navbar,
@@ -28,6 +30,7 @@ import {
   NavLink,
   NavDropdown,
   NavDropdownItem,
+  CommandPalette,
 } from '@/components/ui';
 
 interface HeaderProps {
@@ -37,6 +40,7 @@ interface HeaderProps {
 
 export function Header({ brandColor, rightExtra }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, brandConfig, colorMode, toggleColorMode } = useThemeEditor();
   const brandName = brandConfig?.name || 'AtomSystem';
   const customLogoUrl = brandConfig?.logoUrl;
@@ -46,6 +50,31 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
   const [copiedCli, setCopiedCli] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [starCount, setStarCount] = useState<number | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  // Cmd+K integrated search over docs, components, tokens, blocks,
+  // recipes and themes — dogfooding the registered CommandPalette.
+  const searchItems = useMemo(
+    () =>
+      buildSiteSearchEntries({
+        docs: t('nav.docs', 'Docs'),
+        components: t('nav.components', 'Components'),
+        tokens: t('nav.tokens', 'Tokens'),
+        blocks: t('nav.blocks', 'Blocks'),
+        recipes: t('nav.recipes', 'Recipes'),
+        themes: t('nav.themes', 'Themes'),
+      }).map((entry) => ({
+        id: entry.id,
+        label: entry.label,
+        group: entry.group,
+        keywords: entry.keywords,
+        hint: entry.href,
+        onSelect: () => router.push(entry.href),
+      })),
+    // t identity is stable per locale; rebuild labels when locale changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, router],
+  );
 
   // Fetch GitHub Star Count safely
   useEffect(() => {
@@ -90,6 +119,10 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
         return t('nav.patterns', fallback);
       case 'studio':
         return t('nav.studio', fallback);
+      case 'themes':
+        return t('nav.themes', fallback);
+      case 'recipes':
+        return t('nav.recipes', fallback);
       default:
         return fallback;
     }
@@ -120,6 +153,10 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
         return t('nav.guide', fallback);
       case '/studio':
         return t('nav.studio', fallback);
+      case '/themes':
+        return t('nav.themes', fallback);
+      case '/recipes':
+        return t('nav.recipes', fallback);
       default:
         return fallback;
     }
@@ -147,6 +184,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
   };
 
   return (
+    <>
     <Navbar
       sticky
       bordered
@@ -175,6 +213,21 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
               );
             })}
           </div>
+          <div className="flex items-center gap-1 pt-3 border-t border-(--border-subtle) sm:hidden">
+            {LOCALES.map((l) => (
+              <Button
+                key={l.code}
+                type="button"
+                variant={locale === l.code ? 'primary' : 'ghost'}
+                size="sm"
+                onClick={() => setLocale(l.code)}
+                className="px-2.5 py-1 text-xs font-mono"
+                title={l.label}
+              >
+                {l.shortLabel}
+              </Button>
+            ))}
+          </div>
           <div className="space-y-1.5 pt-3 border-t border-(--border-subtle)">
             <div className="text-xs font-mono text-(--text-muted) uppercase font-semibold">
               {t('common.foundationsSpecs', 'Foundations & Specs')}
@@ -202,7 +255,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
       }
     >
       {/* Left: Brand Logo & 2-Depth Navigation */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-2">
         <NavbarBrand>
           <Link href="/" className="flex items-center gap-2 group shrink-0 no-underline">
             {customLogoUrl ? (
@@ -226,7 +279,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
 
         {/* Desktop 2-Depth Navigation using Nav */}
         <NavbarNav>
-          <Nav variant="default">
+          <Nav variant="default" size="sm">
             {visibleNavGroups.map((group) => {
               const active = isGroupActive(group);
               const hasMultipleItems = group.items.length > 1;
@@ -243,7 +296,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
                         active={isSingleActive}
                         badge={
                           singleItem.badge ? (
-                            <span className="text-xs px-1.5 py-0.5 rounded font-mono bg-(--bg-secondary) text-(--text-primary) font-medium border border-(--border-subtle)">
+                            <span className="hidden xl:inline-block text-xs px-1.5 py-0.5 rounded font-mono bg-(--bg-secondary) text-(--text-primary) font-medium border border-(--border-subtle)">
                               {singleItem.badge}
                             </span>
                           ) : undefined
@@ -294,8 +347,23 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
       <NavbarActions>
         {rightExtra}
 
+        {/* Cmd+K integrated search */}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          data-testid="site-search-open"
+          onClick={() => setIsSearchOpen(true)}
+          aria-label={t('common.openSiteSearch', 'Open site search (Cmd+K)')}
+          title={t('common.openSiteSearch', 'Open site search (Cmd+K)')}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 h-auto text-sm text-(--text-secondary) hover:text-(--text-primary)"
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span className="hidden xl:inline font-mono text-xs">⌘K</span>
+        </Button>
+
         {/* Language Switcher: KO | EN | JA */}
-        <div data-testid="language-switcher" className="flex items-center rounded-md border border-(--border-subtle) bg-(--bg-secondary) p-0.5 text-xs font-mono">
+        <div data-testid="language-switcher" className="hidden sm:flex items-center rounded-md border border-(--border-subtle) bg-(--bg-secondary) p-0.5 text-xs font-mono">
           {LOCALES.map((l) => (
             <Button
               key={l.code}
@@ -335,7 +403,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           href="https://github.com/jsy1023/AtomDesignToken"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-(--border-subtle) bg-(--bg-secondary) hover:bg-(--bg-primary) text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors group"
+          className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-(--border-subtle) bg-(--bg-secondary) hover:bg-(--bg-primary) text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors group"
           title={t('common.starOnGitHub', 'Star on GitHub')}
         >
           <Star className="w-4 h-4 text-(--atom-color-warning) fill-(--atom-color-warning) group-hover:scale-110 transition-transform" />
@@ -345,7 +413,8 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           </span>
         </a>
 
-        <Button 
+        <div className="hidden xl:block">
+        <Button
           type="button"
           variant="secondary"
           size="sm"
@@ -362,6 +431,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
             <Copy className="w-3 h-3 text-(--text-muted)" />
           )}
         </Button>
+        </div>
 
         {/* Mobile Menu Toggle */}
         <NavbarToggle
@@ -372,5 +442,13 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
         />
       </NavbarActions>
     </Navbar>
+    <CommandPalette
+      items={searchItems}
+      open={isSearchOpen}
+      onOpenChange={setIsSearchOpen}
+      placeholder={t('common.siteSearchPlaceholder', 'Search…')}
+      emptyText={t('common.siteSearchEmpty', 'No results')}
+    />
+    </>
   );
 }

@@ -30,7 +30,18 @@ import {
 import { resolveComponentAlias } from './componentAliases';
 import { resolveTokenAlias, tokenSuffixCandidates } from './tokenAliases';
 import { didYouMean } from './nameSuggestion';
-import { parsePlanOptions, PLAN_OPTIONS_EXAMPLE } from './planOptions';
+import {
+  isPlanDateString,
+  parsePlanChartData,
+  parsePlanOptions,
+  parsePlanTabLabels,
+  parsePlanTable,
+  parsePlanTreeData,
+  PLAN_OPTIONS_EXAMPLE,
+  PLAN_TABS_EXAMPLE,
+  PLAN_TABLE_COLUMNS_EXAMPLE,
+  PLAN_TABLE_ROWS_EXAMPLE,
+} from './planOptions';
 
 export { nearestName } from './nameSuggestion';
 
@@ -97,9 +108,48 @@ const COMMON_PROPS = [
   'children',
   'className',
 ];
-const KNOWN_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'];
+// Real `size` prop surfaces differ per component (components/ui): a
+// single global list rejected Container/Modal "2xl" and Container/
+// Offcanvas "full" while accepting Button "xl" or Card "md", which
+// codegen then silently dropped. Components absent here take no size.
+export const COMPONENT_SIZES: Record<string, string[]> = {
+  avatar: ['sm', 'md', 'lg'],
+  button: ['sm', 'md', 'lg'],
+  container: ['sm', 'md', 'lg', 'xl', '2xl', 'full'],
+  modal: ['sm', 'md', 'lg', 'xl', '2xl'],
+  nav: ['sm', 'md', 'lg'],
+  offcanvas: ['sm', 'md', 'lg', 'full'],
+  rating: ['sm', 'md', 'lg'],
+  sidebar: ['sm', 'md', 'lg'],
+  'theme-switcher': ['sm', 'md', 'lg'],
+  'toggle-group': ['sm', 'md'],
+  'token-select': ['sm', 'md', 'lg'],
+};
 const KNOWN_INPUT_TYPES = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'month', 'week'];
 const KNOWN_BUTTON_TYPES = ['button', 'submit', 'reset'];
+// Plan spellings that avoid colliding with the design axes: chartType
+// (plan `type` is the design type), presence (plan `status` is the
+// interaction status), accordion mode (same `type` collision).
+const KNOWN_CHART_TYPES = ['line', 'bar', 'area'];
+const KNOWN_PRESENCES = ['online', 'offline', 'busy'];
+const KNOWN_ACCORDION_MODES = ['single', 'multiple'];
+const KNOWN_ORIENTATIONS = ['horizontal', 'vertical'];
+const KNOWN_LOCALES = ['ko', 'en', 'ja'];
+const KNOWN_DIRS = ['ltr', 'rtl', 'auto'];
+const KNOWN_INPUT_MODES = ['none', 'text', 'decimal', 'numeric', 'tel', 'search', 'email', 'url'];
+const KNOWN_ENTER_KEY_HINTS = ['enter', 'done', 'go', 'next', 'previous', 'search', 'send'];
+const KNOWN_AUTO_CAPITALIZE = ['off', 'none', 'on', 'sentences', 'words', 'characters'];
+const KNOWN_AUTO_CORRECT = ['on', 'off'];
+const KNOWN_TOOLTIP_POSITIONS = ['top', 'bottom'];
+const KNOWN_OFFCANVAS_PLACEMENTS = ['left', 'right', 'top', 'bottom'];
+const KNOWN_LIVE = ['polite', 'assertive', 'off'];
+// Semantic wrapper elements for Container/Layout `as`: sectioning and
+// landmark tags only — interactive/void/script tags would break the
+// wrapper contract and must never reach HTML codegen as a tag name.
+const KNOWN_SEMANTIC_ELEMENTS = ['div', 'section', 'main', 'article', 'aside', 'nav', 'header', 'footer'];
+// BCP 47 shape (language[-subtag...]); full registry lookup is out of
+// scope, but free text like "not a lang!" must not reach generated code.
+const LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const NODE_KEYS = ['component', 'componentId', 'props', 'layout', 'tokenRefs', 'children', 'slots', 'text'];
 const LAYOUT_ENUMS: Record<string, string[]> = {
   direction: ['vertical', 'horizontal'],
@@ -397,7 +447,423 @@ export function validateCompositionRequest(
         continue;
       }
       if (key === 'size') {
-        const resolved = resolveEnum(value, KNOWN_SIZES, keyPath, 'size', component.id);
+        const sizes = COMPONENT_SIZES[component.id];
+        if (!sizes) {
+          errors.push({
+            path: keyPath,
+            code: 'unknown-size',
+            message: `${component.id} has no size prop; remove "size" instead of it being silently dropped`,
+          });
+          continue;
+        }
+        const resolved = resolveEnum(value, sizes, keyPath, 'size', component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (key === 'options' || key === 'items') {
+        // `items` is the same scalar spelling for Accordion
+        // ("제목:내용, …"), DropdownMenu/BottomNav/CommandPalette
+        // ("edit:수정, …") and Breadcrumb ("홈:/, 프로필" label:href).
+        const example = key !== 'items'
+          ? PLAN_OPTIONS_EXAMPLE
+          : component.id === 'breadcrumb'
+            ? '홈:/, 설정:/settings, 프로필'
+            : component.id === 'accordion'
+              ? '제목:내용, 제목2:내용2'
+              : 'home:홈, search:검색';
+        const parsed = parsePlanOptions(value, key, example);
+        if (parsed.error) {
+          errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
+        } else if (component.id === 'breadcrumb' && parsed.options?.some((o) => o.disabled)) {
+          // Breadcrumb items have no disabled state; accepting the marker
+          // would silently drop it in the generated screen.
+          errors.push({
+            path: keyPath,
+            code: `invalid-${key}`,
+            message: 'breadcrumb items cannot be disabled; remove the "disabled:" prefix',
+            suggestion: `"${key}": "${example}"`,
+          });
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if (key === 'data' && (component.id === 'chart' || component.id === 'tree')) {
+        // Chart "1월:120, 2월:180", Tree "src > lib, README" — without
+        // these the generated screen always received data={[]}.
+        const parsed = component.id === 'chart' ? parsePlanChartData(value) : parsePlanTreeData(value);
+        if (parsed.error) {
+          const example = component.id === 'chart' ? '1월:120, 2월:180' : 'src > lib, README';
+          errors.push({ path: keyPath, code: 'invalid-data', message: parsed.error, suggestion: `"data": "${example}"` });
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if ((key === 'columns' || key === 'rows') && component.id === 'table') {
+        // Parsed together after the loop: whether a row is ragged
+        // depends on the columns, which may come after rows in the plan.
+        out[key] = value as string;
+        continue;
+      }
+      if (((key === 'striped' || key === 'hoverable') && component.id === 'table')
+        || (key === 'circle' && component.id === 'skeleton')
+        // Boolean form state: "true" the string used to pass and emit
+        // JSX that does not typecheck (readOnly="true") or silently drop
+        // in HTML codegen, which checks === true.
+        || key === 'readOnly' || key === 'required' || key === 'disabled'
+        || key === 'autoFocus' || key === 'loading'
+        || key === 'hidden' || key === 'inert'
+        || key === 'closeOnBackdrop' || key === 'closeOnEscape' || key === 'showCloseButton'
+        || ((key === 'interactive' && component.id === 'card')
+          || ((key === 'gutters' || key === 'center') && component.id === 'container')
+          || (key === 'fluid' && component.id === 'nav')
+          || ((key === 'sticky' || key === 'bordered') && component.id === 'navbar')
+          || (key === 'collapsed' && component.id === 'sidebar')
+          || (key === 'isIconOnly' && component.id === 'button')
+          || ((key === 'showGrid' || key === 'showPoints' || key === 'showLabels' || key === 'showTooltip') && component.id === 'chart')
+          || ((key === 'showColorSwatch' || key === 'showVarId' || key === 'showValueBadge') && component.id === 'token-select')
+          || (key === 'showModeBadge' && component.id === 'theme-switcher'))
+        || (key === 'defaultChecked' && (component.id === 'switch' || component.id === 'checkbox'))
+        || (key === 'indeterminate' && (component.id === 'progress' || component.id === 'checkbox'))) {
+        if (typeof value !== 'boolean') {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be true or false`,
+            suggestion: `"${key}": true`,
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'form') {
+        // The id of the owning form; a number would emit form={42} JSX
+        // that does not typecheck against the string prop.
+        if (typeof value !== 'string' || !value) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "form" must be the id of the owning form',
+            suggestion: '"form": "order-form"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'lang') {
+        if (typeof value !== 'string' || !LANG_PATTERN.test(value)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "lang" must be a BCP 47 language tag like "ja" or "ja-JP"',
+            suggestion: '"lang": "ja"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'chartType' || key === 'presence' || key === 'mode' || key === 'locale'
+        || key === 'dir' || key === 'inputMode' || key === 'enterKeyHint'
+        || key === 'autoCapitalize' || key === 'autoCorrect'
+        || (key === 'position' && component.id === 'tooltip')
+        || (key === 'placement' && component.id === 'offcanvas')
+        || (key === 'live' && (component.id === 'alert' || component.id === 'toast'))
+        || (key === 'orientation' && (component.id === 'separator' || component.id === 'nav'))
+        || (key === 'as' && (component.id === 'container' || component.id === 'layout'))) {
+        const known = key === 'chartType'
+          ? KNOWN_CHART_TYPES
+          : key === 'presence'
+            ? KNOWN_PRESENCES
+            : key === 'locale'
+              ? KNOWN_LOCALES
+              : key === 'dir'
+                ? KNOWN_DIRS
+                : key === 'inputMode'
+                  ? KNOWN_INPUT_MODES
+                  : key === 'enterKeyHint'
+                    ? KNOWN_ENTER_KEY_HINTS
+                    : key === 'autoCapitalize'
+                      ? KNOWN_AUTO_CAPITALIZE
+                      : key === 'autoCorrect'
+                        ? KNOWN_AUTO_CORRECT
+                        : key === 'position'
+                          ? KNOWN_TOOLTIP_POSITIONS
+                          : key === 'placement'
+                            ? KNOWN_OFFCANVAS_PLACEMENTS
+                            : key === 'live'
+                              ? KNOWN_LIVE
+                : key === 'orientation'
+                  ? KNOWN_ORIENTATIONS
+                  : key === 'as'
+                    ? KNOWN_SEMANTIC_ELEMENTS
+                    : KNOWN_ACCORDION_MODES;
+        const resolved = resolveEnum(value, known, keyPath, key, component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (
+        (key === 'defaultValue' && component.id === 'date-picker')
+        || (key === 'selected' && component.id === 'calendar')
+        || ((key === 'min' || key === 'max')
+          && (component.id === 'calendar' || component.id === 'date-picker'))
+      ) {
+        if (!isPlanDateString(value)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a real calendar date like "2026-12-25"`,
+            suggestion: `"${key}": "2026-12-25"`,
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'disabledDates' && component.id === 'calendar') {
+        const dates = typeof value === 'string'
+          ? value.split(',').map((d) => d.trim()).filter(Boolean)
+          : [];
+        if (dates.length === 0 || dates.some((d) => !isPlanDateString(d))) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "disabledDates" must be real calendar dates like "2026-12-13,2026-12-14"',
+            suggestion: '"disabledDates": "2026-12-13,2026-12-14"',
+          });
+        } else {
+          out[key] = [...new Set(dates)].join(',');
+        }
+        continue;
+      }
+      if (key === 'openIds' && component.id === 'accordion') {
+        const ids = typeof value === 'string'
+          ? value.split(',').map((s) => s.trim()).filter(Boolean)
+          : [];
+        if (ids.length === 0 || ids.some((id) => !/^item-\d+$/.test(id))) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "openIds" must name generated item ids like "item-1,item-2"',
+            suggestion: '"openIds": "item-1"',
+          });
+        } else {
+          out[key] = ids.join(',');
+        }
+        continue;
+      }
+      if (key === 'defaultExpandedIds' && component.id === 'tree') {
+        const ids = typeof value === 'string'
+          ? value.split(',').map((s) => s.trim()).filter(Boolean)
+          : [];
+        if (ids.length === 0) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "defaultExpandedIds" must name tree node ids like "src,docs"',
+            suggestion: '"defaultExpandedIds": "src"',
+          });
+        } else {
+          out[key] = [...new Set(ids)].join(',');
+        }
+        continue;
+      }
+      if (key === 'persistKey' && component.id === 'theme-switcher') {
+        // string | false in React: false opts out of localStorage, a
+        // non-empty string names the key. true/''/numbers would emit
+        // JSX that does not typecheck or silently re-enable persistence.
+        if (value !== false && (typeof value !== 'string' || !value)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "persistKey" must be a non-empty storage key or false',
+            suggestion: '"persistKey": false',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if ((key === 'defaultThemeId' || key === 'label') && component.id === 'theme-switcher') {
+        if (typeof value !== 'string' || !value) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a non-empty string`,
+            suggestion: key === 'label' ? '"label": "테마"' : '"defaultThemeId": "midnight"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'separator' && component.id === 'breadcrumb') {
+        // ReactNode in React, a plain divider string in a plan; a number
+        // or empty string would emit separator={42} / a missing divider.
+        if (typeof value !== 'string' || !value) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "separator" must be a non-empty divider string',
+            suggestion: '"separator": "›"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if ((key === 'strokeColor' || key === 'fillColor' || key === 'gridColor')
+        && component.id === 'chart') {
+        // Token variables only: a raw hex/named color would hardcode a
+        // value the theme cannot change, breaking the SSOT rule.
+        if (typeof value !== 'string' || !/^var\(--[a-z0-9-]+\)$/i.test(value)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a token variable like "var(--atom-color-primary)"`,
+            suggestion: `"${key}": "var(--atom-color-primary)"`,
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if ((key === 'width' || key === 'collapsedWidth') && component.id === 'sidebar') {
+        // CSS length strings in React ("20rem", "var(--atom-…)"); a
+        // number or free text would emit JSX that does not typecheck
+        // or a width the browser silently drops.
+        const length = typeof value === 'string'
+          ? value.match(/^(\d+(?:\.\d+)?)(px|rem|em|%|vw|ch)$/)
+          : null;
+        const isVar = typeof value === 'string' && /^var\(--[a-z0-9-]+\)$/i.test(value);
+        if ((!length || Number(length[1]) <= 0) && !isVar) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a CSS length like "20rem" or a token variable like "var(--atom-sidebar-width)"`,
+            suggestion: `"${key}": "${key === 'width' ? '20rem' : '4.5rem'}"`,
+          });
+        } else if (key === 'collapsedWidth' && length && typeof props.width === 'string') {
+          const expanded = props.width.match(/^(\d+(?:\.\d+)?)(px|rem|em|%|vw|ch)$/);
+          if (expanded && expanded[2] === length[2] && Number(length[1]) >= Number(expanded[1])) {
+            errors.push({
+              path: keyPath,
+              code: 'invalid-prop-value',
+              message: 'prop "collapsedWidth" must be narrower than "width"',
+              suggestion: '"collapsedWidth": "4.5rem"',
+            });
+          } else {
+            out[key] = value as string;
+          }
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if (key === 'spellCheck') {
+        // React spellCheck is boolean; the string "false" would emit
+        // spellCheck="false" JSX that does not typecheck, and in HTML
+        // spellcheck="" (empty) means true — the opposite of the intent.
+        if (typeof value !== 'boolean') {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "spellCheck" must be true or false',
+            suggestion: '"spellCheck": false',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'pattern' && component.id === 'input') {
+        // Browsers compile pattern with the v flag and ignore it
+        // entirely when it does not parse: a broken pattern would
+        // silently drop the constraint from the generated screen.
+        let valid = typeof value === 'string' && value.length > 0;
+        if (valid) {
+          try { new RegExp(value as string, 'v'); } catch { valid = false; }
+        }
+        if (!valid) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "pattern" must be a valid regular expression',
+            suggestion: '"pattern": "[0-9]{6}"',
+          });
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if (key === 'totalPages' || key === 'currentPage' || key === 'current'
+        || key === 'value'
+        || (key === 'defaultValue' && (component.id === 'slider' || component.id === 'rating'))
+        || ((key === 'height' || key === 'width')
+          && (component.id === 'chart' || component.id === 'skeleton'))
+        // date-picker max is a date string; only these maxes are numbers.
+        || (key === 'max' && ['progress', 'slider', 'rating', 'input'].includes(component.id))
+        // Calendar/date-picker min is a date string handled above; a min
+        // reaching here is the slider's numeric range start. Table rows
+        // is the row spelling; only textarea rows/maxLength are numbers.
+        || (key === 'min' && (component.id === 'slider' || component.id === 'input'))
+        || (key === 'step' && (component.id === 'slider' || component.id === 'input'))
+        || (key === 'rows' && component.id === 'textarea')
+        || ((key === 'maxLength' || key === 'minLength') && (component.id === 'textarea' || component.id === 'input'))
+        || (key === 'duration' && component.id === 'toast')) {
+        // Numeric content props: a string like "70%" or "열두 개" used to
+        // pass validation and emit JSX that does not typecheck.
+        const min = key === 'current' || key === 'value' || key === 'defaultValue' || key === 'duration' ? 0 : 1;
+        const integer = key !== 'value' && key !== 'max' && key !== 'min' && key !== 'step' && key !== 'duration'
+          && !(key === 'defaultValue' && component.id === 'slider');
+        // An input's numeric max can be 0 or negative (a temperature
+        // ceiling); progress/slider/rating maxes are positive scales.
+        const anyNumber = key === 'min' || (key === 'max' && component.id === 'input');
+        const invalid = typeof value !== 'number' || !Number.isFinite(value)
+          || (anyNumber ? false : key === 'step' ? value <= 0 : value < min)
+          || (integer && !Number.isInteger(value));
+        if (invalid) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: anyNumber
+              ? `prop "${key}" must be a number`
+              : key === 'step'
+                ? `prop "${key}" must be a number > 0`
+                : `prop "${key}" must be a ${integer ? 'whole ' : ''}number >= ${min}`,
+            suggestion: `"${key}": ${key === 'defaultValue' ? 3 : key === 'value' ? 70 : key === 'max' ? 100 : key === 'height' || key === 'width' ? 240 : key === 'maxLength' ? 200 : key === 'duration' ? 4000 : key === 'minLength' ? 6 : key === 'rows' ? 5 : key === 'min' ? 0 : key === 'step' ? 1 : 3}`,
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'defaultValue') {
+        // Text-like initial value (slider/rating numbers and the
+        // date-picker date are handled above): a number would emit
+        // defaultValue={42} JSX that does not typecheck.
+        if (typeof value !== 'string') {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "defaultValue" must be a string',
+            suggestion: '"defaultValue": "홍길동"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'inputType') {
+        const resolved = resolveEnum(value, KNOWN_INPUT_TYPES, keyPath, 'inputType', component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (key === 'buttonType') {
+        const resolved = resolveEnum(value, KNOWN_BUTTON_TYPES, keyPath, 'buttonType', component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
       }
@@ -438,6 +904,258 @@ export function validateCompositionRequest(
       }
       if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
         out[key] = value;
+      }
+    }
+    // Calendar/date-picker range coherence: each date can be real on its
+    // own while the combination is unusable (inverted range, or a selected
+    // day the range/disabled list forbids) — the generated screen would
+    // open with its selection disabled.
+    if (component.id === 'calendar' || component.id === 'date-picker') {
+      const { selected, min, max, disabledDates } = out as Record<string, string | undefined>;
+      const defaultValue = component.id === 'date-picker' ? out.defaultValue as string | undefined : undefined;
+      if (min && max && min > max) {
+        errors.push({
+          path: `${path}.max`,
+          code: 'invalid-prop-value',
+          message: `prop "max" (${max}) is before "min" (${min})`,
+          suggestion: `"min": "${max}", "max": "${min}"`,
+        });
+      }
+      if (selected && ((min && selected < min) || (max && selected > max))) {
+        errors.push({
+          path: `${path}.selected`,
+          code: 'invalid-prop-value',
+          message: `prop "selected" (${selected}) is outside the min/max range`,
+          suggestion: '"selected": "2026-12-25"',
+        });
+      }
+      if (defaultValue && ((min && defaultValue < min) || (max && defaultValue > max))) {
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: 'invalid-prop-value',
+          message: `prop "defaultValue" (${defaultValue}) is outside the min/max range`,
+          suggestion: '"defaultValue": "2026-12-25"',
+        });
+      }
+      if (selected && disabledDates?.split(',').includes(selected)) {
+        errors.push({
+          path: `${path}.selected`,
+          code: 'invalid-prop-value',
+          message: `prop "selected" (${selected}) is listed in "disabledDates"`,
+          suggestion: '"selected": "2026-12-25"',
+        });
+      }
+    }
+    // Separator coherence: the component only renders label on a
+    // horizontal divider; label + vertical would silently drop the text.
+    if (component.id === 'separator' && out.label !== undefined && out.orientation === 'vertical') {
+      errors.push({
+        path: `${path}.label`,
+        code: 'invalid-prop-value',
+        message: 'prop "label" only renders on a horizontal separator',
+        suggestion: '"orientation": "horizontal"',
+      });
+    }
+    // Table coherence: columns "이름, 상태" and rows "홍길동, 활성; …"
+    // are only meaningful together — a row with more/fewer cells than
+    // the columns renders a ragged table.
+    if (component.id === 'table' && (out.columns !== undefined || out.rows !== undefined)) {
+      const parsed = parsePlanTable(out.columns, out.rows);
+      if (parsed.error) {
+        errors.push({
+          path: `${path}.${parsed.prop}`,
+          code: 'invalid-prop-value',
+          message: parsed.error,
+          suggestion: parsed.prop === 'columns'
+            ? `"columns": "${PLAN_TABLE_COLUMNS_EXAMPLE}"`
+            : `"rows": "${PLAN_TABLE_ROWS_EXAMPLE}"`,
+        });
+        delete out[parsed.prop];
+      }
+    }
+    // Tabs coherence: children is the slash-separated label list, and a
+    // "disabled:" segment marks an unavailable tab. An empty label or a
+    // tablist where every tab is disabled would generate a tab bar the
+    // user cannot use (defaultValue would open on a disabled tab).
+    if (component.id === 'tabs' && typeof out.children === 'string' && out.children.trim()) {
+      const parsed = parsePlanTabLabels(out.children);
+      if (parsed.error) {
+        errors.push({
+          path: `${path}.children`,
+          code: 'invalid-prop-value',
+          message: parsed.error,
+          suggestion: `"children": "${PLAN_TABS_EXAMPLE}"`,
+        });
+      } else if (typeof out.defaultValue === 'string') {
+        // defaultValue names the tab label to open on; a label that is
+        // absent or disabled would open on no tab at all.
+        const tab = parsed.tabs?.find((t) => t.label === out.defaultValue);
+        if (!tab || tab.disabled) {
+          errors.push({
+            path: `${path}.defaultValue`,
+            code: 'invalid-prop-value',
+            message: `prop "defaultValue" (${out.defaultValue}) does not name an enabled tab label`,
+            suggestion: `"defaultValue": "${parsed.tabs?.find((t) => !t.disabled)?.label ?? '전체'}"`,
+          });
+        }
+      }
+    } else if (component.id === 'tabs' && out.defaultValue !== undefined) {
+      errors.push({
+        path: `${path}.defaultValue`,
+        code: 'invalid-prop-value',
+        message: 'prop "defaultValue" needs tab labels in "children" to name',
+        suggestion: `"children": "${PLAN_TABS_EXAMPLE}"`,
+      });
+    }
+    // Tree coherence: defaultExpandedIds names node ids from `data`;
+    // expanding an unknown node or a leaf expands nothing, so the
+    // generated screen would start collapsed despite the plan.
+    if (component.id === 'tree' && typeof out.defaultExpandedIds === 'string') {
+      const parsed = parsePlanTreeData(out.data);
+      const expandable = new Set<string>();
+      const walk = (nodes: typeof parsed.nodes) => {
+        for (const node of nodes ?? []) {
+          if (node.children?.length) {
+            expandable.add(node.id);
+            walk(node.children);
+          }
+        }
+      };
+      walk(parsed.nodes);
+      const unknown = out.defaultExpandedIds.split(',').filter((id) => !expandable.has(id));
+      if (unknown.length > 0) {
+        errors.push({
+          path: `${path}.defaultExpandedIds`,
+          code: 'invalid-prop-value',
+          message: `prop "defaultExpandedIds" names node(s) with nothing to expand: ${unknown.join(', ')}`,
+          suggestion: `"defaultExpandedIds": "${[...expandable][0] ?? 'src'}"`,
+        });
+      }
+    }
+    // Numeric coherence: each number can be valid on its own while the
+    // combination is unusable — the components clamp silently, so the
+    // generated screen would show a different page/value/range than the
+    // plan asked for. Defaults match codegen/component defaults
+    // (pagination totalPages 5, progress/slider max 100, slider min 0).
+    const num = (key: string): number | undefined =>
+      typeof out[key] === 'number' ? (out[key] as number) : undefined;
+    if (component.id === 'pagination') {
+      const totalPages = num('totalPages') ?? 5;
+      const currentPage = num('currentPage');
+      if (currentPage !== undefined && currentPage > totalPages) {
+        errors.push({
+          path: `${path}.currentPage`,
+          code: 'invalid-prop-value',
+          message: `prop "currentPage" (${currentPage}) is beyond "totalPages" (${totalPages})`,
+          suggestion: `"currentPage": ${totalPages}`,
+        });
+      }
+    }
+    if (component.id === 'progress') {
+      const max = num('max') ?? 100;
+      const value = num('value');
+      if (value !== undefined && value > max) {
+        errors.push({
+          path: `${path}.value`,
+          code: 'invalid-prop-value',
+          message: `prop "value" (${value}) is beyond "max" (${max})`,
+          suggestion: `"value": ${max}`,
+        });
+      }
+    }
+    if (component.id === 'slider') {
+      const min = num('min') ?? 0;
+      const max = num('max') ?? 100;
+      if (min >= max) {
+        errors.push({
+          path: `${path}.min`,
+          code: 'invalid-prop-value',
+          message: `prop "min" (${min}) must be below "max" (${max})`,
+          suggestion: `"min": ${max - 1}, "max": ${max}`,
+        });
+      }
+    }
+    if (component.id === 'input' || component.id === 'textarea') {
+      const minLength = num('minLength');
+      const maxLength = num('maxLength');
+      if (minLength !== undefined && maxLength !== undefined && minLength > maxLength) {
+        errors.push({
+          path: `${path}.minLength`,
+          code: 'invalid-prop-value',
+          message: `prop "minLength" (${minLength}) is beyond "maxLength" (${maxLength})`,
+          suggestion: `"minLength": ${maxLength}`,
+        });
+      }
+    }
+    if (component.id === 'input') {
+      const min = num('min');
+      const max = num('max');
+      if (min !== undefined && max !== undefined && min > max) {
+        errors.push({
+          path: `${path}.min`,
+          code: 'invalid-prop-value',
+          message: `prop "min" (${min}) is beyond "max" (${max})`,
+          suggestion: `"min": ${max}, "max": ${max}`,
+        });
+      }
+    }
+    // Initial-value coherence: a default naming no option (or a
+    // disabled one) selects nothing, and an out-of-range numeric
+    // default is clamped — either way the generated screen differs
+    // from the plan. Combobox is exempt: its value is free text.
+    if (['select', 'radio', 'toggle-group'].includes(component.id)
+      && typeof out.defaultValue === 'string' && typeof out.options === 'string') {
+      const parsed = parsePlanOptions(out.options, 'options');
+      const match = parsed.options?.find((o) => o.value === out.defaultValue);
+      if (!match || match.disabled) {
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: 'invalid-prop-value',
+          message: match
+            ? `prop "defaultValue" ("${out.defaultValue}") names a disabled option`
+            : `prop "defaultValue" ("${out.defaultValue}") is not one of the "options" values`,
+          suggestion: `"defaultValue": "${parsed.options?.find((o) => !o.disabled)?.value ?? ''}"`,
+        });
+      }
+    }
+    if (component.id === 'slider') {
+      const min = num('min') ?? 0;
+      const max = num('max') ?? 100;
+      const defaultValue = num('defaultValue');
+      if (defaultValue !== undefined && (defaultValue < min || defaultValue > max)) {
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: 'invalid-prop-value',
+          message: `prop "defaultValue" (${defaultValue}) is outside the min/max range (${min}-${max})`,
+          suggestion: `"defaultValue": ${Math.min(Math.max(defaultValue, min), max)}`,
+        });
+      }
+    }
+    if (component.id === 'rating') {
+      const max = num('max') ?? 5;
+      const defaultValue = num('defaultValue');
+      if (defaultValue !== undefined && defaultValue > max) {
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: 'invalid-prop-value',
+          message: `prop "defaultValue" (${defaultValue}) is beyond "max" (${max})`,
+          suggestion: `"defaultValue": ${max}`,
+        });
+      }
+    }
+    if (component.id === 'stepper') {
+      const current = num('current');
+      const steps = typeof out.children === 'string'
+        ? out.children.split('/').map((s) => s.trim()).filter(Boolean).length
+        : 0;
+      // current === steps.length means every step is done (component doc).
+      if (current !== undefined && steps > 0 && current > steps) {
+        errors.push({
+          path: `${path}.current`,
+          code: 'invalid-prop-value',
+          message: `prop "current" (${current}) is beyond the ${steps} steps in "children"`,
+          suggestion: `"current": ${steps}`,
+        });
       }
     }
     return Object.keys(out).length > 0 ? out : undefined;

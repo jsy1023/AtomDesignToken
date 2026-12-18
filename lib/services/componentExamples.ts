@@ -6,6 +6,7 @@
 // drift from the registry.
 
 import {
+  COMPONENT_SIZES,
   validateCompositionRequest,
   type CompositionNode,
   type CompositionPlan,
@@ -32,7 +33,9 @@ function exampleNode(component: ManifestComponent): CompositionNode {
   const type = component.types.find((t) => t !== 'default-type') ?? component.types[0];
   if (type) props.componentType = type;
   if (component.statuses.length > 0) props.status = component.statuses[0];
-  if ((component.props ?? []).includes('size')) props.size = 'md';
+  // Only components with a real size prop get one; the manifest lists
+  // size generically, but validation now rejects it where unsupported.
+  if (COMPONENT_SIZES[component.id]) props.size = 'md';
 
   const node: CompositionNode = { component: component.id, props };
   if (component.slots.includes('default')) {

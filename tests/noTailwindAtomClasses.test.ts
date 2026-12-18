@@ -11,17 +11,19 @@ const CLI = path.join(REPO, 'src/cli.ts');
 describe('no-tailwind atom classes', () => {
   it('every atom-u-* class used by a shipped component or block is defined in css/atom-ui.css', () => {
     const css = fs.readFileSync(path.join(REPO, 'css/atom-ui.css'), 'utf-8');
-    const defined = new Set([...css.matchAll(/\.(atom-u-[a-z0-9][a-z0-9-]*)/g)].map((m) => m[1]));
+    const defined = new Set([...css.matchAll(/\.(atom-u--?[a-z0-9][a-z0-9-]*)/g)].map((m) => m[1]));
     const missing: string[] = [];
     for (const dir of ['components/ui', 'components/blocks']) {
     for (const file of fs.readdirSync(path.join(REPO, dir))) {
       if (!file.endsWith('.tsx')) continue;
       const src = fs.readFileSync(path.join(REPO, dir, file), 'utf-8');
-      for (const m of src.matchAll(/\b(atom-u-[a-z0-9][a-z0-9-]*)/g)) {
+      for (const m of src.matchAll(/\b(atom-u--?[a-z0-9][a-z0-9-]*)/g)) {
         if (!defined.has(m[1])) missing.push(`${file}: ${m[1]}`);
       }
-      // Conversion leftovers with no style behind them.
-      if (/\batom-u-(?=[\s"'`])/.test(src) || src.includes('atom-u--')) {
+      // Conversion leftovers with no style behind them. A double dash
+      // followed by a name is a negative utility (atom-u--mb-px), which
+      // the defined-class check above already covers.
+      if (/\batom-u--?(?=[\s"'`])/.test(src)) {
         missing.push(`${file}: empty atom-u- artifact`);
       }
     }

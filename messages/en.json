@@ -23,7 +23,10 @@
     "toggleColorMode": "Toggle color mode",
     "foundationsSpecs": "Foundations & Specs",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "openSiteSearch": "Open site search (Cmd+K)",
+    "siteSearchPlaceholder": "Search components, tokens, blocks, recipes, themes…",
+    "siteSearchEmpty": "No results"
   },
   "home": {
     "heroTitle": "Zero-Hardcoding Design Tokens\n& Agentic UI Package",
@@ -56,12 +59,48 @@
     "countsBadge": "43 components · 147 tokens · 7 blocks",
     "browseComponents": "Browse Components",
     "usageVideoLabel": "atomsystem usage video",
-    "usageCaption": "Real CLI run: init → add components → verify rules",
+    "usageCaption": "Real CLI run: init --mcp → studio → recipe / MCP",
     "viewComponents": "View 43 Components",
     "studioPreviewTitle": "Live Token Theme Preview",
     "studioPreviewDesc": "Change brand color and radius below to update CSS variables across the docs. In your own project, run {command} for the full GUI.",
     "studioGuideLink": "Local Studio Guide",
     "studioCommandLabel": "Run local Studio (localhost:4000)",
+    "workflowTitle": "Gateway in 3 steps: init → studio → AI assembly",
+    "workflowDesc": "One flow connecting Figma ↔ local Studio (SSOT) ↔ project code ↔ AI agents (MCP).",
+    "workflow": {
+      "initTab": "1. Init & connect MCP",
+      "studioTab": "2. Local Studio · Figma sync",
+      "assembleTab": "3. AI assembles to spec (recipe / MCP)",
+      "initHead": "$ npx atomsystem init --mcp — tokens, CSS, AI rules & .mcp.json in one go",
+      "studioHead": "$ npx atomsystem studio — edit tokens & sync Figma at localhost:4000 (local only)",
+      "assembleHead": "Pick a recipe by purpose; only MCP-validated plans become code",
+      "learnMore": "Learn more",
+      "cliReference": "CLI Reference",
+      "studioGuide": "Studio guide",
+      "initComment": "# Now ask Cursor / Claude:\n\"Look up the component spec via the atomsystem MCP and build a payment confirmation modal\"",
+      "studioComment": "# Open localhost:4000 — saving tokens updates tokens.json, CSS and AI rules together,\n# and MCP lookups reflect it instantly with no server restart. Figma sync runs only here.",
+      "assembleComment": "# Browse purpose-based recipes, then apply one (installs components & template)",
+      "assemblePrompt": "# Or ask your AI agent: \"Find the login recipe with list_recipes and generate code only from a plan that passes validate_plan\""
+    },
+    "preview": {
+      "brandColor": "Brand Color (--accent-primary)",
+      "radius": "Border Radius (--radius)",
+      "inviteTitle": "Invite to Workspace",
+      "cancel": "Cancel",
+      "sendInvite": "Send Invite"
+    },
+    "blocks": {
+      "title": "Live Design Blocks",
+      "desc": "Switch tabs to see each real block, then copy its add command into your project.",
+      "copyAdd": "Copy add command"
+    },
+    "coreTokens": {
+      "title": "Core tokens",
+      "desc": "Click a token to copy its CSS variable.",
+      "copied": "✓ Copied"
+    },
+    "exploreTitle": "Explore AtomSystem",
+    "openLink": "Open",
     "directory": {
       "guideTitle": "Docs & CLI Guide",
       "guideDesc": "3-min setup, CLI reference & AI rules",
@@ -92,6 +131,8 @@
     "dependencies": "Dependencies",
     "guide": "Guide",
     "studio": "Local Studio",
+    "themes": "Themes",
+    "recipes": "Recipes",
     "subDescriptions": {
       "/principles": "6 core architectural standards including SSOT, zero runtime, and 3-tier layering",
       "/tokens": "W3C DTCG standard specs for colors, typography, radius, spacing, and shadows",
@@ -103,7 +144,9 @@
       "/patterns": "Battle-tested interaction patterns: dashboards, checkout flows, form validation",
       "/dependencies": "0KB runtime architecture and cross-framework compatibility matrix",
       "/guide": "Zero-dependency integration guides for React, Next.js, Vue, and Vanilla HTML",
-      "/studio": "Guide to running npx atomsystem studio and using the local GUI"
+      "/studio": "Guide to running npx atomsystem studio and using the local GUI",
+      "/themes": "Apply any registered theme live and adopt it with theme --set",
+      "/recipes": "Six purpose-first starter recipes and the plan playground"
     },
     "docs": "Docs"
   },
@@ -1108,6 +1151,23 @@
     "tabPalette": "Palette Manager",
     "tabJson": "View W3C JSON & CSS",
     "tabBrand": "Brand Settings",
+    "tabGateway": "Gateway Hub",
+    "gatewayTitle": "Gateway Hub — four-way connection status",
+    "gatewayDesc": "SSOT files, Figma registry, MCP config, and theme apply in one place. Local studio only.",
+    "gatewaySsot": "SSOT files",
+    "gatewayFigma": "Figma sync targets",
+    "gatewayFigmaNote": "The Figma-file side is confirmed in the plugin. This shows the manifest registry and local drift.",
+    "gatewayMcp": "MCP (AI agents)",
+    "gatewayThemes": "One-click theme apply",
+    "gatewayDoctor": "doctor self-check",
+    "gatewayCopyMcp": "Copy .mcp.json",
+    "gatewayCopied": "Copied",
+    "gatewayApply": "Apply",
+    "gatewayActive": "Active",
+    "gatewayRefresh": "Refresh",
+    "gatewayUnavailable": "Cannot reach the local studio API. Check that npx atomsystem studio is running.",
+    "gatewayDriftOk": "No drift",
+    "gatewayDriftBad": "Drift detected",
     "searchComponent": "Search components...",
     "categoryAll": "All",
     "variableLabel": "Design Variables",
@@ -1137,5 +1197,101 @@
     "deleteBtn": "Delete",
     "livePreview": "Live Stage",
     "codeSnippet": "Usage Snippet"
+  },
+  "themes": {
+    "title": "Themes — live gallery",
+    "description": "Preview all {count} registered themes in their real color combinations. Applying one restyles this whole site instantly, and the same theme lands in your project with a single theme --set command.",
+    "categoryLabel": "Theme categories",
+    "categories": {
+      "all": "All",
+      "fintech": "Fintech",
+      "lifestyle": "Lifestyle",
+      "developer": "Developer",
+      "dark": "Dark",
+      "minimal": "Minimal"
+    },
+    "searchPlaceholder": "Search themes",
+    "showing": "Showing {count} themes",
+    "emptyTitle": "No themes found",
+    "emptyDescription": "Try a different category or search query.",
+    "applied": "Applied: {name}",
+    "reset": "Reset to default theme",
+    "apply": "Apply to site",
+    "appliedButton": "Applied",
+    "applyLabel": "Apply the {name} theme to this site",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy theme --set command for {name}",
+    "downloadTokensLabel": "Download tokens.json for {name}",
+    "downloadCssLabel": "Download atom-ui.css for {name}",
+    "sampleTitle": "Mini app preview",
+    "sampleBody": "Surface, text, and primary colors rendered from real token values.",
+    "sampleAction": "Get started"
+  },
+  "recipes": {
+    "title": "Recipes — Purpose-first starting screens",
+    "description": "{count} recipes that start from the screen you want, not component names. Each one is bound to a registered template plan, so the live preview, plan.json, and generated code always match the real registry.",
+    "searchPlaceholder": "Search recipes",
+    "showing": "Showing {count}",
+    "emptyTitle": "No results",
+    "emptyDescription": "Try a different search term.",
+    "componentsLabel": "Components needed",
+    "nodesLabel": "{count} nodes",
+    "view": "View details",
+    "viewing": "Viewing",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy the {name} recipe --apply command",
+    "tabs": {
+      "preview": "Live preview",
+      "code": "Generated code",
+      "run": "CLI & MCP"
+    },
+    "cliTitle": "Apply with the CLI",
+    "mcpTitle": "Assemble with an AI agent (MCP)",
+    "playground": {
+      "title": "Plan playground",
+      "description": "Edit the plan.json directly. It is validated immediately against the registered component and token rules, and React code is generated only from a plan that passes — the same validation an AI agent gets over MCP.",
+      "planLabel": "plan.json",
+      "valid": "Valid · {count} nodes",
+      "invalid": "Validation failed",
+      "fix": "Safe auto-fix",
+      "reset": "Reset to the selected recipe",
+      "generatedCode": "Generated React code",
+      "fixApplied": "Auto-fixed {count} item(s).",
+      "noFix": "Nothing here can be fixed automatically."
+    },
+    "items": {
+      "login": {
+        "title": "Login screen",
+        "goal": "Build a screen with email and password inputs and a login button",
+        "when": "Starting a service entry or member sign-in screen"
+      },
+      "admin-list": {
+        "title": "Admin list & detail",
+        "goal": "Build an admin screen with search, filters, a list, detail, and paging",
+        "when": "Starting a screen that browses records and opens one in detail"
+      },
+      "settings": {
+        "title": "Settings screen",
+        "goal": "Build a settings screen with profile inputs, notification toggles, and save",
+        "when": "Starting a user settings or preferences screen"
+      },
+      "dashboard": {
+        "title": "Dashboard",
+        "goal": "Build a dashboard that shows key metrics and status at a glance",
+        "when": "Starting a status summary or monitoring screen"
+      },
+      "mobile-list": {
+        "title": "Mobile list",
+        "goal": "Build a mobile screen with filter tabs, a card list, and bottom navigation",
+        "when": "Starting a mobile web list screen"
+      },
+      "mobile-detail": {
+        "title": "Mobile detail & form",
+        "goal": "Build a mobile screen with an input form, a bottom confirm action, and bottom navigation",
+        "when": "Starting a mobile detail entry or edit screen"
+      }
+    }
   }
 }

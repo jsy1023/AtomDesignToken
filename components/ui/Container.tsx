@@ -17,7 +17,7 @@ const SIZE_MAP: Record<NonNullable<ContainerProps['size']>, string> = {
   full: 'atom-u-max-w-full',
 };
 
-export const Container: React.FC<ContainerProps> = ({
+export const Container = React.forwardRef<HTMLElement, ContainerProps>(({
   size = 'xl',
   gutters = true,
   center = true,
@@ -25,7 +25,7 @@ export const Container: React.FC<ContainerProps> = ({
   className = '',
   children,
   ...props
-}) => {
+}, ref) => {
   const sizeClass = SIZE_MAP[size] || SIZE_MAP.xl;
   const gutterClass = gutters
     ? 'atom-u-px-gutter atom-u-sm-px-gutter-lg'
@@ -34,12 +34,13 @@ export const Container: React.FC<ContainerProps> = ({
 
   return (
     <Component
+      ref={ref}
       className={`atom-u-w-full ${sizeClass} ${gutterClass} ${centerClass} ${className}`.trim()}
       {...props}
     >
       {children}
     </Component>
   );
-};
+});
 
 Container.displayName = 'Container';
