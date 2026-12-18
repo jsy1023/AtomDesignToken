@@ -55,6 +55,9 @@ export interface AtomLabels {
   tokenPlaceholder: string;
   tokenSearchPlaceholder: string;
   clearSearch: string;
+  clearInput: string;
+  showPassword: string;
+  hidePassword: string;
   all: string;
   tokenEmpty: string;
   tokenEmptyHint: string;
@@ -142,6 +145,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     tokenPlaceholder: '토큰 검색 및 선택...',
     tokenSearchPlaceholder: '토큰명, var ID, HEX 검색...',
     clearSearch: '검색어 지우기',
+    clearInput: '입력 지우기',
+    showPassword: '비밀번호 보기',
+    hidePassword: '비밀번호 숨기기',
     all: '전체',
     tokenEmpty: '일치하는 디자인 토큰이 없습니다.',
     tokenEmptyHint: '다른 키워드나 색상값(HEX)으로 검색해 보세요.',
@@ -222,6 +228,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     tokenPlaceholder: 'Search and select a token...',
     tokenSearchPlaceholder: 'Search token name, var ID, HEX...',
     clearSearch: 'Clear search',
+    clearInput: 'Clear input',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     all: 'All',
     tokenEmpty: 'No matching design tokens.',
     tokenEmptyHint: 'Try another keyword or a color value (HEX).',
@@ -302,6 +311,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     tokenPlaceholder: 'トークンを検索して選択...',
     tokenSearchPlaceholder: 'トークン名、var ID、HEXを検索...',
     clearSearch: '検索をクリア',
+    clearInput: '入力をクリア',
+    showPassword: 'パスワードを表示',
+    hidePassword: 'パスワードを隠す',
     all: 'すべて',
     tokenEmpty: '一致するデザイントークンがありません。',
     tokenEmptyHint: '別のキーワードや色の値（HEX）で検索してください。',

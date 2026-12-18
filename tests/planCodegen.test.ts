@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { atAliasStatus, missingInstalledComponents, planToReactCode } from '../lib/services/planCodegen';
 import { validateCompositionRequest } from '../packages/figma-plugin/src/compositionPlan';
 import type { AtomManifest } from '../lib/services/atomManifest';
+import { runCli } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
 
@@ -77,13 +78,13 @@ describe('plan -> React codegen', () => {
   });
 
   it('CLI plan --code prints JSX, invalid plan exits 1', () => {
-    const ok = spawnSync('npx', ['tsx', 'src/cli.ts', 'plan', '--code', 'templates/dashboard.template.json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
+    const ok = runCli(['src/cli.ts', 'plan', '--code', 'templates/dashboard.template.json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
     expect(ok.status).toBe(0);
     expect(ok.stdout).toContain("from '@/components/ui/Button'");
     const badFile = path.join(REPO, 'tests/fixtures-bad-plan.json');
     fs.writeFileSync(badFile, JSON.stringify({ id: 'bad', name: 'Bad', root: { component: 'nope' } }));
     try {
-      const bad = spawnSync('npx', ['tsx', 'src/cli.ts', 'plan', '--code', 'tests/fixtures-bad-plan.json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
+      const bad = runCli(['src/cli.ts', 'plan', '--code', 'tests/fixtures-bad-plan.json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
       expect(bad.status).toBe(1);
       expect(bad.stdout).not.toContain('import');
     } finally { fs.unlinkSync(badFile); }

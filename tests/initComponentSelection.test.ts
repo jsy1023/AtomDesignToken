@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import {
   INIT_CATALOG, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags,
   previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit,
 } from '../lib/services/initComponentSelection';
 import { COMPONENT_MAP } from '../lib/services/componentDeps';
+import { execCli } from './helpers/runCli';
 
 describe('init component selection', () => {
   it('catalog covers every installable component with category + description', () => {
@@ -68,16 +68,15 @@ describe('init component selection', () => {
   });
 
   it('init --preset=minimal installs chosen components; plain init installs none extra', () => {
-    const cli = path.join(process.cwd(), 'node_modules/.bin/tsx');
     const entry = path.join(process.cwd(), 'src/cli.ts');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-init-preset-'));
-    const out = execFileSync(cli, [entry, 'init', '--no-browser', '--no-tailwind', '--preset=minimal'], { cwd: dir, encoding: 'utf-8' });
+    const out = execCli([entry, 'init', '--no-browser', '--no-tailwind', '--preset=minimal'], { cwd: dir, encoding: 'utf-8' });
     expect(out).toContain('컴포넌트 5개 선택');
     for (const f of ['Button.tsx', 'Input.tsx', 'Card.tsx', 'index.ts']) {
       expect(fs.existsSync(path.join(dir, 'components/ui', f))).toBe(true);
     }
     const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-init-plain-'));
-    execFileSync(cli, [entry, 'init', '--no-browser', '--no-tailwind'], { cwd: dir2, encoding: 'utf-8' });
+    execCli([entry, 'init', '--no-browser', '--no-tailwind'], { cwd: dir2, encoding: 'utf-8' });
     expect(fs.existsSync(path.join(dir2, 'components/ui/Button.tsx'))).toBe(false);
   }, 60000);
 
@@ -91,12 +90,11 @@ describe('init component selection', () => {
   });
 
   it('plain init in a non-interactive run exits instead of hanging on the studio server', () => {
-    const cli = path.join(process.cwd(), 'node_modules/.bin/tsx');
     const entry = path.join(process.cwd(), 'src/cli.ts');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-init-noninteractive-'));
     // No --no-browser: piped stdio is not a TTY, so init must finish
     // and return (timeout kills it if the studio server starts).
-    const out = execFileSync(cli, [entry, 'init', '--no-tailwind'], {
+    const out = execCli([entry, 'init', '--no-tailwind'], {
       cwd: dir, encoding: 'utf-8', timeout: 60000,
     });
     expect(out).toContain('AtomSystem base files initialized');

@@ -96,7 +96,9 @@ comes from variant/type/status props and token references.
   (`"홍길동, 활성, 2026-01-01; 김영희, 대기, 2026-02-01"`), plus
   `caption`, `emptyText` (shown when `rows` is absent), `striped` and
   `hoverable`; a row whose cell count disagrees with `columns` is
-  rejected. Separator takes `label` (horizontal only — label with
+  rejected. A `sort:` column prefix (`"이름, sort:가입일"`) makes that
+  header a sort button, and `sort-asc:`/`sort-desc:` marks the sorted
+  column (at most one — two directions are rejected). Separator takes `label` (horizontal only — label with
   `orientation: "vertical"` is rejected) and `orientation`
   (`horizontal`/`vertical`); skeleton takes `circle` plus numeric
   pixel `width`/`height`. Theme-switcher takes `defaultThemeId` and
@@ -120,7 +122,11 @@ comes from variant/type/status props and token references.
   An upload field is `input` with `inputType: "file"` plus `accept`
   (comma list of extensions/MIME types, e.g. `".json,application/json"`)
   and `multiple` (boolean); `accept`/`multiple` without the file type,
-  and a preset `defaultValue` on a file input, are rejected.
+  and a preset `defaultValue` on a file input, are rejected. Trailing
+  field actions are `clearable` (one-click clear button on text-like
+  inputs) and `passwordToggle` (show/hide on `inputType: "password"`);
+  `passwordToggle` on a non-password type and `clearable` on a
+  non-text-like type (file, date, …) are rejected.
 - **Tokens**: token-reference fields (`tokenRefs`, layout `*Token`) must
   hold known CSS variable ids. `var(--atom-space-4)` is mapped to
   `--atom-space-4`. Unknown or malformed refs are rejected.

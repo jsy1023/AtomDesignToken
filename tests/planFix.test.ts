@@ -1,13 +1,12 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { fixCompositionPlan, uniqueNearest } from '../lib/services/planFix';
 import type { AtomManifest } from '../lib/services/atomManifest';
+import { runCli } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
-const TSX = path.join(REPO, 'node_modules', '.bin', 'tsx');
 const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8')) as AtomManifest;
 
 describe('plan auto-fix core', () => {
@@ -62,7 +61,7 @@ describe('atomsystem plan --fix', () => {
     fs.writeFileSync(file, JSON.stringify({
       root: { component: 'card', children: [{ component: 'buton', props: { variant: 'Primary', children: '확인' } }] },
     }));
-    const r = spawnSync(TSX, ['src/cli.ts', 'plan', '--fix', file, '--json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
+    const r = runCli(['src/cli.ts', 'plan', '--fix', file, '--json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
     expect(r.status).toBe(0);
     const out = JSON.parse(r.stdout);
     expect(out.ok).toBe(true);
@@ -78,7 +77,7 @@ describe('atomsystem plan --fix', () => {
     const outFile = path.join(dir, 'fixed.json');
     const original = JSON.stringify({ root: { component: 'fancy-hero', tokenRefs: ['#ff0000'] } });
     fs.writeFileSync(file, original);
-    const r = spawnSync(TSX, ['src/cli.ts', 'plan', '--fix', file, `--out=${outFile}`], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
+    const r = runCli(['src/cli.ts', 'plan', '--fix', file, `--out=${outFile}`], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
     expect(r.status).toBe(1);
     expect(fs.readFileSync(file, 'utf-8')).toBe(original);
     expect(fs.existsSync(outFile)).toBe(true);

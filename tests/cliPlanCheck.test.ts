@@ -1,19 +1,18 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { EXAMPLE_COMPOSITION_PLAN } from '../packages/figma-plugin/src/compositionPlan';
+import { runCli } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
 // Local tsx binary: `npx tsx` adds resolution overhead and can flake under parallel load.
-const TSX = path.join(REPO, 'node_modules', '.bin', 'tsx');
 
 function runPlan(planText: string, extra: string[] = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-plan-'));
   const file = path.join(dir, 'plan.json');
   fs.writeFileSync(file, planText);
-  return spawnSync(TSX, ['src/cli.ts', 'plan', '--check', file, ...extra], {
+  return runCli(['src/cli.ts', 'plan', '--check', file, ...extra], {
     cwd: REPO,
     encoding: 'utf-8',
     timeout: 60_000,
@@ -49,7 +48,7 @@ describe('atomsystem plan --check', () => {
   });
 
   it('missing plan file is a usage/IO error (exit 2)', () => {
-    const r = spawnSync(TSX, ['src/cli.ts', 'plan', '--check', '/tmp/does-not-exist-plan.json'], {
+    const r = runCli(['src/cli.ts', 'plan', '--check', '/tmp/does-not-exist-plan.json'], {
       cwd: REPO,
       encoding: 'utf-8',
       timeout: 60_000,

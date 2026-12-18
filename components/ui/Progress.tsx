@@ -8,6 +8,10 @@ export interface ProgressProps extends DataAttrs {
   variant?: 'primary' | 'success' | 'warning';
   /** Unknown duration: animated bar, no aria-valuenow (per ARIA). */
   indeterminate?: boolean;
+  /** Show the percent as text beside the bar (and as aria-valuetext);
+      a fill width alone is not a readable number. Hidden while
+      indeterminate, where the percent is unknown. */
+  showValue?: boolean;
   className?: string;
   /** Accessible name for the progressbar (e.g. what is progressing). */
   'aria-label'?: string;
@@ -19,6 +23,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(function
   max = 100,
   variant = 'primary',
   indeterminate = false,
+  showValue = false,
   className = '',
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
@@ -33,22 +38,36 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(function
     : 0;
   const percent = (safeValue / safeMax) * 100;
 
-  return (
+  const percentText = `${Math.round(percent)}%`;
+  const bar = (
     <div
-      ref={ref}
-      className={`atom-progress ${className}`}
-      {...pickDataAttrs(rest)}
-      role="progressbar"
-      aria-valuenow={indeterminate ? undefined : safeValue}
-      aria-valuemin={0}
-      aria-valuemax={safeMax}
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledBy}
-    >
-      <div
-        className={`atom-progress-bar atom-progress-${variant}${indeterminate ? ' atom-progress-indeterminate' : ''}`}
-        style={indeterminate ? undefined : { width: `${percent}%` }}
-      />
+      className={`atom-progress-bar atom-progress-${variant}${indeterminate ? ' atom-progress-indeterminate' : ''}`}
+      style={indeterminate ? undefined : { width: `${percent}%` }}
+    />
+  );
+  const trackProps = {
+    role: 'progressbar' as const,
+    'aria-valuenow': indeterminate ? undefined : safeValue,
+    'aria-valuemin': 0,
+    'aria-valuemax': safeMax,
+    'aria-valuetext': showValue && !indeterminate ? percentText : undefined,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  };
+
+  if (!showValue || indeterminate) {
+    return (
+      <div ref={ref} className={`atom-progress ${className}`} {...pickDataAttrs(rest)} {...trackProps}>
+        {bar}
+      </div>
+    );
+  }
+  return (
+    <div ref={ref} className={`atom-progress-with-value ${className}`} {...pickDataAttrs(rest)}>
+      <div className="atom-progress" {...trackProps}>
+        {bar}
+      </div>
+      <span className="atom-progress-value" aria-hidden="true">{percentText}</span>
     </div>
   );
 });

@@ -59,7 +59,7 @@ export const Rating = React.forwardRef<HTMLButtonElement, RatingProps>(function 
             disabled={inert} autoFocus={autoFocus && !inert && i === tabbable} tabIndex={inert || i !== tabbable ? -1 : 0}
             className={`atom-rating-star ${i < checked ? 'atom-rating-filled' : ''}`}
             onKeyDown={(e) => onKeyDown(e, i)}
-            onClick={() => select(i + 1)}>★</button>
+            onClick={() => select(i + 1)}><span aria-hidden="true">★</span></button>
         ))}
       </span>
       {label && <span className="atom-rating-label">{label}{required ? <span aria-hidden="true"> *</span> : null} {safeValue}/{safeMax}</span>}

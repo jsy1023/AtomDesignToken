@@ -381,6 +381,22 @@
   overflow: hidden;
   position: relative;
 }
+.atom-progress-with-value {
+  display: flex;
+  align-items: center;
+  gap: var(--atom-space-2);
+  width: 100%;
+}
+.atom-progress-with-value .atom-progress {
+  flex: 1;
+  min-width: 0;
+}
+.atom-progress-value {
+  font-size: var(--atom-font-size-sm, 0.875rem);
+  color: var(--atom-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .atom-progress-bar {
   height: 100%;
   border-radius: var(--atom-radius-full);
@@ -618,6 +634,13 @@
 .atom-field-icon { position: absolute; top: 50%; transform: translateY(-50%); color: var(--atom-text-muted); z-index: 10; display: flex; align-items: center; justify-content: center; }
 .atom-field-icon-left { inset-inline-start: var(--atom-space-2); pointer-events: none; }
 .atom-field-icon-right { inset-inline-end: var(--atom-space-2); }
+.atom-field-actions { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-end: var(--atom-space-1); z-index: 10; display: flex; align-items: center; }
+.atom-field-action { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.5rem; padding: 0; font: inherit; line-height: 1; color: var(--atom-text-muted); background: none; border: 0; border-radius: var(--atom-radius-sm); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .atom-field-action:hover { color: var(--atom-text-primary); }
+}
+.atom-field-action:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: -2px; }
+.atom-field-action:active { background: color-mix(in srgb, var(--atom-text-primary) 8%, transparent); }
 .atom-field-error { font-size: var(--atom-font-size-xs, 0.75rem); color: var(--atom-color-destructive); }
 .atom-field-help { font-size: var(--atom-font-size-xs, 0.75rem); color: var(--atom-text-secondary); }
 .atom-tabs-list { display: inline-flex; align-items: center; padding: var(--atom-space-1); border-radius: var(--atom-radius-md); background: var(--atom-bg-secondary); font-size: var(--atom-font-size-sm, 0.875rem); border: 1px solid var(--atom-border-subtle); }
@@ -716,6 +739,16 @@
 .atom-table-wrap:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 2px; }
 .atom-table-header-cell { padding: var(--atom-space-3); text-align: start; font-weight: var(--atom-font-weight-medium); color: var(--atom-text-secondary); }
 .atom-table-cell { padding: var(--atom-space-3); color: var(--atom-text-primary); vertical-align: middle; }
+.atom-table-header-cell--sortable { padding: 0; }
+.atom-table-sort-btn { display: inline-flex; align-items: center; gap: var(--atom-space-1); width: 100%; min-height: 1.5rem; padding: var(--atom-space-3); font: inherit; font-weight: inherit; color: inherit; text-align: start; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.atom-table-sort-glyph { font-size: var(--atom-typography-xs); line-height: 1; color: var(--atom-text-secondary); }
+.atom-table-header-cell[aria-sort="ascending"] .atom-table-sort-glyph,
+.atom-table-header-cell[aria-sort="descending"] .atom-table-sort-glyph { color: var(--atom-color-primary); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-table-sort-btn:hover { color: var(--atom-text-primary); }
+}
+.atom-table-sort-btn:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: -2px; }
+.atom-table-sort-btn:active { background: color-mix(in srgb, var(--atom-text-primary) 8%, transparent); }
 
 /* Atom utility layer (token-bound, replaces Tailwind utilities) */
 .atom-u-absolute { position:absolute; }

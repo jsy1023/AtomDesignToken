@@ -1,15 +1,14 @@
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runCli } from './helpers/runCli';
 
 const REPO = process.cwd();
-const TSX = path.join(REPO, 'node_modules/.bin/tsx');
 const CLI = path.join(REPO, 'src/cli.ts');
 
 function run(args: string[], cwd: string) {
-  const result = spawnSync(TSX, [CLI, ...args], { cwd, encoding: 'utf-8' });
+  const result = runCli([CLI, ...args], { cwd, encoding: 'utf-8' });
   if (result.status !== 0) {
     throw new Error(`${args.join(' ')} failed (${result.status})\n${result.stdout}\n${result.stderr}`);
   }

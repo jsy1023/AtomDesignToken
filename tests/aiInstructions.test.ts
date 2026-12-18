@@ -1,4 +1,4 @@
-import { execFileSync } from 'child_process';
+import { execCli } from './helpers/runCli';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -74,9 +74,9 @@ describe('aiInstructions generation from manifest', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-instructions-'));
     fs.copyFileSync(path.join(process.cwd(), 'atom.manifest.json'), path.join(dir, 'atom.manifest.json'));
     fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Fixture\n');
-    const cli = ['tsx', path.join(process.cwd(), 'src/cli.ts'), 'instructions'];
+    const cli = [path.join(process.cwd(), 'src/cli.ts'), 'instructions'];
     const run = (extra: string[]) =>
-      execFileSync('npx', [...cli, ...extra], { cwd: dir, encoding: 'utf-8' });
+      execCli([...cli, ...extra], { cwd: dir, encoding: 'utf-8' });
     // Stale before write.
     expect(() => run(['--check'])).toThrow();
     run(['--target=all', '--write']);

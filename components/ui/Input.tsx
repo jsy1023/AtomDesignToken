@@ -1,4 +1,8 @@
+'use client';
+
 import React from 'react';
+import { useFormReset } from './formReset';
+import { atomLabels, type AtomLocale } from './labels';
 
 type ComponentInteractiveStatus =
   | 'default'
@@ -17,10 +21,24 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   componentType?: string;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  /** One-click clear (×) button inside the field while it has a value.
+   *  Text-like types only; hidden while disabled/readOnly. */
+  clearable?: boolean;
+  /** Show/hide button for type="password" fields. */
+  passwordToggle?: boolean;
+  /** Called after the clear button empties the field. */
+  onClear?: () => void;
+  locale?: AtomLocale;
 }
 
+// Types whose value is free text the clear button can empty. File,
+// checkbox, range etc. keep their native affordances.
+const CLEARABLE_TYPES = new Set([
+  'text', 'search', 'email', 'url', 'tel', 'password', 'number',
+]);
+
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, className = '', id, disabled, required, readOnly, style, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, clearable = false, passwordToggle = false, onClear, locale = 'ko', className = '', id, type = 'text', value, defaultValue, onChange, disabled, required, readOnly, style, form, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     // Unconditional: a conditional useId changes the hook count when the
     // id prop appears/disappears between renders and React unmounts the form.
     const generatedId = React.useId();
@@ -29,11 +47,68 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const messageId = error || helperText ? `${inputId}-message` : undefined;
     const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
     const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
+    const labels = atomLabels(locale);
+
+    const innerRef = React.useRef<HTMLInputElement | null>(null);
+    const setRef = React.useCallback((node: HTMLInputElement | null) => {
+      innerRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
+    }, [ref]);
+
+    // The clear button needs to know whether a value exists. Controlled
+    // fields read the prop; uncontrolled fields mirror typing into state
+    // (the DOM input stays the source of truth for submission).
+    const [uncontrolledValue, setUncontrolledValue] = React.useState(
+      defaultValue == null ? '' : String(defaultValue),
+    );
+    const currentValue = value != null ? String(value) : uncontrolledValue;
+    const [passwordVisible, setPasswordVisible] = React.useState(false);
+
+    // A form reset restores the native value to defaultValue; mirror it
+    // so the clear button does not linger over the restored text, and
+    // never leave a password revealed across a reset.
+    useFormReset(innerRef, () => {
+      if (value == null) {
+        setUncontrolledValue(defaultValue == null ? '' : String(defaultValue));
+      }
+      setPasswordVisible(false);
+    }, form);
+
+    const showClear = clearable && CLEARABLE_TYPES.has(type)
+      && currentValue.length > 0 && !isActuallyDisabled && !readOnly;
+    const showPasswordToggle = passwordToggle && type === 'password' && !isActuallyDisabled;
+    const actionCount = (showClear ? 1 : 0) + (showPasswordToggle ? 1 : 0);
+    const effectiveType = showPasswordToggle && passwordVisible ? 'text' : type;
+
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (value == null) setUncontrolledValue(event.target.value);
+      onChange?.(event);
+    };
+
+    const handleClear = () => {
+      const node = innerRef.current;
+      if (node) {
+        // Go through the native setter + input event so controlled
+        // parents see the same change a keystroke would produce.
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLInputElement.prototype, 'value',
+        )?.set;
+        setter?.call(node, '');
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+        node.focus();
+      }
+      if (value == null) setUncontrolledValue('');
+      onClear?.();
+    };
 
     const plMatch = className.match(/\bpl-([0-9]+)\b/);
     const prMatch = className.match(/\bpr-([0-9]+)\b/);
     const computedPaddingInlineStart = leftIcon ? '2.25rem' : plMatch ? `${Number(plMatch[1]) * 0.25}rem` : undefined;
-    const computedPaddingInlineEnd = rightIcon ? '2.25rem' : prMatch ? `${Number(prMatch[1]) * 0.25}rem` : undefined;
+    const trailingSlots = actionCount + (rightIcon ? 1 : 0);
+    const computedPaddingInlineEnd = trailingSlots > 0
+      ? `${trailingSlots * 2.25}rem`
+      : prMatch ? `${Number(prMatch[1]) * 0.25}rem` : undefined;
 
     return (
       <div className="atom-field">
@@ -49,8 +124,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             </div>
           )}
           <input
-            ref={ref}
+            ref={setRef}
             id={inputId}
+            type={effectiveType}
+            value={value}
+            defaultValue={defaultValue}
+            onChange={handleChange}
+            form={form}
             data-component="input"
             data-variable={variable}
             data-status={status}
@@ -72,8 +152,37 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {rightIcon && (
-            <div className="atom-field-icon atom-field-icon-right">
+            <div
+              className="atom-field-icon atom-field-icon-right"
+              style={actionCount > 0 ? { insetInlineEnd: `${actionCount * 2.25}rem` } : undefined}
+            >
               {rightIcon}
+            </div>
+          )}
+          {actionCount > 0 && (
+            <div className="atom-field-actions">
+              {showClear && (
+                <button
+                  type="button"
+                  className="atom-field-action"
+                  aria-label={labels.clearInput}
+                  onClick={handleClear}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {showPasswordToggle && (
+                <button
+                  type="button"
+                  className="atom-field-action"
+                  aria-label={passwordVisible ? labels.hidePassword : labels.showPassword}
+                  aria-pressed={passwordVisible}
+                  aria-controls={inputId}
+                  onClick={() => setPasswordVisible((visible) => !visible)}
+                >
+                  <span aria-hidden="true">{passwordVisible ? '◉' : '◎'}</span>
+                </button>
+              )}
             </div>
           )}
         </div>

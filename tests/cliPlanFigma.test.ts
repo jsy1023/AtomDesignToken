@@ -1,9 +1,9 @@
-import { spawnSync } from 'child_process';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+import { runCli } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
-const run = (extra: string[]) => spawnSync('npx', ['tsx', 'src/cli.ts', 'plan', '--figma', 'templates/mobile-list.template.json', ...extra], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
+const run = (extra: string[]) => runCli(['src/cli.ts', 'plan', '--figma', 'templates/mobile-list.template.json', ...extra], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
 
 describe('atomsystem plan --figma dry-run', () => {
   it('reports missing components when nothing is synced', () => {

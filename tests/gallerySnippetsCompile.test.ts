@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { execFileSync } from 'child_process';
+import { execTsc } from './helpers/runCli';
 import fs from 'fs';
 import path from 'path';
 import { GALLERY_COMPONENTS } from '../lib/data/components';
@@ -34,9 +34,7 @@ describe('gallery react snippets', () => {
           },
         }),
       );
-      execFileSync(
-        path.join(process.cwd(), 'node_modules', '.bin', 'tsc'),
-        ['--noEmit', '-p', path.join(dir, 'tsconfig.json')],
+      execTsc(['--noEmit', '-p', path.join(dir, 'tsconfig.json')],
         { encoding: 'utf-8' },
       );
     } finally {

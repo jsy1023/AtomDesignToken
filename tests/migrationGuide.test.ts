@@ -1,5 +1,5 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
+import { runCli } from './helpers/runCli';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -57,8 +57,7 @@ describe('migration guide generation', () => {
   });
 
   it('CLI release --migration generates from the real CHANGELOG', () => {
-    const run = spawnSync(
-      'npx', ['tsx', 'src/cli.ts', 'release', '--migration=0.19.0..unreleased'],
+    const run = runCli(['src/cli.ts', 'release', '--migration=0.19.0..unreleased'],
       { cwd: REPO, encoding: 'utf-8', timeout: 60_000 }
     );
     expect(run.status).toBe(0);

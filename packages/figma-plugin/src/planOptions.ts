@@ -178,8 +178,16 @@ export function parsePlanTreeData(
 // disagrees with the columns (or with the first row) would render a
 // ragged table, so it is rejected here where validation and codegen
 // share the parse. Empty cells are allowed ("홍길동,, 2026-01-01").
+export interface PlanTableColumn {
+  label: string;
+  /** "sort:가입일" — a sortable header with no current direction. */
+  sortable: boolean;
+  /** "sort-asc:가입일" / "sort-desc:가입일" — the sorted column. */
+  sortDirection: 'asc' | 'desc' | null;
+}
+
 export interface PlanTable {
-  columns: string[] | null;
+  columns: PlanTableColumn[] | null;
   rows: string[][] | null;
 }
 
@@ -190,7 +198,7 @@ export function parsePlanTable(
   columnsValue: unknown,
   rowsValue: unknown,
 ): { table: PlanTable; error: null } | { table: null; error: string; prop: 'columns' | 'rows' } {
-  let columns: string[] | null = null;
+  let columns: PlanTableColumn[] | null = null;
   if (columnsValue !== undefined) {
     if (typeof columnsValue !== 'string' || !columnsValue.trim()) {
       return {
@@ -198,11 +206,27 @@ export function parsePlanTable(
         error: `columns must be a non-empty string like "${PLAN_TABLE_COLUMNS_EXAMPLE}"`,
       };
     }
-    columns = columnsValue.split(',').map((c) => c.trim());
-    if (columns.some((c) => !c)) {
+    columns = columnsValue.split(',').map((entry) => {
+      const text = entry.trim();
+      const match = /^sort(?:-(asc|desc))?:\s*(.*)$/.exec(text);
+      if (!match) return { label: text, sortable: false, sortDirection: null };
+      return {
+        label: match[2].trim(),
+        sortable: true,
+        sortDirection: (match[1] as 'asc' | 'desc' | undefined) ?? null,
+      };
+    });
+    if (columns.some((c) => !c.label)) {
       return {
         table: null, prop: 'columns',
-        error: `columns has an empty entry in "${columnsValue}"; write "${PLAN_TABLE_COLUMNS_EXAMPLE}"`,
+        error: `columns has an empty entry in "${columnsValue}"; write "${PLAN_TABLE_COLUMNS_EXAMPLE}" (prefix a sortable column with "sort:", the sorted one with "sort-asc:" or "sort-desc:")`,
+      };
+    }
+    // aria-sort belongs to one column; two directions would contradict.
+    if (columns.filter((c) => c.sortDirection).length > 1) {
+      return {
+        table: null, prop: 'columns',
+        error: `columns marks more than one sorted column in "${columnsValue}"; keep one "sort-asc:"/"sort-desc:" and write the rest as "sort:"`,
       };
     }
   }

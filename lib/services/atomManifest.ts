@@ -166,7 +166,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // Initial values: defaultValue/defaultChecked are the uncontrolled
   // starting state of every form control. Without them an edit-form
   // plan generated blank fields and lost the saved selection.
-  input: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'inputType', 'required', 'disabled', 'readOnly', 'autoFocus', 'minLength', 'maxLength', 'pattern', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'min', 'max', 'step', 'accept', 'multiple', 'helperText', 'error'],
+  input: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'inputType', 'required', 'disabled', 'readOnly', 'autoFocus', 'minLength', 'maxLength', 'pattern', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'min', 'max', 'step', 'accept', 'multiple', 'clearable', 'passwordToggle', 'helperText', 'error', 'locale'],
   textarea: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'required', 'disabled', 'readOnly', 'autoFocus', 'rows', 'minLength', 'maxLength', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'helperText', 'error', 'locale'],
   select: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error', 'locale'],
   combobox: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'options', 'helperText', 'error', 'locale'],
@@ -175,7 +175,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   switch: ['defaultChecked', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error'],
   radio: ['defaultValue', 'name', 'form', 'aria-label', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
   'toggle-group': ['defaultValue', 'label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
-  slider: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'disabled', 'readOnly', 'autoFocus', 'min', 'max', 'step', 'helperText', 'error'],
+  slider: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'disabled', 'readOnly', 'autoFocus', 'min', 'max', 'step', 'showValue', 'helperText', 'error'],
   'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
   rating: ['defaultValue', 'label', 'name', 'form', 'max', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error', 'locale'],
   // Dialogs: title names the panel, trigger labels the built-in open
@@ -195,7 +195,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   'dropdown-menu': ['trigger', 'items', 'emptyText', 'locale'],
   pagination: ['totalPages', 'currentPage', 'aria-label', 'locale'],
   stepper: ['current', 'aria-label', 'locale'],
-  progress: ['value', 'max', 'indeterminate', 'aria-label'],
+  progress: ['value', 'max', 'indeterminate', 'showValue', 'aria-label'],
   alert: ['title', 'description', 'live', 'locale'],
   toast: ['title', 'description', 'live', 'duration', 'showCloseButton', 'locale'],
   // `presence` is the plan spelling for Avatar status online|offline|busy
@@ -287,6 +287,31 @@ function sha256(content: string | Buffer): string {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
+/**
+ * Line-ending-normalized bytes for hashing tracked text files. A Windows
+ * CRLF checkout (or an editor that rewrites line endings) must hash
+ * identically to the LF original, or `atomsystem check` reports fake drift
+ * on every file. Byte-level so non-UTF8 content is preserved untouched;
+ * buffers containing NUL are treated as binary and hashed raw.
+ */
+export function normalizeLineEndingsForHash(content: Buffer): Buffer {
+  if (!content.includes(0x0d) || content.includes(0x00)) return content;
+  const out = Buffer.alloc(content.length);
+  let written = 0;
+  for (let i = 0; i < content.length; i += 1) {
+    const byte = content[i];
+    if (byte === 0x0d) {
+      out[written] = 0x0a;
+      written += 1;
+      if (content[i + 1] === 0x0a) i += 1;
+    } else {
+      out[written] = byte;
+      written += 1;
+    }
+  }
+  return out.subarray(0, written);
+}
+
 // Studio endpoints rebuild the manifest on many requests (~35ms measured,
 // mostly re-reading/hashing tracked files and re-parsing the SSOT). Cache
 // keyed by (path, mtimeMs, size) so unchanged files are not re-read, while
@@ -318,7 +343,7 @@ function hashFileIfExists(absPath: string): string | null {
       return cached.value;
     }
     manifestCacheStats.hashMisses += 1;
-    const hash = sha256(fs.readFileSync(absPath));
+    const hash = sha256(normalizeLineEndingsForHash(fs.readFileSync(absPath)));
     fileHashCache.set(absPath, { mtimeMs: stat.mtimeMs, size: stat.size, value: hash });
     return hash;
   } catch {
@@ -357,8 +382,14 @@ export function canonicalStringify(value: unknown): string {
     .join(',')}}`;
 }
 
+/**
+ * Manifest path keys are always POSIX, whichever OS generated them.
+ * Splitting on `path.sep` alone leaves Windows backslashes untouched when
+ * the manifest is read/regenerated on POSIX (and vice versa), so normalize
+ * both separators unconditionally.
+ */
 function toPosix(relPath: string): string {
-  return relPath.split(path.sep).join('/');
+  return relPath.replace(/\\/g, '/');
 }
 
 function pascalCase(id: string): string {
@@ -680,7 +711,7 @@ export function buildAtomManifest(
       const variants = (comp.variables || []).map((v) => v.id);
       const types = (comp.types || []).map((t) => t.id);
       const figmaName = sourcePath
-        ? path.basename(sourcePath).replace(/\.tsx?$/i, '')
+        ? (sourcePath.split('/').pop() ?? sourcePath).replace(/\.tsx?$/i, '')
         : pascalCase(comp.id);
       return {
         id: comp.id,
@@ -745,7 +776,7 @@ export function buildAtomManifest(
     ...templates.map((t) => t.path),
   ];
   const hashes: Record<string, string> = {};
-  for (const relPath of [...new Set(trackedPaths)].sort()) {
+  for (const relPath of [...new Set(trackedPaths.map(toPosix))].sort()) {
     const hash = hashFileIfExists(path.join(cwd, relPath));
     if (hash) hashes[relPath] = hash;
   }
@@ -845,10 +876,16 @@ export function checkManifestDrift(
 
   const changedPaths: string[] = [];
   const missingPaths: string[] = [];
-  const allPaths = new Set([...Object.keys(expected.hashes), ...Object.keys(actual.hashes || {})]);
+  // A manifest generated on Windows may carry backslash hash keys; compare
+  // them as the POSIX keys generation now always emits.
+  const actualHashes: Record<string, string> = {};
+  for (const [key, value] of Object.entries(actual.hashes || {})) {
+    actualHashes[toPosix(key)] = value;
+  }
+  const allPaths = new Set([...Object.keys(expected.hashes), ...Object.keys(actualHashes)]);
   for (const relPath of [...allPaths].sort()) {
     if (!(relPath in expected.hashes)) missingPaths.push(relPath);
-    else if (actual.hashes?.[relPath] !== expected.hashes[relPath]) changedPaths.push(relPath);
+    else if (actualHashes[relPath] !== expected.hashes[relPath]) changedPaths.push(relPath);
   }
   // Compare full contents, not just the stored hash: a manifest whose fields
   // were edited (even with a recomputed checksum) must not read as clean
@@ -885,7 +922,7 @@ export function resolveManifestPaths(cwd: string): {
   const manifest = readAtomManifest(cwd);
   const safeRel = (candidate: unknown, fallback: string): string => {
     if (typeof candidate !== 'string' || !candidate) return fallback;
-    const resolved = path.resolve(cwd, candidate);
+    const resolved = path.resolve(cwd, candidate.replace(/\\/g, '/'));
     const root = path.resolve(cwd);
     if (resolved !== root && !resolved.startsWith(`${root}${path.sep}`)) return fallback;
     return toPosix(path.relative(root, resolved)) || fallback;

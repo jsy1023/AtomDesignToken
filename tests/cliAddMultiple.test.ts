@@ -1,8 +1,8 @@
-import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { execCli } from './helpers/runCli';
 
 /**
  * Dogfood friction (2026-12-15): `atomsystem add bottom-nav sheet tabs`
@@ -23,7 +23,7 @@ describe('CLI add with multiple names', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-add-multi-'));
     tempDirs.push(dir);
     const cli = path.resolve(process.cwd(), 'src', 'cli.ts');
-    const out = execFileSync('npx', ['tsx', cli, 'add', 'bottom-nav', 'sheet', 'tabs'], {
+    const out = execCli([cli, 'add', 'bottom-nav', 'sheet', 'tabs'], {
       cwd: dir,
       encoding: 'utf-8',
       timeout: 60_000,

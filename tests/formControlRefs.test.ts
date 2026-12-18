@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readTextFileSync } from './helpers/readText';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { Select } from '../components/ui/Select';
@@ -38,7 +38,7 @@ describe('form controls forward refs to their focusable element', () => {
         (component as { $$typeof?: symbol }).$$typeof,
         `${name} must accept a ref (forwardRef), not drop it`,
       ).toBe(Symbol.for('react.forward_ref'));
-      const src = readFileSync(path.join(__dirname, '..', 'components', 'ui', file), 'utf8');
+      const src = readTextFileSync(path.join(__dirname, '..', 'components', 'ui', file));
       expect(src, `${name} ref must reach the focusable element`).toMatch(wiring);
       expect(src).toContain(`${name}.displayName = '${name}'`);
     });

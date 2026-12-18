@@ -1,8 +1,8 @@
-import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { execCli } from './helpers/runCli';
 
 /**
  * Dogfood friction (2026-12-16): re-running `atomsystem init` in an
@@ -25,9 +25,8 @@ describe('CLI init keeps existing project files', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-init-keep-'));
     tempDirs.push(dir);
     const cli = path.resolve(process.cwd(), 'src', 'cli.ts');
-    const tsx = path.resolve(process.cwd(), 'node_modules', '.bin', 'tsx');
     const init = (...extra: string[]) =>
-      execFileSync(tsx, [cli, 'init', '--yes', '--preset=minimal', ...extra], {
+      execCli([cli, 'init', '--yes', '--preset=minimal', ...extra], {
         cwd: dir,
         encoding: 'utf-8',
         timeout: 60_000,

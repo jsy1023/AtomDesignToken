@@ -406,6 +406,8 @@ export const NavDropdown = React.forwardRef<HTMLDivElement, NavDropdownProps>(({
         {icon && <span className="atom-u-shrink-0">{icon}</span>}
         <span>{label}</span>
         <svg
+          aria-hidden="true"
+          focusable="false"
           className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 ${isOpen ? 'atom-u-rotate-180' : 'atom-u-opacity-60'}`}
           fill="none"
           viewBox="0 0 24 24"

@@ -1,8 +1,8 @@
-import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { execCli } from './helpers/runCli';
 
 /**
  * Dogfood friction (2026-12-16): `atomsystem add modal` silently
@@ -24,9 +24,8 @@ describe('CLI add keeps existing component files', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-add-keep-'));
     tempDirs.push(dir);
     const cli = path.resolve(process.cwd(), 'src', 'cli.ts');
-    const tsx = path.resolve(process.cwd(), 'node_modules', '.bin', 'tsx');
     const add = (...names: string[]) =>
-      execFileSync(tsx, [cli, 'add', ...names], { cwd: dir, encoding: 'utf-8', timeout: 60_000 });
+      execCli([cli, 'add', ...names], { cwd: dir, encoding: 'utf-8', timeout: 60_000 });
 
     add('modal');
     const modal = path.join(dir, 'components', 'ui', 'Modal.tsx');

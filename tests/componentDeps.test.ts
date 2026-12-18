@@ -1,5 +1,5 @@
-import { execFileSync } from 'child_process';
 import fs from 'fs';
+import { execCli } from './helpers/runCli';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
@@ -57,8 +57,7 @@ describe('component transitive deps audit', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-add-deps-'));
     try {
       const cli = path.resolve(process.cwd(), 'src', 'cli.ts');
-      const tsx = path.resolve(process.cwd(), 'node_modules', '.bin', 'tsx');
-      execFileSync(tsx, [cli, 'add', 'token-select'], { cwd: dir, encoding: 'utf-8', timeout: 60_000 });
+      execCli([cli, 'add', 'token-select'], { cwd: dir, encoding: 'utf-8', timeout: 60_000 });
       for (const file of ['TokenSelect.tsx', 'Input.tsx', 'Badge.tsx']) {
         expect(fs.existsSync(path.join(dir, 'components', 'ui', file))).toBe(true);
       }

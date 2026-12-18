@@ -1,12 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import fs from 'node:fs';
+import { readTextFileSync } from './helpers/readText';
 import path from 'node:path';
 import { comboboxDisplayValue } from '../components/ui/Combobox';
 
-const src = fs.readFileSync(
-  path.join(process.cwd(), 'components/ui/Combobox.tsx'),
-  'utf-8',
-);
+const src = readTextFileSync(path.join(process.cwd(), 'components/ui/Combobox.tsx'));
 
 describe('Combobox abandoned query', () => {
   it('closed input shows the selected label, never the half-typed query', () => {

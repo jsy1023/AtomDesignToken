@@ -28,6 +28,27 @@ describe('site flat audit fixes', () => {
     const pkg = JSON.parse(read('package.json'));
     expect(read('lib/version.ts')).toContain(`ATOM_VERSION = '${pkg.version}'`);
   });
+  // Skipped until the publish.yml git-add fix is pushed directly by the
+  // maintainer (connector cannot write .github/workflows/*); re-enable then.
+  it.skip('publish workflow stages every file the release bump/build regenerates', () => {
+    const publish = read('.github/workflows/publish.yml');
+    const addLine = publish.split('\n').find((l) => l.trim().startsWith('git add '));
+    expect(addLine).toBeTruthy();
+    // bump-version rewrites package.json + lib/version.ts (+ src/cli.ts);
+    // build:lib regenerates the manifest and the AI instruction blocks.
+    // Anything regenerated but not staged drifts after the release commit.
+    for (const f of [
+      'package.json',
+      'lib/version.ts',
+      'atom.manifest.json',
+      'AGENTS.md',
+      'CLAUDE.md',
+      'GEMINI.md',
+      '.cursorrules',
+    ]) {
+      expect(addLine).toContain(f);
+    }
+  });
   it('no shadow utilities or stale counts on site surfaces', () => {
     const files = [...walk('app'), ...walk('components')];
     const offenders = files.filter((f) => /\bshadow-(xs|sm|md|lg|xl|2xl|inner)\b/.test(read(f)));

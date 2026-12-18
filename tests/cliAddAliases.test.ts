@@ -1,9 +1,9 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { COMPONENT_ALIASES, COMPONENT_MAP, resolveAddName } from '../lib/services/componentDeps';
+import { runCli } from './helpers/runCli';
 
 /**
  * `atomsystem add` used to reject names people actually type for
@@ -60,7 +60,7 @@ describe('add name resolution', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-add-alias-'));
     const cli = path.join(process.cwd(), 'src', 'cli.ts');
     const run = (args: string[]) =>
-      spawnSync('npx', ['tsx', cli, ...args], { cwd: dir, encoding: 'utf-8' });
+      runCli([cli, ...args], { cwd: dir, encoding: 'utf-8' });
     try {
       const dialog = run(['add', 'dialog']);
       expect(dialog.status).toBe(0);

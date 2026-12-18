@@ -1,12 +1,12 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+import { runCli } from './helpers/runCli';
 
 const cli = path.join(process.cwd(), 'src', 'cli.ts');
 const run = (args: string[], cwd = process.cwd()) =>
-  spawnSync('npx', ['tsx', cli, ...args], { cwd, encoding: 'utf-8' });
+  runCli([cli, ...args], { cwd, encoding: 'utf-8' });
 
 describe('CLI error messages are actionable', () => {
   it('unknown add item suggests the closest name and exits 2', () => {

@@ -4,6 +4,7 @@ import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { compileTokensToCss } from '../src/tokenCompiler';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
+import { normalizeLineEndings, readTextFileSync } from './helpers/readText';
 
 /**
  * The packaged css/atom-ui.css + css/tokens.css are generated files that
@@ -23,17 +24,17 @@ function regenerate(tokens: Record<string, any>) {
   fs.cpSync(path.join(REPO, 'css'), path.join(tmp, 'css'), { recursive: true });
   const result = writeBundledCssAssets(tmp, compileTokensToCss(tokens));
   return {
-    atomUiCss: result.fullCss,
-    tokensCss: fs.readFileSync(result.tokensCssPath, 'utf-8'),
+    atomUiCss: normalizeLineEndings(result.fullCss),
+    tokensCss: readTextFileSync(result.tokensCssPath),
   };
 }
 
 describe('generated CSS drift guard', () => {
   const tokens = JSON.parse(
-    fs.readFileSync(path.join(REPO, 'tokens/tokens.json'), 'utf-8'),
+    readTextFileSync(path.join(REPO, 'tokens/tokens.json')),
   );
-  const committedAtomUi = fs.readFileSync(path.join(REPO, 'css/atom-ui.css'), 'utf-8');
-  const committedTokens = fs.readFileSync(path.join(REPO, 'css/tokens.css'), 'utf-8');
+  const committedAtomUi = readTextFileSync(path.join(REPO, 'css/atom-ui.css'));
+  const committedTokens = readTextFileSync(path.join(REPO, 'css/tokens.css'));
 
   it('committed css/atom-ui.css and css/tokens.css match regeneration from the SSOT', () => {
     const generated = regenerate(tokens);

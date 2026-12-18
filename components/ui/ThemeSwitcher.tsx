@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Palette, Sun, Moon, Check, X, RotateCcw, Type, Maximize2, Sparkles } from 'lucide-react';
 import { atomTokens } from '../../lib/tokens';
 import { INITIAL_STUDIO_THEMES, StudioTheme } from '../../lib/data/themeData';
@@ -13,6 +13,7 @@ import { Card } from './Card';
 import { TabsList, TabsTrigger, TabsContent } from './Tabs';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { nextNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 
 export interface ThemeSwitcherProps extends DataAttrs {
   /** Visual presentation type: 'dropdown' | 'pills' | 'compact' | 'floating' */
@@ -222,6 +223,8 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
   ...rest
 }, ref) => {
   const labels = atomLabels(locale);
+  const themeRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const typeaheadRef = useRef<TypeaheadState | null>(null);
   const [isLocalHost, setIsLocalHost] = useState(false);
   const [floatingTab, setFloatingTab] = useState<'theme' | 'space' | 'font' | 'icon'>('theme');
   const [overrides, setOverrides] = useState<TokenOverrides>(() => {
@@ -353,6 +356,54 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
     }
   }, [currentTheme, overrides, variant, allowInProduction, isLocalHost]);
 
+
+  // Radiogroup pattern for the pills/floating theme lists (82 themes):
+  // the active theme was only a primary fill + check icon, invisible to a
+  // screen reader, and every theme was its own Tab stop. One roving Tab
+  // stop (the checked theme), Arrow/Home/End move focus and selection
+  // together like ToggleGroup/Rating, typeahead jumps by theme name.
+  const checkedThemeIndex = Math.max(
+    0,
+    availableThemes.findIndex((theme) => theme.id === currentTheme?.id),
+  );
+  const focusTheme = (index: number | null) => {
+    if (index === null) return;
+    selectTheme(availableThemes[index].id);
+    themeRefs.current[index]?.focus();
+  };
+  const themeRadioProps = (theme: StudioTheme, index: number) => ({
+    ref: (el: HTMLButtonElement | null) => {
+      themeRefs.current[index] = el;
+    },
+    role: 'radio' as const,
+    'aria-checked': theme.id === currentTheme?.id,
+    tabIndex: index === checkedThemeIndex ? 0 : -1,
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        const hit = typeaheadQuery(typeaheadRef.current, event.key, Date.now());
+        if (hit) {
+          typeaheadRef.current = hit.state;
+          const target = typeaheadIndex(
+            availableThemes.map((t) => t.name),
+            availableThemes.map(() => false),
+            index,
+            hit.query,
+          );
+          if (target !== null) {
+            event.preventDefault();
+            focusTheme(target);
+          }
+          return;
+        }
+      }
+      const next = nextNavIndex(event.key, index, availableThemes.length);
+      if (next !== null) {
+        event.preventDefault();
+        focusTheme(next);
+      }
+    },
+  });
+
   if (availableThemes.length === 0) return null;
 
   if (variant === 'floating') {
@@ -415,8 +466,8 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
 
             {/* 1. 테마 탭 */}
             <TabsContent active={floatingTab === 'theme'} className="atom-u-p-2 atom-u-border-0 atom-u-bg-transparent">
-              <div className="atom-u-flex atom-u-flex-col atom-u-gap-1-5 atom-u-max-h-64 atom-u-overflow-y-auto">
-                {availableThemes.map((theme) => {
+              <div role="radiogroup" aria-label={labels.selectTheme} className="atom-u-flex atom-u-flex-col atom-u-gap-1-5 atom-u-max-h-64 atom-u-overflow-y-auto">
+                {availableThemes.map((theme, index) => {
                   const isActive = theme.id === currentTheme?.id;
                   return (
                     <Button
@@ -424,6 +475,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
                       variant={isActive ? 'primary' : 'ghost'}
                       size="sm"
                       onClick={() => selectTheme(theme.id)}
+                      {...themeRadioProps(theme, index)}
                       className="atom-u-w-full atom-u-justify-between atom-u-px-2-5 atom-u-py-2 atom-u-h-auto"
                     >
                       <span className="atom-u-flex atom-u-items-center atom-u-gap-2 atom-u-min-w-0">
@@ -435,7 +487,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
                         <span className="atom-u-truncate atom-u-text-xs">{theme.name}</span>
                       </span>
                       <span className="atom-u-text-11px atom-u-opacity-80 atom-u-shrink-0">
-                        {isActive ? '✓' : theme.mode}
+                        {isActive ? <span aria-hidden="true">✓</span> : theme.mode}
                       </span>
                     </Button>
                   );
@@ -609,7 +661,8 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
         {label && (
           <span className="atom-u-text-xs atom-u-font-medium atom-u-text-text-secondary atom-u-me-1">{label}</span>
         )}
-        {availableThemes.map((theme) => {
+        <div role="radiogroup" aria-label={label || labels.selectTheme} className="atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-gap-2">
+        {availableThemes.map((theme, index) => {
           const isActive = theme.id === currentTheme?.id;
           return (
             <Button
@@ -617,6 +670,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
               variant={isActive ? 'primary' : 'outline'}
               size={btnSize}
               onClick={() => selectTheme(theme.id)}
+              {...themeRadioProps(theme, index)}
               className="atom-u-gap-1-5"
             >
               <span
@@ -629,6 +683,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
             </Button>
           );
         })}
+        </div>
       </div>
     );
   }
