@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { nextEnabledNavIndex } from './keyboardNav';
+import { nextEnabledNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 export interface DropdownMenuItem { id: string; label: string; disabled?: boolean; variant?: 'default' | 'danger'; separatorBefore?: boolean; }
@@ -22,6 +22,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   };
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const typeaheadRef = useRef<TypeaheadState | null>(null);
   const menuId = useId();
   const disabledFlags = items.map((item) => !!item.disabled);
   useEffect(() => {
@@ -36,11 +37,32 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   const onMenuKeyDown = (e: React.KeyboardEvent, index: number) => {
     if (e.key === 'Escape') { e.preventDefault(); closeAndRefocus(); return; }
     if (e.key === 'Tab') { setOpen(false); return; }
+    // Typeahead: typing an item's first letter(s) jumps to it (APG menu),
+    // so long menus do not need arrowing through every entry.
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      const hit = typeaheadQuery(typeaheadRef.current, e.key, Date.now());
+      if (hit) {
+        typeaheadRef.current = hit.state;
+        const target = typeaheadIndex(items.map((i) => i.label), disabledFlags, index, hit.query);
+        if (target !== null) { e.preventDefault(); focusItem(target); }
+        return;
+      }
+    }
     const next = nextEnabledNavIndex(e.key, index, disabledFlags);
     if (next !== null) { e.preventDefault(); focusItem(next); }
   };
   const onTriggerKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { setOpen(false); return; }
+    // Click-opened menus keep focus on the trigger; typeahead works there too.
+    if (open && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const hit = typeaheadQuery(typeaheadRef.current, e.key, Date.now());
+      if (hit) {
+        typeaheadRef.current = hit.state;
+        const target = typeaheadIndex(items.map((i) => i.label), disabledFlags, -1, hit.query);
+        if (target !== null) { e.preventDefault(); focusItem(target); }
+        return;
+      }
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       setOpen(true);

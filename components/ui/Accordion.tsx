@@ -1,5 +1,6 @@
 'use client';
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
+import { nextEnabledNavIndex } from './keyboardNav';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
@@ -53,6 +54,18 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
   const openIds =
     controlledOpenIds !== undefined ? sanitize(controlledOpenIds) : uncontrolledOpenIds;
 
+  const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // APG accordion: ArrowDown/ArrowUp/Home/End move between headers
+  // (skipping disabled, wrapping) so keyboard users need not Tab through
+  // every open panel to reach the next header. Left/Right stay native.
+  const handleTriggerKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const next = nextEnabledNavIndex(e.key, index, items.map((item) => !!item.disabled));
+    if (next === null) return;
+    e.preventDefault();
+    triggerRefs.current[next]?.focus();
+  };
+
   const toggle = (id: string) => {
     const next =
       type === 'single'
@@ -79,6 +92,8 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
           <div key={item.id} className="atom-accordion-item">
             <button
               type="button"
+              ref={(el) => { triggerRefs.current[index] = el; }}
+              onKeyDown={(e) => handleTriggerKeyDown(e, index)}
               id={triggerId}
               className="atom-accordion-trigger"
               onClick={() => toggle(item.id)}

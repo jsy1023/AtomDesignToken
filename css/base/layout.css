@@ -7,15 +7,15 @@
 /* Container & Layout */
 .atom-container {
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--atom-layout-gutter);
-  padding-right: var(--atom-layout-gutter);
+  margin-inline-start: auto;
+  margin-inline-end: auto;
+  padding-inline-start: var(--atom-layout-gutter);
+  padding-inline-end: var(--atom-layout-gutter);
 }
 @media (min-width: 768px) {
   .atom-container {
-    padding-left: var(--atom-layout-gutter-lg);
-    padding-right: var(--atom-layout-gutter-lg);
+    padding-inline-start: var(--atom-layout-gutter-lg);
+    padding-inline-end: var(--atom-layout-gutter-lg);
   }
 }
 .atom-container-sm { max-width: var(--atom-container-sm); }
@@ -27,6 +27,7 @@
 
 .atom-layout-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background-color: var(--atom-bg-primary);

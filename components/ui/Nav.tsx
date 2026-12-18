@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 import { safeLinkRel } from './linkAttrs';
+import { nextEnabledNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 
 export type NavVariant = 'default' | 'pills' | 'tabs' | 'segmented';
 export type NavSize = 'sm' | 'md' | 'lg';
@@ -179,7 +180,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         >
           {icon && <span className="atom-u-shrink-0">{icon}</span>}
           <span>{children}</span>
-          {badge && <span className="atom-u-shrink-0 atom-u-ml-1">{badge}</span>}
+          {badge && <span className="atom-u-shrink-0 atom-u-ms-1">{badge}</span>}
         </button>
       );
     }
@@ -197,7 +198,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         >
           {icon && <span className="atom-u-shrink-0">{icon}</span>}
           <span>{children}</span>
-          {badge && <span className="atom-u-shrink-0 atom-u-ml-1">{badge}</span>}
+          {badge && <span className="atom-u-shrink-0 atom-u-ms-1">{badge}</span>}
         </span>
       );
     }
@@ -218,7 +219,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
       >
         {icon && <span className="atom-u-shrink-0">{icon}</span>}
         <span>{children}</span>
-        {badge && <span className="atom-u-shrink-0 atom-u-ml-1">{badge}</span>}
+        {badge && <span className="atom-u-shrink-0 atom-u-ms-1">{badge}</span>}
       </a>
     );
   }
@@ -261,8 +262,97 @@ export const NavDropdown = React.forwardRef<HTMLDivElement, NavDropdownProps>(({
     if (next !== isOpen) onOpenChange?.(next);
   };
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const typeaheadRef = useRef<TypeaheadState | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const menuId = useId();
+
+  // APG menu pattern, same as DropdownMenu: items live outside the tab
+  // order, arrows/Home/End/typeahead move between enabled items, Escape
+  // closes and returns focus to the trigger, Tab closes the menu.
+  const menuItems = () =>
+    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  const itemDisabled = (el: HTMLElement) =>
+    el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
+  const focusItem = (index: number | null) => {
+    if (index !== null) menuItems()[index]?.focus();
+  };
+  const closeAndRefocus = () => {
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+  const typeahead = (e: React.KeyboardEvent, current: number) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    const hit = typeaheadQuery(typeaheadRef.current, e.key, Date.now());
+    if (!hit) return false;
+    typeaheadRef.current = hit.state;
+    const items = menuItems();
+    const target = typeaheadIndex(
+      items.map((el) => el.textContent ?? ''),
+      items.map(itemDisabled),
+      current,
+      hit.query,
+    );
+    if (target !== null) {
+      e.preventDefault();
+      focusItem(target);
+    }
+    return true;
+  };
+  const onTriggerKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    // Click/hover-opened menus keep focus on the trigger; typeahead
+    // works there too.
+    if (isOpen && typeahead(e, -1)) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setIsOpen(true);
+      const items = menuItems();
+      const target = nextEnabledNavIndex(e.key, -1, items.map(itemDisabled));
+      // Items mount on open; focus after the menu renders. When already
+      // open the query above already saw them.
+      requestAnimationFrame(() => {
+        const mounted = menuItems();
+        focusItem(nextEnabledNavIndex(e.key, -1, mounted.map(itemDisabled)) ?? target);
+      });
+    }
+  };
+  const onMenuKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeAndRefocus();
+      return;
+    }
+    if (e.key === 'Tab') {
+      setIsOpen(false);
+      return;
+    }
+    // A search field inside the menu keeps its own keys.
+    const target = e.target as HTMLElement;
+    if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const items = menuItems();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    if (typeahead(e, current)) return;
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const next = nextEnabledNavIndex(e.key, current, items.map(itemDisabled));
+    if (next !== null) {
+      e.preventDefault();
+      focusItem(next);
+    }
+  };
+  // Menu items are reached with arrows, not Tab: one tab stop (the
+  // trigger) per menu. An explicit tabIndex on a child still wins.
+  const menuChildren = React.Children.map(children, (child) =>
+    React.isValidElement(child) &&
+    child.type !== React.Fragment &&
+    (child.props as Record<string, unknown>).tabIndex === undefined
+      ? React.cloneElement(child as React.ReactElement<Record<string, unknown>>, { tabIndex: -1 })
+      : child,
+  );
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -295,16 +385,15 @@ export const NavDropdown = React.forwardRef<HTMLDivElement, NavDropdownProps>(({
       }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && isOpen) setIsOpen(false);
-      }}
       data-component="nav-dropdown"
       className={`atom-u-relative atom-u-inline-block ${className}`}
     >
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        aria-haspopup="true"
+        onKeyDown={onTriggerKeyDown}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={menuId}
         aria-current={active ? 'page' : undefined}
@@ -329,13 +418,15 @@ export const NavDropdown = React.forwardRef<HTMLDivElement, NavDropdownProps>(({
 
       {isOpen && (
         <div
+          ref={menuRef}
           id={menuId}
           role="menu"
+          onKeyDown={onMenuKeyDown}
           className={`atom-u-absolute atom-u-top-full atom-u-mt-1-5 ${
             align === 'right' ? 'atom-u-right-0' : 'atom-u-left-0'
           } atom-u-w-72 atom-u-p-2 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-gap-1 atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-150`}
         >
-          {children}
+          {menuChildren}
         </div>
       )}
     </div>
@@ -397,7 +488,7 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
       </>
     );
 
-    const baseClass = `atom-u-w-full atom-u-flex atom-u-items-start atom-u-gap-2-5 atom-u-p-2 atom-u-rounded-radius-sm atom-u-transition atom-u-text-left atom-u-cursor-pointer atom-u-no-underline ${
+    const baseClass = `atom-u-w-full atom-u-flex atom-u-items-start atom-u-gap-2-5 atom-u-p-2 atom-u-rounded-radius-sm atom-u-transition atom-u-text-start atom-u-cursor-pointer atom-u-no-underline ${
       active
         ? 'atom-u-bg-accent-primary-10 atom-u-text-accent-primary'
         : 'atom-u-hover-bg-bg-secondary atom-u-text-text-primary'

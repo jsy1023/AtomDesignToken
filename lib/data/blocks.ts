@@ -103,7 +103,7 @@ export const BLOCKS_COLLECTION: BlockItem[] = [
       '실시간 마우스 호버 크로스헤어(십자선) 및 데이터 툴팁',
       '고가/저가/거래량 KPI 요약 칩 제공'
     ],
-    tokensUsed: ['--accent-primary', '--atom-success', '--atom-destructive', '--bg-secondary', '--border-subtle'],
+    tokensUsed: ['--accent-primary', '--atom-color-success', '--atom-color-destructive', '--bg-secondary', '--border-subtle'],
     componentsUsed: ['Card', 'Button', 'Badge'],
     templateUsage: 'SaaS 대시보드 메인 캔버스, 금융/자산 모니터링 템플릿',
     codeSnippets: {
@@ -303,7 +303,7 @@ export function CardListBlock() {
       '미디어/피처 캐러셀 슬라이더 탭 내장 (좌우 스텝 이동 및 인디케이터)',
       '모바일 터치 및 키보드 화살표 정밀 조정 지원'
     ],
-    tokensUsed: ['--accent-primary', '--accent-hover', '--bg-secondary', '--atom-radius-full'],
+    tokensUsed: ['--accent-primary', '--accent-primary-hover', '--bg-secondary', '--atom-radius-full'],
     componentsUsed: ['Card', 'Slider', 'Button'],
     templateUsage: 'B2B 요금 계산기, 리소스 시뮬레이터, 온보딩 견적 템플릿',
     codeSnippets: {
@@ -376,7 +376,7 @@ export function CostSimulatorBlock() {
       '플랜별 포함/미포함 기능 체크/엑스 리스트',
       '플랜 선택 즉시 피드백 및 원클릭 CTA'
     ],
-    tokensUsed: ['--accent-primary', '--accent-hover', '--bg-secondary', '--border-subtle', '--border-strong'],
+    tokensUsed: ['--accent-primary', '--accent-primary-hover', '--bg-secondary', '--border-subtle', '--border-strong'],
     componentsUsed: ['Card', 'Button', 'Badge'],
     templateUsage: '랜딩 페이지 요금표, 결제 업그레이드 모달, SaaS 구독 관리 템플릿',
     codeSnippets: {
@@ -435,7 +435,7 @@ export function PricingBlock() {
       '숫자 포맷팅 (통화 단위, 백분율, K/M 접미사)',
       '호버 시 미세한 엘리베이션 및 시각 피드백'
     ],
-    tokensUsed: ['--bg-secondary', '--border-subtle', '--atom-success', '--atom-destructive', '--accent-primary'],
+    tokensUsed: ['--bg-secondary', '--border-subtle', '--atom-color-success', '--atom-color-destructive', '--accent-primary'],
     componentsUsed: ['Card', 'Badge'],
     templateUsage: 'SaaS 대시보드 KPI 헤더, 관리자 콘솔 현황판 템플릿',
     codeSnippets: {

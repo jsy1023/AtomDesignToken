@@ -351,7 +351,7 @@ export function ButtonDemo() {
       { name: 'label', type: 'string', defaultValue: 'undefined', description: '인풋 상단에 표시되는 텍스트 라벨' },
       { name: 'placeholder', type: 'string', defaultValue: "''", description: '입력 가이드 플레이스홀더' },
       { name: 'error', type: 'string', defaultValue: 'undefined', description: '에러 메시지 및 레드 테두리 상태 표시' },
-      { name: 'clearable', type: 'boolean', defaultValue: 'true', description: '텍스트 원클릭 클리어(X) 버튼 노출' }
+      { name: 'helperText', type: 'string', defaultValue: 'undefined', description: '입력 필드 하단 보조 설명 텍스트' }
     ],
     htmlSnippet: `<div class="atom-field">
   <label class="atom-field-label">이메일 주소</label>
@@ -584,8 +584,8 @@ export function SheetDemo({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     ],
     relatedPatternIds: ['chat-support', 'file-uploader', 'developer-docs'],
     propsSpec: [
-      { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger'", defaultValue: "'info'", description: '알림 테마 및 아이콘 색상' },
-      { name: 'dismissible', type: 'boolean', defaultValue: 'true', description: '닫기(X) 버튼 표시 여부' }
+      { name: 'variant', type: "'info' | 'success' | 'warning' | 'destructive' | 'neutral'", defaultValue: "'info'", description: '알림 테마 및 아이콘 색상' },
+      { name: 'onClose', type: '() => void', defaultValue: 'undefined', description: '전달하면 닫기(X) 버튼이 표시되고 클릭 시 호출' }
     ],
     htmlSnippet: `<div class="atom-alert--info atom-alert-layout">
   <span class="atom-alert-icon">ℹ️</span>
@@ -603,7 +603,7 @@ export function AlertDemo() {
   );
 }`,
     vueSnippet: `<template>
-  <AtomAlert variant="info" dismissible>
+  <AtomAlert variant="info">
     업데이트가 완료되었습니다.
   </AtomAlert>
 </template>`
@@ -692,8 +692,7 @@ export function TabsDemo() {
     ],
     relatedPatternIds: ['saas-dashboard', 'chat-support', 'developer-docs'],
     propsSpec: [
-      { name: 'variant', type: "'primary' | 'success' | 'warning' | 'danger' | 'neutral'", defaultValue: "'primary'", description: '배지 색상 스타일' },
-      { name: 'pulse', type: 'boolean', defaultValue: 'false', description: '실시간 연결 펄스 애니메이션 도트 표시' }
+      { name: 'variant', type: "'primary' | 'success' | 'warning' | 'destructive' | 'neutral'", defaultValue: "'neutral'", description: '배지 색상 스타일' },
     ],
     htmlSnippet: `<span class="atom-badge atom-badge-primary">NEW</span>
 <span class="atom-badge atom-badge-success">활성</span>
@@ -710,7 +709,7 @@ export function BadgeDemo() {
   );
 }`,
     vueSnippet: `<template>
-  <AtomBadge variant="success" pulse>온라인</AtomBadge>
+  <AtomBadge variant="success">온라인</AtomBadge>
 </template>`
   },
   {
@@ -837,7 +836,7 @@ export function TableDemo() {
     name: '캘린더 & 날짜 선택기 (Calendar & DatePicker)',
     category: 'form',
     source: 'AtomSystem',
-    description: '월별 달력 내비게이션, 단일 및 범위 날짜 선택, 오늘 표시, 비활성화 날짜를 지원하는 W3C 접근성 준수 캘린더',
+    description: '월별 달력 내비게이션, 단일 날짜 선택, 오늘 표시, 선택 가능 범위(min/max)와 비활성화 날짜를 지원하는 W3C 접근성 준수 캘린더',
     callout: {
       type: 'tip',
       title: '키보드 탐색 접근성(A11y)',
@@ -866,9 +865,9 @@ export function TableDemo() {
     ],
     relatedPatternIds: ['ecommerce-checkout', 'saas-dashboard'],
     propsSpec: [
-      { name: 'selectedDate', type: 'Date | null', defaultValue: 'null', description: '현재 선택된 일자 객체' },
-      { name: 'mode', type: "'single' | 'range'", defaultValue: "'single'", description: '단일 날짜 선택 또는 기간 범위 선택 모드' },
-      { name: 'minDate', type: 'Date', defaultValue: 'undefined', description: '선택 가능한 최소 일자 (이전 날짜 비활성화)' },
+      { name: 'selected', type: 'Date', defaultValue: 'undefined', description: '현재 선택된 일자 (제어 모드; 비제어는 defaultSelected)' },
+      { name: 'max', type: 'Date', defaultValue: 'undefined', description: '선택 가능한 최대 일자 (이후 날짜 비활성화)' },
+      { name: 'min', type: 'Date', defaultValue: 'undefined', description: '선택 가능한 최소 일자 (이전 날짜 비활성화)' },
       { name: 'onSelect', type: '(date: Date) => void', defaultValue: 'undefined', description: '날짜 선택 시 호출되는 콜백 핸들러' }
     ],
     htmlSnippet: `<div class="atom-calendar">
@@ -905,7 +904,7 @@ export function CalendarDemo() {
   );
 }`,
     vueSnippet: `<template>
-  <AtomCalendar v-model="selectedDate" mode="single" />
+  <AtomCalendar v-model="selected" />
 </template>`
   },
   {
@@ -1058,7 +1057,7 @@ export function AccordionDemo() {
     relatedPatternIds: ['saas-dashboard', 'developer-docs'],
     propsSpec: [
       { name: 'content', type: 'string | ReactNode', defaultValue: "''", description: '툴팁 말풍선 안에 들어갈 도움말 텍스트' },
-      { name: 'position', type: "'top' | 'bottom' | 'left' | 'right'", defaultValue: "'top'", description: '툴팁이 노출될 기준 방향' }
+      { name: 'position', type: "'top' | 'bottom'", defaultValue: "'top'", description: '툴팁이 노출될 기준 방향' }
     ],
     htmlSnippet: `<div class="atom-tooltip-wrapper">
   <button class="atom-btn atom-btn-outline">정보</button>
@@ -1282,7 +1281,7 @@ export function SliderDemo() {
       { name: 'src', type: 'string', defaultValue: "''", description: '프로필 이미지 URL' },
       { name: 'alt', type: 'string', defaultValue: "''", description: '사용자 이름/대체 텍스트' },
       { name: 'fallback', type: 'string', defaultValue: "''", description: '대체 이니셜 (예: 김민수 -> KM)' },
-      { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl'", defaultValue: "'md'", description: '아바타 크기' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: '아바타 크기' },
       { name: 'status', type: "'online' | 'offline' | 'busy'", defaultValue: 'undefined', description: '접속 상태 표시' }
     ],
     htmlSnippet: `<div class="atom-avatar atom-avatar-md">
@@ -1379,7 +1378,7 @@ export function ProgressDemo() {
     propsSpec: [
       { name: 'width', type: 'string | number', defaultValue: "'100%'", description: '너비' },
       { name: 'height', type: 'string | number', defaultValue: "'1rem'", description: '높이' },
-      { name: 'rounded', type: "'sm' | 'md' | 'lg' | 'full'", defaultValue: "'md'", description: '모서리 곡률' }
+      { name: 'circle', type: 'boolean', defaultValue: 'false', description: '원형 스켈레톤 (아바타 자리 표시)' }
     ],
     htmlSnippet: `<div class="atom-card atom-u-flex atom-u-flex-col atom-u-gap-3">
   <div class="atom-skeleton atom-skeleton-circle" style="width: 48px; height: 48px"></div>
@@ -1401,7 +1400,7 @@ export function SkeletonDemo() {
 }`,
     vueSnippet: `<template>
   <div class="atom-u-flex atom-u-gap-3">
-    <AtomSkeleton width="40px" height="40px" rounded="full" />
+    <AtomSkeleton width="40px" height="40px" circle />
     <AtomSkeleton width="80%" height="20px" />
   </div>
 </template>`

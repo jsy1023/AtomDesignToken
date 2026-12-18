@@ -8,6 +8,7 @@ import { useFormReset } from './formReset';
 import { fieldFocusHandlers } from './fieldFocus';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 import { atomLabels, type AtomLocale } from './labels';
+import { nextNavIndex } from './keyboardNav';
 
 export interface TokenOption {
   id: string; // e.g. '--atom-palette-blue-500'
@@ -110,12 +111,17 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
   const labels = atomLabels(locale);
   const effectivePlaceholder = placeholder ?? labels.tokenPlaceholder;
   const [isOpen, setIsOpen] = useState(false);
+  // Active (highlighted) option for keyboard navigation, like
+  // Select/Combobox: arrows move it, Enter picks it, and the search
+  // input announces it via aria-activedescendant.
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFamily, setSelectedFamily] = useState<string>('all');
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   const currentValue = value === undefined ? uncontrolledValue : value;
   const uid = useId().replace(/:/g, '');
   const listboxId = `atom-token-select-listbox-${uid}`;
+  const optionId = (index: number) => `${listboxId}-option-${index}`;
   const labelId = `atom-token-select-label-${uid}`;
   const messageId = error || helperText ? `atom-token-select-${uid}-message` : undefined;
   const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
@@ -124,6 +130,9 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
     if (value === undefined) setUncontrolledValue(opt.id);
     onChange?.(opt.id, opt);
     setIsOpen(false);
+    // The search input unmounts with the popover; without this focus
+    // drops to <body> and keyboard users lose their place.
+    triggerRef.current?.focus();
   };
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
@@ -190,6 +199,10 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
   // Auto focus search input when opened
   useEffect(() => {
     if (isOpen) {
+      const selectedIndex = options.findIndex(
+        (opt) => opt.id === currentValue || opt.value === currentValue,
+      );
+      setActiveIndex(selectedIndex >= 0 ? selectedIndex : options.length > 0 ? 0 : -1);
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
@@ -198,6 +211,15 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
       setSelectedFamily('all');
     }
   }, [isOpen]);
+
+  // Keep the keyboard-active option visible in the scrolling list.
+  useEffect(() => {
+    if (isOpen && activeIndex >= 0) {
+      document.getElementById(optionId(activeIndex))?.scrollIntoView({ block: 'nearest' });
+    }
+    // optionId is derived from the stable uid.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, activeIndex]);
 
   // Escape closes from anywhere inside and returns focus to the trigger,
   // so keyboard users are not dropped on <body> when the popover unmounts.
@@ -222,12 +244,19 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
     }
   };
 
-  // Enter picks the top match only while typing in the search box; a
+  // Enter picks the active match only while typing in the search box; a
   // container-level handler also fired on the family chips / clear button.
+  // Arrow/Home/End move the active option (wrapping), like Select.
   const handleSearchKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && filteredOptions.length > 0) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      const next = nextNavIndex(e.key, activeIndex, filteredOptions.length);
+      if (next !== null) {
+        e.preventDefault();
+        setActiveIndex(next);
+      }
+    } else if (e.key === 'Enter' && filteredOptions[activeIndex]) {
       e.preventDefault();
-      pick(filteredOptions[0]);
+      pick(filteredOptions[activeIndex]);
     }
   };
 
@@ -348,7 +377,9 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
                 ref={searchInputRef}
                 autoComplete="off"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-controls={listboxId}
+                aria-activedescendant={activeIndex >= 0 && filteredOptions[activeIndex] ? optionId(activeIndex) : undefined}
+                onChange={(e) => { setSearchQuery(e.target.value); setActiveIndex(0); }}
                 onKeyDown={handleSearchKeyDown}
                 placeholder={labels.tokenSearchPlaceholder}
                 leftIcon={<Search className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-text-muted" />}
@@ -361,7 +392,7 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
                   aria-label={labels.clearSearch}
                   onClick={() => setSearchQuery('')}
                   onKeyDown={activateOnKey(() => setSearchQuery(''))}
-                  className="atom-u-absolute atom-u-right-2 atom-u-top-1-2 atom-u-translate-y-1-2 atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-cursor-pointer"
+                  className="atom-u-absolute atom-u-end-2 atom-u-top-1-2 atom-u-translate-y-1-2 atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-cursor-pointer"
                   title={labels.clearSearch}
                 >
                   <X className="atom-u-w-3 atom-u-h-3" />
@@ -377,8 +408,8 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
                 role="button"
                 tabIndex={0}
                 aria-pressed={selectedFamily === 'all'}
-                onClick={() => setSelectedFamily('all')}
-                onKeyDown={activateOnKey(() => setSelectedFamily('all'))}
+                onClick={() => { setSelectedFamily('all'); setActiveIndex(0); }}
+                onKeyDown={activateOnKey(() => { setSelectedFamily('all'); setActiveIndex(0); })}
                 className={`atom-u-text-10px atom-u-font-mono atom-u-px-2 atom-u-py-0-5 atom-u-rounded atom-u-cursor-pointer atom-u-transition atom-u-shrink-0 ${
                   selectedFamily === 'all'
                     ? 'atom-u-bg-accent-primary atom-u-text-white atom-u-font-semibold'
@@ -397,8 +428,8 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
                     role="button"
                     tabIndex={0}
                     aria-pressed={selectedFamily === fam}
-                    onClick={() => setSelectedFamily(fam)}
-                    onKeyDown={activateOnKey(() => setSelectedFamily(fam))}
+                    onClick={() => { setSelectedFamily(fam); setActiveIndex(0); }}
+                    onKeyDown={activateOnKey(() => { setSelectedFamily(fam); setActiveIndex(0); })}
                     className={`atom-u-text-10px atom-u-font-mono atom-u-px-2 atom-u-py-0-5 atom-u-rounded atom-u-cursor-pointer atom-u-transition atom-u-shrink-0 atom-u-capitalize ${
                       selectedFamily === fam
                         ? 'atom-u-bg-accent-primary atom-u-text-white atom-u-font-semibold'
@@ -423,20 +454,24 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
                 </span>
               </div>
             ) : (
-              filteredOptions.map((opt) => {
+              filteredOptions.map((opt, index) => {
                 const isSelected = opt.id === currentValue || opt.value === currentValue;
                 const isColor = isColorValue(opt.value);
 
                 return (
                   <div
                     key={opt.id}
+                    id={optionId(index)}
                     role="option"
                     aria-selected={isSelected}
+                    onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => pick(opt)}
                     className={`atom-u-px-2-5 atom-u-py-1-5 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-cursor-pointer atom-u-transition atom-u-text-xs atom-u-select-none ${
                       isSelected
-                        ? 'atom-u-bg-accent-primary-10 atom-u-border-l-2 atom-u-border-accent-primary'
-                        : 'atom-u-hover-bg-bg-secondary-70'
+                        ? 'atom-u-bg-accent-primary-10 atom-u-border-s-2 atom-u-border-accent-primary'
+                        : index === activeIndex
+                          ? 'atom-u-bg-bg-secondary-60'
+                          : 'atom-u-hover-bg-bg-secondary-70'
                     }`}
                   >
                     <div className="atom-u-flex atom-u-items-center atom-u-gap-2 atom-u-min-w-0 atom-u-flex-1">

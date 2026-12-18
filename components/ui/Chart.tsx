@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { nextNavIndex } from './keyboardNav';
 import { atomLabels, type AtomLocale } from './labels';
 
 export interface ChartDataPoint {
@@ -63,6 +64,11 @@ export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
   ...rest
 }, ref) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  // Roving tabindex like Calendar/Tree/Tabs: one Tab stop for the whole
+  // chart, Arrow/Home/End step between points. Every point used to be its
+  // own Tab stop, so crossing a 100-point chart cost 100 Tabs.
+  const [focusedIndex, setFocusedIndex] = useState(0);
+  const pointRefs = useRef<(SVGElement | null)[]>([]);
   const labels = atomLabels(locale);
 
   // Variant color mapping fallbacks
@@ -154,6 +160,19 @@ export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
   const gridLevels = [0, 0.33, 0.66, 1];
 
   const hoveredItem = hoveredIndex !== null && points[hoveredIndex] ? points[hoveredIndex] : null;
+  const tabbableIndex = Math.min(focusedIndex, points.length - 1);
+  const onPointKeyDown = (e: React.KeyboardEvent, i: number) => {
+    const next = nextNavIndex(e.key, i, points.length);
+    if (next === null) return;
+    e.preventDefault();
+    setFocusedIndex(next);
+    setHoveredIndex(next);
+    pointRefs.current[next]?.focus();
+  };
+  const onPointFocus = (i: number) => {
+    setFocusedIndex(i);
+    setHoveredIndex(i);
+  };
   const summary = ariaLabel ?? labels.chartSummary(type, points.map((d) => `${d.label} ${d.value.toLocaleString()}`).join(', '));
 
   return (
@@ -221,6 +240,7 @@ export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
             return (
               <g key={i}>
                 <rect
+                  ref={(el) => { pointRefs.current[i] = el; }}
                   x={x}
                   y={y}
                   width={barW}
@@ -229,12 +249,13 @@ export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
                   fill={isHovered ? activeStroke : activeFill}
                   opacity={isHovered ? 1 : 0.85}
                   className="atom-u-transition-all atom-u-duration-150 atom-u-cursor-pointer"
-                  tabIndex={disabled ? -1 : 0}
+                  tabIndex={disabled || i !== tabbableIndex ? -1 : 0}
                   role="img"
                   aria-label={`${d.label}: ${d.value.toLocaleString()}`}
                   onMouseEnter={() => setHoveredIndex(i)}
                   onMouseLeave={() => setHoveredIndex(null)}
-                  onFocus={() => setHoveredIndex(i)}
+                  onFocus={() => onPointFocus(i)}
+                  onKeyDown={(e) => onPointKeyDown(e, i)}
                   onBlur={() => setHoveredIndex(null)}
                 />
               </g>
@@ -266,7 +287,7 @@ export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
             const isHovered = hoveredIndex === i;
 
             return (
-              <g key={i} className="atom-u-cursor-pointer" tabIndex={disabled ? -1 : 0} role="img" aria-label={`${d.label}: ${d.value.toLocaleString()}`} onMouseEnter={() => setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)} onFocus={() => setHoveredIndex(i)} onBlur={() => setHoveredIndex(null)}>
+              <g key={i} ref={(el) => { pointRefs.current[i] = el; }} className="atom-u-cursor-pointer" tabIndex={disabled || i !== tabbableIndex ? -1 : 0} role="img" aria-label={`${d.label}: ${d.value.toLocaleString()}`} onMouseEnter={() => setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)} onFocus={() => onPointFocus(i)} onBlur={() => setHoveredIndex(null)} onKeyDown={(e) => onPointKeyDown(e, i)}>
                 {/* Invisible large hit area */}
                 <circle cx={cx} cy={cy} r="14" fill="transparent" />
 

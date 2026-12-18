@@ -6,17 +6,42 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ interactive = false, variable = 'elevated', className = '', children, ...props }, ref) => (
-    <div
-      ref={ref}
-      data-component="card"
-      data-variable={variable}
-      className={`atom-card ${interactive ? 'atom-card-interactive' : ''} atom-card--${variable} ${className}`}
-      {...props}
-    >
-      {children}
-    </div>
-  )
+  ({ interactive = false, variable = 'elevated', className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
+    // An interactive card with a click handler is a button for keyboard
+    // and screen-reader users too, not a mouse-only div: the CSS already
+    // ships a :focus-visible outline for .atom-card-interactive, but a
+    // plain div is never focusable so it could never show. Interactive
+    // without onClick stays a hover-only surface (no fake button).
+    const activatable = interactive && !!onClick;
+    return (
+      <div
+        ref={ref}
+        data-component="card"
+        data-variable={variable}
+        className={`atom-card ${interactive ? 'atom-card-interactive' : ''} atom-card--${variable} ${className}`}
+        role={role ?? (activatable ? 'button' : undefined)}
+        tabIndex={tabIndex ?? (activatable ? 0 : undefined)}
+        onClick={onClick}
+        onKeyDown={
+          activatable
+            ? (e) => {
+                onKeyDown?.(e);
+                if (e.defaultPrevented) return;
+                // Keydowns bubbling from a nested control belong to it.
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }
+              }
+            : onKeyDown
+        }
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  }
 );
 Card.displayName = 'Card';
 

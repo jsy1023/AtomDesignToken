@@ -1,5 +1,6 @@
 import type { PaletteVariable, SemanticStatusToken } from '../data/studioData';
 import { BREAKPOINTS } from '../services/breakpoints';
+import { DURATION_TOKENS, EASING_TOKENS } from '../data/motion';
 import type { TokenReferenceResolver } from './TokenReferenceResolver';
 import type { PaletteTokenTree, TokenLeaf, W3CTokenType } from './types';
 
@@ -10,6 +11,41 @@ const BREAKPOINT_DESCRIPTIONS: Record<string, string> = {
   xl: '반응형 브레이크포인트 xl — 데스크톱',
   '2xl': '반응형 브레이크포인트 2xl — 와이드 데스크톱',
 };
+
+
+/**
+ * Motion primitives shown on the /motion page. They live in the SSOT
+ * palette (not only site data) so the shipped CSS defines every
+ * duration/easing variable name users copy from that page.
+ */
+function seedMotionTokens(): NonNullable<PaletteTokenTree['motion']> {
+  return {
+    duration: Object.fromEntries(
+      DURATION_TOKENS.map((token) => [
+        token.name.replace(/^duration-/, ''),
+        {
+          $value: token.value,
+          $type: 'duration' as const,
+          $description: token.description,
+          name: `Duration ${token.name.replace(/^duration-/, '')} (${token.value})`,
+          variable: token.variable,
+        },
+      ])
+    ),
+    easing: Object.fromEntries(
+      EASING_TOKENS.map((token) => [
+        token.name.replace(/^ease-/, ''),
+        {
+          $value: token.value,
+          $type: 'cubicBezier' as const,
+          $description: token.description,
+          name: `Easing ${token.name.replace(/^ease-/, '')}`,
+          variable: token.variable,
+        },
+      ])
+    ),
+  };
+}
 
 function stripVarPrefix(id: string, prefixes: string[]): string {
   for (const prefix of prefixes) {
@@ -85,6 +121,10 @@ export class PaletteTokenLayer {
     return this.raw.breakpoint?.[key];
   }
 
+  getMotion(group: 'duration' | 'easing', key: string): TokenLeaf<string> | undefined {
+    return this.raw.motion?.[group]?.[key];
+  }
+
   byVariable(cssVar: string): TokenLeaf<string> | undefined {
     const path = this.resolver.getPathByVariable(cssVar);
     if (!path || !path.startsWith('palette.')) return undefined;
@@ -158,8 +198,8 @@ export class PaletteTokenLayer {
 
   /**
    * Builds a structured `PaletteTokenTree` from Studio's `PaletteVariable[]` list,
-   * preserving shadow, layout, breakpoint, and composite typography scale
-   * nodes from `basePalette` (breakpoints are seeded from `BREAKPOINTS`
+   * preserving shadow, layout, breakpoint, motion, and composite typography
+   * scale nodes from `basePalette` (breakpoints and motion are seeded
    * when the base document has none, so regeneration never drops them).
    */
   static fromPaletteVariables(
@@ -199,6 +239,15 @@ export class PaletteTokenLayer {
                 },
               ])
             ),
+      motion:
+        basePalette?.motion &&
+        (Object.keys(basePalette.motion.duration || {}).length > 0 ||
+          Object.keys(basePalette.motion.easing || {}).length > 0)
+          ? {
+              duration: { ...(basePalette.motion.duration || {}) },
+              easing: { ...(basePalette.motion.easing || {}) },
+            }
+          : seedMotionTokens(),
     };
 
     for (const p of vars) {

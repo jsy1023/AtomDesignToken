@@ -15,8 +15,10 @@
   outline: none;
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
-.atom-input:hover:not(:disabled):not(:focus) {
-  border-color: var(--atom-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .atom-input:hover:not(:disabled):not(:focus) {
+    border-color: var(--atom-border-strong);
+  }
 }
 .atom-input:focus {
   border-color: var(--atom-primary);
@@ -28,6 +30,38 @@
 .atom-input-error:focus {
   border-color: var(--atom-destructive);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
+}
+/* File input: the native ::file-selector-button is an unstyled OS
+   button inside the themed field (light gray even in dark theme).
+   Theme it like a secondary button; the field text (chosen file name)
+   keeps text-secondary so the button stays the visual affordance. */
+.atom-input[type="file"] {
+  color: var(--atom-text-secondary);
+  cursor: pointer;
+}
+.atom-input[type="file"]::file-selector-button {
+  margin-inline-end: var(--atom-space-3);
+  padding: var(--atom-space-1) var(--atom-space-3);
+  border: 1px solid var(--atom-border-subtle);
+  border-radius: var(--atom-radius-sm);
+  background: var(--atom-bg-secondary);
+  color: var(--atom-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: var(--atom-font-weight-medium);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-input[type="file"]:not(:disabled)::file-selector-button:hover {
+    background: var(--atom-bg-muted);
+  }
+}
+.atom-input[type="file"]:disabled {
+  cursor: not-allowed;
+}
+.atom-input[type="file"]:disabled::file-selector-button {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 /* Group controls (Switch/Rating/ToggleGroup) stack their message under
    the control instead of beside it. */
@@ -43,8 +77,19 @@
 .atom-field-invalid:focus {
   border-color: var(--atom-color-danger, var(--atom-destructive));
 }
-.atom-input::placeholder {
+/* Placeholder text follows the muted token on every field that can show
+   one (Input, Textarea, Combobox, CommandPalette search; TokenSelect's
+   search reuses .atom-input). Without this the browser default gray —
+   chosen for light surfaces, and faded further by Firefox's default
+   placeholder opacity — made placeholders near-invisible in dark theme
+   and inconsistent beside .atom-input. opacity: 1 pins the token color
+   as designed in every browser. */
+.atom-input::placeholder,
+.atom-textarea::placeholder,
+.atom-combobox-input::placeholder,
+.atom-command-palette-input::placeholder {
   color: var(--atom-text-muted);
+  opacity: 1;
 }
 
 
@@ -80,8 +125,8 @@
 .atom-select-menu {
   position: absolute;
   top: calc(100% + 4px);
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 50;
   margin: 0;
   padding: 0.25rem;
@@ -99,9 +144,13 @@
   cursor: pointer;
   transition: background-color 0.1s ease;
 }
-.atom-select-option:hover,
 .atom-select-option-active {
   background-color: var(--atom-bg-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-select-option:hover {
+    background-color: var(--atom-bg-secondary);
+  }
 }
 .atom-select-option[aria-disabled="true"] {
   color: var(--atom-text-muted);
@@ -235,6 +284,8 @@
 .atom-switch-thumb { pointer-events: none; display: inline-block; height: 1rem; width: 1rem; border-radius: var(--atom-radius-full); background: var(--atom-text-inverse); box-shadow: var(--atom-shadow-sm); transition: transform 0.2s ease-in-out; }
 .atom-switch-thumb-checked { transform: translateX(1rem); }
 .atom-switch-thumb-unchecked { transform: translateX(0); }
+/* RTL: the thumb rests at the inline start (right), so checked slides left. */
+[dir="rtl"] .atom-switch-thumb-checked { transform: translateX(-1rem); }
 .atom-switch-row { display: inline-flex; align-items: center; gap: 0.625rem; user-select: none; }
 .atom-switch-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-switch-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
@@ -257,3 +308,53 @@
 .atom-radio-text { display: flex; flex-direction: column; }
 .atom-radio-title { font-weight: var(--atom-font-weight-semibold); }
 .atom-radio-description { font-size: var(--atom-typography-xs); color: var(--atom-text-secondary); }
+
+/* Browser autofill: Chrome/Safari force a pale-yellow background and dark
+   text on autofilled fields, ignoring the surface tokens — in dark theme
+   an autofilled email/password/address field flashed light yellow. The
+   inset box-shadow paints over the forced background with each surface's
+   own background token (input/textarea sit on bg-surface, combobox/date/
+   native-select on bg-primary); text-fill and caret follow text-primary.
+   The :focus rules restate the focus ring because the inset shadow would
+   otherwise replace it. */
+.atom-input:-webkit-autofill,
+.atom-textarea:-webkit-autofill {
+  -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-surface);
+  -webkit-text-fill-color: var(--atom-text-primary);
+  caret-color: var(--atom-text-primary);
+}
+.atom-combobox-input:-webkit-autofill,
+.atom-date-picker-input:-webkit-autofill,
+.atom-native-select:-webkit-autofill {
+  -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-primary);
+  -webkit-text-fill-color: var(--atom-text-primary);
+  caret-color: var(--atom-text-primary);
+}
+.atom-input:-webkit-autofill:focus,
+.atom-textarea:-webkit-autofill:focus {
+  -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-surface), 0 0 0 3px color-mix(in srgb, var(--atom-primary) 16%, transparent);
+}
+.atom-combobox-input:-webkit-autofill:focus,
+.atom-date-picker-input:-webkit-autofill:focus,
+.atom-native-select:-webkit-autofill:focus {
+  -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-primary), 0 0 0 3px color-mix(in srgb, var(--atom-primary) 16%, transparent);
+}
+.atom-input-error:-webkit-autofill:focus,
+.atom-field-invalid:-webkit-autofill:focus {
+  -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-surface), 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
+}
+
+/* Minimum pointer target (WCAG 2.5.8 AA, 24x24 CSS px): checkbox (16px),
+   radio (18px) and switch (20px tall) relied on their label row, so a
+   label-less use left a sub-24px target. An invisible ::after expands the
+   hit area to 24px without growing the visible glyph or shifting layout. */
+.atom-checkbox { position: relative; }
+.atom-checkbox::after,
+.atom-radio::after,
+.atom-switch::after {
+  content: "";
+  position: absolute;
+}
+.atom-checkbox::after { inset: -0.25rem; }
+.atom-radio::after { inset: -0.1875rem; }
+.atom-switch::after { inset: -0.125rem 0; }

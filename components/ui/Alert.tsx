@@ -115,8 +115,8 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       ? {
           backgroundColor: 'var(--bg-secondary)',
           borderColor: 'var(--border-subtle)',
-          borderLeftWidth: '4px',
-          borderLeftColor: toneMeta.borderVar,
+          borderInlineStartWidth: '4px',
+          borderInlineStartColor: toneMeta.borderVar,
           color: 'var(--text-primary)',
         }
       : {

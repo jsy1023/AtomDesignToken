@@ -46,7 +46,7 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
         style={{ width: currentWidth, ...style }}
         className={`atom-sidebar atom-sidebar--${activeVar} ${typeClass} atom-u-shrink-0 ${
           componentType ? '' : 'atom-u-bg-bg-secondary-40'
-        } atom-u-border-r atom-u-border-border-subtle atom-u-flex atom-u-flex-col atom-u-h-full atom-u-transition-width atom-u-duration-200 atom-u-select-none ${className}`}
+        } atom-u-border-e atom-u-border-border-subtle atom-u-flex atom-u-flex-col atom-u-h-full atom-u-transition-width atom-u-duration-200 atom-u-select-none ${className}`}
         {...props}
       >
         {children}
@@ -133,7 +133,7 @@ export const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(
               onClick={() => setIsOpen(!isOpen)}
               aria-expanded={isOpen}
               aria-controls={panelId}
-              className={`${headerClassName} atom-u-w-full atom-u-text-left atom-u-cursor-pointer atom-u-select-none atom-u-hover-text-text-primary`}
+              className={`${headerClassName} atom-u-w-full atom-u-text-start atom-u-cursor-pointer atom-u-select-none atom-u-hover-text-text-primary`}
             >
               <span>{label}</span>
               <svg
@@ -212,7 +212,7 @@ export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemPr
           {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
           <span className="atom-u-truncate">{label}</span>
         </div>
-        {badge && <span className="atom-u-shrink-0 atom-u-ml-2">{badge}</span>}
+        {badge && <span className="atom-u-shrink-0 atom-u-ms-2">{badge}</span>}
       </>
     );
     const labelClassName = `atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition atom-u-select-none ${
@@ -387,7 +387,7 @@ export const SidebarSubMenu = React.forwardRef<HTMLDivElement, SidebarSubMenuPro
           {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
           <span className="atom-u-truncate">{label}</span>
         </div>
-        <div className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-shrink-0 atom-u-ml-2">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-shrink-0 atom-u-ms-2">
           {badge && <span>{badge}</span>}
           <svg
             className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 atom-u-text-text-muted ${
@@ -404,7 +404,7 @@ export const SidebarSubMenu = React.forwardRef<HTMLDivElement, SidebarSubMenuPro
       </button>
 
       {isOpen && (
-        <div id={panelId} className="atom-u-pl-6 atom-u-pr-1 atom-u-py-0-5 atom-u-space-y-0-5 atom-u-border-l atom-u-border-border-subtle atom-u-ml-4">
+        <div id={panelId} className="atom-u-ps-6 atom-u-pe-1 atom-u-py-0-5 atom-u-space-y-0-5 atom-u-border-s atom-u-border-border-subtle atom-u-ms-4">
           {children}
         </div>
       )}

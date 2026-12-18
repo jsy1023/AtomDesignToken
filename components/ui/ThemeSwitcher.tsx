@@ -607,7 +607,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
         className={`atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-gap-2 ${className}`}
       >
         {label && (
-          <span className="atom-u-text-xs atom-u-font-medium atom-u-text-text-secondary atom-u-mr-1">{label}</span>
+          <span className="atom-u-text-xs atom-u-font-medium atom-u-text-text-secondary atom-u-me-1">{label}</span>
         )}
         {availableThemes.map((theme) => {
           const isActive = theme.id === currentTheme?.id;

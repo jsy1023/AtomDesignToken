@@ -52,6 +52,55 @@ export function nextEnabledNavIndex(key: string, current: number, disabled: bool
   }
 }
 
+export interface TypeaheadState {
+  buffer: string;
+  at: number;
+}
+
+/**
+ * Typeahead buffer for menu/listbox/tree: fast keystrokes accumulate into
+ * one query ("a" then "p" -> "ap"), a pause over 700ms starts over, and
+ * repeating the same letter keeps a one-letter query so each press cycles
+ * to the next match, like native <select>. Null for space (activates) and
+ * non-printable keys (arrows/Enter/... navigate or activate). Callers must
+ * ignore keys with Ctrl/Meta/Alt so browser shortcuts keep working.
+ */
+export function typeaheadQuery(
+  state: TypeaheadState | null,
+  key: string,
+  now: number,
+): { state: TypeaheadState; query: string } | null {
+  if (key.length !== 1 || key === ' ') return null;
+  const fresh = !state || now - state.at > 700;
+  const buffer = fresh ? key : state.buffer + key;
+  const repeated = [...buffer].every((ch) => ch.toLowerCase() === key.toLowerCase());
+  return { state: { buffer, at: now }, query: repeated ? key : buffer };
+}
+
+/**
+ * Index of the next enabled label starting with the typeahead query
+ * (case-insensitive), wrapping around. A one-letter query searches after
+ * the current entry so repeated presses cycle; a longer query starts at
+ * the current entry so refining "a" to "ap" stays in the Ap* group.
+ * Null when nothing matches.
+ */
+export function typeaheadIndex(
+  labels: string[],
+  disabled: boolean[],
+  current: number,
+  query: string,
+): number | null {
+  const q = query.normalize('NFC').toLowerCase();
+  if (!q || labels.length === 0) return null;
+  const start = q.length > 1 ? Math.max(current, 0) : current + 1;
+  for (let step = 0; step < labels.length; step++) {
+    const i = (start + step) % labels.length;
+    if (disabled[i]) continue;
+    if (labels[i].trimStart().normalize('NFC').toLowerCase().startsWith(q)) return i;
+  }
+  return null;
+}
+
 /**
  * Date a calendar grid key moves focus to, or null if not handled.
  * Arrows move by day/week, Home/End to the week edges (Sunday start),
@@ -94,6 +143,8 @@ export interface TreeNavNode {
   hasChildren: boolean;
   expanded: boolean;
   disabled?: boolean;
+  /** Node label, for typeahead matching. */
+  label?: string;
 }
 
 export type TreeNavAction =

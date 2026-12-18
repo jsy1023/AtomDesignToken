@@ -51,6 +51,19 @@ export function toastAutoDismissMs(duration?: number): number | null {
     : null;
 }
 
+/**
+ * Remaining auto-dismiss time after a run that started at `startedAt`
+ * (null when the timer was paused, so nothing elapsed).
+ */
+export function toastRemainingMs(
+  remaining: number,
+  startedAt: number | null,
+  now: number,
+): number {
+  if (startedAt === null) return remaining;
+  return Math.max(0, remaining - (now - startedAt));
+}
+
 const defaultIcons: Record<ToastVariant, React.ReactNode> = {
   info: <Info className="atom-u-w-5 atom-u-h-5 atom-u-text-accent-primary atom-u-shrink-0" />,
   success: <CheckCircle2 className="atom-u-w-5 atom-u-h-5 atom-u-text-atom-color-success-var-accent-primary atom-u-shrink-0" />,
@@ -79,6 +92,10 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(function Toast
   locale,
   className = '',
   style,
+  onMouseEnter: userOnMouseEnter,
+  onMouseLeave: userOnMouseLeave,
+  onFocus: userOnFocus,
+  onBlur: userOnBlur,
   ...props
 }, ref) {
   const [visible, setVisible] = useState(isOpen);
@@ -94,15 +111,43 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(function Toast
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  // Hovering (reading) or keyboard focus inside (tabbing to the action
+  // or close button) pauses auto-dismiss with the remaining time kept,
+  // so the toast never vanishes mid-interaction and drops focus to
+  // <body>. Leaving/blurring out resumes from the remaining time.
+  const [hovered, setHovered] = useState(false);
+  const [focusedWithin, setFocusedWithin] = useState(false);
+  const paused = hovered || focusedWithin;
+  const remainingRef = useRef<number | null>(null);
+  const durationRef = useRef(duration);
+  if (durationRef.current !== duration) {
+    durationRef.current = duration;
+    remainingRef.current = null;
+  }
+
   useEffect(() => {
     const ms = toastAutoDismissMs(duration);
-    if (!visible || ms === null) return;
+    if (!visible || ms === null) {
+      remainingRef.current = null;
+      return;
+    }
+    if (remainingRef.current === null) remainingRef.current = ms;
+    if (paused) return;
+    const startedAt = Date.now();
     const timer = setTimeout(() => {
+      remainingRef.current = null;
       setVisible(false);
       onCloseRef.current?.();
-    }, ms);
-    return () => clearTimeout(timer);
-  }, [visible, duration]);
+    }, remainingRef.current);
+    return () => {
+      clearTimeout(timer);
+      remainingRef.current = toastRemainingMs(
+        remainingRef.current ?? ms,
+        startedAt,
+        Date.now(),
+      );
+    };
+  }, [visible, duration, paused]);
 
   if (!visible) return null;
 
@@ -125,10 +170,28 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(function Toast
       className={`atom-toast atom-toast--${resolvedVariant} ${statusClass} atom-u-flex atom-u-items-start atom-u-gap-3 atom-u-p-4 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-text-text-primary atom-u-transition-all atom-u-duration-200 atom-u-select-none ${className}`}
       style={style}
       {...props}
+      onMouseEnter={(event) => {
+        setHovered(true);
+        userOnMouseEnter?.(event);
+      }}
+      onMouseLeave={(event) => {
+        setHovered(false);
+        userOnMouseLeave?.(event);
+      }}
+      onFocus={(event) => {
+        setFocusedWithin(true);
+        userOnFocus?.(event);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setFocusedWithin(false);
+        }
+        userOnBlur?.(event);
+      }}
     >
       {resolvedIcon && <div className="atom-u-mt-0-5" aria-hidden="true">{resolvedIcon}</div>}
 
-      <div className="atom-u-flex-1 atom-u-min-w-0 atom-u-pr-1">
+      <div className="atom-u-flex-1 atom-u-min-w-0 atom-u-pe-1">
         {title && (
           <div className="atom-u-font-semibold atom-u-text-sm atom-u-leading-tight atom-u-text-inherit">
             {title}
@@ -142,7 +205,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(function Toast
       </div>
 
       {action && (
-        <div className="atom-u-shrink-0 atom-u-pl-1">
+        <div className="atom-u-shrink-0 atom-u-ps-1">
           {React.isValidElement(action) ? (
             action
           ) : (
@@ -159,7 +222,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(function Toast
       )}
 
       {showCloseButton && (
-        <div className="atom-u-shrink-0 atom-u-mr-1 atom-u-mt-1">
+        <div className="atom-u-shrink-0 atom-u-me-1 atom-u-mt-1">
           <Button
             variant="ghost"
             size="sm"
