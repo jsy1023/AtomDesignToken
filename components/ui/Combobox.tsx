@@ -52,6 +52,12 @@ export interface ComboboxProps extends DataAttrs { options: ComboboxOption[];
   onFocus?: () => void;
   /** Fires when focus leaves the whole control — validate on blur here. */
   onBlur?: () => void;
+  /** Show a one-click clear (×) button while a value is selected, so a
+      filter can return to the empty/placeholder state. Clearing fires
+      onChange('') and onClear. Hidden while empty, disabled or readOnly. */
+  clearable?: boolean;
+  /** Fires after the clear button empties the selection. */
+  onClear?: () => void;
 }
 
 /** What the input shows: the search text while open, the selected label
@@ -61,7 +67,7 @@ export function comboboxDisplayValue(open: boolean, query: string, selectedLabel
 }
 
 // Ref forwards to the text input (focus-first-error contract).
-export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(function Combobox({ options, value, defaultValue, onChange, name, form, id, placeholder, emptyText, loading, loadingText, locale, disabled, className = '', label, 'aria-label': ariaLabel, error, helperText, required, readOnly, autoFocus, autoComplete = 'off', 'aria-describedby': ariaDescribedBy, onFocus, onBlur, ...rest }, ref) {
+export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(function Combobox({ options, value, defaultValue, onChange, name, form, id, placeholder, emptyText, loading, loadingText, locale, disabled, className = '', label, 'aria-label': ariaLabel, error, helperText, required, readOnly, autoFocus, autoComplete = 'off', 'aria-describedby': ariaDescribedBy, onFocus, onBlur, clearable, onClear, ...rest }, ref) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -107,16 +113,20 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
     setActive(selectedIndex >= 0 ? selectedIndex : firstEnabled(list));
   };
   const pick = (opt: ComboboxOption) => { if (opt.disabled || readOnly) return; if (value === undefined) setUncontrolledValue(opt.value); onChange?.(opt.value); closeList(); };
+  const showClear = Boolean(clearable && currentValue && !disabled && !readOnly);
+  const clearSelection = () => { if (value === undefined) setUncontrolledValue(undefined); onChange?.(''); onClear?.(); closeList(); };
 
   return (
     <div ref={rootRef} className={`atom-combobox ${label || error || helperText ? 'atom-field' : ''} ${className}`} {...fieldFocusHandlers(onFocus, onBlur)}>
       {label && <label htmlFor={inputId} className="atom-field-label">{label}{required ? <span aria-hidden="true"> *</span> : null}</label>}
       {name && <input type="hidden" name={name} form={form} value={currentValue ?? ''} />}
-      <input ref={ref} id={inputId} {...pickDataAttrs(rest)} aria-label={label ? undefined : ariaLabel} className={`atom-combobox-input${error ? ' atom-field-invalid' : ''}`} role="combobox" aria-busy={loading || undefined} aria-expanded={open} aria-controls={listboxId}
+      <div className="atom-field-wrap">
+      <input ref={ref} id={inputId} {...pickDataAttrs(rest)} aria-label={label ? undefined : ariaLabel} className={`atom-combobox-input${error ? ' atom-field-invalid' : ''}${showClear ? ' atom-combobox-input-clearable' : ''}`} role="combobox" aria-busy={loading || undefined} aria-expanded={open} aria-controls={listboxId}
         aria-invalid={error ? true : undefined} aria-describedby={describedBy} required={required} aria-required={required || undefined}
         aria-haspopup="listbox" aria-autocomplete="list" readOnly={readOnly} aria-readonly={readOnly || undefined}
         aria-activedescendant={open && active >= 0 && filtered[active] ? optionId(active) : undefined}
         placeholder={placeholder ?? atomLabels(locale).comboboxPlaceholder} disabled={disabled} autoFocus={autoFocus && !disabled} autoComplete={autoComplete}
+        spellCheck={false} autoCapitalize="none" autoCorrect="off" enterKeyHint="done"
         value={comboboxDisplayValue(open, query, selected?.label)}
         onFocus={() => { if (!readOnly) openList(); }}
         onBlur={() => { cancelScheduledClose(); closeTimer.current = setTimeout(closeList, 120); }}
@@ -133,6 +143,15 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
           else if (e.key === 'Escape') closeList();
           else if (e.key === 'Tab') closeList();
         }} />
+      {showClear && (
+        <div className="atom-field-actions">
+          <button type="button" className="atom-field-action" aria-label={atomLabels(locale).clearSelection}
+            onMouseDown={(e) => e.preventDefault()} onClick={clearSelection}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
+      </div>
       {error ? (
         <span id={messageId} className="atom-field-error">{error}</span>
       ) : helperText ? (

@@ -283,6 +283,12 @@
   border-color: var(--atom-primary);
   box-shadow: 0 0 0 3px var(--atom-primary-light);
 }
+.atom-textarea-auto-resize {
+  /* Height follows the content (Textarea autoResize); a manual drag
+     handle would fight the measured height on the next keystroke. */
+  resize: none;
+  overflow-y: hidden;
+}
 .atom-textarea-counter {
   align-self: flex-end;
   font-size: 0.75rem;

@@ -259,7 +259,10 @@ export function SpacingDemo() {
       { name: 'paddingX', type: 'string', defaultValue: "'var(--atom-btn-px)'", description: '버튼 좌우 내부 여백 커스텀 토큰값 (Horizontal Padding)' },
       { name: 'isIconOnly', type: 'boolean', defaultValue: 'false', description: '텍스트 없이 정사각형 아이콘 단독 버튼 모드 (패딩 및 곡률 최적화)' },
       { name: 'loading', type: 'boolean', defaultValue: 'false', description: '로딩 스피너 활성화 및 상호작용 차단' },
-      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '클릭 차단 및 불투명도 축소' }
+      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '클릭 차단 및 불투명도 축소' },
+      { name: 'href', type: 'string', defaultValue: '-', description: '지정 시 버튼 스타일의 링크(<a>)로 렌더링되는 이동 CTA. disabled/loading이면 href가 빠져 이동·포커스 불가' },
+      { name: 'target', type: "'_self' | '_blank' | '_parent' | '_top'", defaultValue: '-', description: '링크 대상. _blank는 rel에 noopener noreferrer 자동 병합' },
+      { name: 'rel', type: 'string', defaultValue: '-', description: '링크 rel. _blank 안전 토큰과 병합됨' }
     ],
     htmlSnippet: `<!-- 1. 계층별 (Hierarchy) -->
 <button class="atom-btn atom-btn-primary">Primary (1계층)</button>
@@ -743,7 +746,11 @@ export function BadgeDemo() {
     ],
     relatedPatternIds: ['saas-dashboard', 'onboarding-wizard', 'map-location'],
     propsSpec: [
-      { name: 'interactive', type: 'boolean', defaultValue: 'false', description: '호버 리프트 및 클릭 피드백 활성화' }
+      { name: 'interactive', type: 'boolean', defaultValue: 'false', description: '호버 리프트 및 클릭 피드백 활성화' },
+      { name: 'href', type: 'string', defaultValue: '', description: '상세 페이지로 이동하는 링크 카드(<a> 렌더, interactive 자동)' },
+      { name: 'target', type: 'string', defaultValue: '', description: '링크 target (_blank는 rel noopener noreferrer 자동 병합)' },
+      { name: 'rel', type: 'string', defaultValue: '', description: '링크 rel' },
+      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '이동·활성화 불가 (aria-disabled, 탭 순서 제외)' }
     ],
     htmlSnippet: `<div class="atom-card atom-card-interactive">
   <h4 class="atom-card-title">계좌 잔액</h4>
@@ -873,7 +880,12 @@ export function TableDemo() {
       { name: 'selected', type: 'Date', defaultValue: 'undefined', description: '현재 선택된 일자 (제어 모드; 비제어는 defaultSelected)' },
       { name: 'max', type: 'Date', defaultValue: 'undefined', description: '선택 가능한 최대 일자 (이후 날짜 비활성화)' },
       { name: 'min', type: 'Date', defaultValue: 'undefined', description: '선택 가능한 최소 일자 (이전 날짜 비활성화)' },
-      { name: 'onSelect', type: '(date: Date) => void', defaultValue: 'undefined', description: '날짜 선택 시 호출되는 콜백 핸들러' }
+      { name: 'onSelect', type: '(date: Date) => void', defaultValue: 'undefined', description: '날짜 선택 시 호출되는 콜백 핸들러' },
+      { name: 'name', type: 'string', defaultValue: 'undefined', description: '폼 필드 이름 — 고른 날짜를 hidden ISO(yyyy-mm-dd) 입력으로 제출' },
+      { name: 'required', type: 'boolean', defaultValue: 'false', description: '필수 날짜 표시 (aria-required)' },
+      { name: 'error', type: 'string', defaultValue: 'undefined', description: '달력 아래 검증 메시지 (aria-invalid 연결)' },
+      { name: 'helperText', type: 'string', defaultValue: 'undefined', description: '에러가 없을 때 보여주는 힌트' },
+      { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '날짜가 골라져 있을 때 지우기(×) 버튼 표시' }
     ],
     htmlSnippet: `<div class="atom-calendar">
   <div class="atom-calendar-header">
@@ -945,7 +957,8 @@ export function CalendarDemo() {
       { name: 'options', type: 'Array<{ value: string; label: string; icon?: ReactNode }>', defaultValue: '[]', description: '드롭다운 목록에 노출될 옵션 배열' },
       { name: 'value', type: 'string', defaultValue: "''", description: '현재 선택된 옵션의 고유 식별 값' },
       { name: 'placeholder', type: 'string', defaultValue: "'선택하세요'", description: '미선택 상태의 안내 문구' },
-      { name: 'onChange', type: '(value: string) => void', defaultValue: 'undefined', description: '옵션 선택 변경 시 이벤트 핸들러' }
+      { name: 'onChange', type: '(value: string) => void', defaultValue: 'undefined', description: '옵션 선택 변경 시 이벤트 핸들러' },
+      { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '선택값이 있을 때 지우기(×) 버튼 표시 — 빈 상태(placeholder)로 복귀, onChange(\'\') 발생' }
     ],
     htmlSnippet: `<div class="atom-select">
   <button class="atom-select-trigger" aria-haspopup="listbox">
@@ -1116,7 +1129,8 @@ export function TooltipDemo() {
     propsSpec: [
       { name: 'currentPage', type: 'number', defaultValue: '1', description: '현재 활성화된 페이지 번호' },
       { name: 'totalPages', type: 'number', defaultValue: '10', description: '전체 페이지 총 개수' },
-      { name: 'onPageChange', type: '(page: number) => void', defaultValue: 'undefined', description: '페이지 번호 클릭 시 변경 핸들러' }
+      { name: 'onPageChange', type: '(page: number) => void', defaultValue: 'undefined', description: '페이지 번호 클릭 시 변경 핸들러' },
+      { name: 'getPageHref', type: '(page: number) => string', defaultValue: 'undefined', description: '페이지 URL 생성 함수 — 지정 시 이전/번호/다음이 실제 링크(<a>)로 렌더링되어 새 탭·링크 복사·URL 공유 가능' }
     ],
     htmlSnippet: `<nav class="atom-pagination" aria-label="페이지 네비게이션">
   <button class="atom-pagination-btn" disabled>&lt; 이전</button>
@@ -1546,9 +1560,12 @@ export function SeparatorDemo() {
     propsSpec: [
       { name: 'value', type: 'string', defaultValue: "''", description: '입력된 텍스트' },
       { name: 'maxLength', type: 'number', defaultValue: 'undefined', description: '최대 글자수' },
-      { name: 'rows', type: 'number', defaultValue: '4', description: '기본 노출 행 수' },
+      { name: 'rows', type: 'number', defaultValue: '4', description: '기본 노출 행 수 (autoResize 시 최소 높이)' },
+      { name: 'autoResize', type: 'boolean', defaultValue: 'false', description: '내용에 맞춰 높이 자동 조절 (수동 리사이즈 핸들 숨김)' },
+      { name: 'maxRows', type: 'number', defaultValue: 'undefined', description: 'autoResize 최대 행 수 (초과 시 내부 스크롤, 지정 시 autoResize 자동 적용)' },
       { name: 'placeholder', type: 'string', defaultValue: "''", description: '안내 문구' },
-      { name: 'onChange', type: '(val: string) => void', defaultValue: 'undefined', description: '입력값 변경 핸들러' }
+      { name: 'onChange', type: '(val: string) => void', defaultValue: 'undefined', description: '입력값 변경 핸들러' },
+      { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '텍스트가 있을 때 필드 안 지우기(×) 버튼 표시 — 빈 상태로 복귀, onChange(\'\') 발생' }
     ],
     htmlSnippet: `<div class="atom-textarea-group">
   <textarea class="atom-textarea" rows="4" placeholder="내용을 입력하세요"></textarea>
@@ -1778,7 +1795,8 @@ export function NavbarDemo() {
       { name: 'collapsed', type: 'boolean', defaultValue: 'false', description: '슬림 모드(아이콘 전용 72px) 접힘 여부' },
       { name: 'width', type: 'string', defaultValue: "'260px'", description: '기본 펼쳐진 너비' },
       { name: 'collapsedWidth', type: 'string', defaultValue: "'72px'", description: '접힌 상태의 슬림 너비' },
-      { name: 'variable', type: "'default' | 'floating' | string", defaultValue: "'default'", description: '스튜디오 설정 변수 클래스 (atom-sidebar--*)' }
+      { name: 'variable', type: "'default' | 'floating' | string", defaultValue: "'default'", description: '스튜디오 설정 변수 클래스 (atom-sidebar--*)' },
+      { name: 'SidebarMenuItem.href / SidebarMenuButton.href', type: 'string', defaultValue: '-', description: '지정 시 메뉴 항목이 링크(<a>)로 렌더링되는 실제 이동 대상. disabled이면 href가 빠져 이동·포커스 불가, target=_blank면 rel noopener noreferrer 자동' }
     ],
     useCases: [
       '어드민 콘솔, SaaS 대시보드의 메인 사이드 네비게이션',
@@ -2153,7 +2171,8 @@ export function ExampleToast() {
       { name: 'onChange', type: '(value: string, option?: TokenOption) => void', defaultValue: '-', description: '토큰 선택 변경 콜백' },
       { name: 'variant', type: "'outlined' | 'filled' | 'subtle'", defaultValue: "'outlined'", description: '트리거 외형 스타일' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: '컨트롤 높이 및 타이포 규격' },
-      { name: 'showColorSwatch', type: 'boolean', defaultValue: 'true', description: '색상 토큰일 경우 컬러 스와치 칩 표시 여부' }
+      { name: 'showColorSwatch', type: 'boolean', defaultValue: 'true', description: '색상 토큰일 경우 컬러 스와치 칩 표시 여부' },
+      { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '선택값이 있을 때 지우기(×) 버튼 표시 — 빈 상태(placeholder)로 복귀, onChange(\'\') 발생' }
     ],
     useCases: [
       '컴포넌트 스튜디오 인스펙터에서 배경색·텍스트·보더 시맨틱 토큰 바인딩',

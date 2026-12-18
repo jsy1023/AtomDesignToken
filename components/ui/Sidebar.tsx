@@ -1,6 +1,7 @@
 'use client';
 import React from 'react';
 import { atomLabels, type AtomLocale } from './labels';
+import { safeLinkRel } from './linkAttrs';
 
 export type SidebarVariant = 'default' | 'pills' | 'bordered' | 'floating';
 export type SidebarSize = 'sm' | 'md' | 'lg';
@@ -203,10 +204,17 @@ export interface SidebarMenuItemProps extends Omit<React.LiHTMLAttributes<HTMLLI
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   label?: React.ReactNode;
+  /** Real navigation target (label mode): renders a link instead of a
+      button/div, so the item can be middle-clicked, link-copied, and
+      crawled. A disabled link drops its href and leaves the tab order. */
+  href?: string;
+  /** Link target (e.g. '_blank' for external docs). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
 }
 
 export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemProps>(
-  ({ active = false, disabled = false, icon, badge, label, className = '', children, onClick, ...props }, ref) => {
+  ({ active = false, disabled = false, icon, badge, label, href, target, rel, className = '', children, onClick, ...props }, ref) => {
     const labelContent = (
       <>
         <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
@@ -225,6 +233,19 @@ export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemPr
       <li ref={ref} data-active={active} className={`atom-u-list-none ${className}`} onClick={children ? onClick : undefined} {...props}>
         {children ? (
           children
+        ) : href !== undefined ? (
+          <a
+            href={disabled ? undefined : href}
+            target={disabled ? undefined : target}
+            rel={disabled ? undefined : safeLinkRel(target, rel)}
+            aria-current={active ? 'page' : undefined}
+            aria-disabled={disabled || undefined}
+            tabIndex={disabled ? -1 : undefined}
+            onClick={disabled ? (e) => e.preventDefault() : onClick}
+            className={`${labelClassName} atom-u-no-underline ${disabled ? '' : 'atom-u-cursor-pointer'}`}
+          >
+            {labelContent}
+          </a>
         ) : onClick || disabled ? (
           // Label + onClick is a real button (keyboard, focus, disabled),
           // not a cursor-pointer div with the handler on the <li>.
@@ -253,6 +274,11 @@ export interface SidebarMenuButtonProps extends React.ButtonHTMLAttributes<HTMLB
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   collapsed?: boolean;
+  /** Real navigation target: renders a link instead of a button (see
+      SidebarMenuItem href). A disabled link drops its href. */
+  href?: string;
+  target?: string;
+  rel?: string;
 }
 
 export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenuButtonProps>(
@@ -263,33 +289,64 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
       badge,
       collapsed = false,
       disabled = false,
+      href,
+      target,
+      rel,
+      onClick,
       className = '',
       children,
       ...props
     },
     ref
   ) => {
+    const itemClassName = `atom-u-w-full atom-u-flex atom-u-items-center atom-u-gap-3 atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition ${disabled ? 'atom-u-opacity-50 atom-u-cursor-not-allowed' : 'atom-u-cursor-pointer'} ${
+      collapsed ? 'atom-u-justify-center atom-u-px-2' : 'atom-u-justify-between'
+    } ${
+      active
+        ? 'atom-u-bg-color-primary atom-u-text-white atom-u-font-semibold'
+        : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-primary'
+    } ${className}`;
+    const itemContent = (
+      <>
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
+          {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
+          {!collapsed && <span className="atom-u-truncate">{children}</span>}
+        </div>
+        {!collapsed && badge && <span className="atom-u-shrink-0">{badge}</span>}
+      </>
+    );
+    const title = collapsed && typeof children === 'string' ? children : undefined;
+    if (href !== undefined) {
+      return (
+        <a
+          ref={ref as never}
+          href={disabled ? undefined : href}
+          target={disabled ? undefined : target}
+          rel={disabled ? undefined : safeLinkRel(target, rel)}
+          aria-current={active ? 'page' : undefined}
+          aria-disabled={disabled || undefined}
+          tabIndex={disabled ? -1 : undefined}
+          title={title}
+          className={`${itemClassName} atom-u-no-underline`}
+          onClick={disabled ? (e) => e.preventDefault() : (onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>)}
+          {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
+          {itemContent}
+        </a>
+      );
+    }
     return (
       <button
         ref={ref}
         type="button"
         disabled={disabled}
         aria-current={active ? 'page' : undefined}
-        title={collapsed && typeof children === 'string' ? children : undefined}
-        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-gap-3 atom-u-px-3 atom-u-py-2 atom-u-rounded-radius-sm atom-u-text-xs atom-u-sm-text-sm atom-u-font-medium atom-u-transition ${disabled ? 'atom-u-opacity-50 atom-u-cursor-not-allowed' : 'atom-u-cursor-pointer'} ${
-          collapsed ? 'atom-u-justify-center atom-u-px-2' : 'atom-u-justify-between'
-        } ${
-          active
-            ? 'atom-u-bg-color-primary atom-u-text-white atom-u-font-semibold'
-            : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-primary'
-        } ${className}`}
+        title={title}
+        className={itemClassName}
+        onClick={onClick}
         {...props}
       >
-        <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
-          {icon && <span className="atom-u-shrink-0 atom-u-w-4 atom-u-h-4 atom-u-flex atom-u-items-center atom-u-justify-center">{icon}</span>}
-          {!collapsed && <span className="atom-u-truncate">{children}</span>}
-        </div>
-        {!collapsed && badge && <span className="atom-u-shrink-0">{badge}</span>}
+        {itemContent}
       </button>
     );
   }

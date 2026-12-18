@@ -49,6 +49,10 @@ npx atomsystem refactor
 
 # 표준 시맨틱 토큰으로 일괄 치환
 npx atomsystem refactor --fix
+
+# 임의 HEX에 가장 가까운 시맨틱 토큰(CIE Lab Delta-E) 추천 +
+# 원시 HTML 태그의 @/components/ui 마이그레이션 힌트 리포트
+npx atomsystem refactor --suggest
 ```
 
 ### 3. 로컬 토큰 스튜디오 & 프로젝트 Docs
@@ -73,20 +77,31 @@ npx atomsystem add realtime-chart
 | 명령어 | 설명 |
 | :--- | :--- |
 | `npx atomsystem init` | AI 지침서, 4단계 규격서, W3C 토큰, CSS 세팅 및 온보딩 위저드 실행 |
-| `npx atomsystem refactor` | 소스코드 내 하드코딩 탐색 및 리포트 (`--fix`로 자동 치환) |
+| `npx atomsystem refactor` | 소스코드 내 하드코딩 탐색 및 리포트 (`--fix`로 자동 치환; `--suggest`/`--fix`는 임의 HEX를 CIE Lab Delta-E 최근접 시맨틱 토큰으로 추천 — `--fix`는 가까운 매치만 치환 — 하고 원시 `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>`에 `@/components/ui` 마이그레이션 힌트 제공) |
 | `npx atomsystem studio` | 로컬 웹 스튜디오 · 코드 기반 프리뷰 · 프로젝트 Docs 실행 (`http://localhost:4000`) |
 | `npx atomsystem skill install` | Cursor, Claude Code, Antigravity용 Agent Skill 설치 |
 | `npx atomsystem build:tokens` | `tokens/tokens.json`을 `css/atom-ui.css`로 컴파일 |
 | `npx atomsystem add <name> [--force]` | 검증된 컴포넌트 또는 기능형 블록 소스 추가 (기존 파일은 `--force` 없이는 보존) |
 | `npx atomsystem list` | 사용 가능한 컴포넌트 및 블록 전체 목록 출력 |
 | `npx atomsystem manifest` | `atom.manifest.json` 계약 생성 (`--check`: 스튜디오↔프로젝트 drift와 `templates/*.template.json` 참조 검증) |
-| `npx atomsystem mcp` | AI 에이전트용 내장 MCP 서버(stdio JSON-RPC, 의존성 없음): 실시간 SSOT 툴 — 프로젝트 상태·컴포넌트·토큰·레시피·plan 검증/수정/코드생성·감사 — 와 manifest/tokens/guidelines 리소스. `--print-config`는 `.mcp.json` 스니펫 출력, `--write-config`는 생성/병합, `init --mcp`는 초기화 때 함께 연결 |
+| `npx atomsystem mcp` | AI 에이전트용 내장 MCP 서버(stdio JSON-RPC, 의존성 없음): 실시간 SSOT 툴 — 프로젝트 상태·컴포넌트·토큰·레시피·plan 검증/수정/코드생성·감사 — 실행형 툴 `apply_theme`/`install_components`/`run_doctor`(전부 `dryRun` 지원, 쓰기는 프로젝트 루트 안으로 제한), 워크플로 프롬프트 `build_screen_from_recipe`/`audit_and_fix_hardcoding`/`switch_project_theme`(`prompts/list`, `prompts/get`), manifest/tokens/guidelines 리소스. `--print-config`는 `.mcp.json` 스니펫 출력, `--write-config`는 생성/병합, `init --mcp`는 초기화 때 함께 연결 |
 | `npx atomsystem doctor [--fix] [--json]` | 설치된 프로젝트 자가 진단: 토큰/CSS 존재·전역 CSS 링크, tsconfig `@/*` alias, manifest·AI 지침 drift, `.mcp.json` 연결, 설치 컴포넌트 의존성, WCAG AA 대비. 기본은 읽기 전용, `--fix`는 기계적 문제만 고치고(대비·깨진 설정은 건드리지 않음) 다시 점검 |
 | `npx atomsystem ci init [--force] [--budget=<gzipKB>]` | `.github/workflows/atomsystem-guard.yml`을 생성해 PR에서도 로컬과 같은 게이트(`check`, `refactor --check`, `tokens --contrast`, `bundle --budget=30`)를 실행. 내용이 다른 기존 워크플로는 `--force` 없이는 유지 |
 | `npx atomsystem plan --check <file>` | composition plan을 manifest로 검증 (`--code` React JSX·시맨틱 HTML·Vue SFC 생성 `--format=react|html|vue`, `--figma` 조립 dry-run, `--fix` 안전 매핑 자동 수정) |
 | `npx atomsystem tokens --audit` | 사용/미사용 토큰 보고 (`--contrast` WCAG 감사, `--rename=<기존>=<새>` dry-run 영향) |
 | `npx atomsystem bundle` | 컴포넌트 원본/gzip 크기 보고 (`--budget=<gzipKB>` 초과 시 실패) |
 | `npx atomsystem instructions` | manifest에서 AI 지시문 블록 생성 (`--write`, `--check`) |
+
+---
+
+## 🔭 둘러보기
+
+- [테마](https://system.atomground.com/ko/themes) (`/themes`) — 라이트/다크 필터가 있는 브랜드 테마 82종, `npx atomsystem theme --set=<id>`로 적용
+- [레시피](https://system.atomground.com/ko/recipes) (`/recipes`) — 목적별 시작 레시피 6종과 실시간 plan 플레이그라운드(React / HTML / Vue 출력)
+- [컴포넌트](https://system.atomground.com/ko/components) — 등록 컴포넌트 43종 전체 라이브 프리뷰
+- [로컬 스튜디오 가이드](https://system.atomground.com/ko/studio) — Figma ↔ Studio ↔ Code ↔ MCP 게이트웨이 흐름과 `doctor` 체크리스트
+
+기여자: `npm run build:figma`가 Figma 플러그인(`packages/figma-plugin`)을 타입체크·번들하며, CI가 모든 PR에서 실행합니다.
 
 ---
 

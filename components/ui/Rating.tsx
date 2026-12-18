@@ -5,13 +5,19 @@ import { useFormReset } from './formReset';
 import { fieldFocusHandlers } from './fieldFocus';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 import { atomLabels, type AtomLocale } from './labels';
-export interface RatingProps extends DataAttrs { /** Anchor id on the radiogroup (external label / error-summary link). */ id?: string; value?: number; defaultValue?: number; max?: number; onChange?: (value: number) => void; readOnly?: boolean; disabled?: boolean; size?: 'sm' | 'md' | 'lg'; label?: string; name?: string; /** Id of the form this control submits with from outside the <form> element, like native form. */ form?: string; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; className?: string; 'aria-describedby'?: string; /** Validation message shown under the stars; marks the group aria-invalid. */ error?: string; /** Hint shown under the stars when there is no error. */ helperText?: string; /** Required rating: label gets a * marker, group aria-required. */ required?: boolean; /** Focus the tabbable star (checked, else first) on mount. */ autoFocus?: boolean; /** Fires when focus enters the group. */ onFocus?: () => void; /** Fires when focus leaves the whole group — validate on blur here. */ onBlur?: () => void; }
+export interface RatingProps extends DataAttrs { /** Anchor id on the radiogroup (external label / error-summary link). */ id?: string; value?: number; defaultValue?: number; max?: number; onChange?: (value: number) => void; readOnly?: boolean; disabled?: boolean; size?: 'sm' | 'md' | 'lg'; label?: string; name?: string; /** Id of the form this control submits with from outside the <form> element, like native form. */ form?: string; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; className?: string; 'aria-describedby'?: string; /** Validation message shown under the stars; marks the group aria-invalid. */ error?: string; /** Hint shown under the stars when there is no error. */ helperText?: string; /** Required rating: label gets a * marker, group aria-required. */ required?: boolean; /** Focus the tabbable star (checked, else first) on mount. */ autoFocus?: boolean; /** Fires when focus enters the group. */ onFocus?: () => void; /** Fires when focus leaves the whole group — validate on blur here. */ onBlur?: () => void; /** Show a clear (×) button while a rating is set, back to no rating (filter bars). */ clearable?: boolean; /** Fires after clearing via the clear button (onChange(0) also fires). */ onClear?: () => void; }
 // Ref forwards to the tabbable star button (focus-first-error contract).
-export const Rating = React.forwardRef<HTMLButtonElement, RatingProps>(function Rating({ id, value, defaultValue, max = 5, onChange, readOnly = false, disabled = false, size = 'md', label, name, form, locale, className = '', 'aria-describedby': ariaDescribedBy, error, helperText, required, autoFocus, onFocus, onBlur, ...rest }, ref) {
+export const Rating = React.forwardRef<HTMLButtonElement, RatingProps>(function Rating({ id, value, defaultValue, max = 5, onChange, readOnly = false, disabled = false, size = 'md', label, name, form, locale, className = '', 'aria-describedby': ariaDescribedBy, error, helperText, required, autoFocus, onFocus, onBlur, clearable, onClear, ...rest }, ref) {
   // Uncontrolled when value is omitted, so a generated screen's stars
   // respond without parent state; readOnly/disabled stay display-only.
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   const currentValue = value === undefined ? uncontrolledValue : value;
+  const clearSelection = () => {
+    if (readOnly || inert) return;
+    if (value === undefined) setUncontrolledValue(undefined);
+    onChange?.(0);
+    onClear?.();
+  };
   const select = (next: number) => {
     if (readOnly) return;
     if (value === undefined) setUncontrolledValue(next);
@@ -62,6 +68,9 @@ export const Rating = React.forwardRef<HTMLButtonElement, RatingProps>(function 
             onClick={() => select(i + 1)}><span aria-hidden="true">★</span></button>
         ))}
       </span>
+      {clearable && safeValue > 0 && !disabled && !readOnly && (
+        <button type="button" className="atom-field-action" aria-label={atomLabels(locale).clearSelection} onClick={clearSelection}><span aria-hidden="true">×</span></button>
+      )}
       {label && <span className="atom-rating-label">{label}{required ? <span aria-hidden="true"> *</span> : null} {safeValue}/{safeMax}</span>}
       {error ? <span id={messageId} className="atom-field-error">{error}</span> : helperText ? <span id={messageId} className="atom-field-help">{helperText}</span> : null}
     </span>

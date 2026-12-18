@@ -11,9 +11,13 @@ import {
   type ThemeCategory,
 } from '@/lib/data/themeData';
 import { exportToCSS, exportToTokensJson } from '@/lib/services/themeEngine';
+import { onPrimaryColor } from '@/lib/services/onPrimary';
 import { Badge, Button, Input, Nav, NavItem, NavLink } from '@/components/ui';
 
 const CATEGORIES: ThemeCategory[] = ['all', 'fintech', 'lifestyle', 'developer', 'dark', 'minimal'];
+
+type ThemeModeFilter = 'all' | 'light' | 'dark';
+const MODES: ThemeModeFilter[] = ['all', 'light', 'dark'];
 
 function downloadThemeFile(theme: StudioTheme, kind: 'tokens' | 'css') {
   const config = studioThemeToThemeConfig(theme);
@@ -63,10 +67,13 @@ function ThemePreview({ theme, sampleTitle, sampleBody, sampleAction }: {
         </p>
         <div className="flex items-center gap-2 mt-3">
           <span
+            data-primary-action={theme.id}
             className="text-xs font-semibold px-3 py-1.5"
             style={{
               backgroundColor: c.primary,
-              color: c.bgPrimary,
+              // WCAG relative-luminance pick (white vs near-black), never
+              // the page background: light primaries need dark text.
+              color: onPrimaryColor(c.primary),
               borderRadius: theme.borderRadius,
             }}
           >
@@ -103,6 +110,7 @@ export function ThemeGallery() {
   const { t } = useI18n();
   const { applyFullTheme, resetTheme } = useThemeEditor();
   const [category, setCategory] = useState<ThemeCategory>('all');
+  const [mode, setMode] = useState<ThemeModeFilter>('all');
   const [query, setQuery] = useState('');
   const [appliedId, setAppliedId] = useState<string | null>(null);
   // Header Cmd+K links here as /themes?q=<id>; start filtered to it.
@@ -117,6 +125,7 @@ export function ThemeGallery() {
     const q = query.trim().toLowerCase();
     return INITIAL_STUDIO_THEMES.filter((theme) => {
       if (category !== 'all' && theme.category !== category) return false;
+      if (mode !== 'all' && theme.mode !== mode) return false;
       if (!q) return true;
       return (
         theme.id.includes(q) ||
@@ -125,7 +134,7 @@ export function ThemeGallery() {
         theme.mode.includes(q)
       );
     });
-  }, [category, query]);
+  }, [category, mode, query]);
 
   const applyTheme = (theme: StudioTheme) => {
     applyFullTheme(studioThemeToThemeConfig(theme));
@@ -171,6 +180,7 @@ export function ThemeGallery() {
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-y border-(--border-subtle) py-3 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
         <Nav variant="pills" size="sm" aria-label={t('themes.categoryLabel')}>
           {CATEGORIES.map((id) => {
             const count =
@@ -187,6 +197,31 @@ export function ThemeGallery() {
             );
           })}
         </Nav>
+        <div data-testid="theme-mode-filter">
+          <Nav variant="pills" size="sm" aria-label={t('themes.modeLabel')}>
+            {MODES.map((id) => {
+              const count =
+                id === 'all'
+                  ? INITIAL_STUDIO_THEMES.length
+                  : INITIAL_STUDIO_THEMES.filter((theme) => theme.mode === id).length;
+              return (
+                <NavItem key={id}>
+                  <NavLink
+                    asButton
+                    active={mode === id}
+                    data-mode={id}
+                    aria-pressed={mode === id}
+                    onClick={() => setMode(id)}
+                  >
+                    {t(`themes.modes.${id}`)}
+                    <span className="ml-1 font-mono text-xs opacity-60">({count})</span>
+                  </NavLink>
+                </NavItem>
+              );
+            })}
+          </Nav>
+        </div>
+        </div>
         <div className="shrink-0">
           <Input
             data-testid="theme-gallery-search"
@@ -216,6 +251,7 @@ export function ThemeGallery() {
             <article
               key={theme.id}
               data-theme-preview={theme.id}
+              data-theme-mode={theme.mode}
               className="flex flex-col min-w-0 border border-(--border-subtle) rounded-(--radius) bg-(--bg-primary) overflow-hidden"
             >
               <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-(--border-subtle)">

@@ -3,7 +3,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AtomManifest } from '@/lib/services/atomManifest';
 import { RECIPES } from '@/lib/services/recipes';
-import { buildRecipeGallery, runPlanPlayground } from '@/lib/services/recipeGallery';
+import {
+  buildPlaygroundManifest,
+  buildRecipeGallery,
+  runPlanPlayground,
+} from '@/lib/services/recipeGallery';
+import { PLAN_PREVIEW_COMPONENT_IDS } from '@/components/recipes/PlanPreview';
 
 const root = process.cwd();
 const manifest = JSON.parse(
@@ -62,6 +67,66 @@ describe('Phase 2 /recipes gallery + plan playground', () => {
     }
     const preview = readFileSync(join(root, 'components/recipes/PlanPreview.tsx'), 'utf8');
     expect(preview).toContain("from '@/components/ui'");
+    // Sprint 3: format switchers + copy in both surfaces, live preview,
+    // and no full-manifest import in the client component.
+    for (const marker of [
+      'recipe-code-format',
+      'recipe-code-copy',
+      'plan-playground-format',
+      'plan-playground-copy',
+      'plan-playground-preview',
+    ]) {
+      expect(gallery, marker).toContain(marker);
+    }
+    expect(gallery).not.toMatch(/from\s+['"][^'"]*atom\.manifest\.json['"]/);
+    expect(gallery).not.toMatch(/shadow-(xs|sm|md|lg|xl|2xl|inner)/);
+    expect(preview).not.toMatch(/shadow-(xs|sm|md|lg|xl|2xl|inner)/);
+  });
+
+  it('PlanPreview renders every registered component with its real component', () => {
+    expect([...PLAN_PREVIEW_COMPONENT_IDS].sort()).toEqual(
+      manifest.components.map((c) => c.id).sort(),
+    );
+    const preview = readFileSync(join(root, 'components/recipes/PlanPreview.tsx'), 'utf8');
+    for (const id of PLAN_PREVIEW_COMPONENT_IDS) {
+      expect(preview, id).toContain(`case '${id}':`);
+    }
+  });
+
+  it('generates React, HTML and Vue code for every recipe', () => {
+    for (const entry of buildRecipeGallery(manifest)) {
+      expect(entry.codes.react).toBe(entry.code);
+      expect(entry.codes.react).toContain("from '@/components/ui/");
+      expect(entry.codes.html).toContain('--format=html');
+      expect(entry.codes.html).toContain('atom-');
+      expect(entry.codes.vue).toContain('--format=vue');
+      expect(entry.codes.vue).toContain('<template>');
+    }
+  });
+
+  it('playground manifest is lightweight and still validates + generates', () => {
+    const light = buildPlaygroundManifest(manifest);
+    expect(JSON.stringify(light).length).toBeLessThan(JSON.stringify(manifest).length / 2);
+    expect(light.templates).toEqual([]);
+    expect(light.hashes).toEqual({});
+    for (const component of light.components) {
+      expect(component.tokenBindings).toEqual({});
+      expect(component.sourceHash).toBeNull();
+    }
+    // Original hash is preserved so generated code matches the CLI.
+    expect(light.contentHash).toBe(manifest.contentHash);
+    const [login] = buildRecipeGallery(manifest);
+    for (const format of ['react', 'html', 'vue'] as const) {
+      const result = runPlanPlayground(login.planJson, light, format);
+      expect(result.ok, format).toBe(true);
+      expect(result.format).toBe(format);
+      expect(result.plan?.root).toBeTruthy();
+      expect(result.code).toContain(manifest.contentHash.slice(0, 12));
+    }
+    const invalid = runPlanPlayground('{"root":{"component":"nope"}}', light);
+    expect(invalid.ok).toBe(false);
+    expect(invalid.plan).toBeNull();
+    expect(invalid.code).toBeNull();
   });
 
   it('playground generates code only from a valid plan', () => {

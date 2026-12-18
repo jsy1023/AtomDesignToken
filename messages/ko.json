@@ -29,9 +29,9 @@
     "siteSearchEmpty": "검색 결과가 없습니다"
   },
   "home": {
-    "heroTitle": "AI가 하드코딩 못 하게 막아주는\n디자인 토큰 & UI 컴포넌트 패키지",
-    "heroSubtitle": "명령어 한 줄로 W3C DTCG 디자인 토큰, 0KB CSS, 43종 UI 컴포넌트, 그리고 AI 코딩 규칙(AGENTS.md · CLAUDE.md · .cursorrules)을 한 번에 세팅합니다.",
-    "getStarted": "3분 만에 시작하기",
+    "heroTitle": "AI가 하드코딩 못 하게 막는\n단 하나의 디자인 게이트웨이.",
+    "heroSubtitle": "tokens.json 하나로 Figma, 로컬 스튜디오, React·HTML·Vue 코드, MCP AI를 동기화합니다.",
+    "getStarted": "빠른 시작",
     "principlesTitle": "설계 원칙 (Principles)",
     "principlesDesc": "단일 진실 공급원(SSOT), 제로 런타임, 3계층 아키텍처 등 6대 핵심 설계 규격.",
     "principlesLink": "원칙 가이드 보기",
@@ -56,11 +56,11 @@
     "guideTitle": "라이브러리 활용 가이드 (Guide)",
     "guideDesc": "React, Vue, Vanilla HTML 어디서나 의존성 없이 스타일을 공유하고 빌드하는 실전 지침.",
     "guideLink": "활용 가이드 보기",
-    "countsBadge": "43 컴포넌트 · 156 토큰 · 7 블록",
+    "countsBadge": "컴포넌트 · 토큰 · 블록",
     "browseComponents": "컴포넌트 둘러보기",
     "usageVideoLabel": "atomsystem 실제 사용 영상",
     "usageCaption": "실제 CLI 실행: init --mcp → studio → recipe / MCP",
-    "viewComponents": "43종 컴포넌트 보기",
+    "viewComponents": "컴포넌트 보기",
     "studioPreviewTitle": "실시간 토큰 테마 체험 (Live Preview)",
     "studioPreviewDesc": "색상과 곡률을 바꾸면 아래 UI와 전체 문서의 CSS 변수가 즉시 바뀝니다. 내 프로젝트에서는 {command}로 GUI 편집이 가능합니다.",
     "studioGuideLink": "로컬 스튜디오 가이드",
@@ -104,9 +104,9 @@
     "directory": {
       "guideTitle": "Docs & 설치 가이드",
       "guideDesc": "3분 설치, CLI 명령어 사전, AI 연동법",
-      "componentsTitle": "UI 컴포넌트 (43종)",
+      "componentsTitle": "UI 컴포넌트",
       "componentsDesc": "라이브 프리뷰, 코드 복사, Props 명세",
-      "blocksTitle": "디자인 블록 (7종)",
+      "blocksTitle": "디자인 블록",
       "blocksDesc": "차트, AI 챗, 요금제, KPI 완성형 모듈",
       "tokensTitle": "디자인 토큰 명세",
       "tokensDesc": "W3C DTCG 색상·여백·곡률 변수 & JSON",
@@ -114,6 +114,70 @@
       "patternsDesc": "대시보드·폼·결제 실무 패턴 체크리스트",
       "studioTitle": "로컬 스튜디오 GUI",
       "studioDesc": "npx atomsystem studio → localhost:4000에서 색상·곡률 편집 후 즉시 저장"
+    },
+    "spec": {
+      "meta": "FIGMA ↔ STUDIO ↔ MCP",
+      "xray": "Token X-Ray",
+      "xrayHint": "토큰 라벨 표시",
+      "specComponents": "컴포넌트",
+      "specThemes": "테마 프리셋",
+      "specRuntime": "런타임",
+      "specTokens": "토큰",
+      "consoleTitle": "게이트웨이 콘솔",
+      "videoTab": "데모 영상",
+      "toolCall": "MCP Tool Call",
+      "ssot": "SSOT",
+      "output": "실제 컴포넌트 출력",
+      "promptLogin": "로그인 화면 만들어줘",
+      "promptTheme": "Stripe 테마로 바꿔줘",
+      "promptAudit": "하드코딩 검사해줘",
+      "loginTitle": "로그인",
+      "email": "이메일",
+      "password": "비밀번호",
+      "submit": "로그인",
+      "remember": "로그인 유지",
+      "themeApplied": "테마가 적용됐습니다",
+      "themeNote": "토큰 값만 바뀌고 컴포넌트 코드는 그대로입니다.",
+      "auditPass": "검사 통과",
+      "auditNote": "하드코딩 0건 · 원시 HTML 0건 · 대비 AA 통과",
+      "auditIndex": "01 / ZERO-HARDCODING",
+      "auditTitle": "같은 화면, 다른 결과",
+      "auditDesc": "왼쪽은 AI가 흔히 내놓는 하드코딩, 오른쪽은 MCP 검증을 통과한 코드와 실제 렌더링입니다.",
+      "without": "Without AtomSystem",
+      "with": "With AtomSystem MCP",
+      "auditFailBadge": "Hardcoded 5 · Raw HTML 3 · Contrast FAIL",
+      "auditPassBadge": "Hardcoded 0 · Raw HTML 0 · WCAG AA PASS",
+      "workIndex": "02 / ONE TOKEN, ANY BRAND",
+      "workTitle": "토큰 하나 바꾸면 브랜드가 바뀝니다",
+      "workDesc": "대표 테마를 눌러보세요. 블록 코드는 그대로, 시맨틱 토큰만 교체됩니다.",
+      "allThemes": "전체 테마 보기",
+      "radius": "Radius",
+      "mode": "Light / Dark",
+      "defaultTheme": "Default",
+      "copyAdd": "add 명령 복사",
+      "copyTheme": "테마 적용 명령 복사",
+      "tokenCopied": "복사됨",
+      "gateIndex": "03 / THE LOCAL GATEWAY",
+      "gateTitle": "로컬에서 시작해 로컬에서 끝납니다",
+      "gateDesc": "스튜디오와 Figma 동기화는 로컬 전용입니다. 공개 사이트는 탐색과 체험만 제공합니다.",
+      "step1Title": "Init & MCP",
+      "step1Desc": ".mcp.json과 atom.manifest.json, AI 지침이 자동 세팅됩니다.",
+      "step2Title": "Studio ↔ Figma",
+      "step2Desc": "localhost:4000에서 토큰을 편집하고 Figma와 양방향 동기화·드리프트를 검사합니다.",
+      "step3Title": "Assemble & Ship",
+      "step3Desc": "검증된 Plan에서만 React·HTML·Vue 코드를 생성합니다.",
+      "dirIndex": "04 / SYSTEM DIRECTORY",
+      "dirTitle": "시스템 디렉터리",
+      "dirDesc": "필요한 곳으로 바로 이동하세요.",
+      "themesTitle": "테마",
+      "themesDesc": "프리셋 전체를 실시간 적용하고 비교",
+      "recipesTitle": "레시피",
+      "recipesDesc": "목적부터 고르는 화면 조립 레시피",
+      "closingTitle": "지금 프로젝트에 연결하세요",
+      "closingDesc": "명령어 하나로 토큰·컴포넌트·MCP가 세팅됩니다.",
+      "footerTagline": "AtomSystem — 디자인 토큰과 UI의 단일 진실 공급원",
+      "copyCommand": "명령어 복사",
+      "copied": "복사됨"
     }
   },
   "nav": {
@@ -590,7 +654,13 @@
     "downloadCssLabel": "{name} atom-ui.css 다운로드",
     "sampleTitle": "미니 앱 미리보기",
     "sampleBody": "표면·텍스트·주요 색상이 실제 토큰 값으로 렌더링됩니다.",
-    "sampleAction": "시작하기"
+    "sampleAction": "시작하기",
+    "modeLabel": "테마 모드",
+    "modes": {
+      "all": "전체",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "recipes": {
     "title": "레시피 — 목적 기반 시작 화면",
@@ -615,15 +685,16 @@
     "mcpTitle": "AI 에이전트(MCP)로 조립하기",
     "playground": {
       "title": "Plan 플레이그라운드",
-      "description": "plan.json을 직접 고쳐 보세요. 등록된 컴포넌트·토큰 규칙으로 즉시 검증하고, 통과한 plan에서만 React 코드를 생성합니다. AI 에이전트가 MCP로 받는 검증과 같은 규칙입니다.",
+      "description": "plan.json을 직접 고쳐 보세요. 등록된 컴포넌트·토큰 규칙으로 즉시 검증하고, 통과한 plan에서만 React·HTML·Vue 코드를 생성하며 프리뷰도 실시간으로 갱신됩니다. AI 에이전트가 MCP로 받는 검증과 같은 규칙입니다.",
       "planLabel": "plan.json",
       "valid": "검증 통과 · 노드 {count}개",
       "invalid": "검증 실패",
       "fix": "안전한 자동 수정",
       "reset": "선택한 레시피로 되돌리기",
-      "generatedCode": "생성된 React 코드",
+      "generatedCode": "생성된 코드",
       "fixApplied": "{count}건을 자동 수정했습니다.",
-      "noFix": "자동으로 고칠 수 있는 항목이 없습니다."
+      "noFix": "자동으로 고칠 수 있는 항목이 없습니다.",
+      "previewTitle": "실시간 프리뷰"
     },
     "items": {
       "login": {
@@ -656,6 +727,8 @@
         "goal": "입력 폼과 하단 확인 동작, 하단 내비게이션이 있는 모바일 화면을 만든다",
         "when": "모바일 상세 입력·수정 화면을 시작할 때"
       }
-    }
+    },
+    "formatLabel": "코드 포맷",
+    "copyCodeLabel": "생성된 코드 복사"
   }
 }

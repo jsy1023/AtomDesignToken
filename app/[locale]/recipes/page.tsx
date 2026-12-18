@@ -5,7 +5,7 @@ import { Header } from '@/components/Header';
 import { RecipeGallery } from '@/components/recipes/RecipeGallery';
 import manifestJson from '../../../atom.manifest.json';
 import type { AtomManifest } from '@/lib/services/atomManifest';
-import { buildRecipeGallery } from '@/lib/services/recipeGallery';
+import { buildPlaygroundManifest, buildRecipeGallery } from '@/lib/services/recipeGallery';
 
 export async function generateMetadata({
   params,
@@ -30,12 +30,16 @@ export default async function RecipesPage({
 }) {
   const { locale } = await params;
   if (locale) setRequestLocale(locale);
-  const entries = buildRecipeGallery(manifestJson as unknown as AtomManifest);
+  const manifest = manifestJson as unknown as AtomManifest;
+  const entries = buildRecipeGallery(manifest);
+  // The browser only receives the lightweight playground manifest; the
+  // full atom.manifest.json stays on the server.
+  const playgroundManifest = buildPlaygroundManifest(manifest);
   return (
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col">
       <Header />
       <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
-        <RecipeGallery entries={entries} />
+        <RecipeGallery entries={entries} playgroundManifest={playgroundManifest} />
       </main>
     </div>
   );

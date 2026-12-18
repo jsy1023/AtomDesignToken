@@ -135,7 +135,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       // Same scalar spelling as options: Accordion "제목:내용, …",
       // DropdownMenu/CommandPalette/BottomNav "edit:수정, …" (id:label),
       // Breadcrumb "홈:/, 프로필" (label:href, bare = current page).
-      const parsed = parsePlanOptions(value, 'items');
+      const parsed = parsePlanOptions(value, 'items', undefined, { allowHref: name === 'BottomNav' || name === 'DropdownMenu' });
       if (parsed.options) {
         const items = parsed.options.map((o, i) => name === 'Accordion'
           ? `{ id: 'item-${i + 1}', title: ${JSON.stringify(o.value)}, content: ${JSON.stringify(o.label === o.value ? '' : o.label)}${o.disabled ? ', disabled: true' : ''} }`
@@ -143,7 +143,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
             ? (o.label === o.value
               ? `{ label: ${JSON.stringify(o.value)} }`
               : `{ label: ${JSON.stringify(o.value)}, href: ${JSON.stringify(o.label)} }`)
-            : `{ id: ${JSON.stringify(o.value)}, label: ${JSON.stringify(o.label)}${o.disabled ? ', disabled: true' : ''} }`).join(', ');
+            : `{ id: ${JSON.stringify(o.value)}, label: ${JSON.stringify(o.label)}${o.href ? `, href: ${JSON.stringify(o.href)}` : ''}${o.disabled ? ', disabled: true' : ''} }`).join(', ');
         attrs.push(`items={[${items}]}`);
       }
       continue;
@@ -227,6 +227,21 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       // Generated screens are uncontrolled: currentPage is the page the
       // pagination starts on, not a controlled prop needing onPageChange.
       if (name === 'Pagination') attrs.push(`defaultPage={${JSON.stringify(value)}}`);
+      continue;
+    }
+    if (key === 'pageHrefTemplate') {
+      // Plan spelling for Pagination getPageHref: "/posts?page={page}"
+      // becomes a function returning a template literal. Escape the
+      // literal's metacharacters first (backslash, backtick, ${), then
+      // turn each {page} placeholder into ${page}.
+      if (name === 'Pagination' && typeof value === 'string') {
+        const literal = value
+          .replace(/\\/g, '\\\\')
+          .replace(/`/g, '\\`')
+          .replace(/\$\{/g, '\\${')
+          .split('{page}').join('${page}');
+        attrs.push(`getPageHref={(page) => \`${literal}\`}`);
+      }
       continue;
     }
     if (key === 'inputType') {
@@ -700,7 +715,10 @@ function renderHtmlNode(
   // still survive for whoever wires behavior: interactive card, dropped
   // gutters/centering, vertical fluid nav, pinned borderless navbar,
   // collapsed sidebar. Landmark names are native aria-label.
-  if (id === 'card' && props.interactive === true) attrs.push('data-interactive="true"');
+  if (id === 'card' && (props.interactive === true || typeof props.href === 'string')) attrs.push('data-interactive="true"');
+  // Group clear buttons have no static-markup behavior, but the
+  // requirement must survive for whoever wires the filter bar.
+  if ((id === 'rating' || id === 'toggle-group' || id === 'calendar') && props.clearable === true) attrs.push('data-clearable="true"');
   if (id === 'container' && props.gutters === false) attrs.push('data-gutters="false"');
   if (id === 'container' && props.center === false) attrs.push('data-center="false"');
   if (id === 'nav' && typeof props.orientation === 'string') {
@@ -718,8 +736,6 @@ function renderHtmlNode(
     const collapsedWidth = typeof props.collapsedWidth === 'string' ? props.collapsedWidth : null;
     const current = props.collapsed === true ? collapsedWidth ?? width : width ?? collapsedWidth;
     if (current) {
-      // Merge into the layout style attribute when present — a second
-      // style attribute would be ignored by browsers, dropping the width.
       const styleIndex = attrs.findIndex((a) => a.startsWith('style="'));
       if (styleIndex >= 0) {
         attrs[styleIndex] = attrs[styleIndex].replace(/"$/, `;width:${escapeJsxAttr(current)}"`);
@@ -839,7 +855,7 @@ function renderHtmlNode(
       ...(str('pattern') ? [`pattern="${escapeJsxAttr(str('pattern')!)}"`] : []),
       ...(str('accept') ? [`accept="${escapeJsxAttr(str('accept')!)}"`] : []),
       ...(props.multiple === true ? ['multiple'] : []),
-      ...(id === 'input' && props.clearable === true ? ['data-clearable="true"'] : []),
+      ...((id === 'input' || id === 'date-picker' || id === 'token-select') && props.clearable === true ? ['data-clearable="true"'] : []),
       ...(id === 'input' && props.passwordToggle === true ? ['data-password-toggle="true"'] : []),
       ...(str('inputMode') ? [`inputmode="${escapeJsxAttr(str('inputMode')!)}"`] : []),
       ...(str('enterKeyHint') ? [`enterkeyhint="${escapeJsxAttr(str('enterKeyHint')!)}"`] : []),
@@ -858,7 +874,8 @@ function renderHtmlNode(
     // survive as data-* markers: generate the same trailing action
     // buttons the React Input renders, with self-contained inline
     // handlers (no external script needed). Disabled/readOnly fields
-    // get no actions, matching the React component.
+    // get no actions, matching the React component. (PR #19 review fix,
+    // kept through the Sprint 2-5 merge.)
     const actionLabels = ({
       ko: { clear: '입력 지우기', show: '비밀번호 보기', hide: '비밀번호 숨기기' },
       en: { clear: 'Clear input', show: 'Show password', hide: 'Hide password' },
@@ -895,6 +912,12 @@ function renderHtmlNode(
     const extra = [
       ...(str('autoComplete') ? [`autocomplete="${escapeJsxAttr(str('autoComplete')!)}"`] : []),
       ...(typeof props.rows === 'number' ? [`rows="${props.rows}"`] : []),
+      // No native auto-grow attribute: data-* carries the intent for
+      // the wiring step, like data-clearable on input. maxRows alone
+      // implies auto-resize in the component, so say so here too.
+      ...(props.autoResize === true || typeof props.maxRows === 'number' ? ['data-auto-resize="true"'] : []),
+      ...(typeof props.maxRows === 'number' ? [`data-max-rows="${props.maxRows}"`] : []),
+      ...(props.clearable === true ? ['data-clearable="true"'] : []),
       ...(typeof props.maxLength === 'number' ? [`maxlength="${props.maxLength}"`] : []),
       ...(typeof props.minLength === 'number' ? [`minlength="${props.minLength}"`] : []),
       ...(str('inputMode') ? [`inputmode="${escapeJsxAttr(str('inputMode')!)}"`] : []),
@@ -909,7 +932,7 @@ function renderHtmlNode(
     const opts = options();
     const busy = props.loading === true;
     const lines = [
-      `${indent}<select ${[...attrs, ...controlAttrs(), ...(busy ? ['aria-busy="true"'] : []), ...(str('autoComplete') ? [`autocomplete="${escapeJsxAttr(str('autoComplete')!)}"`] : [])].join(' ')}>`,
+      `${indent}<select ${[...attrs, ...controlAttrs(), ...(busy ? ['aria-busy="true"'] : []), ...(props.clearable === true ? ['data-clearable="true"'] : []), ...(str('autoComplete') ? [`autocomplete="${escapeJsxAttr(str('autoComplete')!)}"`] : [])].join(' ')}>`,
       ...(str('placeholder') ? [`${indent}  <option value="">${escapeJsxText(str('placeholder')!)}</option>`] : []),
       // Async states must survive into static markup: a loading select
       // says so (disabled placeholder option), an empty one shows its
@@ -944,8 +967,8 @@ function renderHtmlNode(
       .map((k) => `${k}="${props[k] as number}"`);
     const valueAttr = typeof props.defaultValue === 'number' ? [`value="${props.defaultValue}"`] : [];
     // showValue is the *current* value: the output must follow the thumb,
-    // not freeze at the starting value (PR #19 review). An inline oninput
-    // handler keeps the sibling output in sync without external script.
+    // not freeze at the starting value (PR #19 review fix, kept through
+    // the Sprint 2-5 merge).
     const syncAttr = props.showValue === true
       ? [`oninput="this.nextElementSibling.textContent=this.value"`]
       : [];
@@ -991,6 +1014,26 @@ function renderHtmlNode(
   }
 
   if (id === 'button') {
+    const href = str('href');
+    if (typeof href === 'string') {
+      // Link CTA: an anchor with button classes. Disabled/loading drops
+      // href (not navigable/focusable); _blank merges noopener noreferrer.
+      const busy = props.loading === true;
+      const off = props.disabled === true || busy;
+      const target = str('target');
+      const relTokens = (str('rel') ?? '').split(/\s+/).filter(Boolean);
+      if (target === '_blank') {
+        for (const token of ['noopener', 'noreferrer']) {
+          if (!relTokens.includes(token)) relTokens.push(token);
+        }
+      }
+      const linkAttrs = off
+        ? ' aria-disabled="true" tabindex="-1"'
+        : ` href="${escapeJsxAttr(href)}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}`;
+      const busyAttr = busy ? ' aria-busy="true"' : '';
+      const iconAttr = props.isIconOnly === true ? ' data-icon-only="true"' : '';
+      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${busyAttr}${iconAttr}>${escapeJsxText(text ?? '')}</a>`];
+    }
     const type = str('buttonType') ?? 'button';
     // Loading disables the React Button too (no double submit); static
     // markup keeps both the disabled state and aria-busy.
@@ -1092,7 +1135,7 @@ function renderHtmlNode(
     const landmarkLabel = str('aria-label') ?? LANDMARK_LABELS[id][str('locale') ?? 'ko'] ?? LANDMARK_LABELS[id].ko;
     // Structured items carry real hrefs (breadcrumb) and the active id
     // (bottom-nav); slash children remain the label-only fallback.
-    const structured = id === 'stepper' ? null : parsePlanOptions(props.items, 'items').options;
+    const structured = id === 'stepper' ? null : parsePlanOptions(props.items, 'items', undefined, { allowHref: id === 'bottom-nav' }).options;
     const structuredLines = structured?.map((o, i) => {
       if (id === 'breadcrumb') {
         const isLast = i === structured.length - 1;
@@ -1105,7 +1148,7 @@ function renderHtmlNode(
       // carries the state (anchors have no disabled attribute).
       return o.disabled
         ? `${indent}    <li><span data-value="${escapeJsxAttr(o.value)}" aria-disabled="true">${escapeJsxText(o.label)}</span></li>`
-        : `${indent}    <li><a href="#" data-value="${escapeJsxAttr(o.value)}"${cur}>${escapeJsxText(o.label)}</a></li>`;
+        : `${indent}    <li><a href="${escapeJsxAttr(o.href ?? '#')}" data-value="${escapeJsxAttr(o.value)}"${cur}>${escapeJsxText(o.label)}</a></li>`;
     });
     const inner = id === 'stepper'
       ? labels.map(item)
@@ -1143,11 +1186,14 @@ function renderHtmlNode(
           `${pad}</li>`,
         ];
       });
+    const busy = props.loading === true;
     return [
-      `${indent}<ul ${attrs.join(' ')} role="tree">`,
-      ...(nodes.length === 0 && str('emptyText')
-        ? [`${indent}  <li role="status">${escapeJsxText(str('emptyText')!)}</li>`]
-        : renderTree(nodes, depth + 1)),
+      `${indent}<ul ${attrs.join(' ')} role="tree"${busy ? ' aria-busy="true"' : ''}>`,
+      ...(nodes.length === 0 && busy
+        ? [`${indent}  <li role="status">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`]
+        : nodes.length === 0 && str('emptyText')
+          ? [`${indent}  <li role="status">${escapeJsxText(str('emptyText')!)}</li>`]
+          : renderTree(nodes, depth + 1)),
       `${indent}</ul>`,
     ];
   }
@@ -1175,11 +1221,21 @@ function renderHtmlNode(
         ? [`data-disabled-dates="${escapeJsxAttr(str('disabledDates')!)}"`]
         : []),
     ];
+    const calError = str('error');
+    const calHelp = str('helperText');
     return [
-      `${indent}<div ${[...attrs, ...range].join(' ')}${str('aria-label') ? ` role="group" aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}>`,
+      `${indent}<div ${[...attrs, ...range].join(' ')} role="group"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${props.required === true ? ' aria-required="true"' : ''}${calError ? ' aria-invalid="true"' : ''}>`,
+      ...(str('name')
+        ? [`${indent}  <input type="hidden" name="${escapeJsxAttr(str('name')!)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(selected ?? '')}" />`]
+        : []),
       ...(selected
         ? [`${indent}  <time datetime="${escapeJsxAttr(selected)}" aria-current="date">${escapeJsxText(selected)}</time>`]
         : []),
+      ...(calError
+        ? [`${indent}  <span class="atom-field-error">${escapeJsxText(calError)}</span>`]
+        : calHelp
+          ? [`${indent}  <span class="atom-field-help">${escapeJsxText(calHelp)}</span>`]
+          : []),
       `${indent}</div>`,
     ];
   }
@@ -1197,8 +1253,9 @@ function renderHtmlNode(
     if (props.striped === true) classes[0] = classes[0].replace(/"$/, ' atom-table-striped"');
     if (props.hoverable === true) classes[0] = classes[0].replace(/"$/, ' atom-table-hoverable"');
     const name = caption ?? str('regionLabel') ?? text;
+    const busy = props.loading === true;
     const lines = [
-      `${indent}<table ${classes.join(' ')}${name && !caption ? ` aria-label="${escapeJsxAttr(name)}"` : ''}>`,
+      `${indent}<table ${classes.join(' ')}${name && !caption ? ` aria-label="${escapeJsxAttr(name)}"` : ''}${busy ? ' aria-busy="true"' : ''}>`,
     ];
     if (caption) lines.push(`${indent}  <caption>${escapeJsxText(caption)}</caption>`);
     if (table.columns) {
@@ -1215,7 +1272,7 @@ function renderHtmlNode(
         `${indent}  </thead>`,
       );
     }
-    if (table.rows || emptyText) {
+    if (table.rows || emptyText || busy) {
       lines.push(`${indent}  <tbody>`);
       if (table.rows) {
         for (const row of table.rows) {
@@ -1225,6 +1282,12 @@ function renderHtmlNode(
             `${indent}    </tr>`,
           );
         }
+      } else if (busy) {
+        lines.push(
+          `${indent}    <tr>`,
+          `${indent}      <td colspan="${table.columns?.length ?? 1}" role="status">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</td>`,
+          `${indent}    </tr>`,
+        );
       } else if (emptyText) {
         lines.push(
           `${indent}    <tr>`,
@@ -1240,26 +1303,55 @@ function renderHtmlNode(
   if (id === 'pagination') {
     const total = typeof props.totalPages === 'number' ? props.totalPages : 5;
     const current = typeof props.currentPage === 'number' ? props.currentPage : 1;
+    const navLabel = str('aria-label') ?? ({ ko: '페이지 네비게이션', en: 'Pagination', ja: 'ページネーション' } as Record<string, string>)[str('locale') ?? 'ko'] ?? '페이지 네비게이션';
+    const template = str('pageHrefTemplate');
+    if (!template) {
+      return [
+        `${indent}<nav ${attrs.join(' ')} aria-label="${escapeJsxAttr(navLabel)}">`,
+        ...Array.from({ length: total }, (_, i) =>
+          `${indent}  <a href="#"${i + 1 === current ? ' aria-current="page"' : ''}>${i + 1}</a>`),
+        `${indent}</nav>`,
+      ];
+    }
+    // Link pagination: substitute the page number into every {page},
+    // and prev/next at the boundaries are href-less disabled anchors
+    // (anchors have no disabled attribute), like the React component.
+    const labels = ({
+      ko: { prev: '이전', prevPage: '이전 페이지', next: '다음', nextPage: '다음 페이지', page: (p: number) => `${p} 페이지` },
+      en: { prev: 'Previous', prevPage: 'Previous page', next: 'Next', nextPage: 'Next page', page: (p: number) => `Page ${p}` },
+      ja: { prev: '前へ', prevPage: '前のページ', next: '次へ', nextPage: '次のページ', page: (p: number) => `${p}ページ` },
+    } as Record<string, { prev: string; prevPage: string; next: string; nextPage: string; page: (p: number) => string }>)[str('locale') ?? 'ko']
+      ?? { prev: '이전', prevPage: '이전 페이지', next: '다음', nextPage: '다음 페이지', page: (p: number) => `${p} 페이지` };
+    const hrefFor = (page: number) => escapeJsxAttr(template.split('{page}').join(String(page)));
+    const control = (page: number, content: string, ariaLabelText: string, disabled: boolean, active = false) => {
+      const cls = active ? 'atom-pagination-btn atom-pagination-active' : 'atom-pagination-btn';
+      return disabled
+        ? `${indent}  <a class="${cls}" aria-label="${escapeJsxAttr(ariaLabelText)}" aria-disabled="true" tabindex="-1">${content}</a>`
+        : `${indent}  <a class="${cls}" href="${hrefFor(page)}"${active ? ' aria-current="page"' : ''} aria-label="${escapeJsxAttr(ariaLabelText)}">${content}</a>`;
+    };
     return [
-      `${indent}<nav ${attrs.join(' ')} aria-label="${escapeJsxAttr(str('aria-label') ?? ({ ko: '페이지 네비게이션', en: 'Pagination', ja: 'ページネーション' } as Record<string, string>)[str('locale') ?? 'ko'] ?? '페이지 네비게이션')}">`,
+      `${indent}<nav ${attrs.join(' ')} aria-label="${escapeJsxAttr(navLabel)}">`,
+      control(current - 1, `&lt; ${escapeJsxText(labels.prev)}`, labels.prevPage, current <= 1),
       ...Array.from({ length: total }, (_, i) =>
-        `${indent}  <a href="#"${i + 1 === current ? ' aria-current="page"' : ''}>${i + 1}</a>`),
+        control(i + 1, String(i + 1), labels.page(i + 1), false, i + 1 === current)),
+      control(current + 1, `${escapeJsxText(labels.next)} &gt;`, labels.nextPage, current >= total),
       `${indent}</nav>`,
     ];
   }
   if (id === 'accordion') {
     const parsedItems = parsePlanOptions(props.items, 'items').options;
-    if (!parsedItems && str('emptyText')) {
+    const busy = props.loading === true;
+    if (!parsedItems && (busy || str('emptyText'))) {
       return [
-        `${indent}<div ${attrs.join(' ')}>`,
-        `${indent}  <p role="status">${escapeJsxText(str('emptyText')!)}</p>`,
+        `${indent}<div ${attrs.join(' ')}${busy ? ' aria-busy="true"' : ''}>`,
+        `${indent}  <p role="status">${escapeJsxText(busy ? (str('loadingText') ?? '불러오는 중…') : str('emptyText')!)}</p>`,
         `${indent}</div>`,
       ];
     }
     const items = parsedItems
       ?? [{ value: text ?? '항목', label: text ?? '항목' }];
     return [
-      `${indent}<div ${attrs.join(' ')}>`,
+      `${indent}<div ${attrs.join(' ')}${busy ? ' aria-busy="true"' : ''}>`,
       ...items.flatMap((item, i) => [
         `${indent}  <details class="atom-accordion-item"${(str('openIds') ?? '').split(',').map((v) => v.trim()).includes(`item-${i + 1}`) ? ' open' : ''}>`,
         `${indent}    <summary class="atom-accordion-trigger"${item.disabled ? ' aria-disabled="true"' : ''}>${escapeJsxText(item.value)}</summary>`,
@@ -1271,12 +1363,18 @@ function renderHtmlNode(
     ];
   }
   if (id === 'dropdown-menu') {
-    const items = parsePlanOptions(props.items, 'items').options ?? [];
+    const items = parsePlanOptions(props.items, 'items', undefined, { allowHref: true }).options ?? [];
     return [
       `${indent}<details ${attrs.join(' ')}>`,
       `${indent}  <summary>${escapeJsxText(str('trigger') ?? text ?? '메뉴')}</summary>`,
       `${indent}  <ul>`,
-      ...items.map((item) => `${indent}    <li><button type="button" data-value="${escapeJsxAttr(item.value)}"${item.disabled ? ' disabled' : ''}>${escapeJsxText(item.label)}</button></li>`),
+      // A link item is an anchor; a disabled one drops its href
+      // (anchors have no disabled attribute) and carries aria-disabled.
+      ...items.map((item) => item.href
+        ? (item.disabled
+          ? `${indent}    <li><a data-value="${escapeJsxAttr(item.value)}" aria-disabled="true">${escapeJsxText(item.label)}</a></li>`
+          : `${indent}    <li><a href="${escapeJsxAttr(item.href)}" data-value="${escapeJsxAttr(item.value)}">${escapeJsxText(item.label)}</a></li>`)
+        : `${indent}    <li><button type="button" data-value="${escapeJsxAttr(item.value)}"${item.disabled ? ' disabled' : ''}>${escapeJsxText(item.label)}</button></li>`),
       ...(items.length === 0 && str('emptyText')
         ? [`${indent}    <li aria-disabled="true">${escapeJsxText(str('emptyText')!)}</li>`] : []),
       `${indent}  </ul>`,
@@ -1292,13 +1390,32 @@ function renderHtmlNode(
     && ['div', 'section', 'main', 'article', 'aside', 'nav', 'header', 'footer'].includes(props.as)
     ? props.as
     : null;
-  const tag = semanticAs ?? HTML_ELEMENT[id] ?? 'div';
+  // A link card is an anchor, not a section: href/target/rel survive,
+  // _blank merges noopener noreferrer, disabled drops href (anchors have
+  // no disabled attribute) and leaves the tab order.
+  const cardHref = id === 'card' && typeof props.href === 'string' ? props.href : null;
+  const tag = cardHref !== null ? 'a' : semanticAs ?? HTML_ELEMENT[id] ?? 'div';
+  let cardLinkAttrs = '';
+  if (cardHref !== null) {
+    if (props.disabled === true) {
+      cardLinkAttrs = ' aria-disabled="true" tabindex="-1"';
+    } else {
+      const target = str('target');
+      const relTokens = (str('rel') ?? '').split(/\s+/).filter(Boolean);
+      if (target === '_blank') {
+        for (const token of ['noopener', 'noreferrer']) {
+          if (!relTokens.includes(token)) relTokens.push(token);
+        }
+      }
+      cardLinkAttrs = ` href="${escapeJsxAttr(cardHref)}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}`;
+    }
+  }
   const role = id === 'alert' ? ' role="alert"'
     : id === 'toast' ? ' role="status"'
     : (id === 'modal' || id === 'sheet' || id === 'offcanvas') ? ' role="dialog" aria-modal="true"'
     : '';
   const ariaLabel = str('aria-label') ?? ((id === 'modal' || id === 'sheet' || id === 'offcanvas') ? str('title') : null);
-  const open = `${indent}<${tag} ${attrs.join(' ')}${role}${ariaLabel ? ` aria-label="${escapeJsxAttr(ariaLabel)}"` : ''}>`;
+  const open = `${indent}<${tag} ${attrs.join(' ')}${cardLinkAttrs}${role}${ariaLabel ? ` aria-label="${escapeJsxAttr(ariaLabel)}"` : ''}>`;
   const lines = [open];
   if ((id === 'alert' || id === 'toast' || id === 'modal' || id === 'sheet' || id === 'offcanvas') && str('title')) {
     lines.push(`${indent}  <p class="atom-${id}-title">${escapeJsxText(str('title')!)}</p>`);

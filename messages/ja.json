@@ -29,9 +29,9 @@
     "siteSearchEmpty": "結果がありません"
   },
   "home": {
-    "heroTitle": "AIのハードコーディングを防ぐ\nデザイントークン＆UIパッケージ",
-    "heroSubtitle": "npx atomsystem init 一行で、W3C DTCGトークン・ゼロランタイムCSS・AIコーディング規約（AGENTS.md / .cursorrules）を自動構築します。",
-    "getStarted": "3分で始める",
+    "heroTitle": "AIのハードコーディングを防ぐ\n唯一のデザインゲートウェイ。",
+    "heroSubtitle": "tokens.json 一つで Figma、ローカルStudio、React・HTML・Vueコード、MCP AIを同期します。",
+    "getStarted": "クイックスタート",
     "principlesTitle": "設計原則 (Principles)",
     "principlesDesc": "単一真実源(SSOT)、ゼロランタイム、3階層アーキテクチャなど6大設計仕様。",
     "principlesLink": "設計原則を見る",
@@ -56,11 +56,11 @@
     "guideTitle": "ライブラリ活用ガイド (Guide)",
     "guideDesc": "React、Vue、Vanilla HTMLで依存関係なくスタイルを共有・ビルドする実践ガイド。",
     "guideLink": "活用ガイドを見る",
-    "countsBadge": "43コンポーネント · 156トークン · 7ブロック",
+    "countsBadge": "コンポーネント · トークン · ブロック",
     "browseComponents": "コンポーネント一覧",
     "usageVideoLabel": "atomsystem 使用動画",
     "usageCaption": "実際のCLI実行: init --mcp → studio → recipe / MCP",
-    "viewComponents": "43種のコンポーネント",
+    "viewComponents": "コンポーネント一覧",
     "studioPreviewTitle": "リアルタイムトークンテーマ体験",
     "studioPreviewDesc": "色と角丸を変更すると下のUIとドキュメント全体のCSS変数が即座に反映されます。ローカル環境では {command} でGUI編集できます。",
     "studioGuideLink": "ローカルStudioガイド",
@@ -114,6 +114,70 @@
       "patternsDesc": "実務UXパターン＆チェックリスト",
       "studioTitle": "ローカル Studio",
       "studioDesc": "npx atomsystem studio → localhost:4000で視覚的に編集"
+    },
+    "spec": {
+      "meta": "FIGMA ↔ STUDIO ↔ MCP",
+      "xray": "Token X-Ray",
+      "xrayHint": "トークンラベルを表示",
+      "specComponents": "コンポーネント",
+      "specThemes": "テーマプリセット",
+      "specRuntime": "ランタイム",
+      "specTokens": "トークン",
+      "consoleTitle": "ゲートウェイコンソール",
+      "videoTab": "デモ動画",
+      "toolCall": "MCP Tool Call",
+      "ssot": "SSOT",
+      "output": "実コンポーネント出力",
+      "promptLogin": "ログイン画面を作って",
+      "promptTheme": "Stripeテーマに変えて",
+      "promptAudit": "ハードコーディングを検査して",
+      "loginTitle": "ログイン",
+      "email": "メール",
+      "password": "パスワード",
+      "submit": "ログイン",
+      "remember": "ログインを保持",
+      "themeApplied": "テーマを適用しました",
+      "themeNote": "変わるのはトークン値だけ。コンポーネントコードはそのままです。",
+      "auditPass": "検査に合格",
+      "auditNote": "ハードコーディング0件・生HTML 0件・コントラストAA合格",
+      "auditIndex": "01 / ZERO-HARDCODING",
+      "auditTitle": "同じ画面、違う結果",
+      "auditDesc": "左はAIがよく出すハードコーディング、右はMCP検証を通ったコードと実際の描画です。",
+      "without": "Without AtomSystem",
+      "with": "With AtomSystem MCP",
+      "auditFailBadge": "Hardcoded 5 · Raw HTML 3 · Contrast FAIL",
+      "auditPassBadge": "Hardcoded 0 · Raw HTML 0 · WCAG AA PASS",
+      "workIndex": "02 / ONE TOKEN, ANY BRAND",
+      "workTitle": "トークン一つでブランドが変わる",
+      "workDesc": "テーマを選んでください。ブロックのコードはそのまま、セマンティックトークンだけが入れ替わります。",
+      "allThemes": "全テーマを見る",
+      "radius": "Radius",
+      "mode": "Light / Dark",
+      "defaultTheme": "Default",
+      "copyAdd": "addコマンドをコピー",
+      "copyTheme": "テーマ適用コマンドをコピー",
+      "tokenCopied": "コピー済み",
+      "gateIndex": "03 / THE LOCAL GATEWAY",
+      "gateTitle": "ローカルで始まり、ローカルで完結",
+      "gateDesc": "StudioとFigma同期はローカル専用です。公開サイトは探索と体験のみを提供します。",
+      "step1Title": "Init & MCP",
+      "step1Desc": ".mcp.json、atom.manifest.json、AI規約が自動でセットアップされます。",
+      "step2Title": "Studio ↔ Figma",
+      "step2Desc": "localhost:4000でトークンを編集し、Figmaと双方向同期・ドリフト検査を行います。",
+      "step3Title": "Assemble & Ship",
+      "step3Desc": "検証済みPlanからのみReact・HTML・Vueコードを生成します。",
+      "dirIndex": "04 / SYSTEM DIRECTORY",
+      "dirTitle": "システムディレクトリ",
+      "dirDesc": "必要な場所へすぐ移動できます。",
+      "themesTitle": "テーマ",
+      "themesDesc": "全プリセットをリアルタイム適用・比較",
+      "recipesTitle": "レシピ",
+      "recipesDesc": "目的から選ぶ画面組み立てレシピ",
+      "closingTitle": "今すぐプロジェクトに接続",
+      "closingDesc": "コマンド一つでトークン・コンポーネント・MCPをセットアップします。",
+      "footerTagline": "AtomSystem — デザイントークンとUIの単一真実源",
+      "copyCommand": "コマンドをコピー",
+      "copied": "コピー済み"
     }
   },
   "nav": {
@@ -1226,7 +1290,13 @@
     "downloadCssLabel": "{name}のatom-ui.cssをダウンロード",
     "sampleTitle": "ミニアプリプレビュー",
     "sampleBody": "サーフェス・テキスト・プライマリカラーが実際のトークン値で描画されます。",
-    "sampleAction": "始める"
+    "sampleAction": "始める",
+    "modeLabel": "テーマモード",
+    "modes": {
+      "all": "すべて",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "recipes": {
     "title": "レシピ — 目的から始める画面",
@@ -1251,15 +1321,16 @@
     "mcpTitle": "AIエージェント(MCP)で組み立てる",
     "playground": {
       "title": "Planプレイグラウンド",
-      "description": "plan.jsonを直接編集してください。登録済みコンポーネント・トークンのルールで即座に検証し、通過したplanからのみReactコードを生成します。AIエージェントがMCPで受ける検証と同じルールです。",
+      "description": "plan.jsonを直接編集できます。登録コンポーネント・トークン規則で即時検証し、合格したplanからだけReact・HTML・Vueコードを生成してプレビューもリアルタイム更新します。AIエージェントがMCPで受ける検証と同じ規則です。",
       "planLabel": "plan.json",
       "valid": "検証通過 · ノード{count}個",
       "invalid": "検証失敗",
       "fix": "安全な自動修正",
       "reset": "選択中のレシピに戻す",
-      "generatedCode": "生成されたReactコード",
+      "generatedCode": "生成コード",
       "fixApplied": "{count}件を自動修正しました。",
-      "noFix": "自動修正できる項目がありません。"
+      "noFix": "自動修正できる項目がありません。",
+      "previewTitle": "ライブプレビュー"
     },
     "items": {
       "login": {
@@ -1292,6 +1363,8 @@
         "goal": "入力フォームと下部の確認動作、下部ナビゲーションがあるモバイル画面を作る",
         "when": "モバイル詳細入力・修正画面を始めるとき"
       }
-    }
+    },
+    "formatLabel": "コード形式",
+    "copyCodeLabel": "生成コードをコピー"
   }
 }

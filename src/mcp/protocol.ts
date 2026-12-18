@@ -101,6 +101,12 @@ export interface McpToolDefinition {
   };
 }
 
+export interface McpPromptDefinition {
+  name: string;
+  description: string;
+  arguments?: Array<{ name: string; description: string; required?: boolean }>;
+}
+
 export interface McpResourceDefinition {
   uri: string;
   name: string;

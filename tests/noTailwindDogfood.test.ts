@@ -22,6 +22,14 @@ function run(command: string, args: string[], cwd: string, env: Record<string, s
   return result;
 }
 
+function runEsbuildChecked(args: string[], cwd: string, env: Record<string, string> = {}) {
+  const result = runEsbuild(args, { cwd, env: { ...process.env, ...env } });
+  if (result.status !== 0) {
+    throw new Error(`esbuild ${args.join(' ')} failed (${result.status})\n${result.stdout}\n${result.stderr}`);
+  }
+  return result;
+}
+
 describe('no-tailwind dogfood app', () => {
   it('init --no-tailwind + add + app compiles with atom CSS only', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-no-tailwind-dogfood-'));
@@ -182,10 +190,7 @@ body {
         }),
       );
 
-      // esbuild's bin is a native binary after postinstall, so it cannot
-      // go through run() (node <entry>) like tsx/tsc — runEsbuild spawns
-      // it correctly in both shim and native states.
-      const js = runEsbuild(
+      const js = runEsbuildChecked(
         [
           'src/main.tsx',
           '--bundle',
@@ -194,11 +199,10 @@ body {
           '--jsx=automatic',
           '--outfile=dist/app.js',
         ],
-        { cwd: dir, env: { ...process.env, NODE_PATH: path.join(REPO, 'node_modules') } },
+        dir,
+        { NODE_PATH: path.join(REPO, 'node_modules') },
       );
-      if (js.status !== 0) throw new Error(`esbuild app.js failed (${js.status})\n${js.stdout}\n${js.stderr}`);
-      const css = runEsbuild(['src/globals.css', '--bundle', '--outfile=dist/app.css'], { cwd: dir });
-      if (css.status !== 0) throw new Error(`esbuild app.css failed (${css.status})\n${css.stdout}\n${css.stderr}`);
+      const css = runEsbuildChecked(['src/globals.css', '--bundle', '--outfile=dist/app.css'], dir);
       expect(`${js.stderr}\n${css.stderr}`).not.toContain('css-syntax-error');
       run(TSC_ENTRY, ['--noEmit', '-p', 'tsconfig.json'], dir);
 

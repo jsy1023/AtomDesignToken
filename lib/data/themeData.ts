@@ -1,5 +1,4 @@
 import { atomTokens } from '../tokens';
-import { AWESOME_DESIGN_MD_THEMES } from './awesomeThemes';
 import { ThemeConfig, DEFAULT_THEME_CONFIG } from './themeEditorDefaults';
 
 export type ThemeCategory = 'all' | 'fintech' | 'lifestyle' | 'developer' | 'dark' | 'minimal' | 'custom';
@@ -55,53 +54,18 @@ export interface StudioTheme {
   isCustom?: boolean;
 }
 
-function isDarkHex(hex: string): boolean {
-  if (!hex || !hex.startsWith('#')) return false;
-  const clean = hex.slice(1);
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.slice(0, 6);
-  if (full.length !== 6) return false;
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 < 128;
-}
-
-function mapAwesomeCategory(cat: string, isDark: boolean): StudioTheme['category'] {
-  const c = cat.toLowerCase();
-  if (c.includes('fintech') || c.includes('web3')) return 'fintech';
-  if (c.includes('dev') || c.includes('ai') || c.includes('saas')) return 'developer';
-  if (c.includes('minimal') || c.includes('design')) return 'minimal';
-  if (isDark) return 'dark';
-  return 'lifestyle';
-}
-
 const CORE_STUDIO_THEMES: StudioTheme[] = atomTokens.theme.toStudioThemes();
-const CORE_THEME_IDS = new Set(CORE_STUDIO_THEMES.map((t) => t.id));
-
-const CURATED_AWESOME_THEMES: StudioTheme[] = AWESOME_DESIGN_MD_THEMES.filter(
-  (item) => !CORE_THEME_IDS.has(item.id)
-).map((item) => {
-  const dark = isDarkHex(item.color.bgPrimary);
-  return {
-    id: item.id,
-    name: item.name,
-    description: item.description,
-    mode: dark ? 'dark' : 'light',
-    category: mapAwesomeCategory(item.category, dark),
-    brandColor: item.color.primary,
-    colors: { ...item.color },
-    borderRadius: item.borderRadius || '8px',
-    fontFamily: item.typography?.fontFamily,
-  };
-});
 
 /**
- * Unified SSOT themes loaded from `tokens/tokens.json` + curated DESIGN.md themes.
+ * Unified SSOT themes loaded from `tokens/tokens.json`.
+ *
+ * The curated preset-theme dataset is intentionally NOT imported here:
+ * it ships only through the `atomsystem/themes` subpath
+ * (`src/themes.ts`) so the main `atomsystem` entry bundle stays lean.
+ * Every curated preset is already registered in `tokens/tokens.json`,
+ * so this list is identical to the previous merged list.
  */
-export const INITIAL_STUDIO_THEMES: StudioTheme[] = [
-  ...CORE_STUDIO_THEMES,
-  ...CURATED_AWESOME_THEMES,
-];
+export const INITIAL_STUDIO_THEMES: StudioTheme[] = [...CORE_STUDIO_THEMES];
 
 /**
  * 팔레트 토큰 목록의 최신 값을 기반으로 테마 색상을 실시간 해석(Resolve)합니다.

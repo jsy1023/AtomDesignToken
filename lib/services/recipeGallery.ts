@@ -9,7 +9,9 @@ import {
   type CompositionPlan,
 } from '../../packages/figma-plugin/src/compositionPlan';
 import type { AtomManifest } from './atomManifest';
-import { planToReactCode } from './planCodegen';
+import { planToCode, type PlanCodeFormat } from './planCodegen';
+
+export type { PlanCodeFormat };
 import { RECIPES, recipeComponents, recipeTemplatePath, type Recipe } from './recipes';
 
 export interface RecipeGalleryEntry {
@@ -21,6 +23,8 @@ export interface RecipeGalleryEntry {
   planJson: string;
   /** React code generated from the plan by the same engine as plan --code. */
   code: string;
+  /** The same plan generated in every supported format (React/HTML/Vue). */
+  codes: Record<PlanCodeFormat, string>;
   nodeCount: number;
   cliCommands: string[];
   mcpTools: string[];
@@ -45,7 +49,12 @@ export function buildRecipeGallery(manifest: AtomManifest): RecipeGalleryEntry[]
       components: recipeComponents(recipe, manifest),
       plan: result.plan,
       planJson: JSON.stringify(template.plan, null, 2),
-      code: planToReactCode(result.plan, manifest),
+      code: planToCode(result.plan, manifest, 'react'),
+      codes: {
+        react: planToCode(result.plan, manifest, 'react'),
+        html: planToCode(result.plan, manifest, 'html'),
+        vue: planToCode(result.plan, manifest, 'vue'),
+      },
       nodeCount: result.report.nodeCount,
       cliCommands: [
         `npx atomsystem recipe ${recipe.id} --apply`,
@@ -55,7 +64,7 @@ export function buildRecipeGallery(manifest: AtomManifest): RecipeGalleryEntry[]
       mcpTools: [
         `get_recipe { "id": "${recipe.id}" }`,
         'validate_plan { "plan": <plan.json> }',
-        'generate_code_from_plan { "plan": <plan.json>, "format": "react" }',
+        'generate_code_from_plan { "plan": <plan.json>, "format": "react|html|vue" }',
       ],
     };
   });
@@ -68,13 +77,44 @@ export interface PlanPlaygroundResult {
   errors: { path: string; code: string; message: string; suggestion?: string }[];
   nodeCount: number;
   usedComponents: string[];
-  /** Generated React code; only present when the plan validates. */
+  /** Generated code in the requested format; only when the plan validates. */
   code: string | null;
+  format: PlanCodeFormat;
+  /** The validated plan itself, so the playground preview re-renders live
+   * from the exact plan that passed validation. Null when invalid. */
+  plan: CompositionPlan | null;
+}
+
+/** Lightweight manifest for the browser playground: validation, plan fix
+ * and codegen only read component ids/props/variants/types/statuses/slots,
+ * token ids and the content hash. The full atom.manifest.json also carries
+ * per-component token bindings, source hashes, template plan bodies and
+ * file hashes (~135KB) that the client never needs, so the server strips
+ * them before handing data to the client component. The original
+ * contentHash is kept, so playground validation passes
+ * trustedDerivedManifest and generated code carries the same manifest
+ * hash the CLI would print. */
+export function buildPlaygroundManifest(manifest: AtomManifest): AtomManifest {
+  return {
+    ...manifest,
+    components: manifest.components.map((component) => ({
+      ...component,
+      sourceHash: null,
+      tokenBindings: {},
+      tokenRefs: [],
+    })),
+    templates: [],
+    hashes: {},
+  };
 }
 
 /** The /recipes playground: validate edited plan JSON against the manifest
  *  and generate code only from a valid plan (same rule as the MCP tool). */
-export function runPlanPlayground(planText: string, manifest: AtomManifest): PlanPlaygroundResult {
+export function runPlanPlayground(
+  planText: string,
+  manifest: AtomManifest,
+  format: PlanCodeFormat = 'react',
+): PlanPlaygroundResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(planText);
@@ -86,15 +126,19 @@ export function runPlanPlayground(planText: string, manifest: AtomManifest): Pla
       nodeCount: 0,
       usedComponents: [],
       code: null,
+      format,
+      plan: null,
     };
   }
-  const result = validateCompositionRequest(parsed, manifest);
+  const result = validateCompositionRequest(parsed, manifest, { trustedDerivedManifest: true });
   return {
     ok: Boolean(result.plan),
     parseError: null,
     errors: result.report.errors,
     nodeCount: result.report.nodeCount,
     usedComponents: result.report.usedComponents.map((c) => c.id),
-    code: result.plan ? planToReactCode(result.plan, manifest) : null,
+    code: result.plan ? planToCode(result.plan, manifest, format) : null,
+    format,
+    plan: result.plan ?? null,
   };
 }

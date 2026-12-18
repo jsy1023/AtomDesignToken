@@ -11,6 +11,12 @@ export interface PaginationProps extends DataAttrs {
   defaultPage?: number;
   totalPages: number;
   onPageChange?: (page: number) => void;
+  /** URL for a page, e.g. (page) => `/posts?page=${page}`. When set,
+      prev/page/next render as real links (middle-click, copy-link,
+      shareable ?page= URLs, crawlable) instead of buttons; a plain
+      click still calls onPageChange and navigation is not blocked.
+      Omit for button-only (state-driven) pagination. */
+  getPageHref?: (page: number) => string;
   /** Landmark name override — name each pagination when a screen has
       two (top/bottom) so a screen reader can tell them apart.
       Defaults to the locale pagination string. */
@@ -55,6 +61,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
   defaultPage = 1,
   totalPages,
   onPageChange,
+  getPageHref,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   locale,
@@ -75,44 +82,77 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
     onPageChange?.(next);
   };
 
-  return (
-    <nav ref={ref} className={`atom-pagination ${className}`} aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.pagination)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
+  // Link mode: plain clicks notify (state + onPageChange) and let the
+  // browser follow the href — navigation is never blocked. Modified or
+  // middle clicks open a new tab/window, so they must not also move
+  // this page; leave them entirely to the browser.
+  const onLinkClick = (page: number) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    goTo(page);
+  };
+
+  const renderControl = (
+    page: number,
+    content: React.ReactNode,
+    ariaLabelText: string,
+    disabled: boolean,
+    active = false,
+  ) => {
+    const controlClassName = active ? 'atom-pagination-btn atom-pagination-active' : 'atom-pagination-btn';
+    if (getPageHref) {
+      // Anchors have no disabled attribute: drop href, mark
+      // aria-disabled, and leave the tab order at the boundaries.
+      return disabled ? (
+        <a
+          className={controlClassName}
+          aria-label={ariaLabelText}
+          aria-disabled="true"
+          tabIndex={-1}
+          onClick={(event) => event.preventDefault()}
+        >
+          {content}
+        </a>
+      ) : (
+        <a
+          href={getPageHref(page)}
+          onClick={onLinkClick(page)}
+          className={controlClassName}
+          aria-current={active ? 'page' : undefined}
+          aria-label={ariaLabelText}
+        >
+          {content}
+        </a>
+      );
+    }
+    return (
       <button
         type="button"
-        disabled={current <= 1}
-        onClick={() => goTo(current - 1)}
-        className="atom-pagination-btn"
-        aria-label={labels.prevPage}
+        disabled={disabled}
+        onClick={() => goTo(page)}
+        className={controlClassName}
+        aria-current={active ? 'page' : undefined}
+        aria-label={ariaLabelText}
       >
-        &lt; {labels.prev}
+        {content}
       </button>
+    );
+  };
+
+  return (
+    <nav ref={ref} className={`atom-pagination ${className}`} aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.pagination)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
+      {renderControl(current - 1, <>&lt; {labels.prev}</>, labels.prevPage, current <= 1)}
       {items.map((item, i) =>
         item === 'ellipsis' ? (
           <span key={`ellipsis-${i}`} className="atom-pagination-ellipsis" aria-hidden="true">
             …
           </span>
         ) : (
-          <button
-            key={item}
-            type="button"
-            onClick={() => goTo(item)}
-            className={`atom-pagination-btn ${item === current ? 'atom-pagination-active' : ''}`}
-            aria-current={item === current ? 'page' : undefined}
-            aria-label={labels.pageLabel(item)}
-          >
-            {item}
-          </button>
+          <React.Fragment key={item}>
+            {renderControl(item, item, labels.pageLabel(item), false, item === current)}
+          </React.Fragment>
         ),
       )}
-      <button
-        type="button"
-        disabled={current >= total}
-        onClick={() => goTo(current + 1)}
-        className="atom-pagination-btn"
-        aria-label={labels.nextPage}
-      >
-        {labels.next} &gt;
-      </button>
+      {renderControl(current + 1, <>{labels.next} &gt;</>, labels.nextPage, current >= total)}
     </nav>
   );
 });

@@ -25,7 +25,7 @@ const CONTROLS: Array<[string, unknown, string, RegExp]> = [
   ['TokenSelect', TokenSelect, 'TokenSelect.tsx', /<div\n\s*ref=\{setTriggerRef\}\n\s*id=\{id\}\n\s*role="combobox"/],
   ['Switch', Switch, 'Switch.tsx', /ref=\{mergeButtonRef\}/],
   ['Slider', Slider, 'Slider.tsx', /<input\n\s*ref=\{ref\}\n\s*type="range"/],
-  ['DatePicker', DatePicker, 'DatePicker.tsx', /<input ref=\{ref\} type="date"/],
+  ['DatePicker', DatePicker, 'DatePicker.tsx', /<input ref=\{setRef\} type="date"/],
   ['RadioGroup', RadioGroup, 'Radio.tsx', /ref=\{i === tabbable \? ref : undefined\}/],
   ['Rating', Rating, 'Rating.tsx', /ref=\{i === tabbable \? ref : undefined\}/],
   ['ToggleGroup', ToggleGroup, 'ToggleGroup.tsx', /ref=\{i === tabbable \? ref : undefined\}/],

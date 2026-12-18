@@ -58,6 +58,15 @@ test.describe('Phase 2 게이트웨이 (themes/recipes/Cmd+K/studio)', () => {
     await expect(gateway).toContainText('.mcp.json');
     await expect(gateway).toContainText('"atomsystem"');
     await expect(page.getByTestId('mcp-config-copy')).toBeVisible();
+    // Sprint 3: 4-direction flow + doctor checklist.
+    const flow = page.getByTestId('studio-gateway-flow');
+    await expect(flow).toContainText('Figma');
+    await expect(flow).toContainText('MCP');
+    const checklist = page.getByTestId('studio-doctor-checklist');
+    await expect(checklist).toBeVisible();
+    await expect(checklist).toContainText('npx atomsystem doctor');
+    await expect(checklist.locator('[data-doctor-check]')).toHaveCount(6);
+    await expect(page.getByTestId('doctor-command-copy')).toBeVisible();
   });
 
   test('모바일 헤더 가로 오버플로 없음', async ({ page }) => {

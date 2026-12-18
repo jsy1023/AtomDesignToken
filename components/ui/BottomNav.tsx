@@ -13,6 +13,10 @@ export interface BottomNavItem {
   /** Unavailable tab (e.g. coming soon): rendered disabled, skipped by
       keyboard navigation, and never the uncontrolled default active. */
   disabled?: boolean;
+  /** Real navigation target: renders a link instead of a button, so the
+      tab can be middle-clicked, link-copied, and crawled. A disabled
+      link drops its href and leaves the tab order. */
+  href?: string;
 }
 
 export type BottomNavVariant = 'default' | 'pills' | 'segmented' | 'tabs';
@@ -110,7 +114,7 @@ export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function 
       aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).bottomNav)}
       aria-labelledby={ariaLabelledBy}
       onKeyDown={(e) => {
-        const btns = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])'));
+        const btns = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]'));
         const current = btns.indexOf(document.activeElement as HTMLElement);
         const next = current >= 0 ? nextNavIndex(e.key, current, btns.length) : null;
         if (next !== null) { e.preventDefault(); btns[next].focus(); }
@@ -137,6 +141,7 @@ export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function 
             key={item.id}
             type="button"
             variant="ghost"
+            href={item.href}
             disabled={item.disabled}
             aria-current={active ? 'page' : undefined}
             onClick={() => { if (value === undefined) setUncontrolledValue(item.id); onValueChange?.(item.id); }}
@@ -164,7 +169,7 @@ export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function 
             }}
           >
             {item.icon}
-            <span>{item.label}</span>
+            <span className="atom-bottom-nav-label">{item.label}</span>
           </Button>
         );
       })}

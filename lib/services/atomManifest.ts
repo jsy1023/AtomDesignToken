@@ -158,7 +158,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // `form` associates a control/button outside the <form> element
   // (modal footer, sticky submit bar) with its form by id, like the
   // native form attribute; without it the value never submits.
-  button: ['buttonType', 'form', 'name', 'disabled', 'loading', 'isIconOnly'],
+  button: ['buttonType', 'form', 'name', 'disabled', 'loading', 'isIconOnly', 'href', 'target', 'rel'],
   // Input constraints/keyboard hints: without minLength/pattern/
   // inputMode/enterKeyHint and numeric min/max/step a plan could not
   // express an OTP numeric keypad, a password minimum, or a bounded
@@ -167,17 +167,17 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // starting state of every form control. Without them an edit-form
   // plan generated blank fields and lost the saved selection.
   input: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'inputType', 'required', 'disabled', 'readOnly', 'autoFocus', 'minLength', 'maxLength', 'pattern', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'min', 'max', 'step', 'accept', 'multiple', 'clearable', 'passwordToggle', 'helperText', 'error', 'locale'],
-  textarea: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'required', 'disabled', 'readOnly', 'autoFocus', 'rows', 'minLength', 'maxLength', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'helperText', 'error', 'locale'],
-  select: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error', 'locale'],
-  combobox: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'options', 'helperText', 'error', 'locale'],
-  'date-picker': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'min', 'max', 'helperText', 'error'],
+  textarea: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'rows', 'autoResize', 'maxRows', 'minLength', 'maxLength', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'helperText', 'error', 'locale'],
+  select: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'options', 'helperText', 'error', 'locale'],
+  combobox: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'clearable', 'options', 'helperText', 'error', 'locale'],
+  'date-picker': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'min', 'max', 'clearable', 'helperText', 'error', 'locale'],
   checkbox: ['defaultChecked', 'label', 'description', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'indeterminate', 'helperText', 'error'],
   switch: ['defaultChecked', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error'],
   radio: ['defaultValue', 'name', 'form', 'aria-label', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
-  'toggle-group': ['defaultValue', 'label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
+  'toggle-group': ['defaultValue', 'label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'options', 'helperText', 'error', 'locale'],
   slider: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'disabled', 'readOnly', 'autoFocus', 'min', 'max', 'step', 'showValue', 'helperText', 'error'],
-  'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
-  rating: ['defaultValue', 'label', 'name', 'form', 'max', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error', 'locale'],
+  'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
+  rating: ['defaultValue', 'label', 'name', 'form', 'max', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale'],
   // Dialogs: title names the panel, trigger labels the built-in open
   // button — without them a plan could not say how the dialog opens.
   modal: ['title', 'trigger', 'aria-label', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
@@ -191,9 +191,11 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // `mode`/`openIds` are the plan spellings for Accordion type
   // single|multiple (plan `type` is the design type) and its initially
   // open item ids ("item-1,item-2", the ids generated from `items`).
-  accordion: ['items', 'mode', 'openIds', 'emptyText', 'locale'],
+  accordion: ['items', 'mode', 'openIds', 'emptyText', 'loading', 'loadingText', 'locale'],
   'dropdown-menu': ['trigger', 'items', 'emptyText', 'locale'],
-  pagination: ['totalPages', 'currentPage', 'aria-label', 'locale'],
+  // pageHrefTemplate ("/posts?page={page}") makes pagination real links;
+  // without it a plan page list was buttons detached from the URL.
+  pagination: ['totalPages', 'currentPage', 'pageHrefTemplate', 'aria-label', 'locale'],
   stepper: ['current', 'aria-label', 'locale'],
   progress: ['value', 'max', 'indeterminate', 'showValue', 'aria-label'],
   alert: ['title', 'description', 'live', 'locale'],
@@ -220,14 +222,14 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // the generated tab-N value); tree defaultExpandedIds is a comma
   // list of node ids from `data` ("src,docs") to start expanded.
   tabs: ['defaultValue'],
-  tree: ['data', 'selectedId', 'defaultExpandedIds', 'emptyText', 'locale'],
+  tree: ['data', 'selectedId', 'defaultExpandedIds', 'emptyText', 'loading', 'loadingText', 'locale'],
   'command-palette': ['items', 'placeholder', 'emptyText', 'loading', 'loadingText', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
   breadcrumb: ['items', 'aria-label', 'locale', 'separator'],
   'bottom-nav': ['items', 'active', 'aria-label', 'locale'],
   // Calendar range: min/max are date strings like selected, disabledDates
   // is a comma list of them ("2026-12-13,2026-12-14") — without these a
   // booking plan could not block past days or holidays.
-  calendar: ['selected', 'min', 'max', 'disabledDates', 'aria-label', 'locale'],
+  calendar: ['selected', 'min', 'max', 'disabledDates', 'name', 'form', 'required', 'clearable', 'error', 'helperText', 'aria-label', 'locale'],
   // ThemeSwitcher initial/display state: without these a plan screen
   // always started on the SSOT theme, unlabeled, with the mode badge
   // and localStorage persistence on. allowInProduction is deliberately
@@ -238,7 +240,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // generated <Table>Table</Table> — bare text inside <table>.
   // caption names the table, emptyText fills the body when rows is
   // absent, striped/hoverable are the real Table props.
-  table: ['columns', 'rows', 'caption', 'regionLabel', 'emptyText', 'striped', 'hoverable'],
+  table: ['columns', 'rows', 'caption', 'regionLabel', 'emptyText', 'loading', 'loadingText', 'locale', 'striped', 'hoverable'],
   // Round 3: Separator/Skeleton were the last display components with no
   // content props — a plan could not label a divider ("또는"), turn it
   // vertical (only the horizontal variant is registered), or size/circle
@@ -251,7 +253,9 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // stack a nav vertically, pin the navbar, or collapse the sidebar —
   // the generated layout reverted to defaults. nav/navbar/sidebar are
   // landmarks, so they take aria-label like breadcrumb/bottom-nav.
-  card: ['interactive'],
+  // href makes the card a real link (detail-page navigation); without it
+  // a plan card could only be a dead surface or a fake button.
+  card: ['interactive', 'href', 'target', 'rel', 'disabled'],
   // `as` names the semantic element (main/article/aside/…) so a plan
   // page body can be a landmark instead of always a plain div.
   container: ['as', 'gutters', 'center'],
@@ -621,7 +625,7 @@ export function validateTemplate(
         }
         checkToken(value, `${where}.props.${key}`);
         if (key === 'options' || key === 'items') {
-          const parsed = parsePlanOptions(value, key);
+          const parsed = parsePlanOptions(value, key, undefined, { allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu' });
           if (parsed.error) errors.push(`${relPath}: ${where} (${node.component}) ${parsed.error}`);
         }
         // Type IDs belong to componentType/type only; passing one as

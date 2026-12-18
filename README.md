@@ -72,6 +72,10 @@ npx atomsystem refactor
 
 # Auto-replace with semantic CSS variables
 npx atomsystem refactor --fix
+
+# Suggest the nearest semantic token (CIE Lab Delta-E) for arbitrary HEX
+# and report raw HTML tags with their @/components/ui migration hint
+npx atomsystem refactor --suggest
 ```
 
 ---
@@ -105,7 +109,7 @@ npx atomsystem add realtime-chart
 | Command | Description |
 | :--- | :--- |
 | `npx atomsystem init` | Initialize AI rules, 4-tier specs, W3C tokens, CSS, and launch onboarding |
-| `npx atomsystem refactor` | Scan for hardcoded UI literals (`--fix` to auto-rewrite) |
+| `npx atomsystem refactor` | Scan for hardcoded UI literals (`--fix` to auto-rewrite; `--suggest`/`--fix` also match arbitrary HEX to the nearest semantic token by CIE Lab Delta-E — `--fix` rewrites close matches only — and report raw `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>` with `@/components/ui` migration hints) |
 | `npx atomsystem studio` | Launch Local Studio, Code-First Preview & Project Docs (`http://localhost:4000`) |
 | `npx atomsystem skill install` | Install/sync Agent Skill for Cursor, Claude Code, and Antigravity |
 | `npx atomsystem build:tokens` | Compile `tokens/tokens.json` into `css/atom-ui.css` |
@@ -113,7 +117,7 @@ npx atomsystem add realtime-chart
 | `npx atomsystem recipe [id] [--apply] [--json]` | Purpose-first starting recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail); `--apply` installs the needed components + template, keeping existing files unless `--force` |
 | `npx atomsystem list` | List all available components and blocks |
 | `npx atomsystem manifest` | Generate the `atom.manifest.json` contract (`--check` verifies studio/project drift and `templates/*.template.json` references) |
-| `npx atomsystem mcp` | Built-in MCP server for AI agents (stdio JSON-RPC, zero-dependency): live SSOT tools — project status, components, tokens, recipes, plan validate/fix/codegen, audit — plus manifest/tokens/guidelines resources. `--print-config` prints a `.mcp.json` snippet, `--write-config` creates/merges it, `init --mcp` wires it during setup |
+| `npx atomsystem mcp` | Built-in MCP server for AI agents (stdio JSON-RPC, zero-dependency): live SSOT tools — project status, components, tokens, recipes, plan validate/fix/codegen, audit — execution tools `apply_theme` / `install_components` / `run_doctor` (all `dryRun`-capable, writes confined to the project root), workflow prompts `build_screen_from_recipe` / `audit_and_fix_hardcoding` / `switch_project_theme` (`prompts/list`, `prompts/get`), plus manifest/tokens/guidelines resources. `--print-config` prints a `.mcp.json` snippet, `--write-config` creates/merges it, `init --mcp` wires it during setup |
 | `npx atomsystem doctor [--fix] [--json]` | Self-diagnosis for an installed project: tokens/CSS presence + global CSS link, tsconfig `@/*` alias, manifest + AI-instruction drift, `.mcp.json` wiring, installed-component dependencies, WCAG AA contrast. Read-only by default; `--fix` repairs the mechanical problems (never contrast or malformed config) and re-checks |
 | `npx atomsystem ci init [--force] [--budget=<gzipKB>]` | Write `.github/workflows/atomsystem-guard.yml` so pull requests run the same gates as locally: `check`, `refactor --check`, `tokens --contrast`, `bundle --budget=30`. An existing different workflow is kept unless `--force` |
 | `npx atomsystem plan --check <file>` | Validate a composition plan against the manifest (`--code` emits React JSX / semantic HTML / Vue SFC via `--format=react|html|vue`, `--figma` dry-runs assembly, `--fix` auto-fixes safe mappings, `--diff <a> <b>` diffs two plans) |
@@ -121,6 +125,17 @@ npx atomsystem add realtime-chart
 | `npx atomsystem bundle` | Report component source/gzip sizes (`--budget=<gzipKB>` fails over budget) |
 | `npx atomsystem release --check` | Release readiness gates (version/changelog/manifest/instructions/docs/tests, `--json`) |
 | `npx atomsystem instructions` | Generate AI instruction block from manifest (`--write`, `--check`) |
+
+---
+
+## 🔭 Explore
+
+- [Themes](https://system.atomground.com/en/themes) (`/themes`) — 82 brand themes with light/dark filtering; apply one with `npx atomsystem theme --set=<id>`
+- [Recipes](https://system.atomground.com/en/recipes) (`/recipes`) — 6 purpose-first starting recipes with a live plan playground (React / HTML / Vue output)
+- [Components](https://system.atomground.com/en/components) — all 43 registered components with live previews
+- [Local Studio guide](https://system.atomground.com/en/studio) — the Figma ↔ Studio ↔ Code ↔ MCP gateway flow and `doctor` checklist
+
+Contributors: `npm run build:figma` typechecks and bundles the Figma plugin (`packages/figma-plugin`); CI runs it on every pull request.
 
 ---
 

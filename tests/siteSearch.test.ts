@@ -6,7 +6,7 @@ import { NAVIGATION_DEPTH } from '../lib/data/navigation';
 import { INITIAL_STUDIO_THEMES } from '../lib/data/themeData';
 import { RECIPES } from '../lib/services/recipes';
 import { buildSiteSearchEntries } from '../lib/data/siteSearch';
-import { mcpConfigSnippetText } from '../lib/data/studioGuideCopy';
+import { getStudioGuideCopy, mcpConfigSnippetText } from '../lib/data/studioGuideCopy';
 import { mcpConfigSnippet } from '../src/mcp/tools';
 
 const labels = {
@@ -58,5 +58,30 @@ describe('global Cmd+K site search index', () => {
     expect(studio).toContain('mcpConfigSnippetText');
     // The /studio copy block must match `atomsystem mcp --print-config`.
     expect(JSON.parse(mcpConfigSnippetText)).toEqual(mcpConfigSnippet());
+    // Sprint 3: 4-direction gateway flow + doctor checklist.
+    expect(studio).toContain('studio-gateway-flow');
+    expect(studio).toContain('studio-doctor-checklist');
+    expect(studio).toContain('doctor-command-copy');
+    expect(studio).not.toMatch(/shadow-(xs|sm|md|lg|xl|2xl|inner)/);
+  });
+
+  it('studio doctor checklist mirrors the six doctor checks in ko/en/ja', () => {
+    const expected = [
+      'tokens-css', 'tsconfig-alias', 'manifest-drift',
+      'mcp-config', 'component-deps', 'contrast',
+    ];
+    for (const locale of ['ko', 'en', 'ja']) {
+      const copy = getStudioGuideCopy(locale);
+      expect(copy.gatewayNodes, locale).toHaveLength(4);
+      expect(copy.doctorItems.map((item) => item.id), locale).toEqual(expected);
+      for (const item of copy.doctorItems) {
+        expect(item.label.length, `${locale}:${item.id}`).toBeGreaterThan(0);
+        expect(item.desc.length, `${locale}:${item.id}`).toBeGreaterThan(0);
+      }
+      expect(
+        copy.cliCheatsheet.some((row) => row.command.includes('doctor')),
+        locale,
+      ).toBe(true);
+    }
   });
 });

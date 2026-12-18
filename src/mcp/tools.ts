@@ -17,7 +17,19 @@ import { loadProjectRegistry } from '../../lib/services/studioRegistryServer';
 import { aiInstructionsStatus, renderAiInstructions } from '../../lib/services/aiInstructions';
 import { buildComponentExamples } from '../../lib/services/componentExamples';
 import { buildComponentTokenUsage } from '../../lib/services/componentTokenUsage';
-import { COMPONENT_DEPS, transitiveComponentDeps } from '../../lib/services/componentDeps';
+import {
+  BLOCK_MAP,
+  COMPONENT_DEPS,
+  COMPONENT_MAP,
+  resolveAddName,
+  supportModuleImports,
+  transitiveComponentDeps,
+} from '../../lib/services/componentDeps';
+import { runDoctor, runDoctorChecks } from '../../lib/services/doctor';
+import { ensureLocalCssLinked } from '../cssLinker';
+import { installUiComponent } from '../commands/add';
+import { PKG_ROOT, refreshManifest } from '../commands/context';
+import { applyGatewayTheme } from '../studioGateway';
 import { RECIPES, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../lib/services/recipes';
 import { searchStudioTokens } from '../../lib/services/studioTokenSearch';
 import { auditTokenUsage } from '../../lib/services/tokenAudit';
@@ -91,6 +103,101 @@ function requirePlan(args: Record<string, unknown>): unknown {
   return args.plan;
 }
 
+
+// ---------------------------------------------------------------------------
+// Execution tools (Sprint 4). Writes are confined to the project root the
+// server was started for: every target path is resolved and checked
+// lexically AND through symlinks (nearest existing ancestor), so neither
+// "../" escapes, absolute outside paths, nor a symlinked directory inside
+// the project can redirect a write outside it. dryRun previews the exact
+// files/ids without touching disk. Engine chatter (install/refresh logs)
+// is captured instead of printed: stdout is protocol-only.
+// ---------------------------------------------------------------------------
+
+export function assertPathInsideProject(root: string, candidate: string, label: string): string {
+  const resolvedRoot = path.resolve(root);
+  const resolved = path.resolve(resolvedRoot, candidate);
+  const inside = (base: string, target: string) =>
+    target === base || target.startsWith(`${base}${path.sep}`);
+  if (!inside(resolvedRoot, resolved)) {
+    throw new McpToolError(`"${label}" must stay inside the project directory (${resolvedRoot}).`);
+  }
+  // Symlink escape: the nearest existing ancestor must also resolve inside.
+  let ancestor = resolved;
+  while (!fs.existsSync(ancestor) && ancestor !== resolvedRoot) {
+    ancestor = path.dirname(ancestor);
+  }
+  try {
+    const realRoot = fs.realpathSync(resolvedRoot);
+    const realAncestor = fs.realpathSync(ancestor);
+    if (!inside(realRoot, realAncestor)) {
+      throw new McpToolError(`"${label}" resolves outside the project directory through a symlink.`);
+    }
+  } catch (err) {
+    if (err instanceof McpToolError) throw err;
+    // Root itself missing/unreadable: the lexical check above already ran.
+  }
+  return resolved;
+}
+
+/** Optional targetDir arg -> guarded absolute project (sub)root. */
+function targetRoot(project: McpProject, args: Record<string, unknown>): string {
+  const targetDir = optionalString(args, 'targetDir');
+  if (!targetDir) return project.cwd;
+  const resolved = assertPathInsideProject(project.cwd, targetDir, 'targetDir');
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+    throw new McpToolError(`"targetDir" is not an existing directory inside the project: ${targetDir}`);
+  }
+  return resolved;
+}
+
+function quiet<T>(fn: () => T): { result: T; log: string[] } {
+  const log: string[] = [];
+  const original = console.log;
+  console.log = (...parts: unknown[]) => {
+    log.push(parts.map((part) => String(part)).join(' '));
+  };
+  try {
+    return { result: fn(), log };
+  } finally {
+    console.log = original;
+  }
+}
+
+interface ThemePresetInfo {
+  id: string;
+  name: string;
+  mode: string;
+}
+
+function themePresets(
+  project: McpProject,
+  root: string = project.cwd,
+): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
+  // A nested targetDir project has its own SSOT: read its tokens.json,
+  // not the MCP server startup root's, or presets/active id mismatch.
+  let rootTokens: unknown = project.tokens;
+  if (path.resolve(root) !== path.resolve(project.cwd)) {
+    try {
+      rootTokens = JSON.parse(fs.readFileSync(path.join(root, 'tokens', 'tokens.json'), 'utf-8'));
+    } catch {
+      rootTokens = null;
+    }
+  }
+  const tokens = rootTokens as
+    | { theme?: { activeThemeId?: unknown; presets?: Record<string, { name?: unknown; mode?: unknown }> } }
+    | null;
+  const presets = Object.entries(tokens?.theme?.presets ?? {}).map(([id, preset]) => ({
+    id,
+    name: typeof preset?.name === 'string' ? preset.name : id,
+    mode: typeof preset?.mode === 'string' ? preset.mode : 'light',
+  }));
+  return {
+    activeThemeId: typeof tokens?.theme?.activeThemeId === 'string' ? tokens.theme.activeThemeId : null,
+    presets,
+  };
+}
+
 type ToolHandler = (project: McpProject, args: Record<string, unknown>) => unknown;
 
 const handlers: Record<string, ToolHandler> = {
@@ -111,6 +218,8 @@ const handlers: Record<string, ToolHandler> = {
       aiInstructionsInSync: ai.inSync,
       aiInstructions: ai.files,
       studioDefaultUrl: `http://localhost:${project.manifest.studio.port}`,
+      activeThemeId: themePresets(project).activeThemeId,
+      themePresets: themePresets(project).presets,
     };
   },
 
@@ -322,7 +431,12 @@ const handlers: Record<string, ToolHandler> = {
       throw new McpToolError('"targetDir" must stay inside the project directory.');
     }
     const refactor = fs.existsSync(scanRoot)
-      ? scanAndRefactorDirectory(scanRoot, { fix: false })
+      ? scanAndRefactorDirectory(scanRoot, {
+          fix: false,
+          suggest: true,
+          rawHtmlHints: true,
+          tokensDoc: project.tokens,
+        })
       : { scannedFiles: 0, totalMatches: 0, fixedFiles: 0, matches: [] };
     const contrast = auditTokenContrast(project.tokens);
     const tokenAudit = auditTokenUsage(project.manifest);
@@ -345,6 +459,170 @@ const handlers: Record<string, ToolHandler> = {
       },
       manifestDrift: drift,
     };
+  },
+
+  apply_theme(project, args) {
+    const themeId = requireString(args, 'themeId');
+    const dryRun = args.dryRun === true;
+    const root = targetRoot(project, args);
+    const { activeThemeId, presets } = themePresets(project, root);
+    const preset = presets.find((p) => p.id === themeId);
+    if (!preset) {
+      throw new McpToolError(
+        `Unknown theme preset "${themeId}". ${presets.length} presets are registered in tokens/tokens.json (see get_project_status themePresets).`,
+      );
+    }
+    const wouldWrite = [
+      'tokens/tokens.json',
+      'css/tokens.css',
+      'css/atom-ui.css',
+      'atom.manifest.json',
+      'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
+    ];
+    // Symlink-escape guard on every write destination (files and their
+    // parents), not just the selected root directory.
+    for (const rel of [
+      'tokens/tokens.json',
+      'css/tokens.css',
+      'css/atom-ui.css',
+      'atom.manifest.json',
+      'AGENTS.md',
+      'CLAUDE.md',
+      'GEMINI.md',
+      '.cursorrules',
+    ]) {
+      assertPathInsideProject(root, rel, rel);
+    }
+    if (dryRun) {
+      return { dryRun: true, themeId, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite };
+    }
+    const { result, log } = quiet(() => applyGatewayTheme(root, themeId));
+    return {
+      dryRun: false,
+      themeId: result.themeId,
+      name: result.name,
+      mode: result.mode,
+      previousThemeId: activeThemeId,
+      wrote: wouldWrite,
+      manifestDriftOk: result.status.ssot.driftOk,
+      contentHash: result.status.ssot.contentHash,
+      doctor: {
+        pass: result.status.doctor.pass,
+        warn: result.status.doctor.warn,
+        fail: result.status.doctor.fail,
+      },
+      log,
+    };
+  },
+
+  install_components(project, args) {
+    const dryRun = args.dryRun === true;
+    const force = args.force === true;
+    const root = targetRoot(project, args);
+    if (!Array.isArray(args.ids) || args.ids.length === 0) {
+      throw new McpToolError('"ids" is required and must be a non-empty array of component ids.');
+    }
+    const requested: string[] = [];
+    for (const raw of args.ids) {
+      if (typeof raw !== 'string' || !raw.trim()) {
+        throw new McpToolError('"ids" must contain only non-empty component id strings.');
+      }
+      const resolved = resolveAddName(raw);
+      if (!resolved || !COMPONENT_MAP[resolved.name]) {
+        const isBlock = resolved ? !!BLOCK_MAP[resolved.name] : false;
+        throw new McpToolError(
+          isBlock
+            ? `"${raw}" is a block, not a component; install it with: npx atomsystem add ${resolved!.name}`
+            : `Unknown component "${raw}". Registered ids: ${Object.keys(COMPONENT_MAP).sort().join(', ')}`,
+        );
+      }
+      if (!requested.includes(resolved.name)) requested.push(resolved.name);
+    }
+    const { installOrder } = transitiveComponentDeps(requested);
+    const uiDir = assertPathInsideProject(root, path.join('components', 'ui'), 'components/ui');
+    const statusOf = (id: string) =>
+      fs.existsSync(path.join(uiDir, COMPONENT_MAP[id])) ? 'exists' : 'missing';
+    const plan = installOrder.map((id) => ({
+      id,
+      file: `components/ui/${COMPONENT_MAP[id]}`,
+      before: statusOf(id),
+      action: statusOf(id) === 'missing' ? 'install' : force ? 'overwrite' : 'keep',
+    }));
+    for (const entry of plan) {
+      assertPathInsideProject(root, entry.file, entry.file);
+    }
+    assertPathInsideProject(root, 'components/ui/index.ts', 'components/ui/index.ts');
+    assertPathInsideProject(root, 'atom.manifest.json', 'atom.manifest.json');
+    if (dryRun) {
+      const supportFiles = new Set<string>();
+      for (const id of installOrder) {
+        try {
+          const code = fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', COMPONENT_MAP[id]), 'utf-8');
+          for (const support of supportModuleImports(code)) supportFiles.add(`components/ui/${support}`);
+        } catch {
+          // Source unreadable: component file itself is still listed.
+        }
+      }
+      const wouldWrite = [
+        ...plan.filter((p) => p.action !== 'keep').map((p) => p.file),
+        ...[...supportFiles].sort(),
+        'components/ui/index.ts',
+        'atom.manifest.json',
+        'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
+      ];
+      return { dryRun: true, requested, installOrder, plan, wouldWrite };
+    }
+    const visited = new Set<string>();
+    const { log } = quiet(() => {
+      for (const id of requested) installUiComponent(root, id, visited, force);
+      refreshManifest(root);
+    });
+    return {
+      dryRun: false,
+      requested,
+      installed: plan.filter((p) => p.action === 'install').map((p) => p.id),
+      overwritten: plan.filter((p) => p.action === 'overwrite').map((p) => p.id),
+      kept: plan.filter((p) => p.action === 'keep').map((p) => p.id),
+      files: plan.map((p) => p.file),
+      manifestRefreshed: true,
+      log,
+    };
+  },
+
+  run_doctor(project, args) {
+    const fix = args.fix === true;
+    const dryRun = args.dryRun === true;
+    const root = targetRoot(project, args);
+    if (!fix || dryRun) {
+      const checks = runDoctorChecks(root);
+      const summary = {
+        pass: checks.filter((c) => c.status === 'pass').length,
+        warn: checks.filter((c) => c.status === 'warn').length,
+        fail: checks.filter((c) => c.status === 'fail').length,
+      };
+      return {
+        cwd: root,
+        dryRun,
+        fix: false,
+        ok: summary.fail === 0,
+        checks,
+        summary,
+        fixed: [],
+        wouldFix: checks.filter((c) => c.status !== 'pass' && c.fixable).map((c) => c.id),
+      };
+    }
+    const { result, log } = quiet(() =>
+      runDoctor(root, {
+        fix: true,
+        fixers: {
+          pkgRoot: PKG_ROOT,
+          linkCss: ensureLocalCssLinked,
+          writeMcpConfig,
+          installComponent: (dir, id) => installUiComponent(dir, id),
+        },
+      }),
+    );
+    return { ...result, dryRun: false, fix: true, log };
   },
 };
 
@@ -432,6 +710,41 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     description: 'Audit the project: hardcoded color/spacing matches, WCAG AA contrast violations, unused tokens, and manifest drift.',
     inputSchema: objectSchema({
       targetDir: stringProp('Optional subdirectory (relative to the project) to scan for hardcoding.'),
+    }),
+  },
+
+  {
+    name: 'apply_theme',
+    description: 'Apply a theme preset from tokens/tokens.json to the local project: recompiles css/atom-ui.css and resyncs manifest + AI instructions (applyGatewayTheme). dryRun previews without writing. Writes stay inside the project root.',
+    inputSchema: objectSchema(
+      {
+        themeId: stringProp('Theme preset id (see get_project_status themePresets).'),
+        dryRun: { type: 'boolean', description: 'Preview only; write nothing.' },
+        targetDir: stringProp('Optional project subdirectory (relative, must stay inside the project).'),
+      },
+      ['themeId'],
+    ),
+  },
+  {
+    name: 'install_components',
+    description: 'Install registered components (+ transitive dependencies) into components/ui and resync manifest + AI instructions. Existing files are kept unless force. dryRun previews without writing. Writes stay inside the project root.',
+    inputSchema: objectSchema(
+      {
+        ids: { type: 'array', items: { type: 'string' }, description: 'Registered component ids, e.g. ["button", "input"].' },
+        force: { type: 'boolean', description: 'Overwrite existing component files.' },
+        dryRun: { type: 'boolean', description: 'Preview only; write nothing.' },
+        targetDir: stringProp('Optional project subdirectory (relative, must stay inside the project).'),
+      },
+      ['ids'],
+    ),
+  },
+  {
+    name: 'run_doctor',
+    description: 'Run the project doctor (SSOT/CSS link, tsconfig alias, manifest/AI drift, .mcp.json, component deps, WCAG contrast) as structured JSON. fix applies mechanical repairs; dryRun with fix reports wouldFix without writing.',
+    inputSchema: objectSchema({
+      fix: { type: 'boolean', description: 'Apply mechanical repairs, then re-check.' },
+      dryRun: { type: 'boolean', description: 'With fix: report what would be repaired, write nothing.' },
+      targetDir: stringProp('Optional project subdirectory (relative, must stay inside the project).'),
     }),
   },
 ];

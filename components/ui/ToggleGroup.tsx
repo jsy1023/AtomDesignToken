@@ -4,10 +4,11 @@ import { nextEnabledNavIndex } from './keyboardNav';
 import { useFormReset } from './formReset';
 import { fieldFocusHandlers } from './fieldFocus';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 export interface ToggleGroupOption { value: string; label: string; disabled?: boolean; }
-export interface ToggleGroupProps extends DataAttrs { /** Anchor id on the radiogroup (external label / error-summary link). */ id?: string; options: ToggleGroupOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; disabled?: boolean; size?: 'sm' | 'md'; label?: string; name?: string; /** Id of the form this control submits with from outside the <form> element, like native form. */ form?: string; className?: string; 'aria-describedby'?: string; /** Validation message shown under the group; marks it aria-invalid. */ error?: string; /** Hint shown under the group when there is no error. */ helperText?: string; /** Required choice: group aria-required. */ required?: boolean; /** Focus the tabbable option (checked, else first enabled) on mount. */ autoFocus?: boolean; /** Read-only confirmation choice: focusable and submitted, arrows move focus only, selection cannot change. Unlike disabled. */ readOnly?: boolean; /** Fires when focus enters the group. */ onFocus?: () => void; /** Fires when focus leaves the whole group — validate on blur here. */ onBlur?: () => void; }
+export interface ToggleGroupProps extends DataAttrs { /** Anchor id on the radiogroup (external label / error-summary link). */ id?: string; options: ToggleGroupOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; disabled?: boolean; size?: 'sm' | 'md'; label?: string; name?: string; /** Id of the form this control submits with from outside the <form> element, like native form. */ form?: string; className?: string; 'aria-describedby'?: string; /** Validation message shown under the group; marks it aria-invalid. */ error?: string; /** Hint shown under the group when there is no error. */ helperText?: string; /** Required choice: group aria-required. */ required?: boolean; /** Focus the tabbable option (checked, else first enabled) on mount. */ autoFocus?: boolean; /** Read-only confirmation choice: focusable and submitted, arrows move focus only, selection cannot change. Unlike disabled. */ readOnly?: boolean; /** Fires when focus enters the group. */ onFocus?: () => void; /** Fires when focus leaves the whole group — validate on blur here. */ onBlur?: () => void; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; /** Show a clear (×) button while a segment is selected, back to no selection (filter bars). */ clearable?: boolean; /** Fires after clearing via the clear button (onChange('') also fires). */ onClear?: () => void; }
 // Ref forwards to the tabbable option button (focus-first-error contract).
-export const ToggleGroup = React.forwardRef<HTMLButtonElement, ToggleGroupProps>(function ToggleGroup({ id, options, value, defaultValue, onChange, disabled = false, size = 'md', label, name, form, className = '', 'aria-describedby': ariaDescribedBy, error, helperText, required, autoFocus, readOnly, onFocus, onBlur, ...rest }, ref) {
+export const ToggleGroup = React.forwardRef<HTMLButtonElement, ToggleGroupProps>(function ToggleGroup({ id, options, value, defaultValue, onChange, disabled = false, size = 'md', label, name, form, className = '', 'aria-describedby': ariaDescribedBy, error, helperText, required, autoFocus, readOnly, onFocus, onBlur, locale, clearable, onClear, ...rest }, ref) {
   const groupRef = useRef<HTMLDivElement>(null);
   // Unconditional: a conditional useId changes the hook count when an
   // error appears after validation and React unmounts the form.
@@ -22,6 +23,12 @@ export const ToggleGroup = React.forwardRef<HTMLButtonElement, ToggleGroupProps>
     if (readOnly) return;
     if (value === undefined) setUncontrolledValue(next);
     onChange?.(next);
+  };
+  const clearSelection = () => {
+    if (readOnly || disabled) return;
+    if (value === undefined) setUncontrolledValue(undefined);
+    onChange?.('');
+    onClear?.();
   };
   useFormReset(groupRef, () => {
     if (value === undefined) setUncontrolledValue(defaultValue);
@@ -51,6 +58,9 @@ export const ToggleGroup = React.forwardRef<HTMLButtonElement, ToggleGroupProps>
           onKeyDown={(e) => onKeyDown(e, i)}
           onClick={() => select(opt.value)}>{opt.label}</button>
       ))}
+      {clearable && currentValue && !disabled && !readOnly && (
+        <button type="button" className="atom-field-action" aria-label={atomLabels(locale).clearSelection} onClick={clearSelection}><span aria-hidden="true">×</span></button>
+      )}
     </div>
   );
   if (!error && !helperText) return group;

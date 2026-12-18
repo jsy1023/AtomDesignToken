@@ -16,6 +16,12 @@ export interface PlanOption {
       per-item disabled state; without this spelling generated screens
       silently made unavailable choices tappable again. */
   disabled?: boolean;
+  /** Navigation items only (BottomNav, DropdownMenu), written as a
+      third segment: "home:홈:/". Items without URLs cannot be
+      middle-clicked, link-copied, or crawled; only components whose
+      items are real navigation opt in, so labels elsewhere may keep
+      their colons. */
+  href?: string;
 }
 
 export const PLAN_OPTIONS_EXAMPLE = 'ko:한국어, ja:일본어';
@@ -24,6 +30,7 @@ export function parsePlanOptions(
   value: unknown,
   noun = 'options',
   example = PLAN_OPTIONS_EXAMPLE,
+  opts?: { allowHref?: boolean },
 ): { options: PlanOption[]; error: null } | { options: null; error: string } {
   if (typeof value !== 'string' || !value.trim()) {
     return { options: null, error: `${noun} must be a non-empty string like "${example}"` };
@@ -39,7 +46,20 @@ export function parsePlanOptions(
     const entry = disabled ? trimmed.slice('disabled:'.length).trim() : trimmed;
     const colon = entry.indexOf(':');
     const optionValue = (colon === -1 ? entry : entry.slice(0, colon)).trim();
-    const label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
+    let label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
+    let href: string | undefined;
+    if (opts?.allowHref && colon !== -1) {
+      // "home:홈:/search" — href is everything after the second colon,
+      // so "https://…" keeps its own colon intact.
+      const hrefColon = label.indexOf(':');
+      if (hrefColon !== -1) {
+        href = label.slice(hrefColon + 1).trim();
+        label = label.slice(0, hrefColon).trim();
+        if (!href || /\s/.test(href)) {
+          return { options: null, error: `${noun} entry "${trimmed}" has an empty or spaced href; write "home:홈:/" or drop the last colon` };
+        }
+      }
+    }
     if (!optionValue || !label) {
       return { options: null, error: `${noun} entry "${trimmed}" needs both sides of the colon, like "${example.split(',')[0].trim()}"` };
     }
@@ -47,7 +67,12 @@ export function parsePlanOptions(
       return { options: null, error: `${noun} repeats "${optionValue}"; each entry needs a distinct value` };
     }
     seen.add(optionValue);
-    options.push(disabled ? { value: optionValue, label, disabled: true } : { value: optionValue, label });
+    options.push({
+      value: optionValue,
+      label,
+      ...(disabled ? { disabled: true } : {}),
+      ...(href ? { href } : {}),
+    });
   }
   return { options, error: null };
 }

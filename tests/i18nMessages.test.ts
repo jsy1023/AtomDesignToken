@@ -18,10 +18,12 @@ describe('i18n messages (header/home)', () => {
   });
   it('header and home hero read from messages, not locale ternaries', () => {
     const header = fs.readFileSync(path.join(root, 'components/Header.tsx'), 'utf8');
-    const home = fs.readFileSync(path.join(root, 'app/[locale]/page.tsx'), 'utf8');
+    const home = fs.readdirSync(path.join(root, 'components/home'))
+      .map((f) => fs.readFileSync(path.join(root, 'components/home', f), 'utf8')).join('\n');
     expect(header).toContain("t('common.starOnGitHub'");
     expect(header).not.toContain('GitHub에서 Star');
-    expect(home).toContain("t('home.countsBadge')");
+    // counts are computed from registries, not a hardcoded badge string
+    expect(home).toContain('stats.components');
     expect(home).toContain("t('home.directory.studioDesc')");
     expect(home).not.toContain('36種');
   });
@@ -33,12 +35,17 @@ describe('mobile menu + studio entry', () => {
     const header = fs.readFileSync(path.join(root, 'components/Header.tsx'), 'utf8');
     expect(navbar).toContain('aria-expanded={isOpen}');
     expect(header).toContain('aria-controls="mobile-menu"');
+    // Sprint 2 header diet: no CLI copy button, compact language dropdown
+    expect(header).not.toContain('npx atomsystem init');
+    expect(header).toContain('data-testid="language-switcher"');
+    expect(header).toContain('lang-btn-${l.code}');
     expect(header).toContain("e.key === 'Escape'");
-    expect(header).toContain('hidden sm:flex'); // star link off xs: no header overflow
+    expect(header).toContain('hidden xl:flex'); // star link off small screens: no header overflow
   });
   it('homepage hero has copyable studio command with localhost:4000', () => {
-    const home = fs.readFileSync(path.join(root, 'app/[locale]/page.tsx'), 'utf8');
-    expect(home).toContain("copyCommand('npx atomsystem studio')");
+    const home = fs.readdirSync(path.join(root, 'components/home'))
+      .map((f) => fs.readFileSync(path.join(root, 'components/home', f), 'utf8')).join('\n');
+    expect(home).toContain("command: 'npx atomsystem studio'");
     expect(home).toContain('localhost:4000');
   });
 });

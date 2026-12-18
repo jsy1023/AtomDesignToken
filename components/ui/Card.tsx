@@ -1,27 +1,64 @@
 import React from 'react';
+import { safeLinkRel } from './linkAttrs';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
   variable?: string;
+  /** Navigation card (product/article → detail): renders an <a> with card
+   * styling instead of a div, so middle-click, open-in-new-tab and
+   * copy-link work and assistive tech announces a link, not a button.
+   * Implies interactive styling. Disabled links drop href and leave the
+   * tab order. */
+  href?: string;
+  /** Link target (e.g. '_blank' for external pages). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
+  /** Inert card (e.g. a not-yet-available product): no navigation, no
+   * activation, aria-disabled for assistive tech. */
+  disabled?: boolean;
 }
 
-export const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ interactive = false, variable = 'elevated', className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
+export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardProps>(
+  ({ interactive = false, variable = 'elevated', href, target, rel, disabled = false, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
+    const isInteractive = interactive || href !== undefined;
+    const cardClassName = `atom-card ${isInteractive && !disabled ? 'atom-card-interactive' : ''} atom-card--${variable} ${className}`;
+    if (href !== undefined) {
+      return (
+        <a
+          ref={ref as React.Ref<HTMLAnchorElement>}
+          href={disabled ? undefined : href}
+          target={disabled ? undefined : target}
+          rel={disabled ? undefined : safeLinkRel(target, rel)}
+          data-component="card"
+          data-variable={variable}
+          className={cardClassName}
+          role={role}
+          tabIndex={disabled ? -1 : tabIndex}
+          aria-disabled={disabled || undefined}
+          onClick={disabled ? (e) => e.preventDefault() : (onClick as React.MouseEventHandler<HTMLAnchorElement> | undefined)}
+          onKeyDown={onKeyDown as React.KeyboardEventHandler<HTMLAnchorElement> | undefined}
+          {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
+          {children}
+        </a>
+      );
+    }
     // An interactive card with a click handler is a button for keyboard
     // and screen-reader users too, not a mouse-only div: the CSS already
     // ships a :focus-visible outline for .atom-card-interactive, but a
     // plain div is never focusable so it could never show. Interactive
     // without onClick stays a hover-only surface (no fake button).
-    const activatable = interactive && !!onClick;
+    const activatable = interactive && !!onClick && !disabled;
     return (
       <div
-        ref={ref}
+        ref={ref as React.Ref<HTMLDivElement>}
         data-component="card"
         data-variable={variable}
-        className={`atom-card ${interactive ? 'atom-card-interactive' : ''} atom-card--${variable} ${className}`}
+        className={cardClassName}
         role={role ?? (activatable ? 'button' : undefined)}
         tabIndex={tabIndex ?? (activatable ? 0 : undefined)}
-        onClick={onClick}
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? undefined : onClick}
         onKeyDown={
           activatable
             ? (e) => {

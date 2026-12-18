@@ -29,9 +29,9 @@
     "siteSearchEmpty": "No results"
   },
   "home": {
-    "heroTitle": "Zero-Hardcoding Design Tokens\n& Agentic UI Package",
-    "heroSubtitle": "One command sets up W3C DTCG tokens, zero-runtime CSS, 43 UI components, and AI coding rules (AGENTS.md, CLAUDE.md, .cursorrules) so humans and AI build from a single source of truth.",
-    "getStarted": "Get Started in 3 Mins",
+    "heroTitle": "The one design gateway\nthat stops AI hardcoding.",
+    "heroSubtitle": "One tokens.json keeps Figma, the local Studio, React/HTML/Vue code, and MCP AI in sync.",
+    "getStarted": "Quick start",
     "principlesTitle": "Design Principles",
     "principlesDesc": "6 core architectural standards including Single Source of Truth (SSOT), zero runtime overhead, and 3-tier layering.",
     "principlesLink": "View Principles",
@@ -56,11 +56,11 @@
     "guideTitle": "Library Usage Guide",
     "guideDesc": "Practical instructions for sharing and building tokens across React, Vue, and Vanilla HTML without lock-in.",
     "guideLink": "View Guide",
-    "countsBadge": "43 components · 156 tokens · 7 blocks",
+    "countsBadge": "Components · Tokens · Blocks",
     "browseComponents": "Browse Components",
     "usageVideoLabel": "atomsystem usage video",
     "usageCaption": "Real CLI run: init --mcp → studio → recipe / MCP",
-    "viewComponents": "View 43 Components",
+    "viewComponents": "View Components",
     "studioPreviewTitle": "Live Token Theme Preview",
     "studioPreviewDesc": "Change brand color and radius below to update CSS variables across the docs. In your own project, run {command} for the full GUI.",
     "studioGuideLink": "Local Studio Guide",
@@ -114,6 +114,70 @@
       "patternsDesc": "Verified workflows & anti-pattern checks",
       "studioTitle": "Local Studio",
       "studioDesc": "npx atomsystem studio → edit tokens visually at localhost:4000"
+    },
+    "spec": {
+      "meta": "FIGMA ↔ STUDIO ↔ MCP",
+      "xray": "Token X-Ray",
+      "xrayHint": "Show token labels",
+      "specComponents": "Components",
+      "specThemes": "Theme presets",
+      "specRuntime": "Runtime",
+      "specTokens": "Tokens",
+      "consoleTitle": "Gateway console",
+      "videoTab": "Demo video",
+      "toolCall": "MCP Tool Call",
+      "ssot": "SSOT",
+      "output": "Live component output",
+      "promptLogin": "Build a login screen",
+      "promptTheme": "Switch to the Stripe theme",
+      "promptAudit": "Audit for hardcoding",
+      "loginTitle": "Sign in",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "remember": "Remember me",
+      "themeApplied": "Theme applied",
+      "themeNote": "Only token values change; component code stays untouched.",
+      "auditPass": "Audit passed",
+      "auditNote": "0 hardcoded values · 0 raw HTML · contrast AA pass",
+      "auditIndex": "01 / ZERO-HARDCODING",
+      "auditTitle": "Same screen, different result",
+      "auditDesc": "Left: the hardcoded output AI usually produces. Right: MCP-validated code and its live rendering.",
+      "without": "Without AtomSystem",
+      "with": "With AtomSystem MCP",
+      "auditFailBadge": "Hardcoded 5 · Raw HTML 3 · Contrast FAIL",
+      "auditPassBadge": "Hardcoded 0 · Raw HTML 0 · WCAG AA PASS",
+      "workIndex": "02 / ONE TOKEN, ANY BRAND",
+      "workTitle": "Change one token, change the brand",
+      "workDesc": "Pick a theme. The block code stays the same; only semantic tokens swap.",
+      "allThemes": "View all themes",
+      "radius": "Radius",
+      "mode": "Light / Dark",
+      "defaultTheme": "Default",
+      "copyAdd": "Copy add command",
+      "copyTheme": "Copy theme command",
+      "tokenCopied": "Copied",
+      "gateIndex": "03 / THE LOCAL GATEWAY",
+      "gateTitle": "Starts local, stays local",
+      "gateDesc": "Studio and Figma sync are local-only. The public site is for exploring and trying.",
+      "step1Title": "Init & MCP",
+      "step1Desc": ".mcp.json, atom.manifest.json, and AI rules are set up automatically.",
+      "step2Title": "Studio ↔ Figma",
+      "step2Desc": "Edit tokens at localhost:4000 and sync both ways with Figma, with drift checks.",
+      "step3Title": "Assemble & Ship",
+      "step3Desc": "React, HTML, and Vue code is generated only from validated plans.",
+      "dirIndex": "04 / SYSTEM DIRECTORY",
+      "dirTitle": "System directory",
+      "dirDesc": "Jump straight to what you need.",
+      "themesTitle": "Themes",
+      "themesDesc": "Apply and compare every preset live",
+      "recipesTitle": "Recipes",
+      "recipesDesc": "Purpose-first screen assembly recipes",
+      "closingTitle": "Connect your project now",
+      "closingDesc": "One command sets up tokens, components, and MCP.",
+      "footerTagline": "AtomSystem — Single Source of Truth for Design Tokens & UI",
+      "copyCommand": "Copy command",
+      "copied": "Copied"
     }
   },
   "nav": {
@@ -1226,7 +1290,13 @@
     "downloadCssLabel": "Download atom-ui.css for {name}",
     "sampleTitle": "Mini app preview",
     "sampleBody": "Surface, text, and primary colors rendered from real token values.",
-    "sampleAction": "Get started"
+    "sampleAction": "Get started",
+    "modeLabel": "Theme mode",
+    "modes": {
+      "all": "All",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "recipes": {
     "title": "Recipes — Purpose-first starting screens",
@@ -1251,15 +1321,16 @@
     "mcpTitle": "Assemble with an AI agent (MCP)",
     "playground": {
       "title": "Plan playground",
-      "description": "Edit the plan.json directly. It is validated immediately against the registered component and token rules, and React code is generated only from a plan that passes — the same validation an AI agent gets over MCP.",
+      "description": "Edit the plan.json directly. It validates instantly against the registered component and token rules; only a passing plan generates React, HTML, or Vue code and updates the live preview — the same validation an AI agent gets over MCP.",
       "planLabel": "plan.json",
       "valid": "Valid · {count} nodes",
       "invalid": "Validation failed",
       "fix": "Safe auto-fix",
       "reset": "Reset to the selected recipe",
-      "generatedCode": "Generated React code",
+      "generatedCode": "Generated code",
       "fixApplied": "Auto-fixed {count} item(s).",
-      "noFix": "Nothing here can be fixed automatically."
+      "noFix": "Nothing here can be fixed automatically.",
+      "previewTitle": "Live preview"
     },
     "items": {
       "login": {
@@ -1292,6 +1363,8 @@
         "goal": "Build a mobile screen with an input form, a bottom confirm action, and bottom navigation",
         "when": "Starting a mobile detail entry or edit screen"
       }
-    }
+    },
+    "formatLabel": "Code format",
+    "copyCodeLabel": "Copy generated code"
   }
 }

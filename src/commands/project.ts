@@ -38,11 +38,15 @@ export function handleRefactor() {
   const cwd = process.cwd();
   const shouldFix = args.includes('--fix');
   const shouldCheck = args.includes('--check');
+  // v2: --suggest (and --fix) also match arbitrary hex to the nearest
+  // semantic token by Delta-E and report raw HTML migration hints.
+  // Plain --check keeps fixed-table semantics so the CI gate is unchanged.
+  const shouldSuggest = args.includes('--suggest') || shouldFix;
   const targetDirs = args.filter((a) => !a.startsWith('--') && a !== 'refactor');
   const scanDirs = targetDirs.length > 0 ? targetDirs : ['app', 'components', 'css', 'lib'];
 
   console.log('\n🔍 AtomSystem Zero-Hardcoding Refactor Engine');
-  console.log(`Mode: ${shouldFix ? '⚡ FIX (Automatic Token Replacement)' : '👀 DRY RUN (Scan & Report Only)'}`);
+  console.log(`Mode: ${shouldFix ? '⚡ FIX (Automatic Token Replacement)' : shouldSuggest ? '💡 SUGGEST (Nearest Semantic Token + Raw HTML Hints)' : '👀 DRY RUN (Scan & Report Only)'}`);
   console.log(`Target Directories: ${scanDirs.join(', ')}\n`);
 
   let grandScanned = 0;
@@ -53,7 +57,12 @@ export function handleRefactor() {
     const fullDir = path.resolve(cwd, dirName);
     if (!fs.existsSync(fullDir)) return;
 
-    const report = scanAndRefactorDirectory(fullDir, { fix: shouldFix });
+    const report = scanAndRefactorDirectory(fullDir, {
+      fix: shouldFix,
+      suggest: shouldSuggest,
+      rawHtmlHints: shouldSuggest,
+      tokensPath: path.join(cwd, 'tokens', 'tokens.json'),
+    });
     grandScanned += report.scannedFiles;
     grandMatches += report.totalMatches;
     grandFixed += report.fixedFiles;
@@ -64,6 +73,7 @@ export function handleRefactor() {
       const previewMatches = report.matches.slice(0, 15);
       previewMatches.forEach((m) => {
         console.log(`   ${m.file}:${m.line} -> [${m.original}] ➔ [${m.replacement}] (${m.type})`);
+        if (m.hint) console.log(`      ↳ ${m.hint}`);
       });
       if (report.matches.length > 15) {
         console.log(`   ...and ${report.matches.length - 15} more pattern(s)`);
