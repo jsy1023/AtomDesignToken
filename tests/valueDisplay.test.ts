@@ -76,6 +76,9 @@ describe('slider/progress value display', () => {
     const sliderHtml = planToHtmlCode(slider.plan!, manifest);
     expect(sliderHtml).toContain('atom-slider-value');
     expect(sliderHtml).toContain('>40<');
+    // The displayed value must follow the thumb in static markup, not
+    // freeze at the starting value (PR #19 review).
+    expect(sliderHtml).toContain('oninput="this.nextElementSibling.textContent=this.value"');
 
     const progress = validateCompositionRequest(
       { root: { component: 'progress', props: { value: 75, showValue: true } } },

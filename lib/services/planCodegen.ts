@@ -853,7 +853,43 @@ function renderHtmlNode(
     ];
     // The saved value of an edit form is the native value attribute.
     const valueAttr = str('defaultValue') ? [`value="${escapeJsxAttr(str('defaultValue')!)}"`] : [];
-    return wrapField([`${indent}<input ${[...attrs, `type="${escapeJsxAttr(type)}"`, ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`]);
+    const inputLine = `${indent}<input ${[...attrs, `type="${escapeJsxAttr(type)}"`, ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`;
+    // clearable/passwordToggle must work in the emitted markup, not just
+    // survive as data-* markers: generate the same trailing action
+    // buttons the React Input renders, with self-contained inline
+    // handlers (no external script needed). Disabled/readOnly fields
+    // get no actions, matching the React component.
+    const actionLabels = ({
+      ko: { clear: '입력 지우기', show: '비밀번호 보기', hide: '비밀번호 숨기기' },
+      en: { clear: 'Clear input', show: 'Show password', hide: 'Hide password' },
+      ja: { clear: '入力をクリア', show: 'パスワードを表示', hide: 'パスワードを隠す' },
+    } as Record<string, { clear: string; show: string; hide: string }>)[str('locale') ?? 'ko']
+      ?? { clear: '입력 지우기', show: '비밀번호 보기', hide: '비밀번호 숨기기' };
+    const showClear = id === 'input' && props.clearable === true
+      && props.disabled !== true && props.readOnly !== true;
+    const showPasswordToggle = id === 'input' && props.passwordToggle === true
+      && type === 'password' && props.disabled !== true;
+    if (!showClear && !showPasswordToggle) return wrapField([inputLine]);
+    const clearHandler = "var i=this.closest('.atom-field-wrap').querySelector('input');"
+      + "i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()";
+    const toggleHandler = "var i=this.closest('.atom-field-wrap').querySelector('input');"
+      + "var show=i.type==='password';i.type=show?'text':'password';"
+      + "this.setAttribute('aria-pressed',String(show));"
+      + `this.setAttribute('aria-label',show?'${actionLabels.hide}':'${actionLabels.show}');`
+      + "this.firstElementChild.textContent=show?'◉':'◎';i.focus()";
+    return wrapField([
+      `${indent}<div class="atom-field-wrap">`,
+      `  ${inputLine}`,
+      `${indent}  <div class="atom-field-actions">`,
+      ...(showClear
+        ? [`${indent}    <button type="button" class="atom-field-action" aria-label="${actionLabels.clear}" onclick="${escapeJsxAttr(clearHandler)}"><span aria-hidden="true">×</span></button>`]
+        : []),
+      ...(showPasswordToggle
+        ? [`${indent}    <button type="button" class="atom-field-action" aria-label="${actionLabels.show}" aria-pressed="false"${fieldId ? ` aria-controls="${fieldId}"` : ''} onclick="${escapeJsxAttr(toggleHandler)}"><span aria-hidden="true">◎</span></button>`]
+        : []),
+      `${indent}  </div>`,
+      `${indent}</div>`,
+    ]);
   }
   if (id === 'textarea') {
     const extra = [
@@ -907,10 +943,16 @@ function renderHtmlNode(
       .filter((k) => typeof props[k] === 'number')
       .map((k) => `${k}="${props[k] as number}"`);
     const valueAttr = typeof props.defaultValue === 'number' ? [`value="${props.defaultValue}"`] : [];
-    const sliderValue = props.showValue === true
-      ? [`${indent}<output class="atom-slider-value">${typeof props.defaultValue === 'number' ? props.defaultValue : (typeof props.min === 'number' ? props.min : 0)}</output>`]
+    // showValue is the *current* value: the output must follow the thumb,
+    // not freeze at the starting value (PR #19 review). An inline oninput
+    // handler keeps the sibling output in sync without external script.
+    const syncAttr = props.showValue === true
+      ? [`oninput="this.nextElementSibling.textContent=this.value"`]
       : [];
-    return wrapField([`${indent}<input ${[...attrs, 'type="range"', ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`, ...sliderValue]);
+    const sliderValue = props.showValue === true
+      ? [`${indent}<output class="atom-slider-value"${fieldId ? ` for="${fieldId}"` : ''}>${typeof props.defaultValue === 'number' ? props.defaultValue : (typeof props.min === 'number' ? props.min : 0)}</output>`]
+      : [];
+    return wrapField([`${indent}<input ${[...attrs, 'type="range"', ...controlAttrs(), ...extra, ...valueAttr, ...syncAttr].join(' ')} />`, ...sliderValue]);
   }
   if (id === 'radio') {
     const name = str('name') ?? 'atom-radio';

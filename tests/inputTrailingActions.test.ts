@@ -64,7 +64,15 @@ describe('input trailing actions', () => {
     );
     expect(search.report.ok, JSON.stringify(search.report.errors)).toBe(true);
     expect(planToReactCode(search.plan!, manifest)).toContain('clearable={true}');
-    expect(planToHtmlCode(search.plan!, manifest)).toContain('data-clearable="true"');
+    const searchHtml = planToHtmlCode(search.plan!, manifest);
+    expect(searchHtml).toContain('data-clearable="true"');
+    // HTML output must carry a working clear button, not only the marker
+    // (PR #19 review): labelled in the plan locale, inline handler that
+    // empties the sibling input and refocuses it.
+    expect(searchHtml).toContain('class="atom-field-action"');
+    expect(searchHtml).toContain('aria-label="入力をクリア"');
+    expect(searchHtml).toContain("i.value=''");
+    expect(searchHtml).toContain("dispatchEvent(new Event('input'");
 
     const login = validateCompositionRequest(
       {
@@ -77,7 +85,14 @@ describe('input trailing actions', () => {
     );
     expect(login.report.ok, JSON.stringify(login.report.errors)).toBe(true);
     expect(planToReactCode(login.plan!, manifest)).toContain('passwordToggle={true}');
-    expect(planToHtmlCode(login.plan!, manifest)).toContain('data-password-toggle="true"');
+    const loginHtml = planToHtmlCode(login.plan!, manifest);
+    expect(loginHtml).toContain('data-password-toggle="true"');
+    // Working show/hide toggle in static markup (PR #19 review): flips
+    // the input type and keeps aria-pressed/aria-label in sync.
+    expect(loginHtml).toContain('aria-label="비밀번호 보기"');
+    expect(loginHtml).toContain('aria-pressed="false"');
+    expect(loginHtml).toContain("i.type=show?'text':'password'");
+    expect(loginHtml).toContain('비밀번호 숨기기');
   });
 
   it('plan rejects passwordToggle without a password input and string booleans', () => {

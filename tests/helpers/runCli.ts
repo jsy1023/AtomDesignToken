@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync, type SpawnSyncOptionsWithStringEncoding, type SpawnSyncReturns } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 
 // Cross-OS test runner (Sprint 1-4): never spawn node_modules/.bin/tsx|tsc
@@ -35,5 +36,23 @@ export function execTsc(args: string[], options: Options = {}): string {
   return execEntry(TSC_ENTRY, args, options);
 }
 export function runEsbuild(args: string[], options: Options = {}): SpawnSyncReturns<string> {
-  return spawnEntry(ESBUILD_ENTRY, args, options);
+  // esbuild's postinstall replaces bin/esbuild (a JS shim in the tarball)
+  // with the native binary on Unix and adds bin/esbuild.exe on Windows.
+  // Feeding that binary to `node` dies with "SyntaxError: Invalid or
+  // unexpected token" on the ELF header — exactly how CI failed while a
+  // stale local install (shim still in place) kept passing. Spawn the
+  // native binary directly; only the JS shim goes through node.
+  const exeEntry = `${ESBUILD_ENTRY}.exe`;
+  if (fs.existsSync(exeEntry)) {
+    return spawnSync(exeEntry, args, { encoding: 'utf-8', ...options });
+  }
+  const head = Buffer.alloc(2);
+  const fd = fs.openSync(ESBUILD_ENTRY, 'r');
+  try {
+    fs.readSync(fd, head, 0, 2, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  if (head.toString('utf-8') === '#!') return spawnEntry(ESBUILD_ENTRY, args, options);
+  return spawnSync(ESBUILD_ENTRY, args, { encoding: 'utf-8', ...options });
 }

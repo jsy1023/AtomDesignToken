@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCli, TSX_ENTRY, TSC_ENTRY } from './helpers/runCli';
+import { runCli, runEsbuild, TSX_ENTRY, TSC_ENTRY } from './helpers/runCli';
 
 const REPO = process.cwd();
 
@@ -16,6 +16,16 @@ describe('tests/helpers/runCli cross-OS runner', () => {
     const r = runCli(['src/cli.ts', '--help'], { cwd: REPO, timeout: 60_000 });
     expect(r.status).toBe(0);
     expect(r.stdout.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('runs esbuild whether bin/esbuild is the JS shim or the native binary', () => {
+    // Regression: a fresh install's postinstall swaps bin/esbuild for the
+    // native ELF binary; running it through node failed CI with
+    // "SyntaxError: Invalid or unexpected token" while stale local
+    // installs (JS shim) passed.
+    const r = runEsbuild(['--version'], { cwd: REPO, timeout: 60_000 });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/);
   }, 60_000);
 
   it('no test spawns .bin shims or npx tsx/tsc directly (Windows ENOENT)', () => {
