@@ -28,6 +28,30 @@ describe('TokenSelect keyboard pattern', () => {
     expect(src).toContain('triggerRef.current?.focus()');
   });
 
+  // Select/Combobox/CommandPalette move through the open list with
+  // Arrow/Home/End and announce the active option; TokenSelect only
+  // picked the first filtered match, so the second token was unreachable
+  // by keyboard unless a query made it first.
+  it('search input moves the active option with Arrow/Home/End', () => {
+    expect(src).toContain('nextNavIndex');
+    expect(src).toMatch(/ArrowDown[\s\S]*ArrowUp[\s\S]*Home[\s\S]*End/);
+  });
+
+  it('Enter picks the active option, not always the first match', () => {
+    expect(src).toContain('pick(filteredOptions[activeIndex])');
+    expect(src).not.toContain('pick(filteredOptions[0])');
+  });
+
+  it('active option is announced via aria-activedescendant and has an id', () => {
+    expect(src).toContain('aria-activedescendant');
+    expect(src).toContain('id={optionId(index)}');
+  });
+
+  it('picking returns focus to the trigger instead of dropping it on body', () => {
+    const pickBody = src.slice(src.indexOf('const pick ='), src.indexOf('const containerRef'));
+    expect(pickBody).toContain('triggerRef.current?.focus()');
+  });
+
   it('visible label is linked to the combobox trigger like Select', () => {
     // htmlFor pointed at a div, so the label neither focused nor named it.
     expect(src).toContain('aria-labelledby={label && !ariaLabel ? labelId : ariaLabelledBy}');

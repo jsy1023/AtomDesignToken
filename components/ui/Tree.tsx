@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { treeAncestorIds, treeNavAction, type TreeNavNode } from './keyboardNav';
+import { treeAncestorIds, treeNavAction, typeaheadIndex, typeaheadQuery, type TreeNavNode, type TypeaheadState } from './keyboardNav';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
@@ -62,6 +62,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   const [internalSelectedId, setInternalSelectedId] = useState<string | undefined>(selectedId);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const nodeRefs = useRef(new Map<string, HTMLDivElement>());
+  const typeaheadRef = useRef<TypeaheadState | null>(null);
   const revealedForRef = useRef<string | undefined>(
     initialAncestors !== null ? selectedId : undefined,
   );
@@ -90,7 +91,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
       for (const node of nodes) {
         const hasChildren = Boolean(node.children && node.children.length > 0);
         const expanded = hasChildren && expandedIds.includes(node.id);
-        out.push({ id: node.id, parentId, hasChildren, expanded, disabled: node.disabled });
+        out.push({ id: node.id, parentId, hasChildren, expanded, disabled: node.disabled, label: node.label });
         if (expanded) walk(node.children!, node.id);
       }
     };
@@ -140,6 +141,23 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
       handleSelect(node);
       return;
     }
+    // Typeahead (APG tree): typing a node's first letter(s) focuses the
+    // next visible match instead of arrowing through the whole tree.
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      const hit = typeaheadQuery(typeaheadRef.current, e.key, Date.now());
+      if (hit) {
+        typeaheadRef.current = hit.state;
+        const current = visibleNodes.findIndex((n) => n.id === node.id);
+        const target = typeaheadIndex(
+          visibleNodes.map((n) => n.label ?? ''),
+          visibleNodes.map((n) => Boolean(n.disabled)),
+          current,
+          hit.query,
+        );
+        if (target !== null) { e.preventDefault(); focusNode(visibleNodes[target].id); }
+        return;
+      }
+    }
     const action = treeNavAction(e.key, visibleNodes, node.id);
     if (!action) return;
     e.preventDefault();
@@ -149,10 +167,10 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
     } else applyExpanded(expandedIds.filter((item) => item !== action.id));
   };
 
-  const renderNodes = (nodes: TreeNode[]) => {
+  const renderNodes = (nodes: TreeNode[], level = 1) => {
     return (
       <ul className="atom-tree-list" role="group">
-        {nodes.map((node) => {
+        {nodes.map((node, index) => {
           const hasChildren = Boolean(node.children && node.children.length > 0);
           const isExpanded = expandedIds.includes(node.id);
           const isSelected = activeSelectedId === node.id;
@@ -168,6 +186,9 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
                   node.disabled ? 'is-disabled' : ''
                 }`}
                 role="treeitem"
+                aria-level={level}
+                aria-setsize={nodes.length}
+                aria-posinset={index + 1}
                 aria-expanded={hasChildren ? isExpanded : undefined}
                 aria-selected={isSelected}
                 aria-disabled={node.disabled}
@@ -200,7 +221,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
               </div>
 
               {hasChildren && isExpanded && (
-                <div className="atom-tree-children">{renderNodes(node.children!)}</div>
+                <div className="atom-tree-children">{renderNodes(node.children!, level + 1)}</div>
               )}
             </li>
           );

@@ -125,7 +125,7 @@ export const COMPONENT_SIZES: Record<string, string[]> = {
   'toggle-group': ['sm', 'md'],
   'token-select': ['sm', 'md', 'lg'],
 };
-const KNOWN_INPUT_TYPES = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'month', 'week'];
+const KNOWN_INPUT_TYPES = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'month', 'week', 'file'];
 const KNOWN_BUTTON_TYPES = ['button', 'submit', 'reset'];
 // Plan spellings that avoid colliding with the design axes: chartType
 // (plan `type` is the design type), presence (plan `status` is the
@@ -779,6 +779,37 @@ export function validateCompositionRequest(
         }
         continue;
       }
+      if (key === 'accept' && component.id === 'input') {
+        // accept is a comma list of extensions (.json), MIME types
+        // (application/json) or wildcards (image/*); anything else is
+        // ignored by the file picker, silently widening the upload.
+        const token = /^(\.[A-Za-z0-9]+|[A-Za-z0-9!#$&^_.+-]+\/(\*|[A-Za-z0-9!#$&^_.+-]+))$/;
+        const valid = typeof value === 'string' && value.split(',').every((t) => token.test(t.trim()));
+        if (!valid) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "accept" must be a comma list of extensions or MIME types',
+            suggestion: '"accept": ".json,application/json"',
+          });
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if (key === 'multiple' && component.id === 'input') {
+        if (typeof value !== 'boolean') {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "multiple" must be true or false',
+            suggestion: '"multiple": true',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
       if (key === 'pattern' && component.id === 'input') {
         // Browsers compile pattern with the v flag and ignore it
         // entirely when it does not parse: a broken pattern would
@@ -1096,6 +1127,30 @@ export function validateCompositionRequest(
           code: 'invalid-prop-value',
           message: `prop "min" (${min}) is beyond "max" (${max})`,
           suggestion: `"min": ${max}, "max": ${max}`,
+        });
+      }
+    }
+    if (component.id === 'input') {
+      // accept/multiple only mean something on a file picker, and a file
+      // input's value cannot be preset (browsers forbid it for security):
+      // either combination would generate a screen that ignores the plan.
+      const isFile = out.inputType === 'file';
+      for (const key of ['accept', 'multiple'] as const) {
+        if (out[key] !== undefined && !isFile) {
+          errors.push({
+            path: `${path}.${key}`,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" requires "inputType": "file"`,
+            suggestion: '"inputType": "file"',
+          });
+        }
+      }
+      if (isFile && out.defaultValue !== undefined) {
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: 'invalid-prop-value',
+          message: 'a file input cannot preset "defaultValue"; the user picks the file',
+          suggestion: '"inputType": "file", "accept": ".json"',
         });
       }
     }

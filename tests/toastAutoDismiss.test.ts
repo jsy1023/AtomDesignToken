@@ -26,6 +26,6 @@ describe('Toast auto-dismiss (duration)', () => {
     // Latest callback is read through a ref, so a parent re-render with a
     // fresh inline arrow does not restart (and potentially starve) the timer.
     expect(src).toContain('onCloseRef.current?.()');
-    expect(src).toMatch(/\}, \[visible, duration\]\);/);
+    expect(src).toMatch(/\}, \[visible, duration, paused\]\);/);
   });
 });

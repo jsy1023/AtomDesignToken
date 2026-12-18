@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useRef, useEffect, useId } from 'react';
-import { nextEnabledNavIndex } from './keyboardNav';
+import { nextEnabledNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 import { useFormReset } from './formReset';
 import { fieldFocusHandlers } from './fieldFocus';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
@@ -96,6 +96,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const typeaheadRef = useRef<TypeaheadState | null>(null);
   // Unique per instance so aria-controls/activedescendant never point at
   // another Select's listbox when several are on one page.
   const uid = useId().replace(/:/g, '');
@@ -169,6 +170,18 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
             closeList();
           } else if (e.key === 'Tab' && isOpen) {
             closeList();
+          } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !disabled && !readOnly) {
+            // Typeahead like native <select>: typing an option's first
+            // letter(s) opens the listbox on the match (Enter confirms,
+            // same as arrow-open), instead of arrowing through every row.
+            const hit = typeaheadQuery(typeaheadRef.current, e.key, Date.now());
+            if (hit) {
+              typeaheadRef.current = hit.state;
+              const target = typeaheadIndex(
+                options.map((o) => o.label), disabledFlags, isOpen ? active : -1, hit.query,
+              );
+              if (target !== null) { e.preventDefault(); setIsOpen(true); setActive(target); }
+            }
           }
         }}
         aria-label={label || ariaLabelledBy ? undefined : ariaLabel}

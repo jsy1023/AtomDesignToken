@@ -117,6 +117,10 @@ comes from variant/type/status props and token references.
   within `max` (default 100), slider `min` below `max` (defaults
   0/100) with `step` above 0, and stepper `current` within the step
   count (`current` equal to the count means every step is done).
+  An upload field is `input` with `inputType: "file"` plus `accept`
+  (comma list of extensions/MIME types, e.g. `".json,application/json"`)
+  and `multiple` (boolean); `accept`/`multiple` without the file type,
+  and a preset `defaultValue` on a file input, are rejected.
 - **Tokens**: token-reference fields (`tokenRefs`, layout `*Token`) must
   hold known CSS variable ids. `var(--atom-space-4)` is mapped to
   `--atom-space-4`. Unknown or malformed refs are rejected.

@@ -14,6 +14,8 @@ export type W3CTokenType =
   | 'fontFamily'
   | 'fontWeight'
   | 'shadow'
+  | 'duration'
+  | 'cubicBezier'
   | 'typography'
   | 'number';
 
@@ -79,6 +81,10 @@ export interface PaletteTokenTree {
   };
   size?: Record<string, TokenLeaf<string>>;
   breakpoint?: Record<string, TokenLeaf<string>>;
+  motion?: {
+    duration: Record<string, TokenLeaf<string>>;
+    easing: Record<string, TokenLeaf<string>>;
+  };
 }
 
 export interface ThemeBindingLeaf {

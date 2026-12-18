@@ -823,6 +823,8 @@ function renderHtmlNode(
       ...(typeof props.maxLength === 'number' ? [`maxlength="${props.maxLength}"`] : []),
       ...(typeof props.minLength === 'number' ? [`minlength="${props.minLength}"`] : []),
       ...(str('pattern') ? [`pattern="${escapeJsxAttr(str('pattern')!)}"`] : []),
+      ...(str('accept') ? [`accept="${escapeJsxAttr(str('accept')!)}"`] : []),
+      ...(props.multiple === true ? ['multiple'] : []),
       ...(str('inputMode') ? [`inputmode="${escapeJsxAttr(str('inputMode')!)}"`] : []),
       ...(str('enterKeyHint') ? [`enterkeyhint="${escapeJsxAttr(str('enterKeyHint')!)}"`] : []),
       ...(typeof props.spellCheck === 'boolean' ? [`spellcheck="${props.spellCheck}"`] : []),

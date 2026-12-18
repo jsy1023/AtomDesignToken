@@ -32,8 +32,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     const plMatch = className.match(/\bpl-([0-9]+)\b/);
     const prMatch = className.match(/\bpr-([0-9]+)\b/);
-    const computedPaddingLeft = leftIcon ? '2.25rem' : plMatch ? `${Number(plMatch[1]) * 0.25}rem` : undefined;
-    const computedPaddingRight = rightIcon ? '2.25rem' : prMatch ? `${Number(prMatch[1]) * 0.25}rem` : undefined;
+    const computedPaddingInlineStart = leftIcon ? '2.25rem' : plMatch ? `${Number(plMatch[1]) * 0.25}rem` : undefined;
+    const computedPaddingInlineEnd = rightIcon ? '2.25rem' : prMatch ? `${Number(prMatch[1]) * 0.25}rem` : undefined;
 
     return (
       <div className="atom-field">
@@ -64,8 +64,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={!!error || variable === 'error'}
             aria-describedby={describedBy}
             style={{
-              ...(computedPaddingLeft ? { paddingLeft: computedPaddingLeft } : {}),
-              ...(computedPaddingRight ? { paddingRight: computedPaddingRight } : {}),
+              ...(computedPaddingInlineStart ? { paddingInlineStart: computedPaddingInlineStart } : {}),
+              ...(computedPaddingInlineEnd ? { paddingInlineEnd: computedPaddingInlineEnd } : {}),
               ...style,
             }}
             className={`atom-input ${error ? 'atom-input-error' : ''} atom-input--${variable} ${statusClass} ${className}`}

@@ -56,7 +56,7 @@
     "guideTitle": "Library Usage Guide",
     "guideDesc": "Practical instructions for sharing and building tokens across React, Vue, and Vanilla HTML without lock-in.",
     "guideLink": "View Guide",
-    "countsBadge": "43 components · 147 tokens · 7 blocks",
+    "countsBadge": "43 components · 156 tokens · 7 blocks",
     "browseComponents": "Browse Components",
     "usageVideoLabel": "atomsystem usage video",
     "usageCaption": "Real CLI run: init --mcp → studio → recipe / MCP",

@@ -17,8 +17,10 @@
 .atom-card-interactive {
   cursor: pointer;
 }
-.atom-card-interactive:hover {
-  border-color: color-mix(in srgb, var(--atom-primary) 45%, var(--atom-border-strong));
+@media (hover: hover) and (pointer: fine) {
+  .atom-card-interactive:hover {
+    border-color: color-mix(in srgb, var(--atom-primary) 45%, var(--atom-border-strong));
+  }
 }
 
 
@@ -97,9 +99,11 @@
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.atom-calendar-nav-btn:hover:not(:disabled) {
-  background-color: var(--atom-bg-secondary);
-  color: var(--atom-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .atom-calendar-nav-btn:hover:not(:disabled) {
+    background-color: var(--atom-bg-secondary);
+    color: var(--atom-text-primary);
+  }
 }
 .atom-calendar-nav-btn:disabled {
   opacity: 0.3;
@@ -132,8 +136,10 @@
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.atom-calendar-day:hover:not(:disabled) {
-  background-color: var(--atom-bg-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .atom-calendar-day:hover:not(:disabled) {
+    background-color: var(--atom-bg-secondary);
+  }
 }
 .atom-calendar-day-selected {
   background-color: var(--atom-primary) !important;
@@ -180,11 +186,13 @@
   font-weight: 600;
   color: var(--atom-text-primary);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: background-color 0.15s ease;
 }
-.atom-accordion-trigger:hover {
-  background-color: var(--atom-bg-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .atom-accordion-trigger:hover {
+    background-color: var(--atom-bg-secondary);
+  }
 }
 .atom-accordion-trigger:focus-visible {
   outline: 2px solid var(--atom-color-primary);
@@ -194,8 +202,10 @@
   color: var(--atom-text-tertiary, var(--atom-text-secondary));
   cursor: not-allowed;
 }
-.atom-accordion-trigger:disabled:hover {
-  background-color: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .atom-accordion-trigger:disabled:hover {
+    background-color: transparent;
+  }
 }
 .atom-accordion-content[hidden] {
   display: none;
@@ -239,8 +249,8 @@
 /* Toast */
 .atom-toast-container {
   position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  inset-inline-end: calc(1.5rem + env(safe-area-inset-right));
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -291,9 +301,11 @@
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.atom-pagination-btn:hover:not(:disabled) {
-  background-color: var(--atom-bg-secondary);
-  color: var(--atom-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .atom-pagination-btn:hover:not(:disabled) {
+    background-color: var(--atom-bg-secondary);
+    color: var(--atom-text-primary);
+  }
 }
 .atom-pagination-active {
   background-color: var(--atom-primary) !important;
@@ -350,7 +362,7 @@
 .atom-avatar-status {
   position: absolute;
   bottom: 0;
-  right: 0;
+  inset-inline-end: 0;
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 50%;
@@ -420,8 +432,10 @@
   text-decoration: none;
   transition: color 0.15s ease;
 }
-.atom-breadcrumb-item a:hover {
-  color: var(--atom-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .atom-breadcrumb-item a:hover {
+    color: var(--atom-text-primary);
+  }
 }
 .atom-breadcrumb-item a:focus-visible {
   outline: 2px solid var(--atom-color-primary);
@@ -496,12 +510,14 @@
   background: transparent;
   color: inherit;
   font-size: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-.atom-tree-node:hover {
-  background-color: var(--atom-bg-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .atom-tree-node:hover {
+    background-color: var(--atom-bg-secondary);
+  }
 }
 .atom-tree-node:focus-visible {
   outline: 2px solid var(--atom-primary);
@@ -532,15 +548,17 @@
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
   shrink: 0;
 }
-.atom-tree-toggle:hover {
-  color: var(--atom-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .atom-tree-toggle:hover {
+    color: var(--atom-text-primary);
+  }
 }
 .atom-tree-toggle.is-expanded {
   transform: rotate(90deg);
 }
 .atom-tree-toggle-spacer {
-  width: 1rem;
-  height: 1rem;
+  width: 1.5rem;
+  height: 1.5rem;
   shrink: 0;
 }
 .atom-tree-icon {
@@ -560,9 +578,9 @@
   white-space: nowrap;
 }
 .atom-tree-children {
-  padding-left: 1.25rem;
-  border-left: 1px dashed var(--atom-border-subtle);
-  margin-left: 0.5rem;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 1px dashed var(--atom-border-subtle);
+  margin-inline-start: 0.5rem;
 }
 
 
@@ -586,7 +604,7 @@
 
 
 /* Migrated from Tailwind utilities (token-bound, no Tailwind required) */
-.atom-spinner { animation: atom-spin 1s linear infinite; margin-left: calc(var(--atom-space-1) * -1); margin-right: var(--atom-space-2); height: 1rem; width: 1rem; flex-shrink: 0; }
+.atom-spinner { animation: atom-spin 1s linear infinite; margin-inline-start: calc(var(--atom-space-1) * -1); margin-inline-end: var(--atom-space-2); height: 1rem; width: 1rem; flex-shrink: 0; }
 @keyframes atom-spin { to { transform: rotate(360deg); } }
 .atom-opacity-25 { opacity: 0.25; }
 .atom-opacity-75 { opacity: 0.75; }
@@ -598,26 +616,31 @@
 .atom-field-label { font-size: var(--atom-font-size-sm, 0.875rem); font-weight: 500; color: var(--atom-text-primary); }
 .atom-field-wrap { position: relative; width: 100%; }
 .atom-field-icon { position: absolute; top: 50%; transform: translateY(-50%); color: var(--atom-text-muted); z-index: 10; display: flex; align-items: center; justify-content: center; }
-.atom-field-icon-left { left: var(--atom-space-2); pointer-events: none; }
-.atom-field-icon-right { right: var(--atom-space-2); }
+.atom-field-icon-left { inset-inline-start: var(--atom-space-2); pointer-events: none; }
+.atom-field-icon-right { inset-inline-end: var(--atom-space-2); }
 .atom-field-error { font-size: var(--atom-font-size-xs, 0.75rem); color: var(--atom-color-destructive); }
 .atom-field-help { font-size: var(--atom-font-size-xs, 0.75rem); color: var(--atom-text-secondary); }
 .atom-tabs-list { display: inline-flex; align-items: center; padding: var(--atom-space-1); border-radius: var(--atom-radius-md); background: var(--atom-bg-secondary); font-size: var(--atom-font-size-sm, 0.875rem); border: 1px solid var(--atom-border-subtle); }
 .atom-tabs-trigger { padding: var(--atom-space-1) var(--atom-space-3); border-radius: var(--atom-radius-sm); font-weight: 500; font-size: var(--atom-font-size-sm, 0.875rem); transition: color 0.15s, background-color 0.15s; border: none; background: transparent; cursor: pointer; }
 .atom-tabs-trigger-active { background: var(--atom-bg-primary); color: var(--atom-text-primary); border: 1px solid var(--atom-border-subtle); font-weight: 600; }
 .atom-tabs-trigger-inactive { color: var(--atom-text-secondary); }
-.atom-tabs-trigger-inactive:hover { color: var(--atom-text-primary); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-tabs-trigger-inactive:hover { color: var(--atom-text-primary); }
+}
 .atom-tabs-trigger:disabled { color: var(--atom-text-muted); cursor: not-allowed; opacity: 0.55; }
-.atom-tabs-trigger:disabled:hover { color: var(--atom-text-muted); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-tabs-trigger:disabled:hover { color: var(--atom-text-muted); }
+}
 .atom-tabs-content { padding: var(--atom-space-4); border-radius: var(--atom-radius-md); background: var(--atom-bg-primary); border: 1px solid var(--atom-border-subtle); font-size: var(--atom-font-size-sm, 0.875rem); line-height: 1.625; }
 .atom-bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; width: 100%; }
 .atom-bottom-nav-item { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; }
-.atom-sheet-overlay { position: fixed; inset: 0; z-index: 50; display: flex; background: rgb(0 0 0 / 0.5); }
+.atom-sheet-overlay { position: fixed; inset: 0; z-index: 50; display: flex; background: var(--atom-overlay-backdrop, rgb(0 0 0 / 0.5)); }
 .atom-sheet-overlay-side { justify-content: flex-end; }
 .atom-sheet-overlay-bottom { align-items: flex-end; justify-content: center; }
 .atom-sheet-panel { width: 100%; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); display: flex; flex-direction: column; gap: var(--atom-space-3); padding: var(--atom-space-4); }
-.atom-sheet-panel-side { max-width: 24rem; height: 100%; border-radius: var(--atom-radius-lg) 0 0 var(--atom-radius-lg); }
+.atom-sheet-panel-side { max-width: 24rem; height: 100%; border-radius: var(--atom-radius-lg) 0 0 var(--atom-radius-lg); padding-top: calc(var(--atom-space-4) + env(safe-area-inset-top)); padding-right: calc(var(--atom-space-4) + env(safe-area-inset-right)); padding-bottom: calc(var(--atom-space-4) + env(safe-area-inset-bottom)); }
 .atom-sheet-panel-bottom { max-width: 32rem; max-height: 90dvh; border-radius: var(--atom-radius-2xl, 1rem) var(--atom-radius-2xl, 1rem) 0 0; }
+.atom-offcanvas-panel { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .atom-sheet-handle { margin: 0 auto; height: var(--atom-space-1); width: 2.5rem; border-radius: var(--atom-radius-full); background: var(--atom-border-strong); }
 .atom-sheet-header { display: flex; align-items: center; justify-content: space-between; }
 .atom-sheet-title { font-size: var(--atom-font-size-lg, 1.125rem); font-weight: 700; color: var(--atom-text-primary); }
@@ -631,11 +654,13 @@
 .atom-alert-body { font-size: var(--atom-typography-xs); line-height: 1.625; opacity: 0.9; color: inherit; }
 .atom-alert-action { padding-top: 0.375rem; }
 .atom-alert-close { height: 1.5rem; width: 1.5rem; padding: 0; flex-shrink: 0; color: inherit; opacity: 0.7; }
-.atom-alert-close:hover { opacity: 1; }
-.atom-layout { min-height: 100vh; background: var(--atom-bg-primary); color: var(--atom-text-primary); display: flex; flex-direction: column; font-family: var(--atom-font-sans); transition: background-color 0.15s, color 0.15s; }
+@media (hover: hover) and (pointer: fine) {
+  .atom-alert-close:hover { opacity: 1; }
+}
+.atom-layout { min-height: 100vh; min-height: 100dvh; background: var(--atom-bg-primary); color: var(--atom-text-primary); display: flex; flex-direction: column; font-family: var(--atom-font-sans); transition: background-color 0.15s, color 0.15s; }
 .atom-layout-header { border-bottom: 1px solid var(--atom-border-subtle); transition: background-color 0.15s; }
 .atom-layout-header-sticky { position: sticky; top: 0; z-index: 40; background: var(--atom-bg-primary); }
-.atom-layout-sidebar { flex-shrink: 0; border-right: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); transition: background-color 0.15s; }
+.atom-layout-sidebar { flex-shrink: 0; border-inline-end: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); transition: background-color 0.15s; }
 .atom-layout-sidebar-sm { width: 12rem; } .atom-layout-sidebar-md { width: 15rem; } .atom-layout-sidebar-lg { width: 18rem; }
 @media (min-width: 1024px) { .atom-layout-sidebar-sm { width: 14rem; } .atom-layout-sidebar-md { width: 16rem; } .atom-layout-sidebar-lg { width: 20rem; } }
 .atom-layout-content { flex: 1; width: 100%; transition: background-color 0.15s; }
@@ -659,33 +684,37 @@
 .atom-section-md { padding-top: var(--atom-space-8); padding-bottom: var(--atom-space-8); }
 .atom-section-lg { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); }
 @media (min-width: 640px) { .atom-section-sm { padding-top: var(--atom-space-6); padding-bottom: var(--atom-space-6); } .atom-section-md { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); } .atom-section-lg { padding-top: var(--atom-space-16); padding-bottom: var(--atom-space-16); } }
-.atom-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: var(--atom-space-4); background: rgb(0 0 0 / 0.5); }
-.atom-modal-panel { width: 100%; max-height: 90vh; display: flex; flex-direction: column; padding: var(--atom-space-6); background: var(--atom-bg-surface); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-lg); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); position: relative; animation: atom-modal-in 0.15s ease-out; }
+.atom-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: calc(var(--atom-space-4) + env(safe-area-inset-top)) calc(var(--atom-space-4) + env(safe-area-inset-right)) calc(var(--atom-space-4) + env(safe-area-inset-bottom)) calc(var(--atom-space-4) + env(safe-area-inset-left)); background: var(--atom-overlay-backdrop, rgb(0 0 0 / 0.5)); }
+.atom-modal-panel { width: 100%; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; padding: var(--atom-space-6); background: var(--atom-bg-surface); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-lg); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); position: relative; animation: atom-modal-in 0.15s ease-out; }
 @keyframes atom-modal-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 .atom-modal-sm { max-width: 24rem; } .atom-modal-md { max-width: 32rem; } .atom-modal-lg { max-width: 42rem; } .atom-modal-xl { max-width: 56rem; } .atom-modal-2xl { max-width: 64rem; }
 .atom-modal-header { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--atom-space-4); border-bottom: 1px solid var(--atom-border-subtle); }
 .atom-modal-title { font-size: var(--atom-typography-lg); font-weight: var(--atom-font-weight-bold); color: var(--atom-text-primary); }
 .atom-modal-close { color: var(--atom-text-secondary); font-size: var(--atom-typography-base); line-height: 1; }
-.atom-modal-close:hover { color: var(--atom-text-primary); }
-.atom-modal-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: var(--atom-space-4); padding-bottom: var(--atom-space-4); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-modal-close:hover { color: var(--atom-text-primary); }
+}
+.atom-modal-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--atom-space-4); padding-bottom: var(--atom-space-4); }
 /* Imperative toast region (<Toaster />): above dialogs (z 50), clicks pass through gaps. */
 .atom-toaster { position: fixed; z-index: 100; display: flex; flex-direction: column; gap: var(--atom-space-2); width: min(24rem, calc(100vw - var(--atom-space-8))); pointer-events: none; }
 .atom-toaster > * { pointer-events: auto; }
-.atom-toaster--bottom-right { right: var(--atom-space-4); bottom: calc(var(--atom-space-4) + env(safe-area-inset-bottom)); }
-.atom-toaster--bottom-left { left: var(--atom-space-4); bottom: calc(var(--atom-space-4) + env(safe-area-inset-bottom)); }
-.atom-toaster--top-right { right: var(--atom-space-4); top: var(--atom-space-4); }
-.atom-toaster--top-left { left: var(--atom-space-4); top: var(--atom-space-4); }
-.atom-table-wrap { width: 100%; overflow: auto; border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); }
-.atom-table { width: 100%; caption-side: bottom; font-size: var(--atom-typography-sm); text-align: left; border-collapse: collapse; }
-.atom-table-caption { padding: var(--atom-space-3); color: var(--atom-text-secondary); font-size: var(--atom-typography-sm); text-align: left; }
+.atom-toaster--bottom-right { right: calc(var(--atom-space-4) + env(safe-area-inset-right)); bottom: calc(var(--atom-space-4) + env(safe-area-inset-bottom)); }
+.atom-toaster--bottom-left { left: calc(var(--atom-space-4) + env(safe-area-inset-left)); bottom: calc(var(--atom-space-4) + env(safe-area-inset-bottom)); }
+.atom-toaster--top-right { right: calc(var(--atom-space-4) + env(safe-area-inset-right)); top: calc(var(--atom-space-4) + env(safe-area-inset-top)); }
+.atom-toaster--top-left { left: calc(var(--atom-space-4) + env(safe-area-inset-left)); top: calc(var(--atom-space-4) + env(safe-area-inset-top)); }
+.atom-table-wrap { width: 100%; overflow: auto; overscroll-behavior: contain; border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); }
+.atom-table { width: 100%; caption-side: bottom; font-size: var(--atom-typography-sm); text-align: start; border-collapse: collapse; }
+.atom-table-caption { padding: var(--atom-space-3); color: var(--atom-text-secondary); font-size: var(--atom-typography-sm); text-align: start; }
 .atom-table-head { background: color-mix(in srgb, var(--atom-bg-secondary) 60%, transparent); border-bottom: 1px solid var(--atom-border-subtle); font-weight: var(--atom-font-weight-semibold); color: var(--atom-text-secondary); }
 .atom-table-body { background: var(--atom-bg-primary); }
 .atom-table-body > tr + tr { border-top: 1px solid var(--atom-border-subtle); }
 .atom-table-row { transition: background-color 0.15s; }
-.atom-table-hoverable .atom-table-row:hover { background: color-mix(in srgb, var(--atom-bg-secondary) 40%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-table-hoverable .atom-table-row:hover { background: color-mix(in srgb, var(--atom-bg-secondary) 40%, transparent); }
+}
 .atom-table-striped .atom-table-body > tr:nth-child(odd) { background: color-mix(in srgb, var(--atom-bg-secondary) 35%, transparent); }
 .atom-table-wrap:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 2px; }
-.atom-table-header-cell { padding: var(--atom-space-3); text-align: left; font-weight: var(--atom-font-weight-medium); color: var(--atom-text-secondary); }
+.atom-table-header-cell { padding: var(--atom-space-3); text-align: start; font-weight: var(--atom-font-weight-medium); color: var(--atom-text-secondary); }
 .atom-table-cell { padding: var(--atom-space-3); color: var(--atom-text-primary); vertical-align: middle; }
 
 /* Atom utility layer (token-bound, replaces Tailwind utilities) */
@@ -725,9 +754,15 @@
 .atom-u-h-8 { height:2rem; }
 .atom-u-h-auto { height:auto; }
 .atom-u-hidden { display:none; }
-.atom-u-hover-bg-bg-secondary:hover { background:var(--bg-secondary); }
-.atom-u-hover-opacity-100:hover { opacity:1; }
-.atom-u-hover-text-text-primary:hover { color:var(--text-primary); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-bg-bg-secondary:hover { background:var(--bg-secondary); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-opacity-100:hover { opacity:1; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-text-text-primary:hover { color:var(--text-primary); }
+}
 .atom-u-items-center { align-items:center; }
 .atom-u-items-start { align-items:flex-start; }
 .atom-u-justify-between { justify-content:space-between; }
@@ -828,8 +863,12 @@
 .atom-u-h-16 { height:4rem; }
 .atom-u-h-3-5 { height:0.875rem; }
 .atom-u-h-full { height:100%; }
-.atom-u-hover-bg-bg-primary:hover { background:var(--bg-primary); }
-.atom-u-hover-bg-bg-secondary-60:hover { background:color-mix(in srgb, var(--bg-secondary) 60%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-bg-bg-primary:hover { background:var(--bg-primary); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-bg-bg-secondary-60:hover { background:color-mix(in srgb, var(--bg-secondary) 60%, transparent); }
+}
 .atom-u-inline-block { display:inline-block; }
 .atom-u-inline-flex { display:inline-flex; }
 .atom-u-leading-snug { line-height:1.375; }
@@ -842,7 +881,7 @@
 .atom-u-mt-1-5 { margin-top:0.375rem; }
 .atom-u-opacity-50 { opacity:0.5; }
 .atom-u-opacity-60 { opacity:0.6; }
-.atom-u-overflow-y-auto { overflow-y:auto; }
+.atom-u-overflow-y-auto { overflow-y:auto; overscroll-behavior:contain; }
 .atom-u-p-0 { padding:0; }
 .atom-u-p-1-5 { padding:0.375rem; }
 .atom-u-p-3 { padding:0.75rem; }
@@ -894,9 +933,9 @@
 .atom-u-items-end { align-items:flex-end; }
 .atom-u-justify-end { justify-content:flex-end; }
 .atom-u-max-h-64 { max-height:16rem; }
-.atom-u-max-h-70vh { max-height:70vh; }
-.atom-u-max-h-80vh { max-height:80vh; }
-.atom-u-max-h-90vh { max-height:90vh; }
+.atom-u-max-h-70vh { max-height:70vh; max-height:70dvh; }
+.atom-u-max-h-80vh { max-height:80vh; max-height:80dvh; }
+.atom-u-max-h-90vh { max-height:90vh; max-height:90dvh; }
 .atom-u-max-w-85vw { max-width:85vw; }
 .atom-u-max-w-90vw { max-width:90vw; }
 .atom-u-max-w-95vw { max-width:95vw; }
@@ -939,13 +978,17 @@
 .atom-u-focus-visible-ring-1:focus-visible { box-shadow:0 0 0 1px var(--atom-ring-color,transparent); }
 .atom-u-focus-visible-ring-accent-primary:focus-visible { --atom-ring-color:var(--accent-primary); }
 .atom-u-h-10 { height:2.5rem; }
-.atom-u-hover-bg-bg-secondary-70:hover { background:color-mix(in srgb, var(--bg-secondary) 70%, transparent); }
-.atom-u-hover-border-border-strong:hover { border-color:var(--border-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-bg-bg-secondary-70:hover { background:color-mix(in srgb, var(--bg-secondary) 70%, transparent); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-border-border-strong:hover { border-color:var(--border-strong); }
+}
 .atom-u-max-w-420px { max-width:420px; }
 .atom-u-mb-1 { margin-bottom:0.25rem; }
 .atom-u-min-w-280px { min-width:280px; }
 .atom-u-outline-none { outline:none; }
-.atom-u-overflow-x-auto { overflow-x:auto; }
+.atom-u-overflow-x-auto { overflow-x:auto; overscroll-behavior:contain; }
 .atom-u-py-0-2 { padding-top:0.05rem;padding-bottom:0.05rem; }
 .atom-u-right-2 { right:0.5rem; }
 .atom-u-ring-1 { box-shadow:0 0 0 1px var(--atom-ring-color,transparent); }
@@ -966,9 +1009,11 @@
 .atom-date-picker-input:disabled { opacity: 0.55; cursor: not-allowed; background: var(--atom-bg-muted); }
 .atom-dropdown { position: relative; display: inline-block; }
 .atom-dropdown-trigger { padding: var(--atom-space-2) var(--atom-space-3); border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); cursor: pointer; font-size: var(--atom-typography-sm); }
-.atom-dropdown-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 10rem; margin: 0; padding: var(--atom-space-1); list-style: none; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-md); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
-.atom-dropdown-item { display: block; width: 100%; text-align: left; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
-.atom-dropdown-item:hover:not(:disabled) { background: var(--atom-bg-secondary); }
+.atom-dropdown-menu { position: absolute; top: calc(100% + 4px); inset-inline-start: 0; z-index: 50; min-width: 10rem; margin: 0; padding: var(--atom-space-1); list-style: none; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-md); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+.atom-dropdown-item { display: block; width: 100%; text-align: start; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+  .atom-dropdown-item:hover:not(:disabled) { background: var(--atom-bg-secondary); }
+}
 .atom-dropdown-item:disabled { opacity: 0.4; cursor: not-allowed; }
 .atom-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .atom-stepper { display: flex; gap: var(--atom-space-4); margin: 0; padding: 0; list-style: none; }
@@ -987,16 +1032,18 @@
 .atom-combobox { position: relative; width: 100%; }
 .atom-combobox-input { width: 100%; padding: var(--atom-space-2) var(--atom-space-3); border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); }
 .atom-combobox-input:focus { outline: none; border-color: var(--atom-color-primary); }
-.atom-combobox-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 50; max-height: 15rem; overflow-y: auto; margin: 0; padding: var(--atom-space-1); list-style: none; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-md); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
-.atom-combobox-option { display: block; width: 100%; text-align: left; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
-.atom-combobox-option:hover { background: var(--atom-bg-secondary); }
+.atom-combobox-menu { position: absolute; top: calc(100% + 4px); inset-inline-start: 0; inset-inline-end: 0; z-index: 50; max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: var(--atom-space-1); list-style: none; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-md); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+.atom-combobox-option { display: block; width: 100%; text-align: start; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+  .atom-combobox-option:hover { background: var(--atom-bg-secondary); }
+}
 
-.atom-command-palette-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center; padding: var(--atom-space-6) var(--atom-space-4); background: color-mix(in srgb, var(--atom-text-primary) 40%, transparent); }
+.atom-command-palette-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center; padding: calc(var(--atom-space-6) + env(safe-area-inset-top)) calc(var(--atom-space-4) + env(safe-area-inset-right)) var(--atom-space-6) calc(var(--atom-space-4) + env(safe-area-inset-left)); background: color-mix(in srgb, var(--atom-text-primary) 40%, transparent); }
 .atom-command-palette { width: 100%; max-width: var(--atom-container-md); background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-lg); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); overflow: hidden; }
 .atom-command-palette-input { width: 100%; padding: var(--atom-space-3) var(--atom-space-4); border: none; border-bottom: 1px solid var(--atom-border-subtle); background: transparent; color: var(--atom-text-primary); font-size: var(--atom-typography-base); outline: none; }
-.atom-command-palette-list { margin: 0; padding: var(--atom-space-1); list-style: none; max-height: 20rem; overflow-y: auto; }
+.atom-command-palette-list { margin: 0; padding: var(--atom-space-1); list-style: none; max-height: 20rem; overflow-y: auto; overscroll-behavior: contain; }
 .atom-command-palette-group { padding: var(--atom-space-2) var(--atom-space-3) var(--atom-space-1); font-size: var(--atom-typography-xs); color: var(--atom-text-secondary); }
-.atom-command-palette-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--atom-space-3); text-align: left; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
+.atom-command-palette-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--atom-space-3); text-align: start; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
 .atom-command-palette-item--active { background: var(--atom-color-primary-subtle); }
 .atom-command-palette-item:disabled { opacity: 0.4; cursor: not-allowed; }
 .atom-command-palette-hint { font-size: var(--atom-typography-xs); color: var(--atom-text-secondary); }
@@ -1024,7 +1071,9 @@
 .atom-combobox-option-active { background: var(--atom-bg-secondary); }
 .atom-combobox-input:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 1px; }
 .atom-combobox-option[aria-disabled="true"] { color: var(--atom-text-muted); cursor: not-allowed; }
-.atom-combobox-option[aria-disabled="true"]:hover { background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .atom-combobox-option[aria-disabled="true"]:hover { background: transparent; }
+}
 .atom-dropdown-item-danger { color: var(--atom-color-danger); }
 .atom-dropdown-separator { border-top: 1px solid var(--atom-border-subtle); margin: var(--atom-space-1) 0; }
 
@@ -1099,7 +1148,7 @@
 .atom-u-justify-start { justify-content:flex-start; }
 .atom-u-pl-4 { padding-left:1rem; }
 .atom-u-ml-3 { margin-left:0.75rem; }
-.atom-u-overflow-auto { overflow:auto; }
+.atom-u-overflow-auto { overflow:auto; overscroll-behavior:contain; }
 .atom-u-bg-bg-secondary-10 { background:color-mix(in srgb, var(--bg-secondary) 10%, transparent); }
 .atom-u-text-color-warning { color:var(--atom-color-warning); }
 .atom-u-h-480px { height:480px; }
@@ -1112,7 +1161,9 @@
 .atom-u-max-w-75pct { max-width:75%; }
 .atom-u-text-right { text-align:right; }
 .atom-u-gap-3-5 { gap:0.875rem; }
-.atom-u-hover-underline:hover { text-decoration-line:underline; }
+@media (hover: hover) and (pointer: fine) {
+  .atom-u-hover-underline:hover { text-decoration-line:underline; }
+}
 .atom-u-left-2-5 { left:0.625rem; }
 .atom-u-line-clamp-1 { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
 .atom-u-line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -1126,3 +1177,358 @@
 .atom-u-top-2 { top:0.5rem; }
 @media (min-width:640px){ .atom-u-sm-grid-cols-4 { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 .atom-u-divide-x-subtle > * + * { border-left:1px solid var(--border-subtle); }
+
+/* Reduced motion: honor the OS setting for every atom component, not just
+   progress/skeleton. Entrance slides/zooms, switch thumbs, sidebar width
+   and toast/offcanvas transitions all settle instantly. The spinner keeps
+   rotating (small, non-translational) so loading state stays perceptible. */
+@media (prefers-reduced-motion: reduce) {
+  [class*="atom-"],
+  [class*="atom-"]::before,
+  [class*="atom-"]::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .atom-spinner {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Logical-direction utilities: same scale as the physical ml/pl/border-l
+   utilities, but they follow dir, so components using them mirror in RTL. */
+.atom-u-ms-1 { margin-inline-start:0.25rem; }
+.atom-u-ms-2 { margin-inline-start:0.5rem; }
+.atom-u-ms-4 { margin-inline-start:1rem; }
+.atom-u-me-1 { margin-inline-end:-0.25rem; }
+.atom-u-ps-1 { padding-inline-start:0.25rem; }
+.atom-u-ps-6 { padding-inline-start:1.5rem; }
+.atom-u-pe-1 { padding-inline-end:0.25rem; }
+.atom-u-border-s { border-inline-start-width:1px;border-inline-start-style:solid; }
+.atom-u-border-s-2 { border-inline-start-width:2px;border-inline-start-style:solid; }
+.atom-u-border-e { border-inline-end-width:1px;border-inline-end-style:solid; }
+.atom-u-start-0 { inset-inline-start:0; }
+.atom-u-end-0 { inset-inline-end:0; }
+.atom-u-end-2 { inset-inline-end:0.5rem; }
+.atom-u-text-start { text-align:start; }
+
+/* Touch interaction: rapidly tapping a control (Pagination, Rating,
+   BottomNav) must not trigger double-tap zoom, and the UA's grey tap
+   highlight must not paint over the component's own active state.
+   manipulation keeps pan and pinch-zoom; only double-tap zoom is off. */
+.atom-btn,
+.atom-tabs-trigger,
+.atom-accordion-trigger,
+.atom-calendar-day,
+.atom-calendar-nav-btn,
+.atom-bottom-nav-item,
+.atom-pagination-btn,
+.atom-dropdown-trigger,
+.atom-dropdown-item,
+.atom-select-trigger,
+.atom-select-option,
+.atom-combobox-option,
+.atom-command-palette-item,
+.atom-rating-star,
+.atom-toggle-group-item,
+.atom-tree-node,
+.atom-switch,
+.atom-checkbox,
+.atom-radio,
+.atom-card-interactive {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Minimum pointer target (WCAG 2.5.8 AA, 24x24 CSS px): calendar days
+   (36px), pagination (32px) and the alert close button (24px) already
+   meet it, but the tree expand toggle was 16x16, rating stars were ~20px
+   of bare glyph and the modal close button had no size at all. The glyph
+   sizes stay; only the hit box grows to 1.5rem. */
+.atom-tree-toggle,
+.atom-rating-star,
+.atom-modal-close {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+}
+.atom-rating-star,
+.atom-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Keyboard focus for button-like surfaces: Button/Accordion/Calendar/
+   Rating/Tree and the form controls define their own ring, but tabs,
+   toggle items, pagination, bottom-nav items, menu/listbox options,
+   close buttons and interactive cards had none, so keyboard focus fell
+   back to the UA outline — clipped by overflow-hidden containers (tabs
+   list, toggle group, command palette) and blind to the theme primary.
+   The negative offset keeps the ring inside those clipped containers. */
+.atom-tabs-trigger:focus-visible,
+.atom-toggle-group-item:focus-visible,
+.atom-pagination-btn:focus-visible,
+.atom-bottom-nav-item:focus-visible,
+.atom-alert-close:focus-visible,
+.atom-modal-close:focus-visible,
+.atom-dropdown-trigger:focus-visible,
+.atom-dropdown-item:focus-visible,
+.atom-select-option:focus-visible,
+.atom-combobox-option:focus-visible,
+.atom-command-palette-item:focus-visible,
+.atom-card-interactive:focus-visible {
+  outline: 2px solid var(--atom-color-primary, var(--atom-primary));
+  outline-offset: -2px;
+}
+
+/* Press feedback for button-like surfaces: hover is gated to fine pointers
+   and the UA tap highlight is transparent (touch block above), but only
+   .atom-btn had an :active state — so on touch, pressing a tab, toggle
+   item, pagination/bottom-nav item, menu/listbox option, close button,
+   interactive card or accordion/calendar/tree row showed nothing until
+   release. An inset tint derived from the text color overlays any fill
+   (including a selected primary fill, whose on-primary text stays
+   readable) and flips direction in dark themes, unlike a background swap. */
+.atom-tabs-trigger:active:not(:disabled):not([aria-disabled="true"]),
+.atom-toggle-group-item:active:not(:disabled):not([aria-disabled="true"]),
+.atom-pagination-btn:active:not(:disabled):not([aria-disabled="true"]),
+.atom-bottom-nav-item:active:not(:disabled):not([aria-disabled="true"]),
+.atom-alert-close:active:not(:disabled):not([aria-disabled="true"]),
+.atom-modal-close:active:not(:disabled):not([aria-disabled="true"]),
+.atom-dropdown-trigger:active:not(:disabled):not([aria-disabled="true"]),
+.atom-dropdown-item:active:not(:disabled):not([aria-disabled="true"]),
+.atom-select-option:active:not(:disabled):not([aria-disabled="true"]),
+.atom-combobox-option:active:not(:disabled):not([aria-disabled="true"]),
+.atom-command-palette-item:active:not(:disabled):not([aria-disabled="true"]),
+.atom-card-interactive:active:not(:disabled):not([aria-disabled="true"]),
+.atom-accordion-trigger:active:not(:disabled):not([aria-disabled="true"]),
+.atom-calendar-day:active:not(:disabled):not([aria-disabled="true"]),
+.atom-calendar-nav-btn:active:not(:disabled):not([aria-disabled="true"]),
+.atom-tree-node:active:not(:disabled):not([aria-disabled="true"]),
+.atom-tree-toggle:active:not(:disabled):not([aria-disabled="true"]) {
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--atom-text-primary) 8%, transparent);
+}
+
+/* Forced colors (Windows High Contrast): the UA strips box-shadows and
+   forces author backgrounds to Canvas/ButtonFace, so shadow focus rings
+   and background-only selected states would vanish. Restore both with
+   system colors, which the UA preserves. */
+@media (forced-colors: active) {
+  [class*="atom-"]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .atom-switch-checked,
+  .atom-checkbox:checked,
+  .atom-checkbox:indeterminate,
+  .atom-checkbox[aria-checked="mixed"],
+  .atom-radio:checked,
+  .atom-calendar-day-selected,
+  .atom-pagination-active,
+  .atom-tabs-trigger-active,
+  .atom-toggle-group-active,
+  .atom-tree-node.is-selected,
+  .atom-combobox-option-active,
+  .atom-select-option-active,
+  .atom-command-palette-item--active,
+  .atom-stepper-done .atom-stepper-dot,
+  .atom-progress-bar {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+  .atom-checkbox:checked + .atom-checkbox-check,
+  .atom-checkbox:indeterminate + .atom-checkbox-check {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+  .atom-switch-thumb {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+  .atom-switch-checked .atom-switch-thumb {
+    background: HighlightText;
+  }
+  .atom-progress {
+    border: 1px solid CanvasText;
+  }
+  .atom-skeleton {
+    border: 1px solid GrayText;
+  }
+  .atom-calendar-day-today {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .atom-stepper-current .atom-stepper-dot {
+    border-color: Highlight;
+    color: Highlight;
+  }
+  .atom-rating-filled {
+    color: Highlight;
+  }
+  [class*="atom-"]:disabled,
+  [class*="atom-"][aria-disabled="true"] {
+    color: GrayText;
+    border-color: GrayText;
+    opacity: 1;
+  }
+}
+
+/* Prefers-contrast (macOS/iOS "Increase contrast"): forced-colors covers
+   Windows High Contrast, but Apple platforms only signal
+   prefers-contrast: more, and the default subtle border (gray-200,
+   ~1.2:1 on white) and muted text stay effectively invisible for users
+   who explicitly asked the OS for stronger contrast. Remap the semantic
+   vars themselves so every component strengthens at once; borders derive
+   from text-primary so they flip correctly in dark themes. Theme presets
+   set vars on [data-atom-theme], so :root alone would lose the cascade. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-atom-theme] {
+    --atom-text-muted: var(--atom-text-secondary);
+    --text-muted: var(--atom-text-secondary);
+    --atom-border-subtle: color-mix(in srgb, var(--atom-text-primary) 32%, transparent);
+    --border-subtle: color-mix(in srgb, var(--atom-text-primary) 32%, transparent);
+    --atom-border-strong: color-mix(in srgb, var(--atom-text-primary) 55%, transparent);
+    --border-strong: color-mix(in srgb, var(--atom-text-primary) 55%, transparent);
+  }
+  /* Translucent color-mix focus rings wash out; use a solid outline. */
+  [class*="atom-"]:focus-visible {
+    outline: 2px solid var(--atom-color-primary, var(--atom-primary));
+    outline-offset: 2px;
+  }
+}
+
+/* Print: fixed app chrome (navbar/sidebar/bottom nav) would repeat on and
+   overlay every page, transient popups print as stray boxes, dialog
+   overlays print their dark backdrop with viewport-clipped content, and
+   scroll wrappers clip tables instead of letting them flow. Hide chrome,
+   flatten dialogs to plain content, and keep filled surfaces legible
+   (browsers drop backgrounds by default, stranding white text). */
+@media print {
+  .atom-navbar,
+  .atom-sidebar,
+  .atom-bottom-nav,
+  .atom-pagination,
+  .atom-toaster,
+  .atom-toast-container,
+  .atom-command-palette-backdrop,
+  .atom-dropdown-menu,
+  .atom-select-menu,
+  .atom-combobox-menu,
+  .atom-tooltip-bubble,
+  .atom-sheet-handle,
+  [data-component="theme-switcher"] {
+    display: none !important;
+  }
+  .atom-modal-overlay,
+  .atom-sheet-overlay {
+    position: static;
+    background: transparent;
+    padding: 0;
+  }
+  .atom-modal-panel,
+  .atom-sheet-panel,
+  .atom-sheet-panel-side,
+  .atom-sheet-panel-bottom {
+    max-width: none;
+    max-height: none;
+    height: auto;
+    box-shadow: none;
+    animation: none;
+  }
+  .atom-modal-body {
+    overflow: visible;
+  }
+  .atom-table-wrap {
+    overflow: visible;
+  }
+  .atom-table-head {
+    display: table-header-group;
+  }
+  .atom-table-row,
+  .atom-card {
+    break-inside: avoid;
+  }
+  .atom-btn,
+  .atom-badge,
+  .atom-progress-bar,
+  .atom-calendar-day-selected,
+  .atom-pagination-active {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* iOS focus zoom: Safari auto-zooms the page when a focused text field's
+   font-size is under 16px, and every text-entry control here is 14px (the
+   native select is 12px), so tapping any field on an iPhone jumped the
+   layout and stayed zoomed after blur. On coarse pointers raise text
+   entry to at least 16px; a larger theme token still wins via max().
+   Desktop keeps the 14px design size. CommandPalette already uses
+   typography-base (16px) and never zoomed. */
+@media (pointer: coarse) {
+  .atom-input,
+  .atom-textarea,
+  .atom-combobox-input,
+  .atom-date-picker-input,
+  .atom-native-select {
+    font-size: max(16px, var(--atom-typography-sm, 0.875rem));
+  }
+}
+
+/* Long unbroken text: URLs, emails, file paths, error codes and token ids
+   have no spaces to wrap at, so inside an alert, toast, card, dialog,
+   table cell or field message they overflowed the container, pushed flex
+   siblings (close buttons) out and forced horizontal scrolling on mobile.
+   overflow-wrap: anywhere lets them break and also shrinks min-content,
+   which is what allows flex text children to wrap at all. Surfaces that
+   ellipsize on purpose (select/combobox options, truncate utility) are
+   deliberately not listed. */
+.atom-alert-title,
+.atom-alert-body,
+.atom-toast,
+.atom-card-title,
+.atom-card-description,
+.atom-card-content,
+.atom-modal-title,
+.atom-modal-body,
+.atom-sheet-title,
+.atom-accordion-content,
+.atom-tabs-content,
+.atom-table-cell,
+.atom-table-header-cell,
+.atom-table-caption,
+.atom-field-error,
+.atom-field-helper,
+.atom-tooltip-bubble,
+.atom-badge,
+.atom-btn,
+.atom-checkbox-label,
+.atom-checkbox-description,
+.atom-radio-label,
+.atom-radio-description,
+.atom-tree-label {
+  overflow-wrap: anywhere;
+}
+
+/* Scroll padding for sticky/fixed chrome: LayoutHeader is sticky by
+   default, Navbar has a sticky mode, and BottomNav is fixed, but there
+   was no scroll-padding anywhere, so anchor jumps (#section), keyboard
+   focus scrolling and find-in-page parked the target underneath the
+   header (or behind the bottom nav) and the heading the user just
+   navigated to stayed hidden until they scrolled again. :has() scopes
+   the offset to pages that actually render the chrome, so other pages
+   keep native scroll positions. Header allowance covers the default
+   56px navbar plus breathing room; bottom covers the 44px item plus
+   its space-3 padding and the home-indicator inset. */
+html:has(.atom-layout-header-sticky),
+html:has(.atom-navbar.atom-u-sticky) {
+  scroll-padding-top: calc(var(--atom-space-16, 4rem) + var(--atom-space-4, 1rem));
+}
+html:has(.atom-bottom-nav) {
+  scroll-padding-bottom: calc(var(--atom-space-16, 4rem) + var(--atom-space-2, 0.5rem) + env(safe-area-inset-bottom));
+}

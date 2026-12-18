@@ -280,8 +280,10 @@ html.dark {
   border-radius: ${borderRadius} !important;
 }
 
-.atom-button-primary:hover {
-  background-color: ${safePrimaryHover} !important;
+@media (hover: hover) and (pointer: fine) {
+  .atom-button-primary:hover {
+    background-color: ${safePrimaryHover} !important;
+  }
 }
 
 .atom-card {

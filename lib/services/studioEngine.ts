@@ -114,6 +114,17 @@ export function exportStudioToCSS(
       });
     }
   }
+  if (basePalette?.motion) {
+    for (const grp of [basePalette.motion.duration, basePalette.motion.easing]) {
+      if (!grp) continue;
+      Object.values(grp).forEach((m) => {
+        if (m.variable && !emittedVars.has(m.variable)) {
+          emittedVars.add(m.variable);
+          css += `  ${m.variable}: ${m.$value}; /* ${m.name || m.variable} */\n`;
+        }
+      });
+    }
+  }
   if (basePalette?.breakpoint) {
     Object.values(basePalette.breakpoint).forEach((b) => {
       if (b.variable && !emittedVars.has(b.variable)) {
@@ -193,9 +204,9 @@ export function exportStudioToCSS(
         }
         css += `}\n`;
         if (v.tokenBindings.hoverBackground) {
-          css += `.atom-btn.atom-button--${v.id}:hover:not(:disabled),\n.atom-btn[data-variable="${v.id}"]:hover:not(:disabled),\n[data-component="button"][data-variable="${v.id}"]:hover:not(:disabled) {\n`;
+          css += `@media (hover: hover) and (pointer: fine) {\n.atom-btn.atom-button--${v.id}:hover:not(:disabled),\n.atom-btn[data-variable="${v.id}"]:hover:not(:disabled),\n[data-component="button"][data-variable="${v.id}"]:hover:not(:disabled) {\n`;
           css += `  background-color: var(--atom-${comp.id}-${v.id}-hoverBackground);\n`;
-          css += `}\n\n`;
+          css += `}\n}\n\n`;
         }
       } else if (comp.id === 'badge') {
         css += `.atom-badge.atom-badge--${v.id},\n.atom-badge[data-variable="${v.id}"],\n[data-component="badge"][data-variable="${v.id}"] {\n`;
@@ -339,7 +350,7 @@ export function exportStudioCustomComponentStyles(
         if (b.hoverBorderColor) hoverLines.push(`  border-color: var(--atom-${comp.id}-${v.id}-hoverBorderColor, var(${b.hoverBorderColor}));`);
         if (hoverLines.length > 0) {
           varBlocks.push(
-            `.atom-${comp.id}[data-variable="${v.id}"]:hover:not(:disabled),\n[data-component="${comp.id}"][data-variable="${v.id}"]:hover:not(:disabled) {\n${hoverLines.join('\n')}\n}`
+            `@media (hover: hover) and (pointer: fine) {\n.atom-${comp.id}[data-variable="${v.id}"]:hover:not(:disabled),\n[data-component="${comp.id}"][data-variable="${v.id}"]:hover:not(:disabled) {\n${hoverLines.join('\n')}\n}\n}`
           );
         }
       });
