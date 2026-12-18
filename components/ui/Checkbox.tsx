@@ -54,6 +54,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             {...props}
           />
           <svg
+            aria-hidden="true"
+            focusable="false"
             className="atom-checkbox-check"
             fill="none"
             viewBox="0 0 24 24"

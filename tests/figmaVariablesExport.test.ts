@@ -1,13 +1,12 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { exportFigmaVariables, resolveTokenValue } from '../lib/services/figmaVariablesExport';
 import type { AtomManifest } from '../lib/services/atomManifest';
+import { runCli } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
-const TSX = path.join(REPO, 'node_modules', '.bin', 'tsx');
 const ssot = JSON.parse(fs.readFileSync(path.join(REPO, 'tokens', 'tokens.json'), 'utf-8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8')) as AtomManifest;
 
@@ -38,7 +37,7 @@ describe('figma variables DTCG export', () => {
   it('CLI tokens --export-figma writes DTCG JSON', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-figma-vars-'));
     const out = path.join(dir, 'variables.json');
-    const r = spawnSync(TSX, ['src/cli.ts', 'tokens', '--export-figma', `--out=${out}`], {
+    const r = runCli(['src/cli.ts', 'tokens', '--export-figma', `--out=${out}`], {
       cwd: REPO,
       encoding: 'utf-8',
       timeout: 60_000,

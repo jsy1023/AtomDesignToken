@@ -523,7 +523,8 @@ export function validateCompositionRequest(
           || (key === 'isIconOnly' && component.id === 'button')
           || ((key === 'showGrid' || key === 'showPoints' || key === 'showLabels' || key === 'showTooltip') && component.id === 'chart')
           || ((key === 'showColorSwatch' || key === 'showVarId' || key === 'showValueBadge') && component.id === 'token-select')
-          || (key === 'showModeBadge' && component.id === 'theme-switcher'))
+          || (key === 'showModeBadge' && component.id === 'theme-switcher')
+          || ((key === 'clearable' || key === 'passwordToggle') && component.id === 'input'))
         || (key === 'defaultChecked' && (component.id === 'switch' || component.id === 'checkbox'))
         || (key === 'indeterminate' && (component.id === 'progress' || component.id === 'checkbox'))) {
         if (typeof value !== 'boolean') {
@@ -898,25 +899,6 @@ export function validateCompositionRequest(
         if (resolved !== null) out[key] = resolved;
         continue;
       }
-      if (key === 'options') {
-        const parsed = parsePlanOptions(value);
-        if (parsed.error) {
-          errors.push({ path: keyPath, code: 'invalid-options', message: parsed.error, suggestion: `"options": "${PLAN_OPTIONS_EXAMPLE}"` });
-        } else {
-          out[key] = value as string;
-        }
-        continue;
-      }
-      if (key === 'inputType') {
-        const resolved = resolveEnum(value, KNOWN_INPUT_TYPES, keyPath, 'inputType', component.id);
-        if (resolved !== null) out[key] = resolved;
-        continue;
-      }
-      if (key === 'buttonType') {
-        const resolved = resolveEnum(value, KNOWN_BUTTON_TYPES, keyPath, 'buttonType', component.id);
-        if (resolved !== null) out[key] = resolved;
-        continue;
-      }
       if (typeof value === 'string') {
         if (value.startsWith('--')) {
           const ref = resolveToken(value, keyPath);
@@ -1144,6 +1126,27 @@ export function validateCompositionRequest(
             suggestion: '"inputType": "file"',
           });
         }
+      }
+      // Trailing actions only render on the types they act on: a
+      // passwordToggle on a text field (or clearable on a file picker)
+      // would silently vanish from the generated screen.
+      if (out.passwordToggle === true && out.inputType !== 'password') {
+        errors.push({
+          path: `${path}.passwordToggle`,
+          code: 'invalid-prop-value',
+          message: 'prop "passwordToggle" requires "inputType": "password"',
+          suggestion: '"inputType": "password", "passwordToggle": true',
+        });
+      }
+      const CLEARABLE_INPUT_TYPES = ['text', 'search', 'email', 'url', 'tel', 'password', 'number'];
+      if (out.clearable === true
+        && !CLEARABLE_INPUT_TYPES.includes((out.inputType as string | undefined) ?? 'text')) {
+        errors.push({
+          path: `${path}.clearable`,
+          code: 'invalid-prop-value',
+          message: `prop "clearable" does not apply to a "${String(out.inputType)}" input`,
+          suggestion: '"inputType": "search", "clearable": true',
+        });
       }
       if (isFile && out.defaultValue !== undefined) {
         errors.push({

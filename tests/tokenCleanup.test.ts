@@ -1,4 +1,3 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +7,7 @@ import {
   renderTokenCleanupMarkdown,
 } from '../lib/services/tokenCleanup';
 import type { AtomManifest } from '../lib/services/atomManifest';
+import { runCli } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8')) as AtomManifest;
@@ -38,7 +38,7 @@ describe('token cleanup report', () => {
   });
 
   it('real manifest: counts partition all tokens, truly-unused subset of audit-unused', () => {
-    const run = spawnSync('npx', ['tsx', 'src/cli.ts', 'tokens', '--cleanup', '--json'], {
+    const run = runCli(['src/cli.ts', 'tokens', '--cleanup', '--json'], {
       cwd: REPO, encoding: 'utf-8', timeout: 60_000,
     });
     expect(run.status).toBe(0);

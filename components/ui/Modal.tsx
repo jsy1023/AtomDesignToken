@@ -112,7 +112,7 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(function Modal
             aria-label={atomLabels(locale).close}
             className="atom-modal-close"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </Button>
         </div>
         <div className="atom-modal-body">{children}</div>

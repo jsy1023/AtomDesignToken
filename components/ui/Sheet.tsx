@@ -79,7 +79,7 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet
         {!side && <div aria-hidden className="atom-sheet-handle" />}
         <div className="atom-sheet-header">
           {title ? <h3 id={titleId} className="atom-sheet-title">{title}</h3> : <span />}
-          <Button variant="ghost" size="sm" onClick={close} aria-label={atomLabels(locale).close}>✕</Button>
+          <Button variant="ghost" size="sm" onClick={close} aria-label={atomLabels(locale).close}><span aria-hidden="true">✕</span></Button>
         </div>
         {children}
       </div>

@@ -35,6 +35,13 @@ export interface SliderProps extends DataAttrs {
   /** Hint shown under the slider when there is no error. */
   helperText?: string;
   className?: string;
+  /** Show the current value as text beside the label (Rating already
+      shows value/max; a bare thumb gives no readable number). */
+  showValue?: boolean;
+  /** Format the value for display and aria-valuetext, e.g. v => `${v}%`
+      or a currency amount, so the unit reaches sighted and screen-reader
+      users alike. Implies the aria-valuetext even without showValue. */
+  formatValue?: (value: number) => string;
   /** Fires when focus enters the control (for touched/focus styling). */
   onFocus?: () => void;
   /** Fires when focus leaves the whole control — validate on blur here. */
@@ -61,6 +68,8 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(function S
   'aria-describedby': ariaDescribedBy,
   error,
   helperText,
+  showValue = false,
+  formatValue,
   className = '',
   onFocus,
   onBlur,
@@ -86,12 +95,17 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(function S
     ? Math.min(safeMax, Math.max(safeMin, currentValue as number))
     : safeMin;
 
+  const valueText = formatValue ? formatValue(safeValue) : String(safeValue);
+
   return (
     <div ref={rootRef} className={`atom-slider${label ? ' atom-slider-labeled' : ''} ${className}`} {...fieldFocusHandlers(onFocus, onBlur)}>
       {label && (
-        <label htmlFor={inputId} className="atom-field-label">
-          {label}
-        </label>
+        <span className="atom-slider-label-row">
+          <label htmlFor={inputId} className="atom-field-label">
+            {label}
+          </label>
+          {showValue && <output className="atom-slider-value" htmlFor={inputId}>{valueText}</output>}
+        </span>
       )}
       <input
         ref={ref}
@@ -115,10 +129,12 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(function S
         }}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
+        aria-valuetext={formatValue ? valueText : undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className="atom-slider-input"
       />
+      {!label && showValue && <output className="atom-slider-value" htmlFor={inputId}>{valueText}</output>}
       {error ? (
         <span id={messageId} className="atom-field-error">{error}</span>
       ) : helperText ? (

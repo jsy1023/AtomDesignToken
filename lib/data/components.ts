@@ -351,7 +351,9 @@ export function ButtonDemo() {
       { name: 'label', type: 'string', defaultValue: 'undefined', description: '인풋 상단에 표시되는 텍스트 라벨' },
       { name: 'placeholder', type: 'string', defaultValue: "''", description: '입력 가이드 플레이스홀더' },
       { name: 'error', type: 'string', defaultValue: 'undefined', description: '에러 메시지 및 레드 테두리 상태 표시' },
-      { name: 'helperText', type: 'string', defaultValue: 'undefined', description: '입력 필드 하단 보조 설명 텍스트' }
+      { name: 'helperText', type: 'string', defaultValue: 'undefined', description: '입력 필드 하단 보조 설명 텍스트' },
+      { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '값이 있을 때 필드 안 지우기(×) 버튼 표시 (텍스트 계열 타입)' },
+      { name: 'passwordToggle', type: 'boolean', defaultValue: 'false', description: 'type="password" 필드에 비밀번호 보기/숨기기 버튼 표시 (라벨 언어는 locale)' }
     ],
     htmlSnippet: `<div class="atom-field">
   <label class="atom-field-label">이메일 주소</label>
@@ -799,7 +801,10 @@ export function CardDemo() {
     propsSpec: [
       { name: 'striped', type: 'boolean', defaultValue: 'false', description: '홀수 행 배경 스트라이프 효과' },
       { name: 'hoverable', type: 'boolean', defaultValue: 'true', description: '마우스 오버 시 행 하이라이트' },
-      { name: 'regionLabel', type: 'string', defaultValue: '-', description: '가로 스크롤 영역의 접근성 이름 (예: 표 주제). 지정하면 region으로 읽힘' }
+      { name: 'regionLabel', type: 'string', defaultValue: '-', description: '가로 스크롤 영역의 접근성 이름 (예: 표 주제). 지정하면 region으로 읽힘' },
+      { name: 'sortable', type: 'boolean', defaultValue: 'false', description: 'TableHead: 헤더를 정렬 버튼으로 렌더링하고 셀에 aria-sort 표시' },
+      { name: 'sortDirection', type: "'asc' | 'desc' | null", defaultValue: 'null', description: 'TableHead: 이 열이 정렬된 열일 때의 방향. 없으면 aria-sort="none"' },
+      { name: 'onSort', type: '(next) => void', defaultValue: '-', description: 'TableHead: 정렬 버튼 활성화 시 다음 방향(asc/desc)으로 호출. 데이터 순서는 부모가 소유' }
     ],
     htmlSnippet: `<table class="atom-table atom-table-hoverable">
   <thead><tr><th>이름</th><th>상태</th><th>역할</th></tr></thead>

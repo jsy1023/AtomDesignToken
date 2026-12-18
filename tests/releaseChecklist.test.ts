@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { execFileSync } from 'child_process';
+import { execCli } from './helpers/runCli';
 import {
   evaluateReleaseReadiness,
   formatReleaseLines,
@@ -50,7 +50,7 @@ describe('release readiness checklist', () => {
   });
 
   it('CLI release --check --json reports gates for this repo', () => {
-    const out = execFileSync('npx', ['tsx', 'src/cli.ts', 'release', '--check', '--json'], {
+    const out = execCli(['src/cli.ts', 'release', '--check', '--json'], {
       encoding: 'utf-8',
     });
     const report = JSON.parse(out);

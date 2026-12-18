@@ -1,5 +1,5 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
+import { runCli } from './helpers/runCli';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
@@ -61,7 +61,7 @@ describe('judgment feedback loop', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-feedback-'));
     const file = path.join(dir, 'judgments.json');
     fs.writeFileSync(file, JSON.stringify(SAMPLE));
-    const run = spawnSync('npx', ['tsx', 'src/cli.ts', 'feedback', '--report', file, '--json'], {
+    const run = runCli(['src/cli.ts', 'feedback', '--report', file, '--json'], {
       cwd: REPO, encoding: 'utf-8', timeout: 60_000,
     });
     expect(run.status).toBe(0);

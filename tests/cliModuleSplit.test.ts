@@ -1,7 +1,7 @@
-import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+import { execCli } from './helpers/runCli';
 
 const root = process.cwd();
 
@@ -20,9 +20,9 @@ describe('cli module split', () => {
   });
 
   it('still routes help and mcp config through the split modules', () => {
-    const help = execFileSync('npx', ['tsx', 'src/cli.ts', '--help', '--all'], { cwd: root, encoding: 'utf-8' });
+    const help = execCli(['src/cli.ts', '--help', '--all'], { cwd: root, encoding: 'utf-8' });
     expect(help).toContain('recipe [id] [--apply]');
-    const config = execFileSync('npx', ['tsx', 'src/cli.ts', 'mcp', '--print-config'], { cwd: root, encoding: 'utf-8' });
+    const config = execCli(['src/cli.ts', 'mcp', '--print-config'], { cwd: root, encoding: 'utf-8' });
     expect(config).toContain('atomsystem');
   });
 });

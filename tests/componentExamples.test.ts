@@ -1,4 +1,4 @@
-import fs from 'fs';
+import { readTextFileSync } from './helpers/readText';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { buildComponentExamples, renderComponentExamplesMarkdown } from '../lib/services/componentExamples';
@@ -6,7 +6,7 @@ import { validateCompositionRequest } from '../packages/figma-plugin/src/composi
 import type { AtomManifest } from '../lib/services/atomManifest';
 
 const REPO = path.resolve(__dirname, '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8')) as AtomManifest;
+const manifest = JSON.parse(readTextFileSync(path.join(REPO, 'atom.manifest.json'))) as AtomManifest;
 
 describe('component usage examples generated from manifest', () => {
   it('covers every registered component with a validated plan example', () => {
@@ -30,7 +30,7 @@ describe('component usage examples generated from manifest', () => {
   });
 
   it('docs/component-examples.md is in sync with the manifest', () => {
-    const docs = fs.readFileSync(path.join(REPO, 'docs', 'component-examples.md'), 'utf-8');
+    const docs = readTextFileSync(path.join(REPO, 'docs', 'component-examples.md'));
     expect(docs).toBe(renderComponentExamplesMarkdown(manifest));
   });
 });

@@ -1,13 +1,13 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+import { runCli as spawnTsx } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
 
 function runCli(cwd: string, args: string[]) {
-  return spawnSync('npx', ['tsx', path.join(REPO, 'src/cli.ts'), ...args], {
+  return spawnTsx([path.join(REPO, 'src/cli.ts'), ...args], {
     cwd,
     encoding: 'utf-8',
     timeout: 120_000,

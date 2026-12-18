@@ -20,6 +20,6 @@ describe('accessibility audit',()=>{
    expect(read('BottomNav.tsx')).toContain('aria-current');
    expect(read('Modal.tsx')).toContain('aria-modal="true"');
    expect(read('Switch.tsx')).toContain('aria-checked');
-   expect(read('Progress.tsx')).toContain('role="progressbar"');
+   expect(read('Progress.tsx')).toMatch(/role(?::|=) ?['"]progressbar['"]/);
  });
 });

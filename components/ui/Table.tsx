@@ -85,19 +85,53 @@ export const TableRow = React.forwardRef<
 ));
 TableRow.displayName = 'TableRow';
 
-export const TableHead = React.forwardRef<
-  HTMLTableCellElement,
-  React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className = '', children, scope = 'col', ...props }, ref) => (
-  <th
-    ref={ref}
-    scope={scope}
-    className={`atom-table-header-cell ${className}`}
-    {...props}
-  >
-    {children}
-  </th>
-));
+export type TableSortDirection = 'asc' | 'desc';
+
+export interface TableHeadProps
+  extends Omit<React.ThHTMLAttributes<HTMLTableCellElement>, 'onClick'> {
+  /** Render the header as a sort button (aria-sort on the cell). */
+  sortable?: boolean;
+  /** Current direction when this column is the sorted one; null/omitted = unsorted. */
+  sortDirection?: TableSortDirection | null;
+  /**
+   * Called with the next direction on activation: unsorted/desc -> asc,
+   * asc -> desc. The parent owns the data order and feeds sortDirection back.
+   */
+  onSort?: (next: TableSortDirection) => void;
+  onClick?: React.MouseEventHandler<HTMLTableCellElement>;
+}
+
+export const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
+  ({ className = '', children, scope = 'col', sortable = false, sortDirection, onSort, ...props }, ref) => {
+    if (!sortable) {
+      return (
+        <th ref={ref} scope={scope} className={`atom-table-header-cell ${className}`} {...props}>
+          {children}
+        </th>
+      );
+    }
+    const ariaSort = sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending' : 'none';
+    const glyph = sortDirection === 'asc' ? '▲' : sortDirection === 'desc' ? '▼' : '↕';
+    return (
+      <th
+        ref={ref}
+        scope={scope}
+        aria-sort={ariaSort}
+        className={`atom-table-header-cell atom-table-header-cell--sortable ${className}`}
+        {...props}
+      >
+        <button
+          type="button"
+          className="atom-table-sort-btn"
+          onClick={() => onSort?.(sortDirection === 'asc' ? 'desc' : 'asc')}
+        >
+          <span>{children}</span>
+          <span aria-hidden="true" className="atom-table-sort-glyph">{glyph}</span>
+        </button>
+      </th>
+    );
+  }
+);
 TableHead.displayName = 'TableHead';
 
 export const TableCell = React.forwardRef<

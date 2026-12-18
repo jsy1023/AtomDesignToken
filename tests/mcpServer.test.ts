@@ -3,10 +3,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { spawnSync } from 'child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { McpServer } from '../src/mcp/server';
 import { MCP_RESOURCES, MCP_TOOLS, mergeMcpConfig } from '../src/mcp/tools';
+import { runCli } from './helpers/runCli';
 
 const REPO = process.cwd();
 let fixture: string;
@@ -302,8 +302,7 @@ describe('MCP config + CLI', () => {
   });
 
   it('CLI mcp --print-config / --write-config work and stdout stays clean', () => {
-    const tsx = path.join(REPO, 'node_modules/.bin/tsx');
-    const printed = spawnSync(tsx, ['src/cli.ts', 'mcp', '--print-config'], {
+    const printed = runCli(['src/cli.ts', 'mcp', '--print-config'], {
       cwd: REPO,
       encoding: 'utf-8',
     });
@@ -316,7 +315,7 @@ describe('MCP config + CLI', () => {
         path.join(dir, '.mcp.json'),
         JSON.stringify({ mcpServers: { keep: { command: 'keep-me' } } }),
       );
-      const written = spawnSync(tsx, ['src/cli.ts', 'mcp', '--write-config', `--cwd=${dir}`], {
+      const written = runCli(['src/cli.ts', 'mcp', '--write-config', `--cwd=${dir}`], {
         cwd: REPO,
         encoding: 'utf-8',
       });
@@ -330,7 +329,6 @@ describe('MCP config + CLI', () => {
   });
 
   it('CLI stdio server answers frames; stdout is protocol-only', () => {
-    const tsx = path.join(REPO, 'node_modules/.bin/tsx');
     const input = [
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } },
       { jsonrpc: '2.0', method: 'notifications/initialized' },
@@ -343,7 +341,7 @@ describe('MCP config + CLI', () => {
     ]
       .map((frame) => JSON.stringify(frame))
       .join('\n');
-    const run = spawnSync(tsx, ['src/cli.ts', 'mcp', `--cwd=${fixture}`], {
+    const run = runCli(['src/cli.ts', 'mcp', `--cwd=${fixture}`], {
       cwd: REPO,
       input: `${input}\n`,
       encoding: 'utf-8',

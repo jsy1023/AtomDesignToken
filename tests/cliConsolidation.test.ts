@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { execCli } from './helpers/runCli';
 
 const run = (...argv: string[]) =>
-  execFileSync('npx', ['tsx', 'src/cli.ts', ...argv], { cwd: process.cwd(), encoding: 'utf-8' });
+  execCli(['src/cli.ts', ...argv], { cwd: process.cwd(), encoding: 'utf-8' });
 
 describe('cli consolidation', () => {
   it('default help shows only core commands; --all shows advanced grouped', () => {

@@ -1,9 +1,9 @@
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { auditTokenUsage } from '../lib/services/tokenAudit';
 import type { AtomManifest } from '../lib/services/atomManifest';
+import { runCli } from './helpers/runCli';
 
 const REPO = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8')) as AtomManifest;
@@ -21,7 +21,7 @@ describe('token usage audit', () => {
   });
 
   it('CLI tokens --audit --json prints the audit', () => {
-    const run = spawnSync('npx', ['tsx', 'src/cli.ts', 'tokens', '--audit', '--json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
+    const run = runCli(['src/cli.ts', 'tokens', '--audit', '--json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
     expect(run.status).toBe(0);
     const audit = JSON.parse(run.stdout);
     expect(audit.totalTokens).toBe(manifest.tokens.ids.length);

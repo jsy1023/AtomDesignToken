@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { execCli, execTsc } from './helpers/runCli';
 
 /**
  * Dogfood round 3: every template-gallery screen generated via
@@ -18,9 +18,7 @@ describe('dogfood template screens', () => {
         .filter((f) => f.endsWith('.template.json'));
       expect(templates.length).toBeGreaterThanOrEqual(3);
       for (const t of templates) {
-        const code = execFileSync(
-          'npx',
-          ['tsx', 'src/cli.ts', 'plan', '--code', path.join('templates', t)],
+        const code = execCli(['src/cli.ts', 'plan', '--code', path.join('templates', t)],
           { encoding: 'utf-8' },
         );
         expect(code).not.toContain(' isOpen ');
@@ -31,7 +29,7 @@ describe('dogfood template screens', () => {
         path.join(dir, 'tsconfig.json'),
         JSON.stringify({ extends: '../tsconfig.json', include: ['./*.tsx'], exclude: [] }),
       );
-      execFileSync('npx', ['tsc', '--noEmit', '-p', path.join(dir, 'tsconfig.json')], {
+      execTsc(['--noEmit', '-p', path.join(dir, 'tsconfig.json')], {
         encoding: 'utf-8',
       });
     } finally {

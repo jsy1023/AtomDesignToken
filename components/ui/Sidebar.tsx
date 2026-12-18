@@ -138,6 +138,7 @@ export const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(
               <span>{label}</span>
               <svg
                 aria-hidden="true"
+                focusable="false"
                 className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 ${isOpen ? 'atom-u-rotate-90' : ''}`}
                 fill="none"
                 viewBox="0 0 24 24"
@@ -331,6 +332,8 @@ export const SidebarToggle = React.forwardRef<HTMLButtonElement, SidebarTogglePr
         {...props}
       >
         <svg
+          aria-hidden="true"
+          focusable="false"
           className={`atom-u-w-4 atom-u-h-4 atom-u-transition-transform atom-u-duration-200 ${collapsed ? 'atom-u-rotate-180' : ''}`}
           fill="none"
           stroke="currentColor"
@@ -390,6 +393,8 @@ export const SidebarSubMenu = React.forwardRef<HTMLDivElement, SidebarSubMenuPro
         <div className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-shrink-0 atom-u-ms-2">
           {badge && <span>{badge}</span>}
           <svg
+            aria-hidden="true"
+            focusable="false"
             className={`atom-u-w-3-5 atom-u-h-3-5 atom-u-transition-transform atom-u-duration-200 atom-u-text-text-muted ${
               isOpen ? 'atom-u-rotate-90' : ''
             }`}

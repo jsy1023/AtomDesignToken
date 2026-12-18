@@ -1,4 +1,4 @@
-import fs from 'fs';
+import { readTextFileSync } from './helpers/readText';
 import path from 'path';
 import type { AddressInfo } from 'net';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -14,7 +14,7 @@ import { startLocalTokenStudio } from '../src/studioServer';
 
 const REPO = path.resolve(__dirname, '..');
 const manifest = JSON.parse(
-  fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8'),
+  readTextFileSync(path.join(REPO, 'atom.manifest.json')),
 ) as AtomManifest;
 const values = collectResolvedTokenValues(REPO);
 
@@ -67,7 +67,7 @@ describe('per-component token usage from manifest bindings', () => {
   });
 
   it('docs/component-token-usage.md is in sync with manifest + SSOT values', () => {
-    const doc = fs.readFileSync(path.join(REPO, 'docs', 'component-token-usage.md'), 'utf-8');
+    const doc = readTextFileSync(path.join(REPO, 'docs', 'component-token-usage.md'));
     expect(doc).toBe(renderComponentTokenUsageMarkdown(manifest, values));
     expect(doc).toContain('## `button`');
     expect(doc).toContain('| `--atom-color-primary` |');

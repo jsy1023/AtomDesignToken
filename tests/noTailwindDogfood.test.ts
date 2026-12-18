@@ -3,15 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TSX_ENTRY, TSC_ENTRY, runEsbuild } from './helpers/runCli';
 
 const REPO = process.cwd();
-const TSX = path.join(REPO, 'node_modules/.bin/tsx');
-const ESBUILD = path.join(REPO, 'node_modules/.bin/esbuild');
-const TSC = path.join(REPO, 'node_modules/.bin/tsc');
 const CLI = path.join(REPO, 'src/cli.ts');
 
 function run(command: string, args: string[], cwd: string, env: Record<string, string> = {}) {
-  const result = spawnSync(command, args, {
+  const result = spawnSync(process.execPath, [command, ...args], {
     cwd,
     encoding: 'utf-8',
     env: { ...process.env, ...env },
@@ -28,7 +26,7 @@ describe('no-tailwind dogfood app', () => {
   it('init --no-tailwind + add + app compiles with atom CSS only', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-no-tailwind-dogfood-'));
     try {
-      const init = run(TSX, [CLI, 'init', '--no-browser', '--no-tailwind'], dir);
+      const init = run(TSX_ENTRY, [CLI, 'init', '--no-browser', '--no-tailwind'], dir);
       expect(init.stdout).toContain('No-Tailwind mode');
       expect(init.stdout).not.toContain('install tailwindcss');
 
@@ -51,7 +49,7 @@ describe('no-tailwind dogfood app', () => {
         'toggle-group',
         'combobox',
       ];
-      const add = run(TSX, [CLI, 'add', ...components], dir);
+      const add = run(TSX_ENTRY, [CLI, 'add', ...components], dir);
       expect(add.stdout.match(/renders with atom CSS only/g)).toHaveLength(components.length);
       expect(add.stdout).not.toContain('still uses Tailwind utilities');
 
@@ -184,8 +182,10 @@ body {
         }),
       );
 
-      const js = run(
-        ESBUILD,
+      // esbuild's bin is a native binary after postinstall, so it cannot
+      // go through run() (node <entry>) like tsx/tsc — runEsbuild spawns
+      // it correctly in both shim and native states.
+      const js = runEsbuild(
         [
           'src/main.tsx',
           '--bundle',
@@ -194,12 +194,13 @@ body {
           '--jsx=automatic',
           '--outfile=dist/app.js',
         ],
-        dir,
-        { NODE_PATH: path.join(REPO, 'node_modules') },
+        { cwd: dir, env: { ...process.env, NODE_PATH: path.join(REPO, 'node_modules') } },
       );
-      const css = run(ESBUILD, ['src/globals.css', '--bundle', '--outfile=dist/app.css'], dir);
+      if (js.status !== 0) throw new Error(`esbuild app.js failed (${js.status})\n${js.stdout}\n${js.stderr}`);
+      const css = runEsbuild(['src/globals.css', '--bundle', '--outfile=dist/app.css'], { cwd: dir });
+      if (css.status !== 0) throw new Error(`esbuild app.css failed (${css.status})\n${css.stdout}\n${css.stderr}`);
       expect(`${js.stderr}\n${css.stderr}`).not.toContain('css-syntax-error');
-      run(TSC, ['--noEmit', '-p', 'tsconfig.json'], dir);
+      run(TSC_ENTRY, ['--noEmit', '-p', 'tsconfig.json'], dir);
 
       expect(fs.statSync(path.join(dir, 'dist/app.js')).size).toBeGreaterThan(0);
       expect(fs.statSync(path.join(dir, 'dist/app.css')).size).toBeGreaterThan(0);
