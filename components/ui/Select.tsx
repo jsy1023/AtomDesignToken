@@ -61,6 +61,12 @@ export interface SelectProps extends DataAttrs {
   onFocus?: () => void;
   /** Fires when focus leaves the whole control — validate on blur here. */
   onBlur?: () => void;
+  /** Show a one-click clear (×) button while a value is selected, so a
+      filter can return to the empty/placeholder state. Clearing fires
+      onChange('') and onClear. Hidden while empty, disabled or readOnly. */
+  clearable?: boolean;
+  /** Fires after the clear button empties the selection. */
+  onClear?: () => void;
 }
 
 // Ref forwards to the trigger button so a form can focus the first
@@ -91,6 +97,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
   'aria-labelledby': ariaLabelledBy,
   onFocus,
   onBlur,
+  clearable,
+  onClear,
   ...rest
 }, ref) {
   const [isOpen, setIsOpen] = useState(false);
@@ -123,6 +131,13 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
     setActive(selectedIndex >= 0 ? selectedIndex : nextEnabledNavIndex('Home', -1, disabledFlags) ?? -1);
   };
   const closeList = () => { setIsOpen(false); setActive(-1); };
+  const showClear = Boolean(clearable && currentValue && !disabled && !readOnly);
+  const clearSelection = () => {
+    if (value === undefined) setUncontrolledValue(undefined);
+    onChange?.('');
+    onClear?.();
+    closeList();
+  };
   const pick = (opt: SelectOption) => {
     if (opt.disabled || readOnly) return;
     if (value === undefined) setUncontrolledValue(opt.value);
@@ -148,11 +163,12 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         </span>
       )}
       {name && <input type="hidden" name={name} form={form} value={currentValue ?? ''} />}
+      <div className="atom-field-wrap">
       <button
         ref={ref}
         type="button"
         id={id}
-        className={`atom-select-trigger${error ? ' atom-field-invalid' : ''}`}
+        className={`atom-select-trigger${error ? ' atom-field-invalid' : ''}${showClear ? ' atom-select-trigger-clearable' : ''}`}
         disabled={disabled}
         autoFocus={autoFocus && !disabled}
         onClick={() => (isOpen ? closeList() : openList())}
@@ -202,6 +218,14 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
           ▼
         </span>
       </button>
+      {showClear && (
+        <div className="atom-field-actions atom-select-clear">
+          <button type="button" className="atom-field-action" aria-label={atomLabels(locale).clearSelection} onClick={clearSelection}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
+      </div>
       {error ? (
         <span id={messageId} className="atom-field-error">{error}</span>
       ) : helperText ? (

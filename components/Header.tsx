@@ -4,13 +4,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from '@/i18n/routing';
 import { usePathname, useRouter } from '@/i18n/routing';
 import {
-  Terminal,
-  Check,
-  Copy,
   Star,
   Sun,
   Moon,
   Search,
+  ChevronDown,
 } from 'lucide-react';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { NAVIGATION_DEPTH, DOCS_EXTRA_LINKS, NavGroup } from '@/lib/data/navigation';
@@ -47,7 +45,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
   const { locale, setLocale, t, dictionary } = useI18n();
     const visibleNavGroups = NAVIGATION_DEPTH;
   const activeBrandColor = brandColor || theme?.color?.primary || 'var(--accent-primary)';
-  const [copiedCli, setCopiedCli] = useState(false);
+  const [isLangOpen, setIsLangOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [starCount, setStarCount] = useState<number | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -98,12 +96,6 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
         // Fallback gracefully
       });
   }, []);
-
-  const copyCli = () => {
-    navigator.clipboard.writeText('npx atomsystem init');
-    setCopiedCli(true);
-    setTimeout(() => setCopiedCli(false), 2000);
-  };
 
   const getNavLabel = (groupId: string, fallback: string) => {
     switch (groupId) {
@@ -169,6 +161,7 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
   // Close mobile menu on route change / Escape
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsLangOpen(false);
   }, [pathname]);
   useEffect(() => {
     if (!isMobileMenuOpen) return;
@@ -362,26 +355,47 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           <span className="hidden xl:inline font-mono text-xs">⌘K</span>
         </Button>
 
-        {/* Language Switcher: KO | EN | JA */}
-        <div data-testid="language-switcher" className="hidden sm:flex items-center rounded-md border border-(--border-subtle) bg-(--bg-secondary) p-0.5 text-xs font-mono">
-          {LOCALES.map((l) => (
-            <Button
-              key={l.code}
-              type="button"
-              variant={locale === l.code ? 'primary' : 'ghost'}
-              size="sm"
-              data-testid={`lang-btn-${l.code}`}
-              onClick={() => setLocale(l.code)}
-              className={`px-2 py-0.5 rounded text-xs transition-colors cursor-pointer h-auto ${
-                locale === l.code
-                  ? 'font-bold'
-                  : 'text-(--text-muted) hover:text-(--text-primary)'
-              }`}
-              title={l.label}
-            >
-              {l.shortLabel}
-            </Button>
-          ))}
+        {/* Language: compact KO \u25be dropdown (locators kept for e2e) */}
+        <div data-testid="language-switcher" className="relative hidden sm:block">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-haspopup="menu"
+            aria-expanded={isLangOpen}
+            aria-label={t('common.language', 'Language')}
+            onClick={() => setIsLangOpen((open) => !open)}
+            onKeyDown={(e) => { if (e.key === 'Escape') setIsLangOpen(false); }}
+            className="flex items-center gap-1 px-2 py-1.5 h-auto text-xs font-mono text-(--text-secondary) hover:text-(--text-primary)"
+          >
+            <span>{LOCALES.find((l) => l.code === locale)?.shortLabel || locale.toUpperCase()}</span>
+            <ChevronDown className="w-3 h-3" aria-hidden="true" />
+          </Button>
+          {isLangOpen && (
+            <div role="menu" className="absolute right-0 top-full mt-1 z-50 min-w-28 border border-(--border-subtle) bg-(--bg-primary) py-1">
+              {LOCALES.map((l) => (
+                <Button
+                  key={l.code}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  role="menuitemradio"
+                  aria-checked={locale === l.code}
+                  data-testid={`lang-btn-${l.code}`}
+                  onClick={() => { setIsLangOpen(false); setLocale(l.code); }}
+                  className={`flex w-full items-center justify-between px-3 py-1.5 h-auto rounded-none text-xs font-mono ${
+                    locale === l.code
+                      ? 'font-bold text-(--text-primary) bg-(--bg-secondary)'
+                      : 'text-(--text-muted) hover:text-(--text-primary)'
+                  }`}
+                  title={l.label}
+                >
+                  <span>{l.shortLabel}</span>
+                  <span className="text-(--text-muted)">{l.label}</span>
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Dark / Light Mode Toggle */}
@@ -406,32 +420,12 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
           className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-(--border-subtle) bg-(--bg-secondary) hover:bg-(--bg-primary) text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors group"
           title={t('common.starOnGitHub', 'Star on GitHub')}
         >
-          <Star className="w-4 h-4 text-(--atom-color-warning) fill-(--atom-color-warning) group-hover:scale-110 transition-transform" />
+          <Star className="w-4 h-4 text-(--atom-color-warning) fill-(--atom-color-warning) " />
           <span className="hidden sm:inline">Star</span>
           <span className="font-mono text-xs px-1.5 py-0.2 rounded bg-(--bg-primary) border border-(--border-subtle) text-(--text-primary) font-semibold">
             {starCount !== null ? starCount : '★'}
           </span>
         </a>
-
-        <div className="hidden xl:block">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={copyCli}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 h-auto text-sm font-mono text-(--text-secondary) hover:text-(--text-primary)"
-          title={t('common.copyCommand', 'Copy command')}
-        >
-          <Terminal className="w-3.5 h-3.5 text-(--text-secondary)" />
-          <span className="hidden sm:inline">npx atomsystem init</span>
-          <span className="sm:hidden">CLI</span>
-          {copiedCli ? (
-            <Check className="w-3 h-3 text-(--atom-color-success)" />
-          ) : (
-            <Copy className="w-3 h-3 text-(--text-muted)" />
-          )}
-        </Button>
-        </div>
 
         {/* Mobile Menu Toggle */}
         <NavbarToggle

@@ -2,53 +2,147 @@
 
 // Renders a composition plan with the real registered components, so the
 // /recipes live preview is the screen the plan actually describes — not a
-// screenshot and not a look-alike. Unknown ids degrade to a labelled box
-// with their children, never to invented markup pretending to be a component.
+// screenshot and not a look-alike. Every registered component id (43) maps
+// to its actual @/components/ui component; only an unknown id degrades to
+// a labelled dashed box with its children, never to invented markup
+// pretending to be a component. Plan scalar spellings (options/items,
+// chart/tree data, table columns/rows) are parsed with the same shared
+// parsers validation and codegen use.
 
-import React from 'react';
+import React, { useState } from 'react';
 import type { CompositionNode } from '../../packages/figma-plugin/src/compositionPlan';
 import {
+  parsePlanChartData,
+  parsePlanOptions,
+  parsePlanTable,
+  parsePlanTreeData,
+} from '../../packages/figma-plugin/src/planOptions';
+import {
+  Accordion,
   Alert,
   Avatar,
   Badge,
   BottomNav,
   Breadcrumb,
   Button,
+  Calendar,
   Card,
+  Chart,
   Checkbox,
+  Combobox,
+  CommandPalette,
+  Container,
+  DatePicker,
+  DropdownMenu,
   Input,
+  Layout,
+  Modal,
+  Nav,
+  NavItem,
+  NavLink,
+  Navbar,
+  NavbarBrand,
+  NavbarLink,
+  NavbarNav,
+  Offcanvas,
   Pagination,
   Progress,
+  RadioGroup,
   Rating,
   Select,
   Separator,
   Sheet,
+  Sidebar,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  Skeleton,
+  Slider,
   Stepper,
   Switch,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tabs,
   TabsList,
   TabsTrigger,
   Textarea,
+  ThemeSwitcher,
+  Toast,
+  ToggleGroup,
+  TokenSelect,
+  Tooltip,
+  Tree,
 } from '@/components/ui';
+
+/** Every component id PlanPreview renders with its real component.
+ * tests/recipesGallery.test.ts pins this to the manifest registry. */
+export const PLAN_PREVIEW_COMPONENT_IDS = [
+  'accordion', 'alert', 'avatar', 'badge', 'bottom-nav', 'breadcrumb',
+  'button', 'calendar', 'card', 'chart', 'checkbox', 'combobox',
+  'command-palette', 'container', 'date-picker', 'dropdown-menu', 'input',
+  'layout', 'modal', 'nav', 'navbar', 'offcanvas', 'pagination', 'progress',
+  'radio', 'rating', 'select', 'separator', 'sheet', 'sidebar', 'skeleton',
+  'slider', 'stepper', 'switch', 'table', 'tabs', 'textarea',
+  'theme-switcher', 'toast', 'toggle-group', 'token-select', 'tooltip',
+  'tree',
+] as const;
 
 function text(node: CompositionNode, key: string): string | undefined {
   const value = node.props?.[key];
   return typeof value === 'string' && value ? value : undefined;
 }
 
+function num(node: CompositionNode, key: string): number | undefined {
+  const value = node.props?.[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+function bool(node: CompositionNode, key: string): boolean | undefined {
+  const value = node.props?.[key];
+  return typeof value === 'boolean' ? value : undefined;
+}
+
 function slashLabels(value: string | undefined): string[] {
   return (value ?? '').split('/').map((s) => s.trim()).filter(Boolean);
 }
 
-function parseOptions(value: string | undefined): { value: string; label: string }[] {
-  return (value ?? '')
-    .split(',')
-    .map((pair) => pair.trim())
-    .filter(Boolean)
-    .map((pair) => {
-      const [v, ...rest] = pair.split(':');
-      return { value: v.trim(), label: rest.join(':').trim() || v.trim() };
-    });
+/** Plan options/items spelling ("ko:한국어, ja:일본어"); [] when absent. */
+function planOptions(node: CompositionNode, key = 'options') {
+  const parsed = parsePlanOptions(node.props?.[key], key, undefined, {
+    allowHref: node.component === 'bottom-nav' || node.component === 'dropdown-menu',
+  });
+  return parsed.options ?? [];
+}
+
+/** CommandPalette is a controlled overlay; the preview owns its open
+ * state behind a real trigger button so it never covers the page. */
+function CommandPalettePreview({ node, label }: { node: CompositionNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const items = planOptions(node, 'items').map((option) => ({
+    id: option.value,
+    label: option.label,
+    disabled: option.disabled,
+  }));
+  return (
+    <span>
+      <Button variant="secondary" componentType="outline" size="sm" onClick={() => setOpen(true)}>
+        {label ?? text(node, 'placeholder') ?? 'CommandPalette'}
+      </Button>
+      <CommandPalette
+        items={items}
+        open={open}
+        onOpenChange={setOpen}
+        placeholder={text(node, 'placeholder')}
+        emptyText={text(node, 'emptyText')}
+      />
+    </span>
+  );
 }
 
 function PlanNode({ node }: { node: CompositionNode }) {
@@ -56,11 +150,21 @@ function PlanNode({ node }: { node: CompositionNode }) {
     <PlanNode key={index} node={child} />
   ));
   const label = text(node, 'children');
+  const hasChildren = (node.children ?? []).length > 0;
 
   switch (node.component) {
     case 'container':
+      return (
+        <Container size="full" gutters={false} center={false}>
+          <div className="flex flex-col gap-3 min-w-0">{children}</div>
+        </Container>
+      );
     case 'layout':
-      return <div className="flex flex-col gap-3 min-w-0">{children}</div>;
+      return (
+        <Layout>
+          <div className="flex flex-col gap-3 min-w-0">{children}</div>
+        </Layout>
+      );
     case 'card':
       return (
         <Card className="p-4">
@@ -80,6 +184,7 @@ function PlanNode({ node }: { node: CompositionNode }) {
             variant={text(node, 'variant') ?? 'primary'}
             componentType={text(node, 'componentType')}
             size={text(node, 'size') === 'sm' ? 'sm' : 'md'}
+            disabled={bool(node, 'disabled')}
           >
             {label}
           </Button>
@@ -91,7 +196,10 @@ function PlanNode({ node }: { node: CompositionNode }) {
           label={text(node, 'label')}
           placeholder={text(node, 'placeholder')}
           type={text(node, 'inputType') ?? 'text'}
-          required={node.props?.required === true}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
         />
       );
     case 'textarea':
@@ -99,7 +207,11 @@ function PlanNode({ node }: { node: CompositionNode }) {
         <Textarea
           label={text(node, 'label')}
           placeholder={text(node, 'placeholder')}
-          rows={typeof node.props?.rows === 'number' ? node.props.rows : 4}
+          rows={num(node, 'rows') ?? 4}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
         />
       );
     case 'select':
@@ -107,25 +219,182 @@ function PlanNode({ node }: { node: CompositionNode }) {
         <Select
           label={text(node, 'label')}
           placeholder={text(node, 'placeholder')}
-          options={parseOptions(text(node, 'options'))}
+          options={planOptions(node)}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
+    case 'combobox':
+      return (
+        <Combobox
+          label={text(node, 'label')}
+          placeholder={text(node, 'placeholder')}
+          options={planOptions(node)}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
         />
       );
     case 'checkbox':
-      return <Checkbox label={label} />;
+      return (
+        <Checkbox
+          label={text(node, 'label') ?? label}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
     case 'switch':
-      return <Switch label={label} />;
+      return (
+        <Switch
+          label={text(node, 'label') ?? label}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
+    case 'radio':
+      return (
+        <RadioGroup
+          aria-label={text(node, 'aria-label') ?? label}
+          options={planOptions(node)}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
+    case 'toggle-group':
+      return (
+        <ToggleGroup
+          label={text(node, 'label') ?? label}
+          options={planOptions(node)}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
+    case 'slider':
+      return (
+        <Slider
+          label={text(node, 'label') ?? label}
+          defaultValue={num(node, 'defaultValue') ?? 50}
+          min={num(node, 'min')}
+          max={num(node, 'max')}
+          step={num(node, 'step')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
+    case 'date-picker':
+      return (
+        <DatePicker
+          label={text(node, 'label') ?? label}
+          defaultValue={text(node, 'defaultValue')}
+          min={text(node, 'min')}
+          max={text(node, 'max')}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
+    case 'calendar': {
+      const selected = text(node, 'selected');
+      const parsed = selected ? new Date(`${selected}T00:00:00`) : undefined;
+      return (
+        <Calendar
+          defaultSelected={parsed && !Number.isNaN(parsed.getTime()) ? parsed : undefined}
+          aria-label={text(node, 'aria-label') ?? label}
+        />
+      );
+    }
+    case 'token-select': {
+      const refs = node.tokenRefs ?? [];
+      const options = (refs.length > 0 ? refs : ['--atom-color-primary', '--atom-bg-primary']).map(
+        (id) => ({ id, name: id, value: `var(${id})` }),
+      );
+      return (
+        <TokenSelect
+          label={text(node, 'label') ?? label}
+          placeholder={text(node, 'placeholder')}
+          options={options}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
+    }
     case 'separator':
-      return <Separator />;
-    case 'avatar':
-      return <Avatar fallback={label} alt={text(node, 'alt')} />;
+      return <Separator label={text(node, 'label') ?? label} />;
+    case 'avatar': {
+      const presence = text(node, 'presence');
+      return (
+        <Avatar
+          src={text(node, 'src')}
+          fallback={text(node, 'fallback') ?? label}
+          alt={text(node, 'alt')}
+          status={
+            presence === 'online' || presence === 'offline' || presence === 'busy'
+              ? presence
+              : undefined
+          }
+        />
+      );
+    }
     case 'alert':
       return (
-        <Alert variant={text(node, 'variant') ?? 'info'} title={text(node, 'title')}>
+        <Alert
+          variant={text(node, 'variant') ?? 'info'}
+          title={text(node, 'title')}
+          description={text(node, 'description')}
+        >
           {label}
         </Alert>
       );
-    case 'breadcrumb':
-      return <Breadcrumb items={slashLabels(label).map((item) => ({ label: item }))} />;
+    case 'toast': {
+      const variant = text(node, 'variant');
+      return (
+        <Toast
+          inline
+          variant={
+            variant === 'success' || variant === 'warning' || variant === 'danger'
+              ? variant
+              : 'info'
+          }
+          title={text(node, 'title') ?? label}
+          description={text(node, 'description')}
+        />
+      );
+    }
+    case 'skeleton':
+      return (
+        <Skeleton
+          circle={bool(node, 'circle')}
+          width={text(node, 'width') ?? num(node, 'width')}
+          height={text(node, 'height') ?? num(node, 'height')}
+        />
+      );
+    case 'breadcrumb': {
+      const items = planOptions(node, 'items');
+      return (
+        <Breadcrumb
+          items={
+            items.length > 0
+              ? items.map((item) => ({ label: item.value, href: item.label === item.value ? undefined : item.label }))
+              : slashLabels(label).map((item) => ({ label: item }))
+          }
+        />
+      );
+    }
     case 'tabs': {
       const labels = slashLabels(label);
       return (
@@ -140,10 +409,166 @@ function PlanNode({ node }: { node: CompositionNode }) {
         </Tabs>
       );
     }
+    case 'nav': {
+      const labels = slashLabels(label);
+      return (
+        <Nav variant="pills" size="sm" aria-label={text(node, 'aria-label')}>
+          {hasChildren
+            ? children
+            : labels.map((item, index) => (
+                <NavItem key={item}>
+                  <NavLink asButton active={index === 0}>
+                    {item}
+                  </NavLink>
+                </NavItem>
+              ))}
+        </Nav>
+      );
+    }
+    case 'navbar': {
+      const labels = slashLabels(label);
+      return (
+        <Navbar bordered>
+          <NavbarBrand>{labels[0] ?? 'Navbar'}</NavbarBrand>
+          <NavbarNav>
+            {labels.slice(1).map((item, index) => (
+              <NavbarLink key={item} href="#" active={index === 0}>
+                {item}
+              </NavbarLink>
+            ))}
+          </NavbarNav>
+          {hasChildren ? <div className="flex items-center gap-2">{children}</div> : null}
+        </Navbar>
+      );
+    }
+    case 'sidebar': {
+      const labels = slashLabels(label);
+      return (
+        <Sidebar
+          collapsed={bool(node, 'collapsed')}
+          aria-label={text(node, 'aria-label')}
+          className="border border-(--border-subtle) rounded-(--radius-sm)"
+        >
+          <SidebarContent>
+            {hasChildren ? (
+              <div className="flex flex-col gap-3 p-3">{children}</div>
+            ) : (
+              <SidebarMenu>
+                {labels.map((item, index) => (
+                  <SidebarMenuItem key={item}>
+                    <SidebarMenuButton active={index === 0}>{item}</SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            )}
+          </SidebarContent>
+        </Sidebar>
+      );
+    }
+    case 'accordion': {
+      const items = planOptions(node, 'items').map((option) => ({
+        id: option.value,
+        title: option.value,
+        content: option.label,
+        disabled: option.disabled,
+      }));
+      return (
+        <Accordion
+          items={items.length > 0 ? items : [{ id: 'item', title: label ?? 'Accordion', content: label }]}
+          type={text(node, 'mode') === 'multiple' ? 'multiple' : 'single'}
+          emptyText={text(node, 'emptyText')}
+        />
+      );
+    }
+    case 'dropdown-menu':
+      return (
+        <DropdownMenu
+          trigger={text(node, 'trigger') ?? label ?? 'DropdownMenu'}
+          items={planOptions(node, 'items').map((option) => ({
+            id: option.value,
+            label: option.label,
+            disabled: option.disabled,
+            href: option.href,
+          }))}
+          emptyText={text(node, 'emptyText')}
+        />
+      );
+    case 'command-palette':
+      return <CommandPalettePreview node={node} label={label} />;
+    case 'tree': {
+      const parsed = parsePlanTreeData(node.props?.data);
+      return (
+        <Tree
+          data={parsed.nodes ?? slashLabels(label).map((item) => ({ id: item, label: item }))}
+          selectedId={text(node, 'selectedId')}
+          emptyText={text(node, 'emptyText')}
+        />
+      );
+    }
+    case 'chart': {
+      const parsed = parsePlanChartData(node.props?.data);
+      const chartType = text(node, 'chartType');
+      return (
+        <Chart
+          data={parsed.points ?? []}
+          type={chartType === 'bar' || chartType === 'area' ? chartType : 'line'}
+          height={num(node, 'height')}
+          emptyText={text(node, 'emptyText')}
+          aria-label={text(node, 'aria-label') ?? label}
+        />
+      );
+    }
+    case 'table': {
+      const parsed = parsePlanTable(node.props?.columns, node.props?.rows);
+      const table = parsed.table ?? { columns: null, rows: null };
+      return (
+        <Table
+          striped={bool(node, 'striped')}
+          hoverable={bool(node, 'hoverable')}
+          regionLabel={text(node, 'regionLabel') ?? label}
+        >
+          {text(node, 'caption') ? <TableCaption>{text(node, 'caption')}</TableCaption> : null}
+          {table.columns ? (
+            <TableHeader>
+              <TableRow>
+                {table.columns.map((column) => (
+                  <TableHead
+                    key={column.label}
+                    sortable={column.sortable}
+                    sortDirection={column.sortDirection ?? undefined}
+                  >
+                    {column.label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+          ) : null}
+          <TableBody>
+            {table.rows && table.rows.length > 0 ? (
+              table.rows.map((row, rowIndex) => (
+                <TableRow key={rowIndex}>
+                  {row.map((cell, cellIndex) => (
+                    <TableCell key={cellIndex}>{cell}</TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={table.columns?.length ?? 1}>
+                  {text(node, 'emptyText') ?? label}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      );
+    }
     case 'progress':
       return (
         <Progress
-          value={typeof node.props?.value === 'number' ? node.props.value : 60}
+          value={num(node, 'value') ?? 60}
+          max={num(node, 'max')}
+          indeterminate={bool(node, 'indeterminate')}
           variant={text(node, 'variant') === 'success' ? 'success' : 'primary'}
           aria-label={label ?? 'progress'}
         />
@@ -152,8 +577,8 @@ function PlanNode({ node }: { node: CompositionNode }) {
       const pages = (label ?? '').split(/\s+/).filter(Boolean).length;
       return (
         <Pagination
-          totalPages={typeof node.props?.totalPages === 'number' ? node.props.totalPages : Math.max(pages, 1)}
-          defaultPage={typeof node.props?.currentPage === 'number' ? node.props.currentPage : 1}
+          totalPages={num(node, 'totalPages') ?? Math.max(pages, 1)}
+          defaultPage={num(node, 'currentPage') ?? 1}
         />
       );
     }
@@ -162,14 +587,28 @@ function PlanNode({ node }: { node: CompositionNode }) {
       return (
         <Stepper
           steps={steps}
-          current={typeof node.props?.current === 'number' ? node.props.current : Math.min(1, steps.length)}
+          current={num(node, 'current') ?? Math.min(1, steps.length)}
         />
       );
     }
     case 'rating':
-      return <Rating label={label} defaultValue={4} />;
+      return (
+        <Rating
+          label={text(node, 'label') ?? label}
+          defaultValue={num(node, 'defaultValue') ?? 4}
+          max={num(node, 'max')}
+          required={bool(node, 'required')}
+          disabled={bool(node, 'disabled')}
+          helperText={text(node, 'helperText')}
+          error={text(node, 'error')}
+        />
+      );
     case 'bottom-nav': {
-      const items = slashLabels(label).map((item, index) => ({ id: String(index), label: item }));
+      const items = planOptions(node, 'items');
+      const navItems =
+        items.length > 0
+          ? items.map((option) => ({ id: option.value, label: option.label, disabled: option.disabled, href: option.href }))
+          : slashLabels(label).map((item, index) => ({ id: String(index), label: item }));
       return (
         // BottomNav is a fixed bottom bar; the transformed wrapper anchors
         // it to this preview box instead of covering the viewport.
@@ -177,7 +616,7 @@ function PlanNode({ node }: { node: CompositionNode }) {
           className="relative h-16 overflow-hidden border border-(--border-subtle) rounded-(--radius-sm) bg-(--bg-primary)"
           style={{ transform: 'translateZ(0)' }}
         >
-          <BottomNav items={items} />
+          <BottomNav items={navItems} />
         </div>
       );
     }
@@ -186,6 +625,39 @@ function PlanNode({ node }: { node: CompositionNode }) {
         <Sheet trigger={text(node, 'trigger') ?? label ?? 'Sheet'} title={text(node, 'title')}>
           <div className="flex flex-col gap-3 p-4">{children}</div>
         </Sheet>
+      );
+    case 'modal':
+      return (
+        <Modal trigger={text(node, 'trigger') ?? label ?? 'Modal'} title={text(node, 'title')}>
+          <div className="flex flex-col gap-3">{children}</div>
+        </Modal>
+      );
+    case 'offcanvas':
+      return (
+        <Offcanvas
+          trigger={text(node, 'trigger') ?? label ?? 'Offcanvas'}
+          title={text(node, 'title')}
+          description={text(node, 'description')}
+        >
+          <div className="flex flex-col gap-3">{children}</div>
+        </Offcanvas>
+      );
+    case 'tooltip':
+      return (
+        <Tooltip content={text(node, 'content') ?? label ?? 'Tooltip'}>
+          <Button variant="secondary" componentType="outline" size="sm">
+            {label ?? 'Tooltip'}
+          </Button>
+        </Tooltip>
+      );
+    case 'theme-switcher':
+      return (
+        <ThemeSwitcher
+          variant="pills"
+          size="sm"
+          label={text(node, 'label') ?? label}
+          persistKey={false}
+        />
       );
     default:
       return (

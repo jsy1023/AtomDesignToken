@@ -52,8 +52,8 @@ describe('disabled items/options in components and plans', () => {
       ],
     } as never));
     // Disabled attribute on the 홈 button only.
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:<span>)?홈/);
-    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:<span>)?검색/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?홈/);
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?검색/);
     // Uncontrolled default active skips the disabled first item.
     expect(html.indexOf('aria-current="page"')).toBeGreaterThan(html.indexOf('홈'));
   });

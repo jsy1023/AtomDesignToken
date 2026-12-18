@@ -70,6 +70,10 @@ export interface StudioGuideCopy {
   gatewayNodes: { label: string; desc: string }[];
   mcpTitle: string;
   mcpDesc: string;
+  doctorTitle: string;
+  doctorDesc: string;
+  /** Mirrors the six `npx atomsystem doctor` checks (lib/services/doctor.ts). */
+  doctorItems: { id: string; label: string; desc: string }[];
   cliTableTitle: string;
   cliTableCommandHeader: string;
   cliTablePurposeHeader: string;
@@ -371,6 +375,16 @@ export function getStudioGuideCopy(locale: string): StudioGuideCopy {
         ],
         mcpTitle: 'AI 에이전트 연결 (.mcp.json)',
         mcpDesc: '프로젝트 루트에 아래 .mcp.json을 두거나 npx atomsystem init --mcp 로 자동 생성하면, AI 에이전트가 스튜디오와 같은 최신 SSOT를 MCP로 읽습니다.',
+        doctorTitle: '로컬 게이트웨이 빠른 체크리스트 (doctor)',
+        doctorDesc: '연결이 안 될 때는 먼저 한 줄로 점검하세요. doctor는 아래 여섯 가지를 검사하고, 고칠 수 있는 항목은 --fix로 자동 복구합니다.',
+        doctorItems: [
+          { id: 'tokens-css', label: '토큰 SSOT · CSS 링크', desc: 'tokens/tokens.json과 css/atom-ui.css가 연결돼 있는지' },
+          { id: 'tsconfig-alias', label: 'tsconfig @/* alias', desc: '@/components/ui import가 해석되는지' },
+          { id: 'manifest-drift', label: 'manifest · AI 지침 drift', desc: 'atom.manifest.json과 AI 지침 블록이 SSOT와 동기화됐는지' },
+          { id: 'mcp-config', label: '.mcp.json MCP 설정', desc: 'AI 에이전트가 같은 SSOT를 읽도록 설정됐는지' },
+          { id: 'component-deps', label: '컴포넌트 의존성', desc: '설치된 컴포넌트의 전이 의존성이 빠짐없는지' },
+          { id: 'contrast', label: 'WCAG AA 대비', desc: '시맨틱 텍스트/표면 색상 쌍이 AA를 통과하는지' },
+        ],
       },
       en: {
         gatewayTitle: 'Local Gateway Architecture',
@@ -383,6 +397,16 @@ export function getStudioGuideCopy(locale: string): StudioGuideCopy {
         ],
         mcpTitle: 'Connect an AI Agent (.mcp.json)',
         mcpDesc: 'Put this .mcp.json in your project root, or generate it with npx atomsystem init --mcp, and your AI agent reads the same live SSOT as the studio over MCP.',
+        doctorTitle: 'Local gateway quick checklist (doctor)',
+        doctorDesc: 'When something does not connect, check it in one line first. doctor inspects the six items below and auto-repairs the fixable ones with --fix.',
+        doctorItems: [
+          { id: 'tokens-css', label: 'Token SSOT · CSS link', desc: 'tokens/tokens.json is linked to css/atom-ui.css' },
+          { id: 'tsconfig-alias', label: 'tsconfig @/* alias', desc: '@/components/ui imports resolve' },
+          { id: 'manifest-drift', label: 'Manifest · AI guidance drift', desc: 'atom.manifest.json and AI guidance blocks match the SSOT' },
+          { id: 'mcp-config', label: '.mcp.json MCP config', desc: 'Your AI agent is configured to read the same SSOT' },
+          { id: 'component-deps', label: 'Component dependencies', desc: 'Installed components have every transitive dependency' },
+          { id: 'contrast', label: 'WCAG AA contrast', desc: 'Semantic text/surface pairs pass AA' },
+        ],
       },
       ja: {
         gatewayTitle: 'ローカルゲートウェイ構成',
@@ -395,6 +419,16 @@ export function getStudioGuideCopy(locale: string): StudioGuideCopy {
         ],
         mcpTitle: 'AIエージェント接続 (.mcp.json)',
         mcpDesc: 'プロジェクトルートにこの .mcp.json を置くか npx atomsystem init --mcp で生成すると、AIエージェントがスタジオと同じ最新SSOTをMCPで読みます。',
+        doctorTitle: 'ローカルゲートウェイ クイックチェックリスト (doctor)',
+        doctorDesc: '接続できないときはまず1行で点検してください。doctorは以下の6項目を検査し、修正可能な項目は --fix で自動復旧します。',
+        doctorItems: [
+          { id: 'tokens-css', label: 'トークンSSOT · CSSリンク', desc: 'tokens/tokens.jsonとcss/atom-ui.cssが接続されているか' },
+          { id: 'tsconfig-alias', label: 'tsconfig @/* alias', desc: '@/components/ui importが解決できるか' },
+          { id: 'manifest-drift', label: 'manifest · AIガイダンス drift', desc: 'atom.manifest.jsonとAIガイダンスがSSOTと同期しているか' },
+          { id: 'mcp-config', label: '.mcp.json MCP設定', desc: 'AIエージェントが同じSSOTを読む設定か' },
+          { id: 'component-deps', label: 'コンポーネント依存関係', desc: 'インストール済みコンポーネントの推移的依存が揃っているか' },
+          { id: 'contrast', label: 'WCAG AAコントラスト', desc: 'セマンティックなテキスト/サーフェスのペアがAAを満たすか' },
+        ],
       },
     }),
     ...getLocalized(locale, {
@@ -461,6 +495,14 @@ export function getStudioGuideCopy(locale: string): StudioGuideCopy {
           ko: 'components/ui/*.tsx 스캔 후 레지스트리 및 CSS 재컴파일',
           en: 'Scan components/ui/*.tsx and recompile registry & CSS',
           ja: 'components/ui/*.tsx をスキャンしてレジストリとCSSを再コンパイル',
+        }),
+      },
+      {
+        command: 'npx atomsystem doctor [--fix]',
+        purpose: getLocalized(locale, {
+          ko: '토큰·alias·manifest drift·MCP·의존성·대비 6종 점검과 자동 복구',
+          en: 'Check tokens, alias, manifest drift, MCP, dependencies, and contrast; auto-repair with --fix',
+          ja: 'トークン・alias・manifest drift・MCP・依存関係・コントラストの6項目点検と自動復旧',
         }),
       },
       {

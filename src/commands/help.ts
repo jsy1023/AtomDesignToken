@@ -35,7 +35,7 @@ All commands:
   list           List all available components and blocks
   recipe [id] [--apply] [--json] [--force]  Purpose-first recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail); --apply installs components + template, keeping existing files unless --force
   studio         Launch Local SSOT Web Studio GUI (alias: editor)
-  mcp [--cwd=<path>]  Built-in MCP server (stdio JSON-RPC): components/tokens/recipes/plan tools + manifest/tokens/guidelines resources
+  mcp [--cwd=<path>]  Built-in MCP server (stdio JSON-RPC): components/tokens/recipes/plan tools, apply_theme/install_components/run_doctor execution tools (dryRun supported), workflow prompts, manifest/tokens/guidelines resources
   mcp --print-config  Print .mcp.json snippet (Cursor / Claude Code / Antigravity)
   mcp --write-config  Create/merge .mcp.json in the project (existing servers kept)
   plan --check <file>   Validate a composition plan JSON (--json, --manifest=<path>)
@@ -59,7 +59,7 @@ All commands:
   sync           Auto-discover components/ui/*.tsx & recompile SSOT + manifest
   schema         Print AI Component Submission JSON template (--prompt)
   submit <file>  Register & scaffold an AI component spec (alias: register)
-  refactor       Scan & replace hardcoded colors/spacing with tokens (--fix)
+  refactor       Scan & replace hardcoded colors/spacing with tokens (--fix; --suggest adds nearest-semantic-token Delta-E matches + raw HTML hints)
   analyze        Analyze existing project (--import, --json, --prompt)
   skill install  Install AI Agent Skill and guidelines
   theme [id]     Switch theme preset (--list, --set=<id>, --cli)
@@ -119,7 +119,7 @@ export const COMMAND_FLAGS: Record<string, { bool: string[]; eq: string[]; space
   schema: { bool: ['--prompt'], eq: [], space: [] },
   'build:tokens': { bool: [], eq: [], space: [] },
   compile: { bool: [], eq: [], space: [] },
-  refactor: { bool: ['--fix', '--check'], eq: [], space: [] },
+  refactor: { bool: ['--fix', '--check', '--suggest'], eq: [], space: [] },
   analyze: { bool: ['--json', '--import', '--write', '--prompt'], eq: [], space: [] },
   skill: { bool: ['--force', '--overwrite'], eq: [], space: [] },
   doctor: { bool: ['--fix', '--json'], eq: ['--cwd'], space: [] },

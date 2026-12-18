@@ -2,18 +2,21 @@
 
 // Public /recipes gallery + plan playground. Recipe data (plan, generated
 // code, commands) is built on the server from atom.manifest.json; the
-// playground validates edited plan JSON in the browser against that same
-// manifest and only generates code from a valid plan — the same rule the
-// MCP generate_code_from_plan tool enforces.
+// playground validates edited plan JSON in the browser against a
+// lightweight server-derived manifest (never the full file) and only
+// generates code from a valid plan — the same rule the MCP
+// generate_code_from_plan tool enforces. Code is available as
+// React | HTML | Vue in both the recipe code tab and the playground, and
+// a valid edit re-renders the live PlanPreview immediately.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, RotateCcw, Search, Wrench } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import manifestJson from '../../atom.manifest.json';
 import type { AtomManifest } from '@/lib/services/atomManifest';
 import { fixCompositionPlan } from '@/lib/services/planFix';
 import {
   runPlanPlayground,
+  type PlanCodeFormat,
   type RecipeGalleryEntry,
 } from '@/lib/services/recipeGallery';
 import { PlanPreview } from './PlanPreview';
@@ -21,6 +24,9 @@ import {
   Badge,
   Button,
   Input,
+  Nav,
+  NavItem,
+  NavLink,
   Tabs,
   TabsContent,
   TabsList,
@@ -28,7 +34,11 @@ import {
   Textarea,
 } from '@/components/ui';
 
-const manifest = manifestJson as unknown as AtomManifest;
+const CODE_FORMATS: { id: PlanCodeFormat; label: string }[] = [
+  { id: 'react', label: 'React' },
+  { id: 'html', label: 'HTML' },
+  { id: 'vue', label: 'Vue' },
+];
 
 function CodeBlock({ code, testId }: { code: string; testId?: string }) {
   return (
@@ -41,13 +51,54 @@ function CodeBlock({ code, testId }: { code: string; testId?: string }) {
   );
 }
 
-export function RecipeGallery({ entries }: { entries: RecipeGalleryEntry[] }) {
+function FormatSwitcher({
+  value,
+  onChange,
+  label,
+  testId,
+}: {
+  value: PlanCodeFormat;
+  onChange: (format: PlanCodeFormat) => void;
+  label: string;
+  testId: string;
+}) {
+  return (
+    <div data-testid={testId}>
+      <Nav variant="pills" size="sm" aria-label={label}>
+        {CODE_FORMATS.map((format) => (
+          <NavItem key={format.id}>
+            <NavLink
+              asButton
+              active={value === format.id}
+              data-format={format.id}
+              aria-pressed={value === format.id}
+              onClick={() => onChange(format.id)}
+            >
+              {format.label}
+            </NavLink>
+          </NavItem>
+        ))}
+      </Nav>
+    </div>
+  );
+}
+
+export function RecipeGallery({
+  entries,
+  playgroundManifest,
+}: {
+  entries: RecipeGalleryEntry[];
+  /** Lightweight manifest built on the server for playground validation. */
+  playgroundManifest: AtomManifest;
+}) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(entries[0]?.recipe.id ?? '');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [planText, setPlanText] = useState(entries[0]?.planJson ?? '');
   const [fixNote, setFixNote] = useState<string | null>(null);
+  const [codeFormat, setCodeFormat] = useState<PlanCodeFormat>('react');
+  const [playgroundFormat, setPlaygroundFormat] = useState<PlanCodeFormat>('react');
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Header Cmd+K links here as /recipes?q=<id>; filter and select it.
   useEffect(() => {
@@ -78,7 +129,10 @@ export function RecipeGallery({ entries }: { entries: RecipeGalleryEntry[] }) {
   }, [entries, query, t]);
 
   const selected = entries.find((entry) => entry.recipe.id === selectedId) ?? entries[0];
-  const playground = useMemo(() => runPlanPlayground(planText, manifest), [planText]);
+  const playground = useMemo(
+    () => runPlanPlayground(planText, playgroundManifest, playgroundFormat),
+    [planText, playgroundManifest, playgroundFormat],
+  );
 
   const selectRecipe = (entry: RecipeGalleryEntry) => {
     setSelectedId(entry.recipe.id);
@@ -104,7 +158,7 @@ export function RecipeGallery({ entries }: { entries: RecipeGalleryEntry[] }) {
     } catch {
       return;
     }
-    const result = fixCompositionPlan(parsed, manifest);
+    const result = fixCompositionPlan(parsed, playgroundManifest, { trustedDerivedManifest: true });
     if (result.fixes.length === 0) {
       setFixNote(t('recipes.playground.noFix'));
       return;
@@ -249,7 +303,31 @@ export function RecipeGallery({ entries }: { entries: RecipeGalleryEntry[] }) {
             <CodeBlock code={selected.planJson} testId="recipe-plan-json" />
           </TabsContent>
           <TabsContent value="code" className="pt-4">
-            <CodeBlock code={selected.code} testId="recipe-generated-code" />
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <FormatSwitcher
+                value={codeFormat}
+                onChange={setCodeFormat}
+                label={t('recipes.formatLabel')}
+                testId="recipe-code-format"
+              />
+              <Button
+                variant="secondary"
+                componentType="outline"
+                size="sm"
+                data-testid="recipe-code-copy"
+                onClick={() => copyText('recipe-code', selected.codes[codeFormat])}
+                aria-label={t('recipes.copyCodeLabel')}
+                className="flex items-center gap-1.5"
+              >
+                {copiedKey === 'recipe-code' ? (
+                  <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                {copiedKey === 'recipe-code' ? t('recipes.copied') : t('recipes.copy')}
+              </Button>
+            </div>
+            <CodeBlock code={selected.codes[codeFormat]} testId="recipe-generated-code" />
           </TabsContent>
           <TabsContent value="run" className="pt-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -346,11 +424,47 @@ export function RecipeGallery({ entries }: { entries: RecipeGalleryEntry[] }) {
                 </ul>
               </div>
             )}
-            {playground.code ? (
+            {playground.ok && playground.plan ? (
               <>
                 <h3 className="text-sm font-semibold text-(--text-primary)">
-                  {t('recipes.playground.generatedCode')}
+                  {t('recipes.playground.previewTitle')}
                 </h3>
+                <div data-testid="plan-playground-preview">
+                  <PlanPreview root={playground.plan.root} />
+                </div>
+              </>
+            ) : null}
+            {playground.code ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-(--text-primary)">
+                    {t('recipes.playground.generatedCode')}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FormatSwitcher
+                      value={playgroundFormat}
+                      onChange={setPlaygroundFormat}
+                      label={t('recipes.formatLabel')}
+                      testId="plan-playground-format"
+                    />
+                    <Button
+                      variant="secondary"
+                      componentType="outline"
+                      size="sm"
+                      data-testid="plan-playground-copy"
+                      onClick={() => copyText('playground-code', playground.code ?? '')}
+                      aria-label={t('recipes.copyCodeLabel')}
+                      className="flex items-center gap-1.5"
+                    >
+                      {copiedKey === 'playground-code' ? (
+                        <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      {copiedKey === 'playground-code' ? t('recipes.copied') : t('recipes.copy')}
+                    </Button>
+                  </div>
+                </div>
                 <CodeBlock code={playground.code} testId="plan-playground-code" />
               </>
             ) : null}

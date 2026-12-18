@@ -1,4 +1,5 @@
 import React from 'react';
+import { atomLabels, type AtomLocale } from './labels';
 
 export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
   /** Shade odd body rows. Documented in the gallery props spec. */
@@ -11,16 +12,28 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
    * a label (e.g. the table's subject) so it is announced as a region.
    */
   regionLabel?: string;
+  /** Rows are being fetched: wrapper is aria-busy and a status line
+   * shows, so a fetch in flight is not read as an empty table.
+   * Existing rows stay visible during a refresh. */
+  loading?: boolean;
+  /** Status line shown while loading. Defaults to the locale string. */
+  loadingText?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className = '', children, striped = false, hoverable = true, regionLabel, ...props }, ref) => (
+  ({ className = '', children, striped = false, hoverable = true, regionLabel, loading, loadingText, locale, ...props }, ref) => (
     <div
       className="atom-table-wrap"
       tabIndex={0}
       role={regionLabel ? 'region' : undefined}
       aria-label={regionLabel}
+      aria-busy={loading || undefined}
     >
+      {loading && (
+        <p className="atom-table-loading" role="status">{loadingText ?? atomLabels(locale).optionsLoading}</p>
+      )}
       <table
         ref={ref}
         className={`atom-table${striped ? ' atom-table-striped' : ''}${hoverable ? ' atom-table-hoverable' : ''} ${className}`}

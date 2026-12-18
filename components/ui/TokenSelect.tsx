@@ -63,6 +63,12 @@ export interface TokenSelectProps extends DataAttrs {
   onBlur?: () => void;
   /** Internal strings language; defaults to 'ko'. */
   locale?: AtomLocale;
+  /** Show a one-click clear (×) button while a token is selected, so a
+      filter can return to the empty/placeholder state. Clearing fires
+      onChange('') and onClear. Hidden while empty, disabled or readOnly. */
+  clearable?: boolean;
+  /** Fires after the clear button empties the selection. */
+  onClear?: () => void;
 }
 
 const isColorValue = (val?: string): boolean => {
@@ -106,6 +112,8 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
   onFocus,
   onBlur,
   locale,
+  clearable,
+  onClear,
   ...rest
 }, ref) {
   const labels = atomLabels(locale);
@@ -132,6 +140,16 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
     setIsOpen(false);
     // The search input unmounts with the popover; without this focus
     // drops to <body> and keyboard users lose their place.
+    triggerRef.current?.focus();
+  };
+  const showClear = Boolean(clearable && currentValue && !disabled && !readOnly);
+  const clearSelection = () => {
+    if (value === undefined) setUncontrolledValue(undefined);
+    onChange?.('');
+    onClear?.();
+    setIsOpen(false);
+    // The clear button unmounts once empty; keep focus on the trigger
+    // instead of dropping keyboard users on <body>.
     triggerRef.current?.focus();
   };
   const containerRef = useRef<HTMLDivElement>(null);
@@ -303,6 +321,7 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
       {name && <input type="hidden" name={name} form={form} value={selectedOption?.id ?? currentValue ?? ''} />}
 
       {/* Trigger Button */}
+      <div className="atom-field-wrap">
       <div
         ref={setTriggerRef}
         id={id}
@@ -321,7 +340,7 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
         autoFocus={autoFocus && !disabled}
         onClick={() => !disabled && !readOnly && setIsOpen(!isOpen)}
         onKeyDown={handleTriggerKeyDown}
-        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-rounded-radius-sm ${readOnly ? 'atom-u-cursor-default' : 'atom-u-cursor-pointer'} atom-u-select-none atom-u-transition-all atom-u-outline-none atom-u-focus-visible-ring-1 atom-u-focus-visible-ring-accent-primary ${sizeClasses} ${variantClasses} ${
+        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-rounded-radius-sm ${showClear ? 'atom-token-select-trigger-clearable ' : ''}${readOnly ? 'atom-u-cursor-default' : 'atom-u-cursor-pointer'} atom-u-select-none atom-u-transition-all atom-u-outline-none atom-u-focus-visible-ring-1 atom-u-focus-visible-ring-accent-primary ${sizeClasses} ${variantClasses} ${
           disabled ? 'atom-u-opacity-50 atom-u-cursor-not-allowed atom-u-pointer-events-none' : ''
         } ${isOpen ? 'atom-u-ring-1 atom-u-ring-accent-primary atom-u-border-accent-primary' : ''}`}
       >
@@ -355,6 +374,14 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
           }`}
         />
       </div>
+      {showClear && (
+        <div className="atom-field-actions atom-select-clear">
+          <button type="button" className="atom-field-action" aria-label={labels.clearSelection} onClick={clearSelection}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
+      </div>
 
       {error ? (
         <span id={messageId} className="atom-field-error">{error}</span>
@@ -376,6 +403,10 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
               <Input
                 ref={searchInputRef}
                 autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                enterKeyHint="done"
                 value={searchQuery}
                 aria-controls={listboxId}
                 aria-activedescendant={activeIndex >= 0 && filteredOptions[activeIndex] ? optionId(activeIndex) : undefined}

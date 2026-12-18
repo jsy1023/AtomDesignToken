@@ -1,5 +1,6 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { useFormReset } from './formReset';
 import { calendarNavDate } from './keyboardNav';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
@@ -23,6 +24,23 @@ export interface CalendarProps extends DataAttrs {
       (depart/return) so a screen reader can tell them apart.
       Defaults to the locale calendar string. */
   'aria-label'?: string;
+  /** Form field name: submits the picked day as a hidden ISO
+      (yyyy-mm-dd) input, like DatePicker. */
+  name?: string;
+  /** Id of the form this control submits with from outside the <form>. */
+  form?: string;
+  /** Required day: group gets aria-required. */
+  required?: boolean;
+  /** Validation message under the grid; marks the group aria-invalid. */
+  error?: string;
+  /** Hint under the grid when there is no error. */
+  helperText?: string;
+  /** Show a clear (×) button while a day is picked (filter bars). */
+  clearable?: boolean;
+  /** Fires after clearing; a controlled parent clears `selected` here
+      (onSelect keeps its Date signature, so clearing is not an onSelect). */
+  onClear?: () => void;
+  'aria-describedby'?: string;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
   className?: string;
@@ -92,7 +110,7 @@ export function calendarViewDateForSelectedChange(
   return next;
 }
 
-export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calendar({ selected, defaultSelected, onSelect, min, max, disabledDates, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, locale, className = '', ...rest }, ref) {
+export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calendar({ selected, defaultSelected, onSelect, min, max, disabledDates, name, form, required, error, helperText, clearable, onClear, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, locale, className = '', ...rest }, ref) {
   const labels = atomLabels(locale);
   const [uncontrolledSelected, setUncontrolledSelected] = useState<Date | undefined>(
     () => validCalendarDate(defaultSelected),
@@ -108,6 +126,20 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
   const dayRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocus = useRef(false);
   const previousSelectedTime = useRef(validSelected?.getTime());
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  useFormReset(rootRef, () => {
+    if (selected === undefined) setUncontrolledSelected(validCalendarDate(defaultSelected));
+  }, form);
+  const uid = useId().replace(/:/g, '');
+  const messageId = error || helperText ? `atom-calendar-${uid}-message` : undefined;
+  const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
+  const isoDay = validSelected
+    ? `${validSelected.getFullYear()}-${String(validSelected.getMonth() + 1).padStart(2, '0')}-${String(validSelected.getDate()).padStart(2, '0')}`
+    : '';
+  const clearSelection = () => {
+    if (selected === undefined) setUncontrolledSelected(undefined);
+    onClear?.();
+  };
 
   // Follow external selection changes: without this the view stayed on the
   // mount month and the new selection was simply not on screen. Focus is
@@ -204,7 +236,8 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
   })();
 
   return (
-    <div ref={ref} className={`atom-calendar ${className}`} role="group" aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.calendar)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
+    <div ref={(el) => { rootRef.current = el; if (typeof ref === 'function') ref(el); else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el; }} className={`atom-calendar ${className}`} role="group" aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.calendar)} aria-labelledby={ariaLabelledBy} aria-required={required || undefined} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...pickDataAttrs(rest)}>
+      {name && <input type="hidden" name={name} form={form} value={isoDay} />}
       <div className="atom-calendar-header">
         <button
           type="button"
@@ -227,6 +260,11 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
         >
           &gt;
         </button>
+        {clearable && validSelected && (
+          <button type="button" className="atom-field-action" aria-label={labels.clearDate} onClick={clearSelection}>
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
       </div>
       <div className="atom-calendar-grid">
         {labels.weekdays.map((w) => (
@@ -263,6 +301,7 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
           ),
         )}
       </div>
+      {error ? <span id={messageId} className="atom-field-error">{error}</span> : helperText ? <span id={messageId} className="atom-field-help">{helperText}</span> : null}
     </div>
   );
 });

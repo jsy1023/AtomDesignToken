@@ -1,5 +1,6 @@
-// Built-in MCP server (Phase 1): protocol frames, all 10 tools, 3
-// resources, error cases, live SSOT re-reads, and .mcp.json config merge.
+// Built-in MCP server: protocol frames, read tools (Phase 1) + execution
+// tools and workflow prompts (Sprint 4), 3 resources, error cases, live
+// SSOT re-reads, path-escape blocking, and .mcp.json config merge.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -73,6 +74,7 @@ describe('MCP protocol', () => {
     expect(frame.result.serverInfo.name).toBe('atomsystem');
     expect(frame.result.capabilities).toHaveProperty('tools');
     expect(frame.result.capabilities).toHaveProperty('resources');
+    expect(frame.result.capabilities).toHaveProperty('prompts');
   });
 
   it('unknown protocol versions fall back, notifications get no reply, ping works', () => {
@@ -99,7 +101,7 @@ describe('MCP protocol', () => {
     expect(frames[2].error.code).toBe(-32601);
   });
 
-  it('tools/list exposes exactly the 10 tools with input schemas', () => {
+  it('tools/list exposes the 10 read tools + 3 execution tools with input schemas', () => {
     const [frame] = rpc(fixture, [{ jsonrpc: '2.0', id: 1, method: 'tools/list' }]);
     const names = frame.result.tools.map((t: any) => t.name);
     expect(names).toEqual([
@@ -113,12 +115,15 @@ describe('MCP protocol', () => {
       'fix_plan',
       'generate_code_from_plan',
       'audit_project',
+      'apply_theme',
+      'install_components',
+      'run_doctor',
     ]);
     for (const tool of frame.result.tools) {
       expect(tool.description.length).toBeGreaterThan(10);
       expect(tool.inputSchema.type).toBe('object');
     }
-    expect(MCP_TOOLS).toHaveLength(10);
+    expect(MCP_TOOLS).toHaveLength(13);
   });
 });
 
@@ -223,11 +228,18 @@ describe('MCP tools', () => {
     fs.mkdirSync(path.join(fixture, 'src'), { recursive: true });
     fs.writeFileSync(
       path.join(fixture, 'src/bad.tsx'),
-      'export const Bad = () => <div style={{ color: "#3182f6" }} />;\n',
+      'export const Bad = () => <div style={{ color: "#3182f6", borderColor: "#1c64db" }}><button>확인</button></div>;\n',
     );
     const audit = callTool(fixture, 'audit_project', { targetDir: 'src' }).structuredContent;
     expect(audit.hardcoded.scannedFiles).toBe(1);
     expect(audit.hardcoded.totalMatches).toBeGreaterThan(0);
+    const suggestion = audit.hardcoded.matches.find((m: any) => m.type === 'color-suggestion');
+    expect(suggestion.original).toBe('#1c64db');
+    expect(suggestion.replacement).toBe('var(--accent-primary)');
+    expect(suggestion.deltaE).toBeLessThan(2);
+    const raw = audit.hardcoded.matches.find((m: any) => m.type === 'raw-html');
+    expect(raw.original).toBe('<button>');
+    expect(raw.hint).toContain('@/components/ui');
     expect(audit.contrast.pairs.length).toBeGreaterThan(0);
     expect(audit.tokens.totalTokens).toBeGreaterThan(0);
     expect(audit.manifestDrift).toHaveProperty('changedPaths');
@@ -353,5 +365,188 @@ describe('MCP config + CLI', () => {
     expect(frames[1].result.structuredContent.recipes).toHaveLength(6);
     expect(run.stderr).toContain('protocol-only');
     expect(run.stdout).not.toContain('protocol-only');
+  });
+});
+
+describe('MCP prompts + execution tools (Sprint 4)', () => {
+  function executionFixture(): string {
+    const dir = copyFixture();
+    fs.mkdirSync(path.join(dir, 'css'), { recursive: true });
+    fs.copyFileSync(path.join(REPO, 'css/atom-ui.css'), path.join(dir, 'css/atom-ui.css'));
+    return dir;
+  }
+  const readTokens = (dir: string) =>
+    JSON.parse(fs.readFileSync(path.join(dir, 'tokens/tokens.json'), 'utf-8'));
+
+  it('prompts/list + prompts/get serve the 3 workflow prompts with live context', () => {
+    const [list] = rpc(fixture, [{ jsonrpc: '2.0', id: 1, method: 'prompts/list' }]);
+    expect(list.result.prompts.map((p: any) => p.name)).toEqual([
+      'build_screen_from_recipe',
+      'audit_and_fix_hardcoding',
+      'switch_project_theme',
+    ]);
+    for (const prompt of list.result.prompts) {
+      expect(prompt.description.length).toBeGreaterThan(10);
+      expect(Array.isArray(prompt.arguments)).toBe(true);
+    }
+
+    const get = (name: string, args: Record<string, unknown> = {}) =>
+      rpc(fixture, [
+        { jsonrpc: '2.0', id: 2, method: 'prompts/get', params: { name, arguments: args } },
+      ])[0];
+
+    const build = get('build_screen_from_recipe', { recipeId: 'login', goal: '로그인 화면' });
+    expect(build.error).toBeUndefined();
+    const buildText = build.result.messages[0].content.text;
+    expect(build.result.messages[0].role).toBe('user');
+    expect(buildText).toContain('get_recipe');
+    expect(buildText).toContain('"login"');
+    expect(buildText).toContain('validate_plan');
+    expect(buildText).toContain('install_components');
+
+    const audit = get('audit_and_fix_hardcoding', { targetDir: 'src' });
+    expect(audit.result.messages[0].content.text).toContain('audit_project');
+    expect(audit.result.messages[0].content.text).toContain('Delta-E');
+
+    const theme = get('switch_project_theme', { mood: 'dark fintech' });
+    const themeText = theme.result.messages[0].content.text;
+    expect(themeText).toContain('apply_theme');
+    expect(themeText).toContain('dryRun');
+    // Live counts, not hardcoded registry sizes.
+    const presetCount = Object.keys(readTokens(fixture).theme.presets).length;
+    expect(themeText).toContain(`${presetCount} theme presets`);
+
+    expect(get('nope_prompt').error?.code).toBe(-32602);
+    expect(get('build_screen_from_recipe', { format: 'svelte' }).error?.code).toBe(-32602);
+    const [noName] = rpc(fixture, [{ jsonrpc: '2.0', id: 3, method: 'prompts/get', params: {} }]);
+    expect(noName.error?.code).toBe(-32602);
+  });
+
+  it('apply_theme dryRun writes nothing; real apply resyncs manifest without drift', () => {
+    const dir = executionFixture();
+    try {
+      const before = readTokens(dir).theme.activeThemeId;
+      const target = Object.keys(readTokens(dir).theme.presets).find((id) => id !== before)!;
+
+      const dry = callTool(dir, 'apply_theme', { themeId: target, dryRun: true });
+      expect(dry.isError).toBeFalsy();
+      expect(dry.structuredContent.dryRun).toBe(true);
+      expect(dry.structuredContent.wouldWrite).toContain('css/atom-ui.css');
+      expect(readTokens(dir).theme.activeThemeId).toBe(before);
+
+      const applied = callTool(dir, 'apply_theme', { themeId: target });
+      expect(applied.isError).toBeFalsy();
+      expect(applied.structuredContent.dryRun).toBe(false);
+      expect(applied.structuredContent.previousThemeId).toBe(before);
+      expect(applied.structuredContent.manifestDriftOk).toBe(true);
+      expect(readTokens(dir).theme.activeThemeId).toBe(target);
+      const status = callTool(dir, 'get_project_status').structuredContent;
+      expect(status.activeThemeId).toBe(target);
+      expect(status.manifestDrift.ok).toBe(true);
+
+      expect(callTool(dir, 'apply_theme', { themeId: 'no-such-theme' }).isError).toBe(true);
+      expect(callTool(dir, 'apply_theme', {}).isError).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('install_components dryRun previews deps; real install keeps existing files', () => {
+    const dir = executionFixture();
+    try {
+      const dry = callTool(dir, 'install_components', { ids: ['modal'], dryRun: true });
+      expect(dry.structuredContent.dryRun).toBe(true);
+      expect(dry.structuredContent.installOrder).toContain('button');
+      expect(dry.structuredContent.installOrder).toContain('modal');
+      expect(fs.existsSync(path.join(dir, 'components/ui/Modal.tsx'))).toBe(false);
+
+      const installed = callTool(dir, 'install_components', { ids: ['modal'] });
+      expect(installed.structuredContent.installed).toEqual(
+        expect.arrayContaining(['button', 'modal']),
+      );
+      expect(fs.existsSync(path.join(dir, 'components/ui/Modal.tsx'))).toBe(true);
+      expect(fs.existsSync(path.join(dir, 'components/ui/index.ts'))).toBe(true);
+      const status = callTool(dir, 'get_project_status').structuredContent;
+      expect(status.installedComponents).toContain('modal');
+      expect(status.manifestDrift.ok).toBe(true);
+
+      // User edits survive a re-install without force.
+      const modalPath = path.join(dir, 'components/ui/Modal.tsx');
+      fs.appendFileSync(modalPath, '\n// user edit\n');
+      const again = callTool(dir, 'install_components', { ids: ['modal'] });
+      expect(again.structuredContent.kept).toContain('modal');
+      expect(fs.readFileSync(modalPath, 'utf-8')).toContain('// user edit');
+      const forced = callTool(dir, 'install_components', { ids: ['modal'], force: true });
+      expect(forced.structuredContent.overwritten).toContain('modal');
+      expect(fs.readFileSync(modalPath, 'utf-8')).not.toContain('// user edit');
+
+      expect(callTool(dir, 'install_components', { ids: [] }).isError).toBe(true);
+      expect(callTool(dir, 'install_components', { ids: ['nope'] }).isError).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('run_doctor returns structured checks; fix+dryRun writes nothing, fix repairs', () => {
+    const dir = executionFixture();
+    try {
+      const report = callTool(dir, 'run_doctor').structuredContent;
+      expect(report.checks.length).toBeGreaterThan(0);
+      expect(report.summary.pass + report.summary.warn + report.summary.fail).toBe(
+        report.checks.length,
+      );
+      expect(report.fixed).toEqual([]);
+
+      const dryFix = callTool(dir, 'run_doctor', { fix: true, dryRun: true }).structuredContent;
+      expect(dryFix.dryRun).toBe(true);
+      expect(dryFix.fixed).toEqual([]);
+      expect(fs.existsSync(path.join(dir, '.mcp.json'))).toBe(false);
+
+      const fixed = callTool(dir, 'run_doctor', { fix: true }).structuredContent;
+      expect(fixed.fix).toBe(true);
+      expect(Array.isArray(fixed.fixed)).toBe(true);
+      expect(fs.existsSync(path.join(dir, '.mcp.json'))).toBe(true);
+      const mcpCheck = fixed.checks.find((c: any) => c.id === 'mcp-config');
+      expect(mcpCheck.status).toBe('pass');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('execution tools refuse to write outside the project root', () => {
+    const dir = executionFixture();
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'atomsystem-outside-'));
+    try {
+      const themeId = Object.keys(readTokens(dir).theme.presets)[0];
+      for (const escape of ['../outside', outside, 'components/../../outside']) {
+        expect(
+          callTool(dir, 'apply_theme', { themeId, targetDir: escape }).isError,
+          `apply_theme targetDir=${escape}`,
+        ).toBe(true);
+        expect(
+          callTool(dir, 'install_components', { ids: ['button'], targetDir: escape }).isError,
+          `install_components targetDir=${escape}`,
+        ).toBe(true);
+        expect(
+          callTool(dir, 'run_doctor', { fix: true, targetDir: escape }).isError,
+          `run_doctor targetDir=${escape}`,
+        ).toBe(true);
+      }
+      // Path-shaped ids never reach the filesystem either.
+      expect(callTool(dir, 'install_components', { ids: ['../../evil'] }).isError).toBe(true);
+      expect(callTool(dir, 'apply_theme', { themeId: '../../evil' }).isError).toBe(true);
+      expect(fs.readdirSync(outside)).toEqual([]);
+      expect(fs.existsSync(path.join(dir, 'components'))).toBe(false);
+
+      // A symlinked directory inside the project cannot redirect writes out.
+      fs.symlinkSync(outside, path.join(dir, 'linked'), 'dir');
+      expect(
+        callTool(dir, 'install_components', { ids: ['button'], targetDir: 'linked' }).isError,
+      ).toBe(true);
+      expect(fs.readdirSync(outside)).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

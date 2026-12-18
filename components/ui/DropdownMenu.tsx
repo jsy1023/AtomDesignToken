@@ -3,7 +3,8 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { nextEnabledNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
-export interface DropdownMenuItem { id: string; label: string; disabled?: boolean; variant?: 'default' | 'danger'; separatorBefore?: boolean; }
+import { safeLinkRel } from './linkAttrs';
+export interface DropdownMenuItem { id: string; label: string; disabled?: boolean; variant?: 'default' | 'danger'; separatorBefore?: boolean; /** Real navigation target (account menus: 프로필/설정): renders a link instead of a button, so the item can be middle-clicked, link-copied, and crawled. A disabled link drops its href and leaves the tab order. */ href?: string; /** Link target (e.g. '_blank' for external docs). _blank adds rel="noopener noreferrer". */ target?: string; rel?: string; }
 export interface DropdownMenuProps extends DataAttrs { trigger: React.ReactNode; items: DropdownMenuItem[]; onSelect?: (id: string) => void; /** Controlled open state. Omit for uncontrolled use (see defaultOpen). */ open?: boolean; /** Open on first render when uncontrolled. */ defaultOpen?: boolean; /** Called whenever the menu opens or closes. */ onOpenChange?: (open: boolean) => void; /** Message row shown when items is empty. Defaults to the locale menu-empty string. */ emptyText?: string; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; className?: string; }
 export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(function DropdownMenu({ trigger, items, onSelect, open: controlledOpen, defaultOpen = false, onOpenChange, emptyText, locale, className = '', ...rest }, forwardedRef) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
@@ -21,7 +22,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
     else if (forwardedRef) forwardedRef.current = el;
   };
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const itemRefs = useRef<Array<HTMLElement | null>>([]);
   const typeaheadRef = useRef<TypeaheadState | null>(null);
   const menuId = useId();
   const disabledFlags = items.map((item) => !!item.disabled);
@@ -81,15 +82,47 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
           {items.length === 0 && (
             <li className="atom-dropdown-empty" role="presentation" aria-disabled="true">{emptyText ?? atomLabels(locale).menuEmpty}</li>
           )}
-          {items.map((item, index) => (
+          {items.map((item, index) => {
+            const itemClassName = `atom-dropdown-item${item.variant === 'danger' ? ' atom-dropdown-item-danger' : ''}`;
+            const onItemKeyDown = (e: React.KeyboardEvent) => {
+              // Anchors do not activate on Space like buttons do; the
+              // menu pattern expects Space to choose the item.
+              if (item.href !== undefined && !item.disabled && e.key === ' ') {
+                e.preventDefault();
+                (e.currentTarget as HTMLElement).click();
+                return;
+              }
+              onMenuKeyDown(e, index);
+            };
+            return (
             <li key={item.id}>
               {item.separatorBefore && <div className="atom-dropdown-separator" role="separator" />}
-              <button ref={(el) => { itemRefs.current[index] = el; }} type="button" role="menuitem" disabled={item.disabled} tabIndex={-1}
-                className={`atom-dropdown-item${item.variant === 'danger' ? ' atom-dropdown-item-danger' : ''}`}
-                onKeyDown={(e) => onMenuKeyDown(e, index)}
-                onClick={() => { onSelect?.(item.id); closeAndRefocus(); }}>{item.label}</button>
+              {item.href !== undefined ? (
+                <a ref={(el) => { itemRefs.current[index] = el; }} role="menuitem" tabIndex={-1}
+                  href={item.disabled ? undefined : item.href}
+                  target={item.disabled ? undefined : item.target}
+                  rel={item.disabled ? undefined : safeLinkRel(item.target, item.rel)}
+                  aria-disabled={item.disabled || undefined}
+                  className={itemClassName}
+                  onKeyDown={onItemKeyDown}
+                  onClick={(e) => {
+                    if (item.disabled) { e.preventDefault(); return; }
+                    onSelect?.(item.id);
+                    // Same-tab navigation unloads the page; closing and
+                    // refocusing only matters for _blank / SPA routers
+                    // that intercept the click.
+                    setOpen(false);
+                    if (item.target === '_blank') triggerRef.current?.focus();
+                  }}>{item.label}</a>
+              ) : (
+                <button ref={(el) => { itemRefs.current[index] = el; }} type="button" role="menuitem" disabled={item.disabled} tabIndex={-1}
+                  className={itemClassName}
+                  onKeyDown={onItemKeyDown}
+                  onClick={() => { onSelect?.(item.id); closeAndRefocus(); }}>{item.label}</button>
+              )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

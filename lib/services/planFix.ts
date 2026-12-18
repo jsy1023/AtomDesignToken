@@ -13,6 +13,7 @@ import {
   resolveTokenAlias,
   validateCompositionRequest,
   type CompositionIssue,
+  type ValidateAtomManifestOptions,
   type CompositionPlan,
   type CompositionReport,
 } from '../../packages/figma-plugin/src/compositionPlan';
@@ -75,7 +76,11 @@ export function uniqueNearest(input: string, candidates: Iterable<string>): stri
   return best !== null && !tied && bestDist <= threshold ? best : null;
 }
 
-export function fixCompositionPlan(request: unknown, manifest: AtomManifest): PlanFixResult {
+export function fixCompositionPlan(
+  request: unknown,
+  manifest: AtomManifest,
+  options?: ValidateAtomManifestOptions,
+): PlanFixResult {
   const fixes: PlanFix[] = [];
   const components = manifest.components ?? [];
   const byId = new Map(components.map((c) => [c.id, c]));
@@ -232,7 +237,7 @@ export function fixCompositionPlan(request: unknown, manifest: AtomManifest): Pl
     }
   }
 
-  const { plan, report } = validateCompositionRequest(clone, manifest);
+  const { plan, report } = validateCompositionRequest(clone, manifest, options);
   return {
     fixed: plan ?? (isRecord(clone) ? clone : {}),
     fixes,

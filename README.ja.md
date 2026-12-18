@@ -45,6 +45,10 @@ npx atomsystem init [--tailwind | --no-tailwind]
 ```bash
 npx atomsystem refactor
 npx atomsystem refactor --fix
+
+# 任意の HEX に最も近いセマンティックトークン（CIE Lab Delta-E）を提案 +
+# 生 HTML タグの @/components/ui 移行ヒントをレポート
+npx atomsystem refactor --suggest
 ```
 
 ### 3. ローカル Studio & プロジェクト Docs
@@ -68,20 +72,31 @@ npx atomsystem add realtime-chart
 | コマンド | 説明 |
 | :--- | :--- |
 | `npx atomsystem init` | AIルール、4段階仕様書、W3Cトークン、CSS初期化 & オンボーディング起動 |
-| `npx atomsystem refactor` | ハードコーディングの検出レポート（`--fix` で自動置換） |
+| `npx atomsystem refactor` | ハードコーディングの検出レポート（`--fix` で自動置換。`--suggest`/`--fix` は任意の HEX を CIE Lab Delta-E で最も近いセマンティックトークンに提案 — `--fix` は近いマッチだけ置換 — し、生の `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>` に `@/components/ui` 移行ヒントを表示） |
 | `npx atomsystem studio` | ローカル Studio・コードプレビュー・Docs 起動（`http://localhost:4000`） |
 | `npx atomsystem skill install` | Cursor / Claude Code / Antigravity 用 Agent Skill インストール |
 | `npx atomsystem build:tokens` | `tokens/tokens.json` を `css/atom-ui.css` へコンパイル |
 | `npx atomsystem add <name> [--force]` | 検証済みコンポーネントやブロックをプロジェクトへ追加（既存ファイルは `--force` なしでは保持） |
 | `npx atomsystem list` | 利用可能なコンポーネント・ブロック一覧を表示 |
 | `npx atomsystem manifest` | `atom.manifest.json` 契約を生成（`--check` で studio/プロジェクトの drift と `templates/*.template.json` 参照を検証） |
-| `npx atomsystem mcp` | AI エージェント向け内蔵 MCP サーバー（stdio JSON-RPC、依存なし）: リアルタイム SSOT ツール — プロジェクト状態・コンポーネント・トークン・レシピ・plan 検証/修正/コード生成・監査 — と manifest/tokens/guidelines リソース。`--print-config` は `.mcp.json` スニペット出力、`--write-config` は作成/マージ、`init --mcp` は初期化時に接続 |
+| `npx atomsystem mcp` | AI エージェント向け内蔵 MCP サーバー（stdio JSON-RPC、依存なし）: リアルタイム SSOT ツール — プロジェクト状態・コンポーネント・トークン・レシピ・plan 検証/修正/コード生成・監査 — 実行ツール `apply_theme`/`install_components`/`run_doctor`（すべて `dryRun` 対応、書き込みはプロジェクトルート内に限定）、ワークフロープロンプト `build_screen_from_recipe`/`audit_and_fix_hardcoding`/`switch_project_theme`（`prompts/list`、`prompts/get`）、manifest/tokens/guidelines リソース。`--print-config` は `.mcp.json` スニペット出力、`--write-config` は作成/マージ、`init --mcp` は初期化時に接続 |
 | `npx atomsystem doctor [--fix] [--json]` | インストール済みプロジェクトの自己診断: トークン/CSS の有無とグローバル CSS リンク、tsconfig `@/*` alias、manifest・AI 指示の drift、`.mcp.json` 接続、インストール済みコンポーネント依存、WCAG AA コントラスト。既定は読み取り専用、`--fix` は機械的な問題だけを直して（コントラストや壊れた設定には触れない）再点検 |
 | `npx atomsystem ci init [--force] [--budget=<gzipKB>]` | `.github/workflows/atomsystem-guard.yml` を生成し、PR でもローカルと同じゲート（`check`、`refactor --check`、`tokens --contrast`、`bundle --budget=30`）を実行。内容の異なる既存ワークフローは `--force` なしでは保持 |
 | `npx atomsystem plan --check <file>` | composition plan を manifest に対して検証（`--code --format=react|html|vue` で React JSX・セマンティック HTML・Vue SFC 生成、`--figma` で組み立て dry-run、`--fix` で安全なマッピングを自動修正） |
 | `npx atomsystem tokens --audit` | 使用/未使用トークンを報告（`--contrast` WCAG 監査、`--rename=<旧>=<新>` dry-run 影響） |
 | `npx atomsystem bundle` | コンポーネントのソース/gzip サイズを報告（`--budget=<gzipKB>` で予算超過時に失敗） |
 | `npx atomsystem instructions` | manifest から AI 指示ブロックを生成（`--write`、`--check`） |
+
+---
+
+## 🔭 探索
+
+- [テーマ](https://system.atomground.com/ja/themes) (`/themes`) — ライト/ダークフィルター付きブランドテーマ82種、`npx atomsystem theme --set=<id>` で適用
+- [レシピ](https://system.atomground.com/ja/recipes) (`/recipes`) — 目的別スターターレシピ6種とリアルタイム plan プレイグラウンド（React / HTML / Vue 出力）
+- [コンポーネント](https://system.atomground.com/ja/components) — 登録コンポーネント43種すべてのライブプレビュー
+- [ローカルスタジオガイド](https://system.atomground.com/ja/studio) — Figma ↔ Studio ↔ Code ↔ MCP ゲートウェイの流れと `doctor` チェックリスト
+
+コントリビューター: `npm run build:figma` が Figma プラグイン（`packages/figma-plugin`）を型チェック・バンドルし、CI がすべての PR で実行します。
 
 ---
 

@@ -24,6 +24,11 @@ export interface TreeProps extends DataAttrs {
   onExpandedChange?: (expandedIds: string[]) => void;
   /** Message shown when data is empty. Defaults to the locale list-empty string. */
   emptyText?: string;
+  /** Nodes are being fetched: container is aria-busy and the empty
+   * message gives way to the loading message. Existing nodes stay. */
+  loading?: boolean;
+  /** Message shown while loading with no nodes yet. */
+  loadingText?: string;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
   className?: string;
@@ -37,6 +42,8 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   expandedIds: controlledExpandedIds,
   onExpandedChange,
   emptyText,
+  loading,
+  loadingText,
   locale,
   className = '',
   ...rest
@@ -231,10 +238,12 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   };
 
   return (
-    <div ref={ref} className={`atom-tree ${className}`} role="tree" {...pickDataAttrs(rest)}>
-      {data.length === 0 ? (
+    <div ref={ref} className={`atom-tree ${className}`} role="tree" aria-busy={loading || undefined} {...pickDataAttrs(rest)}>
+      {data.length === 0 ? (loading ? (
+        <p className="atom-tree-loading" role="status">{loadingText ?? atomLabels(locale).optionsLoading}</p>
+      ) : (
         <p className="atom-tree-empty" role="status">{emptyText ?? atomLabels(locale).listEmpty}</p>
-      ) : renderNodes(data)}
+      )) : renderNodes(data)}
     </div>
   );
 });

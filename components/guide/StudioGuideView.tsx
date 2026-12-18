@@ -22,6 +22,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   TabsList,
   TabsTrigger,
   TabsContent,
@@ -290,12 +291,28 @@ export function StudioGuideView() {
           <h2 className="text-xl sm:text-2xl font-bold text-(--text-primary)">{copy.gatewayTitle}</h2>
           <p className="text-xs sm:text-sm text-(--text-secondary)">{copy.gatewayDesc}</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {copy.gatewayNodes.map((node) => (
-            <Card key={node.label} className="p-5 space-y-2 bg-(--bg-primary) border border-(--border-subtle)">
-              <div className="text-sm font-bold text-(--text-primary)">{node.label}</div>
-              <p className="text-xs text-(--text-secondary) leading-relaxed">{node.desc}</p>
-            </Card>
+        <div
+          className="flex flex-col lg:flex-row lg:items-stretch gap-2"
+          data-testid="studio-gateway-flow"
+        >
+          {copy.gatewayNodes.map((node, index) => (
+            <React.Fragment key={node.label}>
+              {index > 0 ? (
+                <div
+                  aria-hidden="true"
+                  className="flex items-center justify-center text-(--text-secondary) shrink-0"
+                >
+                  <ArrowRight className="w-4 h-4 rotate-90 lg:rotate-0" />
+                </div>
+              ) : null}
+              <Card className="flex-1 p-5 space-y-2 bg-(--bg-primary) border border-(--border-subtle)">
+                <div className="font-mono text-xs text-(--text-secondary)">
+                  {String(index + 1).padStart(2, '0')}
+                </div>
+                <div className="text-sm font-bold text-(--text-primary)">{node.label}</div>
+                <p className="text-xs text-(--text-secondary) leading-relaxed">{node.desc}</p>
+              </Card>
+            </React.Fragment>
           ))}
         </div>
         <h3 className="text-base font-bold text-(--text-primary)">{copy.mcpTitle}</h3>
@@ -319,6 +336,38 @@ export function StudioGuideView() {
           </div>
           <div className="px-4 pt-3 text-xs sm:text-sm text-(--text-secondary)">{copy.mcpDesc}</div>
           <CodeHighlight code={mcpConfigSnippetText} language="json" className="p-4 text-xs font-mono" />
+        </Card>
+
+        <h3 className="text-base font-bold text-(--text-primary)">{copy.doctorTitle}</h3>
+        <p className="text-xs sm:text-sm text-(--text-secondary)">{copy.doctorDesc}</p>
+        <Card
+          className="p-5 space-y-4 border border-(--border-subtle) bg-(--bg-primary)"
+          data-testid="studio-doctor-checklist"
+        >
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle) font-mono text-xs sm:text-sm text-(--text-primary)">
+            <span>npx atomsystem doctor</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              data-testid="doctor-command-copy"
+              onClick={() => handleCopy('npx atomsystem doctor', 'doctor-cmd')}
+              title={copy.copyLabel}
+            >
+              {copiedId === 'doctor-cmd' ? (
+                <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+            </Button>
+          </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+            {copy.doctorItems.map((item) => (
+              <li key={item.id} data-doctor-check={item.id}>
+                <Checkbox label={item.label} description={item.desc} />
+              </li>
+            ))}
+          </ul>
         </Card>
       </section>
 

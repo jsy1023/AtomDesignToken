@@ -28,9 +28,7 @@ describe('site flat audit fixes', () => {
     const pkg = JSON.parse(read('package.json'));
     expect(read('lib/version.ts')).toContain(`ATOM_VERSION = '${pkg.version}'`);
   });
-  // Skipped until the publish.yml git-add fix is pushed directly by the
-  // maintainer (connector cannot write .github/workflows/*); re-enable then.
-  it.skip('publish workflow stages every file the release bump/build regenerates', () => {
+  it('publish workflow stages every file the release bump/build regenerates', () => {
     const publish = read('.github/workflows/publish.yml');
     const addLine = publish.split('\n').find((l) => l.trim().startsWith('git add '));
     expect(addLine).toBeTruthy();

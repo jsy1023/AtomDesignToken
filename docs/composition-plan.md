@@ -80,9 +80,12 @@ comes from variant/type/status props and token references.
   choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
   segment uses the label as its value); malformed or duplicate values
   are rejected, and `plan --code` emits the real options array. The
-  same spelling carries `items` for accordion/dropdown-menu/
-  command-palette/bottom-nav (`"home:홈, search:검색"`, id:label) and
-  breadcrumb (`"홈:/, 프로필"`, label:href). A `disabled:` segment
+  same spelling carries `items` for accordion/command-palette
+  (`"edit:수정, delete:삭제"`, id:label), bottom-nav and dropdown-menu
+  (`"home:홈:/, search:검색:/search"`, id:label with an optional third
+  href segment so tabs and account-menu items are real links) and
+  breadcrumb (`"홈:/, 프로필"`,
+  label:href). A `disabled:` segment
   prefix (`"home:홈, disabled:search:검색"`) marks that item/option
   disabled everywhere except breadcrumb, which rejects it. Tabs labels
   are slash-separated children (`"전체 / 진행 중 / disabled:완료"`); the
@@ -119,14 +122,34 @@ comes from variant/type/status props and token references.
   within `max` (default 100), slider `min` below `max` (defaults
   0/100) with `step` above 0, and stepper `current` within the step
   count (`current` equal to the count means every step is done).
+  A growing comment field is `textarea` with `autoResize: true` and
+  `maxRows` (whole number, at least the `rows` floor, default 2);
+  `maxRows` alone implies auto-resize, so `autoResize: false` with
+  `maxRows` is rejected. HTML/Vue output carries
+  `data-auto-resize`/`data-max-rows` for the wiring step.
   An upload field is `input` with `inputType: "file"` plus `accept`
   (comma list of extensions/MIME types, e.g. `".json,application/json"`)
   and `multiple` (boolean); `accept`/`multiple` without the file type,
   and a preset `defaultValue` on a file input, are rejected. Trailing
   field actions are `clearable` (one-click clear button on text-like
-  inputs) and `passwordToggle` (show/hide on `inputType: "password"`);
-  `passwordToggle` on a non-password type and `clearable` on a
-  non-text-like type (file, date, …) are rejected.
+  inputs and `textarea`, and on
+  `select`/`combobox`/`date-picker`/`rating`/`toggle-group`/`token-select`
+  to return a filter to the empty state) and `passwordToggle` (show/hide on
+  `inputType: "password"`); `passwordToggle` on a non-password type and
+  `clearable` on a non-text-like input type (file, date, …) are rejected.
+  A navigation CTA is `button` with `href` (plus optional `target`/`rel`);
+  it renders an anchor with button styling, `_blank` merges
+  `noopener noreferrer`, and combining `href` with a submit/reset
+  `buttonType`, `name`, or `form` — or `target`/`rel` without `href` —
+  is rejected. A navigation card is `card` with `href` (plus optional
+  `target`/`rel`/`disabled`); it renders an anchor with card styling
+  instead of a dead surface, and `target`/`rel` without `href` is
+  rejected the same way. Link pagination is `pagination` with
+  `pageHrefTemplate` (e.g. `"/posts?page={page}"`); prev/page/next
+  render as real anchors (React `getPageHref`, HTML hrefs with the page
+  number substituted, boundary prev/next as disabled href-less
+  anchors), and a template without the `{page}` placeholder is
+  rejected.
 - **Tokens**: token-reference fields (`tokenRefs`, layout `*Token`) must
   hold known CSS variable ids. `var(--atom-space-4)` is mapped to
   `--atom-space-4`. Unknown or malformed refs are rejected.

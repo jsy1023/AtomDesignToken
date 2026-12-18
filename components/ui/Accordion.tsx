@@ -22,6 +22,12 @@ export interface AccordionProps extends DataAttrs {
   onOpenChange?: (openIds: string[]) => void;
   /** Message shown when items is empty. Defaults to the locale list-empty string. */
   emptyText?: string;
+  /** Items are being fetched: container is aria-busy and the empty
+   * message gives way to the loading message, so a fetch in flight is
+   * not announced as "no items". Existing items stay visible. */
+  loading?: boolean;
+  /** Message shown while loading with no items yet. */
+  loadingText?: string;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
   className?: string;
@@ -34,6 +40,8 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
   openIds: controlledOpenIds,
   onOpenChange,
   emptyText,
+  loading,
+  loadingText,
   locale,
   className = '',
   ...rest
@@ -80,10 +88,12 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
   };
 
   return (
-    <div ref={ref} className={`atom-accordion ${className}`} {...pickDataAttrs(rest)}>
-      {items.length === 0 && (
+    <div ref={ref} className={`atom-accordion ${className}`} aria-busy={loading || undefined} {...pickDataAttrs(rest)}>
+      {items.length === 0 && (loading ? (
+        <p className="atom-accordion-loading" role="status">{loadingText ?? atomLabels(locale).optionsLoading}</p>
+      ) : (
         <p className="atom-accordion-empty" role="status">{emptyText ?? atomLabels(locale).listEmpty}</p>
-      )}
+      ))}
       {items.map((item, index) => {
         const isOpen = openIds.includes(item.id);
         const triggerId = `${baseId}-trigger-${index}`;

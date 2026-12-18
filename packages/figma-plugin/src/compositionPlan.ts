@@ -24,6 +24,7 @@ import {
   legacyFigmaNames,
   validateAtomManifest,
   type AtomManifestLike,
+  type ValidateAtomManifestOptions,
   type ExistingFigmaComponent,
   type ManifestComponentLike,
 } from './manifestSync';
@@ -44,6 +45,7 @@ import {
 } from './planOptions';
 
 export { nearestName } from './nameSuggestion';
+export type { ValidateAtomManifestOptions } from './manifestSync';
 
 export {
   COMPONENT_NAME_ALIASES,
@@ -127,6 +129,7 @@ export const COMPONENT_SIZES: Record<string, string[]> = {
 };
 const KNOWN_INPUT_TYPES = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'month', 'week', 'file'];
 const KNOWN_BUTTON_TYPES = ['button', 'submit', 'reset'];
+const KNOWN_LINK_TARGETS = ['_self', '_blank', '_parent', '_top'];
 // Plan spellings that avoid colliding with the design axes: chartType
 // (plan `type` is the design type), presence (plan `status` is the
 // interaction status), accordion mode (same `type` collision).
@@ -217,7 +220,8 @@ function rawValueLabel(value: string): string | null {
  */
 export function validateCompositionRequest(
   request: unknown,
-  manifestInput: unknown
+  manifestInput: unknown,
+  options?: ValidateAtomManifestOptions
 ): CompositionResult {
   const errors: CompositionIssue[] = [];
   const mappings: CompositionIssue[] = [];
@@ -225,7 +229,7 @@ export function validateCompositionRequest(
   const usedTokens = new Set<string>();
   let nodeCount = 0;
 
-  const manifestResult = validateAtomManifest(manifestInput);
+  const manifestResult = validateAtomManifest(manifestInput, options);
   if (!manifestResult.ok || !manifestResult.manifest) {
     for (const message of manifestResult.errors) {
       errors.push({ path: 'manifest', code: 'invalid-manifest', message });
@@ -470,8 +474,14 @@ export function validateCompositionRequest(
             ? '홈:/, 설정:/settings, 프로필'
             : component.id === 'accordion'
               ? '제목:내용, 제목2:내용2'
-              : 'home:홈, search:검색';
-        const parsed = parsePlanOptions(value, key, example);
+              : component.id === 'bottom-nav'
+                ? 'home:홈:/, search:검색:/search'
+                : component.id === 'dropdown-menu'
+                  ? 'profile:프로필:/profile, logout:로그아웃'
+                  : 'home:홈, search:검색';
+        const parsed = parsePlanOptions(value, key, example, {
+          allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu',
+        });
         if (parsed.error) {
           errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
         } else if (component.id === 'breadcrumb' && parsed.options?.some((o) => o.disabled)) {
@@ -524,7 +534,9 @@ export function validateCompositionRequest(
           || ((key === 'showGrid' || key === 'showPoints' || key === 'showLabels' || key === 'showTooltip') && component.id === 'chart')
           || ((key === 'showColorSwatch' || key === 'showVarId' || key === 'showValueBadge') && component.id === 'token-select')
           || (key === 'showModeBadge' && component.id === 'theme-switcher')
-          || ((key === 'clearable' || key === 'passwordToggle') && component.id === 'input'))
+          || ((key === 'clearable' && (component.id === 'input' || component.id === 'select' || component.id === 'combobox' || component.id === 'date-picker' || component.id === 'rating' || component.id === 'toggle-group' || component.id === 'textarea' || component.id === 'token-select' || component.id === 'calendar'))
+          || (key === 'passwordToggle' && component.id === 'input'))
+        || (key === 'autoResize' && component.id === 'textarea'))
         || (key === 'defaultChecked' && (component.id === 'switch' || component.id === 'checkbox'))
         || (key === 'indeterminate' && (component.id === 'progress' || component.id === 'checkbox'))) {
         if (typeof value !== 'boolean') {
@@ -843,7 +855,7 @@ export function validateCompositionRequest(
         // is the row spelling; only textarea rows/maxLength are numbers.
         || (key === 'min' && (component.id === 'slider' || component.id === 'input'))
         || (key === 'step' && (component.id === 'slider' || component.id === 'input'))
-        || (key === 'rows' && component.id === 'textarea')
+        || ((key === 'rows' || key === 'maxRows') && component.id === 'textarea')
         || ((key === 'maxLength' || key === 'minLength') && (component.id === 'textarea' || component.id === 'input'))
         || (key === 'duration' && component.id === 'toast')) {
         // Numeric content props: a string like "70%" or "열두 개" used to
@@ -866,7 +878,7 @@ export function validateCompositionRequest(
               : key === 'step'
                 ? `prop "${key}" must be a number > 0`
                 : `prop "${key}" must be a ${integer ? 'whole ' : ''}number >= ${min}`,
-            suggestion: `"${key}": ${key === 'defaultValue' ? 3 : key === 'value' ? 70 : key === 'max' ? 100 : key === 'height' || key === 'width' ? 240 : key === 'maxLength' ? 200 : key === 'duration' ? 4000 : key === 'minLength' ? 6 : key === 'rows' ? 5 : key === 'min' ? 0 : key === 'step' ? 1 : 3}`,
+            suggestion: `"${key}": ${key === 'defaultValue' ? 3 : key === 'value' ? 70 : key === 'max' ? 100 : key === 'height' || key === 'width' ? 240 : key === 'maxLength' ? 200 : key === 'duration' ? 4000 : key === 'minLength' ? 6 : key === 'rows' ? 5 : key === 'maxRows' ? 8 : key === 'min' ? 0 : key === 'step' ? 1 : 3}`,
           });
         } else {
           out[key] = value;
@@ -896,6 +908,11 @@ export function validateCompositionRequest(
       }
       if (key === 'buttonType') {
         const resolved = resolveEnum(value, KNOWN_BUTTON_TYPES, keyPath, 'buttonType', component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (key === 'target') {
+        const resolved = resolveEnum(value, KNOWN_LINK_TARGETS, keyPath, 'target', component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
       }
@@ -1063,6 +1080,17 @@ export function validateCompositionRequest(
           suggestion: `"currentPage": ${totalPages}`,
         });
       }
+      // Page links come from substituting {page}; a template without
+      // the placeholder would link every page to the same URL.
+      if (out.pageHrefTemplate !== undefined
+        && (typeof out.pageHrefTemplate !== 'string' || !out.pageHrefTemplate.includes('{page}'))) {
+        errors.push({
+          path: `${path}.pageHrefTemplate`,
+          code: 'invalid-prop-value',
+          message: 'prop "pageHrefTemplate" must contain the "{page}" placeholder',
+          suggestion: '"pageHrefTemplate": "/posts?page={page}"',
+        });
+      }
     }
     if (component.id === 'progress') {
       const max = num('max') ?? 100;
@@ -1098,6 +1126,65 @@ export function validateCompositionRequest(
           message: `prop "minLength" (${minLength}) is beyond "maxLength" (${maxLength})`,
           suggestion: `"minLength": ${maxLength}`,
         });
+      }
+    }
+    if (component.id === 'textarea') {
+      // maxRows caps auto-resize growth and implies autoResize in the
+      // component; a cap below the rows floor (default 2) or an explicit
+      // autoResize=false would generate a field that ignores the plan.
+      const rows = num('rows') ?? 2;
+      const maxRows = num('maxRows');
+      if (maxRows !== undefined && maxRows < rows) {
+        errors.push({
+          path: `${path}.maxRows`,
+          code: 'invalid-prop-value',
+          message: `prop "maxRows" (${maxRows}) is below the "rows" floor (${rows})`,
+          suggestion: `"maxRows": ${rows}`,
+        });
+      }
+      if (maxRows !== undefined && out.autoResize === false) {
+        errors.push({
+          path: `${path}.autoResize`,
+          code: 'invalid-prop-value',
+          message: 'prop "autoResize" cannot be false when "maxRows" is set (maxRows implies auto-resize)',
+          suggestion: '"autoResize": true',
+        });
+      }
+    }
+    if (component.id === 'button' || component.id === 'card') {
+      // A link CTA / link card renders an anchor: form-submission props
+      // would be silently dropped, and target/rel without href navigate
+      // nowhere.
+      if (out.href !== undefined) {
+        if (out.buttonType !== undefined && out.buttonType !== 'button') {
+          errors.push({
+            path: `${path}.buttonType`,
+            code: 'invalid-prop-value',
+            message: 'prop "buttonType" cannot combine with "href"; a link button does not submit a form',
+            suggestion: '"href": "/guide"',
+          });
+        }
+        for (const key of ['name', 'form'] as const) {
+          if (out[key] !== undefined) {
+            errors.push({
+              path: `${path}.${key}`,
+              code: 'invalid-prop-value',
+              message: `prop "${key}" cannot combine with "href"; a link button does not submit a form`,
+              suggestion: '"href": "/guide"',
+            });
+          }
+        }
+      } else {
+        for (const key of ['target', 'rel'] as const) {
+          if (out[key] !== undefined) {
+            errors.push({
+              path: `${path}.${key}`,
+              code: 'invalid-prop-value',
+              message: `prop "${key}" requires "href"`,
+              suggestion: '"href": "/guide", "target": "_blank"',
+            });
+          }
+        }
       }
     }
     if (component.id === 'input') {
@@ -1139,7 +1226,7 @@ export function validateCompositionRequest(
         });
       }
       const CLEARABLE_INPUT_TYPES = ['text', 'search', 'email', 'url', 'tel', 'password', 'number'];
-      if (out.clearable === true
+      if (out.clearable === true && component.id === 'input'
         && !CLEARABLE_INPUT_TYPES.includes((out.inputType as string | undefined) ?? 'text')) {
         errors.push({
           path: `${path}.clearable`,

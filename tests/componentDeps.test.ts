@@ -50,7 +50,9 @@ describe('component transitive deps audit', () => {
     const tabs = fs.readFileSync(path.join(process.cwd(), 'components', 'ui', 'Tabs.tsx'), 'utf-8');
     expect(supportModuleImports(tabs)).toEqual(['keyboardNav.ts']);
     const button = fs.readFileSync(path.join(process.cwd(), 'components', 'ui', 'Button.tsx'), 'utf-8');
-    expect(supportModuleImports(button)).toEqual([]);
+    expect(supportModuleImports(button)).toEqual(['linkAttrs.ts']);
+    const card = fs.readFileSync(path.join(process.cwd(), 'components', 'ui', 'Card.tsx'), 'utf-8');
+    expect(supportModuleImports(card)).toEqual(['linkAttrs.ts']);
   });
 
   it('add token-select installs its transitive deps', () => {

@@ -12,29 +12,34 @@ test.describe('전체 페이지 렌더링 및 다국어/네비게이션 E2E 스�
     await page.goto('/ko', { waitUntil: 'domcontentloaded' });
     const h1 = page.locator('h1');
     await expect(h1).toBeVisible();
-    await expect(h1).toContainText(/디자인 토큰/);
+    await expect(h1).toContainText(/디자인 게이트웨이/);
     await expect(page.locator('main').getByText('npx atomsystem init').first()).toBeVisible();
-    await expect(page.getByRole('link', { name: /3분 만에 시작하기/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /빠른 시작/i }).first()).toBeVisible();
   });
 
   test('2. 다국어 전환 (/ko -> /en -> /ja) 검증', async ({ page }) => {
     // Mobile (<sm) hides the header language switcher; it lives in the
     // mobile menu instead, so open the menu when no locale button shows.
     const switchLocale = async (label: string) => {
-      const visible = page.getByRole('button', { name: label, exact: true }).filter({ visible: true });
-      if ((await visible.count()) === 0) {
-        await page.getByRole('button', { name: /메뉴 열기|Open menu|メニューを開く/ }).click();
+      // Header language control is a KO▾ dropdown (Sprint 2); on mobile it
+      // lives inside the menu instead.
+      const switcher = page.locator('[data-testid="language-switcher"] button').filter({ visible: true });
+      if ((await switcher.count()) > 0) {
+        await switcher.first().click();
+        await page.locator(`[data-testid="lang-btn-${label.toLowerCase()}"]`).click();
+        return;
       }
+      await page.getByRole('button', { name: /메뉴 열기|Open menu|メニューを開く/ }).click();
       await page.getByRole('button', { name: label, exact: true }).filter({ visible: true }).first().click();
     };
     await page.goto('/ko', { waitUntil: 'domcontentloaded' });
     await switchLocale('EN');
     await page.waitForURL('**/en');
-    await expect(page.locator('h1')).toContainText(/Zero-Hardcoding Design Tokens/i);
+    await expect(page.locator('h1')).toContainText(/design gateway/i);
 
     await switchLocale('JA');
     await page.waitForURL('**/ja');
-    await expect(page.locator('h1')).toContainText(/デザイントークン/);
+    await expect(page.locator('h1')).toContainText(/デザインゲートウェイ/);
   });
 
   test('3. 디자인 토큰 페이지(/ko/tokens) 명세 렌더링', async ({ page }) => {

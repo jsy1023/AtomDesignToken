@@ -241,7 +241,19 @@ export function computeManifestContentHash(manifest: Record<string, unknown>): s
  * unique component ids, and a recomputed contentHash. Anything else is
  * rejected so the plugin never syncs from a tampered or stale contract.
  */
-export function validateAtomManifest(input: unknown): ManifestValidation {
+export interface ValidateAtomManifestOptions {
+  /** Skip the contentHash recomputation. Only for a manifest this same
+   * process derived from a verified one (the /recipes playground ships a
+   * stripped copy to the browser; its hash intentionally stays the
+   * original so generated code matches the CLI). Untrusted payloads —
+   * Figma plugin messages, project files, MCP input — must never set it. */
+  trustedDerivedManifest?: boolean;
+}
+
+export function validateAtomManifest(
+  input: unknown,
+  options?: ValidateAtomManifestOptions,
+): ManifestValidation {
   const errors: string[] = [];
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, manifest: null, errors: ['manifest is not an object'] };
@@ -267,7 +279,7 @@ export function validateAtomManifest(input: unknown): ManifestValidation {
   }
   if (typeof manifest.contentHash !== 'string' || !manifest.contentHash) {
     errors.push('manifest.contentHash is missing');
-  } else if (errors.length === 0) {
+  } else if (errors.length === 0 && !options?.trustedDerivedManifest) {
     const recomputed = computeManifestContentHash(manifest as Record<string, unknown>);
     if (recomputed !== manifest.contentHash) {
       errors.push('manifest contentHash mismatch: manifest was edited or is stale; regenerate it with `atomsystem manifest`');

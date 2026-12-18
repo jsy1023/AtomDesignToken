@@ -15,7 +15,9 @@ import {
   type JsonRpcRequest,
   type JsonRpcResponse,
 } from './protocol';
-import { MCP_RESOURCES, MCP_TOOLS, McpToolError, callMcpTool, readMcpResource } from './tools';
+import { MCP_PROMPTS, McpPromptError, getMcpPrompt } from './prompts';
+import { MCP_RESOURCES, MCP_TOOLS, McpToolError, callMcpTool, loadMcpProject, readMcpResource } from './tools';
+import { RECIPES } from '../../lib/services/recipes';
 
 export interface McpServerOptions {
   cwd: string;
@@ -82,10 +84,10 @@ export class McpServer {
         case 'initialize':
           return rpcResult(id, {
             protocolVersion: negotiateProtocolVersion(params.protocolVersion),
-            capabilities: { tools: {}, resources: {} },
+            capabilities: { tools: {}, resources: {}, prompts: {} },
             serverInfo: { name: 'atomsystem', version: ATOM_VERSION },
             instructions:
-              'AtomSystem design-system gateway. Use list_components/search_tokens/list_recipes to discover the registered system, validate_plan before generating UI, and generate_code_from_plan for code. Never invent components or hardcode token values.',
+              'AtomSystem design-system gateway. Use list_components/search_tokens/list_recipes to discover the registered system, validate_plan before generating UI, and generate_code_from_plan for code. Execution tools apply_theme/install_components/run_doctor support dryRun and only write inside the project. Workflow prompts: build_screen_from_recipe, audit_and_fix_hardcoding, switch_project_theme. Never invent components or hardcode token values.',
           });
         case 'ping':
           return rpcResult(id, {});
@@ -110,6 +112,41 @@ export class McpServer {
             throw err;
           }
         }
+        case 'prompts/list':
+          return rpcResult(id, { prompts: MCP_PROMPTS });
+        case 'prompts/get': {
+          const name = params.name;
+          if (typeof name !== 'string' || !name) {
+            return rpcError(id, JSON_RPC_ERRORS.invalidParams, 'prompts/get requires a prompt "name".');
+          }
+          const promptArgs =
+            params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
+              ? (params.arguments as Record<string, unknown>)
+              : {};
+          try {
+            // Live SSOT context, re-read per get like every tool call.
+            const project = loadMcpProject(this.cwd);
+            const tokens = project.tokens as
+              | { theme?: { activeThemeId?: unknown; presets?: Record<string, unknown> } }
+              | null;
+            return rpcResult(
+              id,
+              getMcpPrompt(name, promptArgs, {
+                componentCount: project.manifest.components.length,
+                tokenCount: project.manifest.tokens.ids.length,
+                themePresetCount: Object.keys(tokens?.theme?.presets ?? {}).length,
+                activeThemeId:
+                  typeof tokens?.theme?.activeThemeId === 'string' ? tokens.theme.activeThemeId : null,
+                recipeIds: RECIPES.map((r) => r.id),
+              }),
+            );
+          } catch (err) {
+            if (err instanceof McpPromptError) {
+              return rpcError(id, JSON_RPC_ERRORS.invalidParams, err.message);
+            }
+            throw err;
+          }
+        }
         case 'resources/list':
           return rpcResult(id, { resources: MCP_RESOURCES });
         case 'resources/read': {
@@ -130,7 +167,7 @@ export class McpServer {
           return rpcError(
             id,
             JSON_RPC_ERRORS.methodNotFound,
-            `Method not found: ${request.method}. Supported: initialize, ping, tools/list, tools/call, resources/list, resources/read.`,
+            `Method not found: ${request.method}. Supported: initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read.`,
           );
       }
     } catch (err) {

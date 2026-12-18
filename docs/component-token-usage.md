@@ -7,7 +7,7 @@ SSOT value, and where it is used (`variant · property` binding sites
 from the manifest). The same data is served by the local studio at
 `GET /api/studio/component-tokens` and shown in the component detail.
 
-Registered components: **43** · bindings: **485**
+Registered components: **43** · bindings: **482**
 
 ## `accordion` Accordion (아코디언 접기)
 
@@ -358,15 +358,14 @@ Source: `components/ui/Pagination.tsx` · tokens: **5** · bindings: **8**
 
 ## `progress` Progress (진행 상태 바)
 
-Source: `components/ui/Progress.tsx` · tokens: **5** · bindings: **9**
+Source: `components/ui/Progress.tsx` · tokens: **4** · bindings: **6**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-color-primary` | `#1b64da` | `default · fillColor` |
-| `--atom-palette-amber-700` | `#b45309` | `warning · fillColor` |
 | `--atom-palette-emerald-700` | `#047857` | `success · fillColor` |
-| `--atom-palette-gray-200` | `#e2e8f0` | `default · background`, `success · background`, `warning · background` |
-| `--atom-radius-full` | `9999px` | `default · borderRadius`, `success · borderRadius`, `warning · borderRadius` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · background`, `success · background` |
+| `--atom-radius-full` | `9999px` | `default · borderRadius`, `success · borderRadius` |
 
 ## `radio` Radio (라디오 버튼)
 

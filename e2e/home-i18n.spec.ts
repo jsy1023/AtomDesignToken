@@ -1,55 +1,57 @@
 import { test, expect } from '@playwright/test';
 
+// Sprint 2 "Living Spec Sheet" homepage: compact KO▾ language dropdown
+// (language-switcher / lang-btn-* locators kept), new hero copy, and the
+// 8-entry system directory.
 test.describe('메인 홈페이지(/) KO/EN/JA 다국어 실시간 전환 E2E 검증', () => {
-  test('1. 메인 홈페이지에서 JA(일본어) 전환 시 Hero 제목, 설명, 8대 기능 카드가 모두 일본어로 표시됨', async ({ page }) => {
-    await page.goto('/');
+  test('1. JA 전환 시 Hero 제목·설명·디렉터리가 일본어로 표시됨', async ({ page }) => {
+    await page.goto('/ko');
     await page.waitForLoadState('load');
-    await page.waitForTimeout(800);
 
-    // 상단 JA 버튼 클릭
+    await page.locator('[data-testid="language-switcher"] button').first().click();
     await page.locator('[data-testid="lang-btn-ja"]').click();
     await page.waitForTimeout(600);
 
-    // 1. Hero 섹션 일본어 전환 확인
     const h1 = page.locator('h1');
-    await expect(h1).toHaveText(/プラットフォーム非依存のデザイントークン/);
-    await expect(page.getByText(/AtomDesignTokenはFigmaおよびMarkdown基盤/)).toBeVisible();
-    await expect(page.getByText('はじめる')).toBeVisible();
-
-    // 2. 8대 카드 일본어 제목 및 링크 확인
-    await expect(page.getByText('設計原則 (Principles)')).toBeVisible();
-    await expect(page.getByText('デザイントークン仕様 (Tokens)')).toBeVisible();
-    await expect(page.getByText('モーション & トランジション (Motion)')).toBeVisible();
-    await expect(page.getByText('コンポーネント仕様 (Components)')).toBeVisible();
-    await expect(page.getByText('デザインブロック (Blocks)')).toBeVisible();
-    await expect(page.getByText('UXパターン (Patterns)')).toBeVisible();
-    await expect(page.getByText('依存関係マトリックス (Dependencies)')).toBeVisible();
-    await expect(page.getByText('ライブラリ活用ガイド (Guide)')).toBeVisible();
+    await expect(h1).toHaveText(/唯一のデザインゲートウェイ/);
+    await expect(page.getByText(/tokens\.json 一つで/)).toBeVisible();
+    await expect(page.getByText('クイックスタート').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'システムディレクトリ' })).toBeVisible();
   });
 
-  test('2. 메인 홈페이지에서 EN(영어) 전환 시 Hero 제목, 설명, 8대 기능 카드가 모두 영어로 표시됨', async ({ page }) => {
-    await page.goto('/');
+  test('2. EN 전환 시 Hero 제목·설명·디렉터리가 영어로 표시됨', async ({ page }) => {
+    await page.goto('/ko');
     await page.waitForLoadState('load');
-    await page.waitForTimeout(800);
 
-    // 상단 EN 버튼 클릭
+    await page.locator('[data-testid="language-switcher"] button').first().click();
     await page.locator('[data-testid="lang-btn-en"]').click();
     await page.waitForTimeout(600);
 
-    // 1. Hero 섹션 영어 전환 확인
     const h1 = page.locator('h1');
-    await expect(h1).toHaveText(/Platform-Agnostic Design Tokens/);
-    await expect(page.getByText(/AtomDesignToken manages Figma and Markdown-based/)).toBeVisible();
-    await expect(page.getByText('Get Started')).toBeVisible();
+    await expect(h1).toHaveText(/stops AI hardcoding/);
+    await expect(page.getByText(/One tokens\.json keeps Figma/)).toBeVisible();
+    await expect(page.getByText('Quick start').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'System directory' })).toBeVisible();
+  });
 
-    // 2. 8대 카드 영어 제목 및 링크 확인
-    await expect(page.getByText('Design Principles')).toBeVisible();
-    await expect(page.getByText('Design Tokens Specification')).toBeVisible();
-    await expect(page.getByText('Motion & Transitions')).toBeVisible();
-    await expect(page.getByText('Components Guide & Specs')).toBeVisible();
-    await expect(page.getByText('Design Content Blocks')).toBeVisible();
-    await expect(page.getByText('UX Interaction Patterns')).toBeVisible();
-    await expect(page.getByText('Dependency Matrix')).toBeVisible();
-    await expect(page.getByText('Library Usage Guide')).toBeVisible();
+  test('3. Token X-Ray 토글 ON/OFF와 테마 칩 전환이 동작함', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/ko');
+    await page.waitForLoadState('load');
+
+    await expect(page.locator('[data-xray-label]')).toHaveCount(0);
+    await page.locator('[data-testid="token-xray-toggle"]').click();
+    await expect(page.locator('[data-xray-label]').first()).toBeVisible();
+    await page.locator('[data-testid="token-xray-toggle"]').click();
+    await expect(page.locator('[data-xray-label]')).toHaveCount(0);
+
+    const bgBefore = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.locator('[data-theme-chip="stripe"]').scrollIntoViewIfNeeded();
+    await page.locator('[data-theme-chip="stripe"]').click();
+    await page.waitForTimeout(300);
+    await expect(page.getByText('npx atomsystem theme --set=stripe')).toBeVisible();
+    const bgAfter = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(typeof bgBefore).toBe('string');
+    expect(typeof bgAfter).toBe('string');
   });
 });

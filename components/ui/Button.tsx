@@ -1,4 +1,5 @@
 import React from 'react';
+import { safeLinkRel } from './linkAttrs';
 
 type ComponentInteractiveStatus =
   | 'default'
@@ -16,11 +17,18 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   isIconOnly?: boolean;
+  /** Navigation CTA: renders an <a> with button styling instead of a
+   * <button> (no nested interactive elements, no hand-rolled anchor).
+   * Disabled/loading links drop href and leave the tab order. */
+  href?: string;
+  /** Link target (e.g. '_blank' for external docs). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
   paddingX?: string;
   paddingY?: string;
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
   (
     {
       variant = 'primary',
@@ -37,6 +45,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       // built on Button — submitted the form. Default to "button";
       // callers opt into submission with type="submit" explicitly.
       type = 'button',
+      href,
+      target,
+      rel,
       disabled,
       className = '',
       style,
@@ -70,9 +81,47 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ? 'atom-btn--between'
       : '';
 
+    const content = (
+      <>
+        {isActuallyLoading && (
+          <svg className="atom-spinner" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle className="atom-opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="atom-opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+          </svg>
+        )}
+        {children}
+      </>
+    );
+    const sharedClassName = `atom-btn ${typeClass} ${variantClass} ${dangerClass} ${variableClass} ${statusClass} ${sizeClass} ${iconClass} ${alignClass} ${className}`;
+
+    if (href !== undefined) {
+      const { name: _name, form: _form, value: _value, tabIndex: callerTabIndex, onClick: callerOnClick, ...anchorProps } = props as Record<string, unknown>;
+      return (
+        <a
+          ref={ref as React.Ref<HTMLAnchorElement>}
+          href={isActuallyDisabled ? undefined : href}
+          target={isActuallyDisabled ? undefined : target}
+          rel={isActuallyDisabled ? undefined : safeLinkRel(target, rel)}
+          tabIndex={isActuallyDisabled ? -1 : (callerTabIndex as number | undefined)}
+          onClick={isActuallyDisabled ? (event) => event.preventDefault() : (callerOnClick as React.MouseEventHandler<HTMLAnchorElement> | undefined)}
+          data-component="button"
+          data-variable={activeVariable}
+          data-status={status}
+          data-type={componentType}
+          aria-disabled={isActuallyDisabled || undefined}
+          aria-busy={isActuallyLoading || undefined}
+          className={sharedClassName}
+          style={customStyle}
+          {...(anchorProps as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
+          {content}
+        </a>
+      );
+    }
+
     return (
       <button
-        ref={ref}
+        ref={ref as React.Ref<HTMLButtonElement>}
         type={type}
         data-component="button"
         data-variable={activeVariable}
@@ -81,17 +130,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isActuallyDisabled}
         aria-disabled={isActuallyDisabled}
         aria-busy={isActuallyLoading}
-        className={`atom-btn ${typeClass} ${variantClass} ${dangerClass} ${variableClass} ${statusClass} ${sizeClass} ${iconClass} ${alignClass} ${className}`}
+        className={sharedClassName}
         style={customStyle}
         {...props}
       >
-        {isActuallyLoading && (
-          <svg className="atom-spinner" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <circle className="atom-opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="atom-opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-          </svg>
-        )}
-        {children}
+        {content}
       </button>
     );
   }

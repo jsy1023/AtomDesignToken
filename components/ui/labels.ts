@@ -56,6 +56,8 @@ export interface AtomLabels {
   tokenSearchPlaceholder: string;
   clearSearch: string;
   clearInput: string;
+  clearSelection: string;
+  clearDate: string;
   showPassword: string;
   hidePassword: string;
   all: string;
@@ -146,6 +148,8 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     tokenSearchPlaceholder: '토큰명, var ID, HEX 검색...',
     clearSearch: '검색어 지우기',
     clearInput: '입력 지우기',
+    clearSelection: '선택 지우기',
+    clearDate: '날짜 지우기',
     showPassword: '비밀번호 보기',
     hidePassword: '비밀번호 숨기기',
     all: '전체',
@@ -229,6 +233,8 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     tokenSearchPlaceholder: 'Search token name, var ID, HEX...',
     clearSearch: 'Clear search',
     clearInput: 'Clear input',
+    clearSelection: 'Clear selection',
+    clearDate: 'Clear date',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     all: 'All',
@@ -312,6 +318,8 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     tokenSearchPlaceholder: 'トークン名、var ID、HEXを検索...',
     clearSearch: '検索をクリア',
     clearInput: '入力をクリア',
+    clearSelection: '選択をクリア',
+    clearDate: '日付をクリア',
     showPassword: 'パスワードを表示',
     hidePassword: 'パスワードを隠す',
     all: 'すべて',

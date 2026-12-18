@@ -203,7 +203,7 @@
     const { contentHash: _ignored, ...withoutHash } = manifest;
     return sha256Hex(canonicalStringify(withoutHash));
   }
-  function validateAtomManifest(input) {
+  function validateAtomManifest(input, options) {
     const errors = [];
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       return { ok: false, manifest: null, errors: ["manifest is not an object"] };
@@ -229,7 +229,7 @@
     }
     if (typeof manifest.contentHash !== "string" || !manifest.contentHash) {
       errors.push("manifest.contentHash is missing");
-    } else if (errors.length === 0) {
+    } else if (errors.length === 0 && !options?.trustedDerivedManifest) {
       const recomputed = computeManifestContentHash(manifest);
       if (recomputed !== manifest.contentHash) {
         errors.push("manifest contentHash mismatch: manifest was edited or is stale; regenerate it with `atomsystem manifest`");
@@ -459,7 +459,13 @@
     textfield: "input",
     "icon-button": "button",
     stack: "layout",
-    grid: "layout"
+    grid: "layout",
+    // SideMenu.tsx is only a re-export of Sidebar (which itself exports
+    // the SideMenu names); it was also registered as a 44th component in
+    // the install map while the manifest listed 43, so `list` advertised
+    // it and plans rejected it. One registered id: sidebar.
+    sidemenu: "sidebar",
+    "side-menu": "sidebar"
   };
   function normalizeComponentNameInput(input) {
     const base = input.trim().split("/").filter(Boolean).pop() ?? "";
@@ -543,6 +549,191 @@
     return near ? `did you mean "${near}"?` : void 0;
   }
 
+  // src/planOptions.ts
+  var PLAN_OPTIONS_EXAMPLE = "ko:\uD55C\uAD6D\uC5B4, ja:\uC77C\uBCF8\uC5B4";
+  function parsePlanOptions(value, noun = "options", example = PLAN_OPTIONS_EXAMPLE) {
+    if (typeof value !== "string" || !value.trim()) {
+      return { options: null, error: `${noun} must be a non-empty string like "${example}"` };
+    }
+    const options = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const segment of value.split(",")) {
+      const trimmed = segment.trim();
+      if (!trimmed) {
+        return { options: null, error: `${noun} has an empty entry in "${value}"; write "${example}"` };
+      }
+      const disabled = trimmed.startsWith("disabled:");
+      const entry = disabled ? trimmed.slice("disabled:".length).trim() : trimmed;
+      const colon = entry.indexOf(":");
+      const optionValue = (colon === -1 ? entry : entry.slice(0, colon)).trim();
+      const label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
+      if (!optionValue || !label) {
+        return { options: null, error: `${noun} entry "${trimmed}" needs both sides of the colon, like "${example.split(",")[0].trim()}"` };
+      }
+      if (seen.has(optionValue)) {
+        return { options: null, error: `${noun} repeats "${optionValue}"; each entry needs a distinct value` };
+      }
+      seen.add(optionValue);
+      options.push(disabled ? { value: optionValue, label, disabled: true } : { value: optionValue, label });
+    }
+    return { options, error: null };
+  }
+  var PLAN_TABS_EXAMPLE = "\uC804\uCCB4 / \uC9C4\uD589 \uC911 / disabled:\uC644\uB8CC";
+  function parsePlanTabLabels(value) {
+    if (typeof value !== "string" || !value.trim()) {
+      return { tabs: null, error: `tabs children must be tab labels like "${PLAN_TABS_EXAMPLE}"` };
+    }
+    const tabs = [];
+    for (const segment of value.split("/")) {
+      const trimmed = segment.trim();
+      const disabled = trimmed.startsWith("disabled:");
+      const label = disabled ? trimmed.slice("disabled:".length).trim() : trimmed;
+      if (!label) {
+        return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
+      }
+      tabs.push(disabled ? { label, disabled: true } : { label });
+    }
+    if (tabs.every((t) => t.disabled)) {
+      return { tabs: null, error: 'every tab is disabled; at least one tab must stay selectable, remove a "disabled:" prefix' };
+    }
+    return { tabs, error: null };
+  }
+  function parsePlanChartData(value) {
+    const example = "1\uC6D4:120, 2\uC6D4:180";
+    if (typeof value !== "string" || !value.trim()) {
+      return { points: null, error: `data must be a non-empty string like "${example}"` };
+    }
+    const points = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const segment of value.split(",")) {
+      const trimmed = segment.trim();
+      const colon = trimmed.lastIndexOf(":");
+      const label = colon === -1 ? "" : trimmed.slice(0, colon).trim();
+      const raw = colon === -1 ? "" : trimmed.slice(colon + 1).trim();
+      const num = raw === "" ? NaN : Number(raw);
+      if (!label || !Number.isFinite(num)) {
+        return {
+          points: null,
+          error: `data entry "${trimmed}" must be "label:number" like "${example.split(",")[0].trim()}"`
+        };
+      }
+      if (seen.has(label)) {
+        return { points: null, error: `data repeats "${label}"; each entry needs a distinct label` };
+      }
+      seen.add(label);
+      points.push({ label, value: num });
+    }
+    return { points, error: null };
+  }
+  function parsePlanTreeData(value) {
+    const example = "src > components, src > lib, README";
+    if (typeof value !== "string" || !value.trim()) {
+      return { nodes: null, error: `data must be a non-empty string like "${example}"` };
+    }
+    const roots = [];
+    for (const segment of value.split(",")) {
+      const parts = segment.split(">").map((p) => p.trim());
+      if (parts.some((p) => !p)) {
+        return {
+          nodes: null,
+          error: `data entry "${segment.trim()}" has an empty path segment; write "${example}"`
+        };
+      }
+      let level = roots;
+      let prefix = "";
+      for (const part of parts) {
+        prefix = prefix ? `${prefix}/${part}` : part;
+        let node = level.find((n) => n.id === prefix);
+        if (!node) {
+          node = { id: prefix, label: part };
+          level.push(node);
+        }
+        node.children ?? (node.children = []);
+        level = node.children;
+      }
+    }
+    const prune = (nodes) => nodes.map((n) => {
+      const children = n.children && n.children.length > 0 ? prune(n.children) : void 0;
+      return children ? { id: n.id, label: n.label, children } : { id: n.id, label: n.label };
+    });
+    return { nodes: prune(roots), error: null };
+  }
+  var PLAN_TABLE_COLUMNS_EXAMPLE = "\uC774\uB984, \uC0C1\uD0DC, \uAC00\uC785\uC77C";
+  var PLAN_TABLE_ROWS_EXAMPLE = "\uD64D\uAE38\uB3D9, \uD65C\uC131, 2026-01-01; \uAE40\uC601\uD76C, \uB300\uAE30, 2026-02-01";
+  function parsePlanTable(columnsValue, rowsValue) {
+    let columns = null;
+    if (columnsValue !== void 0) {
+      if (typeof columnsValue !== "string" || !columnsValue.trim()) {
+        return {
+          table: null,
+          prop: "columns",
+          error: `columns must be a non-empty string like "${PLAN_TABLE_COLUMNS_EXAMPLE}"`
+        };
+      }
+      columns = columnsValue.split(",").map((entry) => {
+        const text = entry.trim();
+        const match = /^sort(?:-(asc|desc))?:\s*(.*)$/.exec(text);
+        if (!match) return { label: text, sortable: false, sortDirection: null };
+        return {
+          label: match[2].trim(),
+          sortable: true,
+          sortDirection: match[1] ?? null
+        };
+      });
+      if (columns.some((c) => !c.label)) {
+        return {
+          table: null,
+          prop: "columns",
+          error: `columns has an empty entry in "${columnsValue}"; write "${PLAN_TABLE_COLUMNS_EXAMPLE}" (prefix a sortable column with "sort:", the sorted one with "sort-asc:" or "sort-desc:")`
+        };
+      }
+      if (columns.filter((c) => c.sortDirection).length > 1) {
+        return {
+          table: null,
+          prop: "columns",
+          error: `columns marks more than one sorted column in "${columnsValue}"; keep one "sort-asc:"/"sort-desc:" and write the rest as "sort:"`
+        };
+      }
+    }
+    let rows = null;
+    if (rowsValue !== void 0) {
+      if (typeof rowsValue !== "string" || !rowsValue.trim()) {
+        return {
+          table: null,
+          prop: "rows",
+          error: `rows must be a non-empty string like "${PLAN_TABLE_ROWS_EXAMPLE}"`
+        };
+      }
+      rows = rowsValue.split(";").map((row) => row.split(",").map((cell) => cell.trim()));
+      const expected = columns?.length ?? rows[0].length;
+      for (let i = 0; i < rows.length; i += 1) {
+        if (rows[i].every((cell) => !cell)) {
+          return {
+            table: null,
+            prop: "rows",
+            error: `rows entry ${i + 1} is empty; separate rows with ";" like "${PLAN_TABLE_ROWS_EXAMPLE}"`
+          };
+        }
+        if (rows[i].length !== expected) {
+          return {
+            table: null,
+            prop: "rows",
+            error: columns ? `rows entry ${i + 1} has ${rows[i].length} cells but columns has ${expected}; write "${PLAN_TABLE_ROWS_EXAMPLE}"` : `rows entry ${i + 1} has ${rows[i].length} cells but the first row has ${expected}; every row needs the same cell count`
+          };
+        }
+      }
+    }
+    return { table: { columns, rows }, error: null };
+  }
+  function isPlanDateString(value) {
+    if (typeof value !== "string") return false;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return false;
+    const [, y, m, d] = match.map(Number);
+    const date = new Date(y, m - 1, d);
+    return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+  }
+
   // src/compositionPlan.ts
   var COMMON_PROPS = [
     "variant",
@@ -554,7 +745,36 @@
     "children",
     "className"
   ];
-  var KNOWN_SIZES = ["xs", "sm", "md", "lg", "xl"];
+  var COMPONENT_SIZES = {
+    avatar: ["sm", "md", "lg"],
+    button: ["sm", "md", "lg"],
+    container: ["sm", "md", "lg", "xl", "2xl", "full"],
+    modal: ["sm", "md", "lg", "xl", "2xl"],
+    nav: ["sm", "md", "lg"],
+    offcanvas: ["sm", "md", "lg", "full"],
+    rating: ["sm", "md", "lg"],
+    sidebar: ["sm", "md", "lg"],
+    "theme-switcher": ["sm", "md", "lg"],
+    "toggle-group": ["sm", "md"],
+    "token-select": ["sm", "md", "lg"]
+  };
+  var KNOWN_INPUT_TYPES = ["text", "email", "password", "search", "tel", "url", "number", "date", "time", "datetime-local", "month", "week", "file"];
+  var KNOWN_BUTTON_TYPES = ["button", "submit", "reset"];
+  var KNOWN_CHART_TYPES = ["line", "bar", "area"];
+  var KNOWN_PRESENCES = ["online", "offline", "busy"];
+  var KNOWN_ACCORDION_MODES = ["single", "multiple"];
+  var KNOWN_ORIENTATIONS = ["horizontal", "vertical"];
+  var KNOWN_LOCALES = ["ko", "en", "ja"];
+  var KNOWN_DIRS = ["ltr", "rtl", "auto"];
+  var KNOWN_INPUT_MODES = ["none", "text", "decimal", "numeric", "tel", "search", "email", "url"];
+  var KNOWN_ENTER_KEY_HINTS = ["enter", "done", "go", "next", "previous", "search", "send"];
+  var KNOWN_AUTO_CAPITALIZE = ["off", "none", "on", "sentences", "words", "characters"];
+  var KNOWN_AUTO_CORRECT = ["on", "off"];
+  var KNOWN_TOOLTIP_POSITIONS = ["top", "bottom"];
+  var KNOWN_OFFCANVAS_PLACEMENTS = ["left", "right", "top", "bottom"];
+  var KNOWN_LIVE = ["polite", "assertive", "off"];
+  var KNOWN_SEMANTIC_ELEMENTS = ["div", "section", "main", "article", "aside", "nav", "header", "footer"];
+  var LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
   var NODE_KEYS = ["component", "componentId", "props", "layout", "tokenRefs", "children", "slots", "text"];
   var LAYOUT_ENUMS = {
     direction: ["vertical", "horizontal"],
@@ -588,13 +808,13 @@
     }
     return null;
   }
-  function validateCompositionRequest(request, manifestInput) {
+  function validateCompositionRequest(request, manifestInput, options) {
     const errors = [];
     const mappings = [];
     const usedComponentCounts = /* @__PURE__ */ new Map();
     const usedTokens = /* @__PURE__ */ new Set();
     let nodeCount = 0;
-    const manifestResult = validateAtomManifest(manifestInput);
+    const manifestResult = validateAtomManifest(manifestInput, options);
     if (!manifestResult.ok || !manifestResult.manifest) {
       for (const message of manifestResult.errors) {
         errors.push({ path: "manifest", code: "invalid-manifest", message });
@@ -776,7 +996,328 @@
           continue;
         }
         if (key === "size") {
-          const resolved = resolveEnum(value, KNOWN_SIZES, keyPath, "size", component.id);
+          const sizes = COMPONENT_SIZES[component.id];
+          if (!sizes) {
+            errors.push({
+              path: keyPath,
+              code: "unknown-size",
+              message: `${component.id} has no size prop; remove "size" instead of it being silently dropped`
+            });
+            continue;
+          }
+          const resolved = resolveEnum(value, sizes, keyPath, "size", component.id);
+          if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if (key === "options" || key === "items") {
+          const example = key !== "items" ? PLAN_OPTIONS_EXAMPLE : component.id === "breadcrumb" ? "\uD648:/, \uC124\uC815:/settings, \uD504\uB85C\uD544" : component.id === "accordion" ? "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92" : "home:\uD648, search:\uAC80\uC0C9";
+          const parsed = parsePlanOptions(value, key, example);
+          if (parsed.error) {
+            errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
+          } else if (component.id === "breadcrumb" && parsed.options?.some((o) => o.disabled)) {
+            errors.push({
+              path: keyPath,
+              code: `invalid-${key}`,
+              message: 'breadcrumb items cannot be disabled; remove the "disabled:" prefix',
+              suggestion: `"${key}": "${example}"`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "data" && (component.id === "chart" || component.id === "tree")) {
+          const parsed = component.id === "chart" ? parsePlanChartData(value) : parsePlanTreeData(value);
+          if (parsed.error) {
+            const example = component.id === "chart" ? "1\uC6D4:120, 2\uC6D4:180" : "src > lib, README";
+            errors.push({ path: keyPath, code: "invalid-data", message: parsed.error, suggestion: `"data": "${example}"` });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if ((key === "columns" || key === "rows") && component.id === "table") {
+          out[key] = value;
+          continue;
+        }
+        if ((key === "striped" || key === "hoverable") && component.id === "table" || key === "circle" && component.id === "skeleton" || key === "readOnly" || key === "required" || key === "disabled" || key === "autoFocus" || key === "loading" || key === "hidden" || key === "inert" || key === "closeOnBackdrop" || key === "closeOnEscape" || key === "showCloseButton" || (key === "interactive" && component.id === "card" || (key === "gutters" || key === "center") && component.id === "container" || key === "fluid" && component.id === "nav" || (key === "sticky" || key === "bordered") && component.id === "navbar" || key === "collapsed" && component.id === "sidebar" || key === "isIconOnly" && component.id === "button" || (key === "showGrid" || key === "showPoints" || key === "showLabels" || key === "showTooltip") && component.id === "chart" || (key === "showColorSwatch" || key === "showVarId" || key === "showValueBadge") && component.id === "token-select" || key === "showModeBadge" && component.id === "theme-switcher" || (key === "clearable" && (component.id === "input" || component.id === "select" || component.id === "combobox" || component.id === "date-picker" || component.id === "rating" || component.id === "toggle-group" || component.id === "textarea" || component.id === "token-select" || component.id === "calendar") || key === "passwordToggle" && component.id === "input") || key === "autoResize" && component.id === "textarea") || key === "defaultChecked" && (component.id === "switch" || component.id === "checkbox") || key === "indeterminate" && (component.id === "progress" || component.id === "checkbox")) {
+          if (typeof value !== "boolean") {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be true or false`,
+              suggestion: `"${key}": true`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "form") {
+          if (typeof value !== "string" || !value) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "form" must be the id of the owning form',
+              suggestion: '"form": "order-form"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "lang") {
+          if (typeof value !== "string" || !LANG_PATTERN.test(value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "lang" must be a BCP 47 language tag like "ja" or "ja-JP"',
+              suggestion: '"lang": "ja"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "chartType" || key === "presence" || key === "mode" || key === "locale" || key === "dir" || key === "inputMode" || key === "enterKeyHint" || key === "autoCapitalize" || key === "autoCorrect" || key === "position" && component.id === "tooltip" || key === "placement" && component.id === "offcanvas" || key === "live" && (component.id === "alert" || component.id === "toast") || key === "orientation" && (component.id === "separator" || component.id === "nav") || key === "as" && (component.id === "container" || component.id === "layout")) {
+          const known = key === "chartType" ? KNOWN_CHART_TYPES : key === "presence" ? KNOWN_PRESENCES : key === "locale" ? KNOWN_LOCALES : key === "dir" ? KNOWN_DIRS : key === "inputMode" ? KNOWN_INPUT_MODES : key === "enterKeyHint" ? KNOWN_ENTER_KEY_HINTS : key === "autoCapitalize" ? KNOWN_AUTO_CAPITALIZE : key === "autoCorrect" ? KNOWN_AUTO_CORRECT : key === "position" ? KNOWN_TOOLTIP_POSITIONS : key === "placement" ? KNOWN_OFFCANVAS_PLACEMENTS : key === "live" ? KNOWN_LIVE : key === "orientation" ? KNOWN_ORIENTATIONS : key === "as" ? KNOWN_SEMANTIC_ELEMENTS : KNOWN_ACCORDION_MODES;
+          const resolved = resolveEnum(value, known, keyPath, key, component.id);
+          if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if (key === "defaultValue" && component.id === "date-picker" || key === "selected" && component.id === "calendar" || (key === "min" || key === "max") && (component.id === "calendar" || component.id === "date-picker")) {
+          if (!isPlanDateString(value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a real calendar date like "2026-12-25"`,
+              suggestion: `"${key}": "2026-12-25"`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "disabledDates" && component.id === "calendar") {
+          const dates = typeof value === "string" ? value.split(",").map((d) => d.trim()).filter(Boolean) : [];
+          if (dates.length === 0 || dates.some((d) => !isPlanDateString(d))) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "disabledDates" must be real calendar dates like "2026-12-13,2026-12-14"',
+              suggestion: '"disabledDates": "2026-12-13,2026-12-14"'
+            });
+          } else {
+            out[key] = [...new Set(dates)].join(",");
+          }
+          continue;
+        }
+        if (key === "openIds" && component.id === "accordion") {
+          const ids = typeof value === "string" ? value.split(",").map((s) => s.trim()).filter(Boolean) : [];
+          if (ids.length === 0 || ids.some((id) => !/^item-\d+$/.test(id))) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "openIds" must name generated item ids like "item-1,item-2"',
+              suggestion: '"openIds": "item-1"'
+            });
+          } else {
+            out[key] = ids.join(",");
+          }
+          continue;
+        }
+        if (key === "defaultExpandedIds" && component.id === "tree") {
+          const ids = typeof value === "string" ? value.split(",").map((s) => s.trim()).filter(Boolean) : [];
+          if (ids.length === 0) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "defaultExpandedIds" must name tree node ids like "src,docs"',
+              suggestion: '"defaultExpandedIds": "src"'
+            });
+          } else {
+            out[key] = [...new Set(ids)].join(",");
+          }
+          continue;
+        }
+        if (key === "persistKey" && component.id === "theme-switcher") {
+          if (value !== false && (typeof value !== "string" || !value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "persistKey" must be a non-empty storage key or false',
+              suggestion: '"persistKey": false'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if ((key === "defaultThemeId" || key === "label") && component.id === "theme-switcher") {
+          if (typeof value !== "string" || !value) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a non-empty string`,
+              suggestion: key === "label" ? '"label": "\uD14C\uB9C8"' : '"defaultThemeId": "midnight"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "separator" && component.id === "breadcrumb") {
+          if (typeof value !== "string" || !value) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "separator" must be a non-empty divider string',
+              suggestion: '"separator": "\u203A"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if ((key === "strokeColor" || key === "fillColor" || key === "gridColor") && component.id === "chart") {
+          if (typeof value !== "string" || !/^var\(--[a-z0-9-]+\)$/i.test(value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a token variable like "var(--atom-color-primary)"`,
+              suggestion: `"${key}": "var(--atom-color-primary)"`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if ((key === "width" || key === "collapsedWidth") && component.id === "sidebar") {
+          const length = typeof value === "string" ? value.match(/^(\d+(?:\.\d+)?)(px|rem|em|%|vw|ch)$/) : null;
+          const isVar = typeof value === "string" && /^var\(--[a-z0-9-]+\)$/i.test(value);
+          if ((!length || Number(length[1]) <= 0) && !isVar) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a CSS length like "20rem" or a token variable like "var(--atom-sidebar-width)"`,
+              suggestion: `"${key}": "${key === "width" ? "20rem" : "4.5rem"}"`
+            });
+          } else if (key === "collapsedWidth" && length && typeof props.width === "string") {
+            const expanded = props.width.match(/^(\d+(?:\.\d+)?)(px|rem|em|%|vw|ch)$/);
+            if (expanded && expanded[2] === length[2] && Number(length[1]) >= Number(expanded[1])) {
+              errors.push({
+                path: keyPath,
+                code: "invalid-prop-value",
+                message: 'prop "collapsedWidth" must be narrower than "width"',
+                suggestion: '"collapsedWidth": "4.5rem"'
+              });
+            } else {
+              out[key] = value;
+            }
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "spellCheck") {
+          if (typeof value !== "boolean") {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "spellCheck" must be true or false',
+              suggestion: '"spellCheck": false'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "accept" && component.id === "input") {
+          const token = /^(\.[A-Za-z0-9]+|[A-Za-z0-9!#$&^_.+-]+\/(\*|[A-Za-z0-9!#$&^_.+-]+))$/;
+          const valid = typeof value === "string" && value.split(",").every((t) => token.test(t.trim()));
+          if (!valid) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "accept" must be a comma list of extensions or MIME types',
+              suggestion: '"accept": ".json,application/json"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "multiple" && component.id === "input") {
+          if (typeof value !== "boolean") {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "multiple" must be true or false',
+              suggestion: '"multiple": true'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "pattern" && component.id === "input") {
+          let valid = typeof value === "string" && value.length > 0;
+          if (valid) {
+            try {
+              new RegExp(value, "v");
+            } catch {
+              valid = false;
+            }
+          }
+          if (!valid) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "pattern" must be a valid regular expression',
+              suggestion: '"pattern": "[0-9]{6}"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "totalPages" || key === "currentPage" || key === "current" || key === "value" || key === "defaultValue" && (component.id === "slider" || component.id === "rating") || (key === "height" || key === "width") && (component.id === "chart" || component.id === "skeleton") || key === "max" && ["progress", "slider", "rating", "input"].includes(component.id) || key === "min" && (component.id === "slider" || component.id === "input") || key === "step" && (component.id === "slider" || component.id === "input") || (key === "rows" || key === "maxRows") && component.id === "textarea" || (key === "maxLength" || key === "minLength") && (component.id === "textarea" || component.id === "input") || key === "duration" && component.id === "toast") {
+          const min = key === "current" || key === "value" || key === "defaultValue" || key === "duration" ? 0 : 1;
+          const integer = key !== "value" && key !== "max" && key !== "min" && key !== "step" && key !== "duration" && !(key === "defaultValue" && component.id === "slider");
+          const anyNumber = key === "min" || key === "max" && component.id === "input";
+          const invalid = typeof value !== "number" || !Number.isFinite(value) || (anyNumber ? false : key === "step" ? value <= 0 : value < min) || integer && !Number.isInteger(value);
+          if (invalid) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: anyNumber ? `prop "${key}" must be a number` : key === "step" ? `prop "${key}" must be a number > 0` : `prop "${key}" must be a ${integer ? "whole " : ""}number >= ${min}`,
+              suggestion: `"${key}": ${key === "defaultValue" ? 3 : key === "value" ? 70 : key === "max" ? 100 : key === "height" || key === "width" ? 240 : key === "maxLength" ? 200 : key === "duration" ? 4e3 : key === "minLength" ? 6 : key === "rows" ? 5 : key === "maxRows" ? 8 : key === "min" ? 0 : key === "step" ? 1 : 3}`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "defaultValue") {
+          if (typeof value !== "string") {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "defaultValue" must be a string',
+              suggestion: '"defaultValue": "\uD64D\uAE38\uB3D9"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "inputType") {
+          const resolved = resolveEnum(value, KNOWN_INPUT_TYPES, keyPath, "inputType", component.id);
+          if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if (key === "buttonType") {
+          const resolved = resolveEnum(value, KNOWN_BUTTON_TYPES, keyPath, "buttonType", component.id);
           if (resolved !== null) out[key] = resolved;
           continue;
         }
@@ -798,6 +1339,280 @@
         }
         if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
           out[key] = value;
+        }
+      }
+      if (component.id === "calendar" || component.id === "date-picker") {
+        const { selected, min, max, disabledDates } = out;
+        const defaultValue = component.id === "date-picker" ? out.defaultValue : void 0;
+        if (min && max && min > max) {
+          errors.push({
+            path: `${path}.max`,
+            code: "invalid-prop-value",
+            message: `prop "max" (${max}) is before "min" (${min})`,
+            suggestion: `"min": "${max}", "max": "${min}"`
+          });
+        }
+        if (selected && (min && selected < min || max && selected > max)) {
+          errors.push({
+            path: `${path}.selected`,
+            code: "invalid-prop-value",
+            message: `prop "selected" (${selected}) is outside the min/max range`,
+            suggestion: '"selected": "2026-12-25"'
+          });
+        }
+        if (defaultValue && (min && defaultValue < min || max && defaultValue > max)) {
+          errors.push({
+            path: `${path}.defaultValue`,
+            code: "invalid-prop-value",
+            message: `prop "defaultValue" (${defaultValue}) is outside the min/max range`,
+            suggestion: '"defaultValue": "2026-12-25"'
+          });
+        }
+        if (selected && disabledDates?.split(",").includes(selected)) {
+          errors.push({
+            path: `${path}.selected`,
+            code: "invalid-prop-value",
+            message: `prop "selected" (${selected}) is listed in "disabledDates"`,
+            suggestion: '"selected": "2026-12-25"'
+          });
+        }
+      }
+      if (component.id === "separator" && out.label !== void 0 && out.orientation === "vertical") {
+        errors.push({
+          path: `${path}.label`,
+          code: "invalid-prop-value",
+          message: 'prop "label" only renders on a horizontal separator',
+          suggestion: '"orientation": "horizontal"'
+        });
+      }
+      if (component.id === "table" && (out.columns !== void 0 || out.rows !== void 0)) {
+        const parsed = parsePlanTable(out.columns, out.rows);
+        if (parsed.error) {
+          errors.push({
+            path: `${path}.${parsed.prop}`,
+            code: "invalid-prop-value",
+            message: parsed.error,
+            suggestion: parsed.prop === "columns" ? `"columns": "${PLAN_TABLE_COLUMNS_EXAMPLE}"` : `"rows": "${PLAN_TABLE_ROWS_EXAMPLE}"`
+          });
+          delete out[parsed.prop];
+        }
+      }
+      if (component.id === "tabs" && typeof out.children === "string" && out.children.trim()) {
+        const parsed = parsePlanTabLabels(out.children);
+        if (parsed.error) {
+          errors.push({
+            path: `${path}.children`,
+            code: "invalid-prop-value",
+            message: parsed.error,
+            suggestion: `"children": "${PLAN_TABS_EXAMPLE}"`
+          });
+        } else if (typeof out.defaultValue === "string") {
+          const tab = parsed.tabs?.find((t) => t.label === out.defaultValue);
+          if (!tab || tab.disabled) {
+            errors.push({
+              path: `${path}.defaultValue`,
+              code: "invalid-prop-value",
+              message: `prop "defaultValue" (${out.defaultValue}) does not name an enabled tab label`,
+              suggestion: `"defaultValue": "${parsed.tabs?.find((t) => !t.disabled)?.label ?? "\uC804\uCCB4"}"`
+            });
+          }
+        }
+      } else if (component.id === "tabs" && out.defaultValue !== void 0) {
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: "invalid-prop-value",
+          message: 'prop "defaultValue" needs tab labels in "children" to name',
+          suggestion: `"children": "${PLAN_TABS_EXAMPLE}"`
+        });
+      }
+      if (component.id === "tree" && typeof out.defaultExpandedIds === "string") {
+        const parsed = parsePlanTreeData(out.data);
+        const expandable = /* @__PURE__ */ new Set();
+        const walk = (nodes) => {
+          for (const node of nodes ?? []) {
+            if (node.children?.length) {
+              expandable.add(node.id);
+              walk(node.children);
+            }
+          }
+        };
+        walk(parsed.nodes);
+        const unknown = out.defaultExpandedIds.split(",").filter((id) => !expandable.has(id));
+        if (unknown.length > 0) {
+          errors.push({
+            path: `${path}.defaultExpandedIds`,
+            code: "invalid-prop-value",
+            message: `prop "defaultExpandedIds" names node(s) with nothing to expand: ${unknown.join(", ")}`,
+            suggestion: `"defaultExpandedIds": "${[...expandable][0] ?? "src"}"`
+          });
+        }
+      }
+      const num = (key) => typeof out[key] === "number" ? out[key] : void 0;
+      if (component.id === "pagination") {
+        const totalPages = num("totalPages") ?? 5;
+        const currentPage = num("currentPage");
+        if (currentPage !== void 0 && currentPage > totalPages) {
+          errors.push({
+            path: `${path}.currentPage`,
+            code: "invalid-prop-value",
+            message: `prop "currentPage" (${currentPage}) is beyond "totalPages" (${totalPages})`,
+            suggestion: `"currentPage": ${totalPages}`
+          });
+        }
+      }
+      if (component.id === "progress") {
+        const max = num("max") ?? 100;
+        const value = num("value");
+        if (value !== void 0 && value > max) {
+          errors.push({
+            path: `${path}.value`,
+            code: "invalid-prop-value",
+            message: `prop "value" (${value}) is beyond "max" (${max})`,
+            suggestion: `"value": ${max}`
+          });
+        }
+      }
+      if (component.id === "slider") {
+        const min = num("min") ?? 0;
+        const max = num("max") ?? 100;
+        if (min >= max) {
+          errors.push({
+            path: `${path}.min`,
+            code: "invalid-prop-value",
+            message: `prop "min" (${min}) must be below "max" (${max})`,
+            suggestion: `"min": ${max - 1}, "max": ${max}`
+          });
+        }
+      }
+      if (component.id === "input" || component.id === "textarea") {
+        const minLength = num("minLength");
+        const maxLength = num("maxLength");
+        if (minLength !== void 0 && maxLength !== void 0 && minLength > maxLength) {
+          errors.push({
+            path: `${path}.minLength`,
+            code: "invalid-prop-value",
+            message: `prop "minLength" (${minLength}) is beyond "maxLength" (${maxLength})`,
+            suggestion: `"minLength": ${maxLength}`
+          });
+        }
+      }
+      if (component.id === "textarea") {
+        const rows = num("rows") ?? 2;
+        const maxRows = num("maxRows");
+        if (maxRows !== void 0 && maxRows < rows) {
+          errors.push({
+            path: `${path}.maxRows`,
+            code: "invalid-prop-value",
+            message: `prop "maxRows" (${maxRows}) is below the "rows" floor (${rows})`,
+            suggestion: `"maxRows": ${rows}`
+          });
+        }
+        if (maxRows !== void 0 && out.autoResize === false) {
+          errors.push({
+            path: `${path}.autoResize`,
+            code: "invalid-prop-value",
+            message: 'prop "autoResize" cannot be false when "maxRows" is set (maxRows implies auto-resize)',
+            suggestion: '"autoResize": true'
+          });
+        }
+      }
+      if (component.id === "input") {
+        const min = num("min");
+        const max = num("max");
+        if (min !== void 0 && max !== void 0 && min > max) {
+          errors.push({
+            path: `${path}.min`,
+            code: "invalid-prop-value",
+            message: `prop "min" (${min}) is beyond "max" (${max})`,
+            suggestion: `"min": ${max}, "max": ${max}`
+          });
+        }
+      }
+      if (component.id === "input") {
+        const isFile = out.inputType === "file";
+        for (const key of ["accept", "multiple"]) {
+          if (out[key] !== void 0 && !isFile) {
+            errors.push({
+              path: `${path}.${key}`,
+              code: "invalid-prop-value",
+              message: `prop "${key}" requires "inputType": "file"`,
+              suggestion: '"inputType": "file"'
+            });
+          }
+        }
+        if (out.passwordToggle === true && out.inputType !== "password") {
+          errors.push({
+            path: `${path}.passwordToggle`,
+            code: "invalid-prop-value",
+            message: 'prop "passwordToggle" requires "inputType": "password"',
+            suggestion: '"inputType": "password", "passwordToggle": true'
+          });
+        }
+        const CLEARABLE_INPUT_TYPES = ["text", "search", "email", "url", "tel", "password", "number"];
+        if (out.clearable === true && component.id === "input" && !CLEARABLE_INPUT_TYPES.includes(out.inputType ?? "text")) {
+          errors.push({
+            path: `${path}.clearable`,
+            code: "invalid-prop-value",
+            message: `prop "clearable" does not apply to a "${String(out.inputType)}" input`,
+            suggestion: '"inputType": "search", "clearable": true'
+          });
+        }
+        if (isFile && out.defaultValue !== void 0) {
+          errors.push({
+            path: `${path}.defaultValue`,
+            code: "invalid-prop-value",
+            message: 'a file input cannot preset "defaultValue"; the user picks the file',
+            suggestion: '"inputType": "file", "accept": ".json"'
+          });
+        }
+      }
+      if (["select", "radio", "toggle-group"].includes(component.id) && typeof out.defaultValue === "string" && typeof out.options === "string") {
+        const parsed = parsePlanOptions(out.options, "options");
+        const match = parsed.options?.find((o) => o.value === out.defaultValue);
+        if (!match || match.disabled) {
+          errors.push({
+            path: `${path}.defaultValue`,
+            code: "invalid-prop-value",
+            message: match ? `prop "defaultValue" ("${out.defaultValue}") names a disabled option` : `prop "defaultValue" ("${out.defaultValue}") is not one of the "options" values`,
+            suggestion: `"defaultValue": "${parsed.options?.find((o) => !o.disabled)?.value ?? ""}"`
+          });
+        }
+      }
+      if (component.id === "slider") {
+        const min = num("min") ?? 0;
+        const max = num("max") ?? 100;
+        const defaultValue = num("defaultValue");
+        if (defaultValue !== void 0 && (defaultValue < min || defaultValue > max)) {
+          errors.push({
+            path: `${path}.defaultValue`,
+            code: "invalid-prop-value",
+            message: `prop "defaultValue" (${defaultValue}) is outside the min/max range (${min}-${max})`,
+            suggestion: `"defaultValue": ${Math.min(Math.max(defaultValue, min), max)}`
+          });
+        }
+      }
+      if (component.id === "rating") {
+        const max = num("max") ?? 5;
+        const defaultValue = num("defaultValue");
+        if (defaultValue !== void 0 && defaultValue > max) {
+          errors.push({
+            path: `${path}.defaultValue`,
+            code: "invalid-prop-value",
+            message: `prop "defaultValue" (${defaultValue}) is beyond "max" (${max})`,
+            suggestion: `"defaultValue": ${max}`
+          });
+        }
+      }
+      if (component.id === "stepper") {
+        const current = num("current");
+        const steps = typeof out.children === "string" ? out.children.split("/").map((s) => s.trim()).filter(Boolean).length : 0;
+        if (current !== void 0 && steps > 0 && current > steps) {
+          errors.push({
+            path: `${path}.current`,
+            code: "invalid-prop-value",
+            message: `prop "current" (${current}) is beyond the ${steps} steps in "children"`,
+            suggestion: `"current": ${steps}`
+          });
         }
       }
       return Object.keys(out).length > 0 ? out : void 0;
