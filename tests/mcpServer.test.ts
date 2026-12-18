@@ -432,6 +432,7 @@ describe('MCP prompts + execution tools (Sprint 4)', () => {
       expect(dry.isError).toBeFalsy();
       expect(dry.structuredContent.dryRun).toBe(true);
       expect(dry.structuredContent.wouldWrite).toContain('css/atom-ui.css');
+      expect(dry.structuredContent.wouldWrite).toContain('css/tokens.css');
       expect(readTokens(dir).theme.activeThemeId).toBe(before);
 
       const applied = callTool(dir, 'apply_theme', { themeId: target });
@@ -458,6 +459,8 @@ describe('MCP prompts + execution tools (Sprint 4)', () => {
       expect(dry.structuredContent.dryRun).toBe(true);
       expect(dry.structuredContent.installOrder).toContain('button');
       expect(dry.structuredContent.installOrder).toContain('modal');
+      expect(dry.structuredContent.wouldWrite).toContain('components/ui/index.ts');
+      expect(dry.structuredContent.wouldWrite).toContain('atom.manifest.json');
       expect(fs.existsSync(path.join(dir, 'components/ui/Modal.tsx'))).toBe(false);
 
       const installed = callTool(dir, 'install_components', { ids: ['modal'] });
@@ -544,6 +547,15 @@ describe('MCP prompts + execution tools (Sprint 4)', () => {
         callTool(dir, 'install_components', { ids: ['button'], targetDir: 'linked' }).isError,
       ).toBe(true);
       expect(fs.readdirSync(outside)).toEqual([]);
+
+      // A symlinked write destination file cannot redirect theme writes out.
+      const victim = path.join(outside, 'victim.css');
+      fs.writeFileSync(victim, '/* victim */');
+      fs.mkdirSync(path.join(dir, 'css'), { recursive: true });
+      fs.rmSync(path.join(dir, 'css', 'atom-ui.css'), { force: true });
+      fs.symlinkSync(victim, path.join(dir, 'css', 'atom-ui.css'));
+      expect(callTool(dir, 'apply_theme', { themeId }).isError).toBe(true);
+      expect(fs.readFileSync(victim, 'utf-8')).toBe('/* victim */');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
       fs.rmSync(outside, { recursive: true, force: true });

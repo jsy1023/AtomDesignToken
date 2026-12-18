@@ -22,6 +22,7 @@ import {
   COMPONENT_DEPS,
   COMPONENT_MAP,
   resolveAddName,
+  supportModuleImports,
   transitiveComponentDeps,
 } from '../../lib/services/componentDeps';
 import { runDoctor, runDoctorChecks } from '../../lib/services/doctor';
@@ -169,8 +170,21 @@ interface ThemePresetInfo {
   mode: string;
 }
 
-function themePresets(project: McpProject): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
-  const tokens = project.tokens as
+function themePresets(
+  project: McpProject,
+  root: string = project.cwd,
+): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
+  // A nested targetDir project has its own SSOT: read its tokens.json,
+  // not the MCP server startup root's, or presets/active id mismatch.
+  let rootTokens: unknown = project.tokens;
+  if (path.resolve(root) !== path.resolve(project.cwd)) {
+    try {
+      rootTokens = JSON.parse(fs.readFileSync(path.join(root, 'tokens', 'tokens.json'), 'utf-8'));
+    } catch {
+      rootTokens = null;
+    }
+  }
+  const tokens = rootTokens as
     | { theme?: { activeThemeId?: unknown; presets?: Record<string, { name?: unknown; mode?: unknown }> } }
     | null;
   const presets = Object.entries(tokens?.theme?.presets ?? {}).map(([id, preset]) => ({
@@ -451,7 +465,7 @@ const handlers: Record<string, ToolHandler> = {
     const themeId = requireString(args, 'themeId');
     const dryRun = args.dryRun === true;
     const root = targetRoot(project, args);
-    const { activeThemeId, presets } = themePresets(project);
+    const { activeThemeId, presets } = themePresets(project, root);
     const preset = presets.find((p) => p.id === themeId);
     if (!preset) {
       throw new McpToolError(
@@ -460,10 +474,25 @@ const handlers: Record<string, ToolHandler> = {
     }
     const wouldWrite = [
       'tokens/tokens.json',
+      'css/tokens.css',
       'css/atom-ui.css',
       'atom.manifest.json',
       'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
     ];
+    // Symlink-escape guard on every write destination (files and their
+    // parents), not just the selected root directory.
+    for (const rel of [
+      'tokens/tokens.json',
+      'css/tokens.css',
+      'css/atom-ui.css',
+      'atom.manifest.json',
+      'AGENTS.md',
+      'CLAUDE.md',
+      'GEMINI.md',
+      '.cursorrules',
+    ]) {
+      assertPathInsideProject(root, rel, rel);
+    }
     if (dryRun) {
       return { dryRun: true, themeId, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite };
     }
@@ -519,8 +548,29 @@ const handlers: Record<string, ToolHandler> = {
       before: statusOf(id),
       action: statusOf(id) === 'missing' ? 'install' : force ? 'overwrite' : 'keep',
     }));
+    for (const entry of plan) {
+      assertPathInsideProject(root, entry.file, entry.file);
+    }
+    assertPathInsideProject(root, 'components/ui/index.ts', 'components/ui/index.ts');
+    assertPathInsideProject(root, 'atom.manifest.json', 'atom.manifest.json');
     if (dryRun) {
-      return { dryRun: true, requested, installOrder, plan, wouldWrite: plan.filter((p) => p.action !== 'keep').map((p) => p.file) };
+      const supportFiles = new Set<string>();
+      for (const id of installOrder) {
+        try {
+          const code = fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', COMPONENT_MAP[id]), 'utf-8');
+          for (const support of supportModuleImports(code)) supportFiles.add(`components/ui/${support}`);
+        } catch {
+          // Source unreadable: component file itself is still listed.
+        }
+      }
+      const wouldWrite = [
+        ...plan.filter((p) => p.action !== 'keep').map((p) => p.file),
+        ...[...supportFiles].sort(),
+        'components/ui/index.ts',
+        'atom.manifest.json',
+        'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
+      ];
+      return { dryRun: true, requested, installOrder, plan, wouldWrite };
     }
     const visited = new Set<string>();
     const { log } = quiet(() => {
