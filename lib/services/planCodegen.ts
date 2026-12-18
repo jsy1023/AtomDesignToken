@@ -735,7 +735,14 @@ function renderHtmlNode(
     const width = typeof props.width === 'string' ? props.width : null;
     const collapsedWidth = typeof props.collapsedWidth === 'string' ? props.collapsedWidth : null;
     const current = props.collapsed === true ? collapsedWidth ?? width : width ?? collapsedWidth;
-    if (current) attrs.push(`style="width:${escapeJsxAttr(current)}"`);
+    if (current) {
+      const styleIndex = attrs.findIndex((a) => a.startsWith('style="'));
+      if (styleIndex >= 0) {
+        attrs[styleIndex] = attrs[styleIndex].replace(/"$/, `;width:${escapeJsxAttr(current)}"`);
+      } else {
+        attrs.push(`style="width:${escapeJsxAttr(current)}"`);
+      }
+    }
     if (collapsedWidth && props.collapsed !== true) {
       attrs.push(`data-collapsed-width="${escapeJsxAttr(collapsedWidth)}"`);
     }
@@ -975,7 +982,7 @@ function renderHtmlNode(
     const lines = [
       `${indent}<fieldset ${attrs.join(' ')}${props.required === true ? ' aria-required="true"' : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
       ...(label ? [`${indent}  <legend>${escapeJsxText(label)}</legend>`] : []),
-      ...options().map((o, i) => `${indent}  <label><input type="radio" name="${escapeJsxAttr(name)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(o.value)}"${o.disabled ? ' disabled' : ''}${str('defaultValue') === o.value ? ' checked' : ''}${props.autoFocus === true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''} /> ${escapeJsxText(o.label)}</label>`),
+      ...options().map((o, i) => `${indent}  <label><input type="radio" name="${escapeJsxAttr(name)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(o.value)}"${o.disabled || props.disabled === true ? ' disabled' : ''}${str('defaultValue') === o.value ? ' checked' : ''}${props.autoFocus === true && props.disabled !== true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''} /> ${escapeJsxText(o.label)}</label>`),
       `${indent}</fieldset>`,
     ];
     return lines;
@@ -989,7 +996,7 @@ function renderHtmlNode(
     const lines = [
       `${indent}<div ${attrs.join(' ')} role="group"${label ? ` aria-label="${escapeJsxAttr(label)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
       ...groupHiddenInput,
-      ...options().map((o, i) => `${indent}  <button type="button" aria-pressed="${str('defaultValue') === o.value ? 'true' : 'false'}" data-value="${escapeJsxAttr(o.value)}"${o.disabled ? ' disabled' : ''}${props.autoFocus === true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''}>${escapeJsxText(o.label)}</button>`),
+      ...options().map((o, i) => `${indent}  <button type="button" aria-pressed="${str('defaultValue') === o.value ? 'true' : 'false'}" data-value="${escapeJsxAttr(o.value)}"${o.disabled || props.disabled === true ? ' disabled' : ''}${props.autoFocus === true && props.disabled !== true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''}>${escapeJsxText(o.label)}</button>`),
       `${indent}</div>`,
     ];
     return lines;
@@ -1000,7 +1007,7 @@ function renderHtmlNode(
       `${indent}<div ${attrs.join(' ')} role="radiogroup"${label ? ` aria-label="${escapeJsxAttr(label)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
       ...groupHiddenInput,
       ...Array.from({ length: max }, (_, i) =>
-        `${indent}  <button type="button" role="radio" aria-checked="${props.defaultValue === i + 1 ? 'true' : 'false'}" aria-label="${i + 1} / ${max}"${props.autoFocus === true && i === (typeof props.defaultValue === 'number' && props.defaultValue > 0 ? props.defaultValue - 1 : 0) ? ' autofocus' : ''}>★</button>`),
+        `${indent}  <button type="button" role="radio" aria-checked="${props.defaultValue === i + 1 ? 'true' : 'false'}" aria-label="${i + 1} / ${max}"${props.disabled === true ? ' disabled' : ''}${props.autoFocus === true && props.disabled !== true && i === (typeof props.defaultValue === 'number' && props.defaultValue > 0 ? props.defaultValue - 1 : 0) ? ' autofocus' : ''}>★</button>`),
       `${indent}</div>`,
     ];
     return lines;
