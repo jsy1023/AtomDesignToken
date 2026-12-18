@@ -45,7 +45,7 @@ describe('CommandPalette keyboard/accessibility', () => {
   it('arrows skip disabled items and the modal traps/restores focus', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'components/ui/CommandPalette.tsx'), 'utf-8');
     expect(src).toContain('nextEnabledNavIndex');
-    expect(src).toContain('useDialogFocus(panelRef, open, close)');
+    expect(src).toContain('useDialogFocus(panelRef, open, close, closeOnEscape)');
     expect(src).toContain('scrollIntoView');
   });
 });

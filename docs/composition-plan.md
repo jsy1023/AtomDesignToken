@@ -71,11 +71,52 @@ comes from variant/type/status props and token references.
 - **Props**: registered props plus the common set (`variant`, `variable`,
   `componentType`, `type`, `size`, `status`, `children`). Variant/type/
   status values must exist in the manifest; case-only differences are
-  mapped and reported. `className` styling is rejected as off-system.
+  mapped and reported. `size` must be a value the component really
+  takes (e.g. container `sm`–`2xl`/`full`, modal up to `2xl`,
+  offcanvas `full`, most others `sm`/`md`/`lg`); a size on a component
+  without a size prop is rejected instead of being silently dropped.
+  `className` styling is rejected as off-system.
   Choice controls (select/combobox/radio/toggle-group) take their
   choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
   segment uses the label as its value); malformed or duplicate values
-  are rejected, and `plan --code` emits the real options array.
+  are rejected, and `plan --code` emits the real options array. The
+  same spelling carries `items` for accordion/dropdown-menu/
+  command-palette/bottom-nav (`"home:홈, search:검색"`, id:label) and
+  breadcrumb (`"홈:/, 프로필"`, label:href). A `disabled:` segment
+  prefix (`"home:홈, disabled:search:검색"`) marks that item/option
+  disabled everywhere except breadcrumb, which rejects it. Tabs labels
+  are slash-separated children (`"전체 / 진행 중 / disabled:완료"`); the
+  same `disabled:` prefix marks a tab unavailable, generated code opens
+  on the first enabled tab, and an all-disabled tablist is rejected. Calendar
+  dates are real `YYYY-MM-DD` strings: `selected`, `min` and `max` name
+  one day each and `disabledDates` is a comma list of unavailable days
+  (`"2026-12-13,2026-12-14"`); an inverted range or a selected day the
+  range/disabled list forbids is rejected. Table takes `columns`
+  (`"이름, 상태, 가입일"`) and `rows` with `;` between rows
+  (`"홍길동, 활성, 2026-01-01; 김영희, 대기, 2026-02-01"`), plus
+  `caption`, `emptyText` (shown when `rows` is absent), `striped` and
+  `hoverable`; a row whose cell count disagrees with `columns` is
+  rejected. Separator takes `label` (horizontal only — label with
+  `orientation: "vertical"` is rejected) and `orientation`
+  (`horizontal`/`vertical`); skeleton takes `circle` plus numeric
+  pixel `width`/`height`. Theme-switcher takes `defaultThemeId` and
+  `label` (non-empty strings), `showModeBadge` (boolean) and
+  `persistKey` (a storage-key string, or `false` to opt out of
+  localStorage persistence); `allowInProduction` is not a plan prop —
+  the floating editor stays local-only. Sidebar takes `width` and
+  `collapsedWidth` as CSS length strings (`"20rem"`, `"4.5rem"`, or a
+  token variable like `"var(--atom-sidebar-width)"`); a collapsed
+  width wider than the expanded width (same unit) is rejected. Chart
+  takes `strokeColor`, `fillColor` and `gridColor` as token variables
+  only (`"var(--atom-color-primary)"`); raw hex or named colors are
+  rejected so the theme stays in control.
+  Numeric props must be numbers (`slider`
+  `min`/`step`, `textarea` `rows`/`maxLength`, `input` `maxLength`
+  included) and coherent together:
+  `currentPage` within `totalPages` (default 5), progress `value`
+  within `max` (default 100), slider `min` below `max` (defaults
+  0/100) with `step` above 0, and stepper `current` within the step
+  count (`current` equal to the count means every step is done).
 - **Tokens**: token-reference fields (`tokenRefs`, layout `*Token`) must
   hold known CSS variable ids. `var(--atom-space-4)` is mapped to
   `--atom-space-4`. Unknown or malformed refs are rejected.
@@ -109,6 +150,24 @@ warning), sets the first text node from `props.children`, and wraps nodes
 that have children in an auto-layout frame (instances cannot host
 arbitrary children) whose gap/padding bind to the plan's layout token
 variables when they exist in the file.
+
+## Code generation formats
+
+`atomsystem plan --code <plan.json> [--format=react|html|vue]` (and the MCP
+`generate_code_from_plan` tool's `format`) emits code only from a validated
+plan:
+
+- `react` (default): JSX importing the registered components from
+  `@/components/ui/*`, layout bound to `var(--atom-*)` token variables.
+- `html`: pure semantic HTML with `.atom-*` classes and a
+  `data-atom-component` attribute per node; link `css/atom-ui.css` for the
+  token variables and component classes. Form controls are native elements
+  with label/error wiring, so the markup works without JavaScript.
+- `vue`: a Vue 3 single-file component (`<script setup>` + `<template>`)
+  wrapping the same semantic markup.
+
+No format can contain raw colors/spacing: validation rejects them and the
+emitters only write token-variable references.
 
 ## Plugin UI flow
 

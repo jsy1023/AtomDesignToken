@@ -2,7 +2,7 @@
  * Shared keyboard-navigation math for Tabs / BottomNav / Sheet.
  * Pure functions so the behavior is unit-testable without a DOM.
  */
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** Next index for arrow/Home/End navigation, or null if key is not handled. Wraps around. */
 export function nextNavIndex(key: string, current: number, count: number): number | null {
@@ -182,40 +182,123 @@ export const FOCUSABLE_SELECTOR =
   'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Focus management for aria-modal dialogs (Modal / Offcanvas / Sheet):
- * moves focus into the panel on open, traps Tab inside it, closes on
- * Escape, locks body scroll, and restores focus + scroll on close.
- * The panel element should carry tabIndex={-1} so it can take focus
- * when it contains no focusable element.
+ * Reference-counted body scroll lock. Nested dialogs each acquire the
+ * lock; scrolling is restored only when the last one closes (closing
+ * the outer dialog first used to unlock the page under the inner
+ * one). The scrollbar width is compensated with padding so the page
+ * does not shift sideways when the scrollbar disappears.
+ * Returns an idempotent release function.
+ */
+let scrollLockCount = 0;
+let savedOverflow = '';
+let savedPaddingRight = '';
+
+export function lockBodyScroll(): () => void {
+  if (typeof document === 'undefined') return () => {};
+  if (scrollLockCount === 0) {
+    savedOverflow = document.body.style.overflow;
+    savedPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth =
+      typeof window !== 'undefined'
+        ? Math.max(0, window.innerWidth - document.documentElement.clientWidth)
+        : 0;
+    document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      const existing = Number.parseFloat(savedPaddingRight) || 0;
+      document.body.style.paddingRight = `${existing + scrollbarWidth}px`;
+    }
+  }
+  scrollLockCount += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    scrollLockCount = Math.max(0, scrollLockCount - 1);
+    if (scrollLockCount === 0 && typeof document !== 'undefined') {
+      document.body.style.overflow = savedOverflow;
+      document.body.style.paddingRight = savedPaddingRight;
+    }
+  };
+}
+
+/**
+ * Open-dialog stack: only the topmost dialog traps Tab and answers
+ * Escape, so a nested dialog does not fight its parent and one
+ * Escape press closes one dialog, not all of them.
+ */
+const dialogStack: object[] = [];
+
+export function isTopmostDialog(token: object): boolean {
+  return dialogStack[dialogStack.length - 1] === token;
+}
+
+/**
+ * Focus management for aria-modal dialogs (Modal / Offcanvas / Sheet /
+ * CommandPalette): moves focus into the panel on open, traps Tab
+ * inside it, closes on Escape, locks body scroll, and restores focus
+ * + scroll on close. The panel element should carry tabIndex={-1} so
+ * it can take focus when it contains no focusable element.
+ *
+ * `panel` is the panel element itself (callback-ref state), not a ref
+ * object: when OverlayPortal moves an initially-open dialog into
+ * document.body after hydration the panel node is replaced, and the
+ * trap must rebind and refocus. onClose is read through a ref so a
+ * parent re-render with a fresh inline callback never re-runs the
+ * effect and yanks focus back to the first focusable element.
  */
 export function useDialogFocus(
-  panelRef: RefObject<HTMLElement | null>,
+  panel: HTMLElement | null,
   isOpen: boolean,
   onClose: () => void,
   closeOnEscape = true,
 ) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const tokenRef = useRef<object | null>(null);
+  if (tokenRef.current === null) tokenRef.current = {};
+  const token = tokenRef.current;
+
+  // Open session: capture the opener, lock scroll, join the stack.
   useEffect(() => {
     if (!isOpen) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const panel = panelRef.current;
-    const first = panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-    (first ?? panel)?.focus();
+    const releaseScroll = lockBodyScroll();
+    dialogStack.push(token);
+    return () => {
+      const index = dialogStack.indexOf(token);
+      if (index >= 0) dialogStack.splice(index, 1);
+      releaseScroll();
+      previouslyFocused?.focus?.();
+    };
+  }, [isOpen, token]);
+
+  // Trap: initial focus + Tab/Escape/focusin guard, topmost only.
+  useEffect(() => {
+    if (!isOpen || !panel) return;
+    const first = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    (first ?? panel).focus();
     const onKey = (e: KeyboardEvent) => {
-      if (closeOnEscape && e.key === 'Escape') { onClose(); return; }
-      if (e.key !== 'Tab' || !panelRef.current) return;
-      const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (!isTopmostDialog(token)) return;
+      if (closeOnEscape && e.key === 'Escape') { onCloseRef.current(); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
       const current = items.indexOf(document.activeElement as HTMLElement);
       const next = trapTabIndex(e.shiftKey, current, items.length);
       if (next !== null) { e.preventDefault(); items[next].focus(); }
       else if (items.length === 0) e.preventDefault();
     };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', onKey);
-      previouslyFocused?.focus?.();
+    const onFocusIn = (e: FocusEvent) => {
+      if (!isTopmostDialog(token)) return;
+      if (e.target instanceof Node && !panel.contains(e.target)) {
+        const items = panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+        (items[0] ?? panel).focus();
+      }
     };
-  }, [panelRef, isOpen, onClose, closeOnEscape]);
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, [panel, isOpen, closeOnEscape, token]);
 }

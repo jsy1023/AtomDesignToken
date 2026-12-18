@@ -1,3 +1,9 @@
+/* Native hidden must win over display utilities (.atom-u-flex etc.
+   override the UA [hidden] rule, so a hidden panel stayed visible). */
+[hidden] {
+  display: none !important;
+}
+
 /* Container & Layout */
 .atom-container {
   width: 100%;

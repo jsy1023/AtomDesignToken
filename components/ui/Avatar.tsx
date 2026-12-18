@@ -1,37 +1,38 @@
 'use client';
 import React, { useState } from 'react';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface AvatarProps {
+export interface AvatarProps extends DataAttrs {
   src?: string;
   alt?: string;
   fallback?: string;
   size?: 'sm' | 'md' | 'lg';
   status?: 'online' | 'offline' | 'busy';
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
-const statusLabels: Record<NonNullable<AvatarProps['status']>, string> = {
-  online: '온라인',
-  offline: '오프라인',
-  busy: '바쁨',
-};
-
-export const Avatar: React.FC<AvatarProps> = ({
+export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(function Avatar({
   src,
-  alt = 'Avatar',
+  alt: altProp,
   fallback,
   size = 'md',
   status,
+  locale,
   className = '',
-}) => {
+  ...rest
+}, ref) {
   // Remember which src failed instead of a sticky boolean: a profile
   // photo that arrives (or changes) after mount must get its chance to
   // load instead of staying on the fallback forever.
   const [errorSrc, setErrorSrc] = useState<string | null>(null);
+  const alt = altProp ?? atomLabels(locale).avatarAlt;
   const showImage = Boolean(src) && errorSrc !== src;
 
   return (
-    <div className={`atom-avatar atom-avatar-${size} ${className}`}>
+    <div ref={ref} className={`atom-avatar atom-avatar-${size} ${className}`} {...pickDataAttrs(rest)}>
       {showImage ? (
         <img
           src={src}
@@ -48,9 +49,10 @@ export const Avatar: React.FC<AvatarProps> = ({
         <span
           className={`atom-avatar-status atom-avatar-status-${status}`}
           role="img"
-          aria-label={statusLabels[status]}
+          aria-label={atomLabels(locale)[status]}
         />
       )}
     </div>
   );
-};
+});
+Avatar.displayName = 'Avatar';

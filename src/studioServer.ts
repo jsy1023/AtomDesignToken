@@ -43,6 +43,7 @@ import { parseTokenSearchQuery, searchStudioTokens } from '../lib/services/studi
 import { COMPONENT_MAP, supportModuleImports } from '../lib/services/componentDeps';
 import { previewSelection } from '../lib/services/initComponentSelection';
 import { ensureUiBarrelExport } from '../lib/services/componentScaffold';
+import { applyGatewayTheme, buildStudioGatewayStatus } from './studioGateway';
 
 function readProjectFile(cwd: string, file: string): string | null {
   try { return fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { return null; }
@@ -319,6 +320,34 @@ export function startLocalTokenStudio(
         });
       } catch (err: unknown) {
         sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+      }
+      return;
+    }
+
+    // 0.8 Gateway Hub: SSOT files + Figma registry + MCP config + themes
+    // in one read; theme apply is a local-only write (localhost origin
+    // required by the CORS guard above, like every file-writing endpoint).
+    if (url.pathname === '/api/studio/gateway' && req.method === 'GET') {
+      try {
+        sendJson(res, 200, { success: true, gateway: buildStudioGatewayStatus(cwd) });
+      } catch (err: unknown) {
+        sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+      }
+      return;
+    }
+
+    if (url.pathname === '/api/studio/gateway/theme' && req.method === 'POST') {
+      try {
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || '{}') as { themeId?: unknown };
+        if (typeof body.themeId !== 'string' || !body.themeId) {
+          sendJson(res, 400, { success: false, error: 'Missing themeId.' });
+          return;
+        }
+        const result = applyGatewayTheme(cwd, body.themeId);
+        sendJson(res, 200, { success: true, ...result });
+      } catch (err: unknown) {
+        sendJson(res, 400, { success: false, error: err instanceof Error ? err.message : 'Theme apply failed' });
       }
       return;
     }

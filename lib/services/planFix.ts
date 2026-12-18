@@ -8,6 +8,7 @@
 // is left untouched and reported by re-validation, never guessed.
 
 import {
+  COMPONENT_SIZES,
   resolveComponentAlias,
   resolveTokenAlias,
   validateCompositionRequest,
@@ -33,7 +34,6 @@ export interface PlanFixResult {
 }
 
 const COMMON_PROPS = ['variant', 'variable', 'componentType', 'type', 'size', 'status', 'children', 'className'];
-const KNOWN_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'];
 const LAYOUT_ENUMS: Record<string, string[]> = {
   direction: ['vertical', 'horizontal'],
   align: ['start', 'center', 'end', 'stretch'],
@@ -189,7 +189,7 @@ export function fixCompositionPlan(request: unknown, manifest: AtomManifest): Pl
       if ('componentType' in p) p.componentType = fixEnum(p.componentType, component.types, `${path}.props.componentType`, 'type');
       if ('type' in p) p.type = fixEnum(p.type, component.types, `${path}.props.type`, 'type');
       if ('status' in p) p.status = fixEnum(p.status, component.statuses, `${path}.props.status`, 'status');
-      if ('size' in p) p.size = fixEnum(p.size, KNOWN_SIZES, `${path}.props.size`, 'size');
+      if ('size' in p && COMPONENT_SIZES[component.id]) p.size = fixEnum(p.size, COMPONENT_SIZES[component.id], `${path}.props.size`, 'size');
       for (const [key, value] of Object.entries(p)) {
         if (typeof value === 'string' && (value.startsWith('--') || value.startsWith('var(--'))) {
           p[key] = fixToken(value, `${path}.props.${key}`);

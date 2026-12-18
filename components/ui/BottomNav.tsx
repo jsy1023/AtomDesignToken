@@ -3,16 +3,21 @@
 import React from 'react';
 import { Button } from './Button';
 import { nextNavIndex } from './keyboardNav';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
 export interface BottomNavItem {
   id: string;
   label: string;
   icon?: React.ReactNode;
+  /** Unavailable tab (e.g. coming soon): rendered disabled, skipped by
+      keyboard navigation, and never the uncontrolled default active. */
+  disabled?: boolean;
 }
 
 export type BottomNavVariant = 'default' | 'pills' | 'segmented' | 'tabs';
 
-export interface BottomNavProps {
+export interface BottomNavProps extends DataAttrs {
   items: BottomNavItem[];
   /** Controlled active id. Omit for uncontrolled use (taps update internal state). */
   value?: string;
@@ -21,6 +26,10 @@ export interface BottomNavProps {
   onValueChange?: (id: string) => void;
   /** Registered variants (atom.manifest.json tokenBindings). */
   variant?: BottomNavVariant;
+  /** Accessible name for the nav landmark. Defaults to the locale label. */
+  'aria-label'?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
@@ -74,12 +83,20 @@ const VARIANT_TOKENS: Record<BottomNavVariant, {
  * token colors only. Items render through the shared Button atom so they
  * inherit its status/focus-visible styling.
  */
-export const BottomNav: React.FC<BottomNavProps> = ({ items, value, defaultValue, onValueChange, variant = 'default', className = '' }) => {
+export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function BottomNav({ items, value, defaultValue, onValueChange, variant = 'default', 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, locale, className = '', ...rest }, ref) {
   // Uncontrolled fallback: plan-generated mobile screens render BottomNav
   // with no state wiring; without internal state taps never moved the
   // active tab.
   const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
-  const activeValue = value ?? uncontrolledValue ?? items[0]?.id;
+  // A disabled tab can never be the uncontrolled active tab: the default
+  // (or a defaultValue naming a disabled item) falls to the first
+  // enabled item. A controlled value is the caller's word and is kept.
+  const firstEnabledId = items.find((item) => !item.disabled)?.id;
+  const uncontrolledCandidate = uncontrolledValue ?? firstEnabledId;
+  const activeValue = value
+    ?? (items.find((item) => item.id === uncontrolledCandidate)?.disabled
+      ? firstEnabledId
+      : uncontrolledCandidate);
   const tokens = VARIANT_TOKENS[variant];
   // Registry-scoped variables (generated CSS scopes edited bindings under
   // [data-component="bottom-nav"][data-variable="<variant>"]); fall back to
@@ -88,7 +105,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, defaultValue
     `var(--atom-bottom-nav-${variant}-${key}, ${fallback})`;
   return (
     <nav
-      aria-label="Bottom navigation"
+      ref={ref}
+      {...pickDataAttrs(rest)}
+      aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).bottomNav)}
+      aria-labelledby={ariaLabelledBy}
       onKeyDown={(e) => {
         const btns = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])'));
         const current = btns.indexOf(document.activeElement as HTMLElement);
@@ -117,6 +137,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, defaultValue
             key={item.id}
             type="button"
             variant="ghost"
+            disabled={item.disabled}
             aria-current={active ? 'page' : undefined}
             onClick={() => { if (value === undefined) setUncontrolledValue(item.id); onValueChange?.(item.id); }}
             className="atom-bottom-nav-item"
@@ -139,7 +160,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, defaultValue
               borderBottom: variant === 'tabs'
                 ? `2px solid ${active ? scoped('activeText', tokens.activeText) : 'transparent'}`
                 : undefined,
-              cursor: 'pointer',
+              cursor: item.disabled ? 'not-allowed' : 'pointer',
             }}
           >
             {item.icon}
@@ -149,4 +170,5 @@ export const BottomNav: React.FC<BottomNavProps> = ({ items, value, defaultValue
       })}
     </nav>
   );
-};
+});
+BottomNav.displayName = 'BottomNav';

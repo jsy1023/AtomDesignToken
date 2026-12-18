@@ -23,7 +23,10 @@
     "toggleColorMode": "컬러 모드 전환",
     "foundationsSpecs": "Foundations & Specs",
     "openMenu": "메뉴 열기",
-    "closeMenu": "메뉴 닫기"
+    "closeMenu": "메뉴 닫기",
+    "openSiteSearch": "통합 검색 열기 (Cmd+K)",
+    "siteSearchPlaceholder": "컴포넌트·토큰·블록·레시피·테마 검색…",
+    "siteSearchEmpty": "검색 결과가 없습니다"
   },
   "home": {
     "heroTitle": "AI가 하드코딩 못 하게 막아주는\n디자인 토큰 & UI 컴포넌트 패키지",
@@ -56,12 +59,48 @@
     "countsBadge": "43 컴포넌트 · 147 토큰 · 7 블록",
     "browseComponents": "컴포넌트 둘러보기",
     "usageVideoLabel": "atomsystem 실제 사용 영상",
-    "usageCaption": "실제 CLI 실행: init → 컴포넌트 추가 → 규칙 검증",
+    "usageCaption": "실제 CLI 실행: init --mcp → studio → recipe / MCP",
     "viewComponents": "43종 컴포넌트 보기",
     "studioPreviewTitle": "실시간 토큰 테마 체험 (Live Preview)",
     "studioPreviewDesc": "색상과 곡률을 바꾸면 아래 UI와 전체 문서의 CSS 변수가 즉시 바뀝니다. 내 프로젝트에서는 {command}로 GUI 편집이 가능합니다.",
     "studioGuideLink": "로컬 스튜디오 가이드",
     "studioCommandLabel": "로컬 스튜디오 실행 (localhost:4000)",
+    "workflowTitle": "게이트웨이 3단계: 초기화 → 스튜디오 → AI 조립",
+    "workflowDesc": "Figma ↔ 로컬 스튜디오(SSOT) ↔ 프로젝트 코드 ↔ AI 에이전트(MCP)를 한 흐름으로 연결합니다.",
+    "workflow": {
+      "initTab": "1. 초기화 & MCP 연결",
+      "studioTab": "2. 로컬 스튜디오 · Figma 동기화",
+      "assembleTab": "3. AI가 규격대로 조립 (recipe / MCP)",
+      "initHead": "$ npx atomsystem init --mcp — 토큰 · CSS · AI 지침 · .mcp.json 일괄 생성",
+      "studioHead": "$ npx atomsystem studio — localhost:4000에서 토큰 편집 · Figma 동기화 (로컬 전용)",
+      "assembleHead": "recipe로 목적부터 고르고, MCP 툴로 검증한 plan만 코드로 생성",
+      "learnMore": "자세히 보기",
+      "cliReference": "CLI 레퍼런스",
+      "studioGuide": "스튜디오 가이드",
+      "initComment": "# 이제 Cursor / Claude에게 이렇게 말해보세요:\n\"atomsystem MCP로 컴포넌트 규격을 조회해서 결제 확인 모달을 만들어줘\"",
+      "studioComment": "# 브라우저에서 localhost:4000 열기 — 토큰을 바꾸면 tokens.json · CSS · AI 지침이 함께 갱신되고\n# MCP 서버 재시작 없이 AI 에이전트 조회 결과에도 즉시 반영됩니다. Figma 동기화도 여기서만 실행됩니다.",
+      "assembleComment": "# 목적 기반 레시피 확인 후 적용 (필요한 컴포넌트·템플릿 자동 설치)",
+      "assemblePrompt": "# 또는 AI 에이전트에게: \"list_recipes로 로그인 레시피를 찾고 validate_plan 통과한 plan만 generate_code_from_plan으로 생성해줘\""
+    },
+    "preview": {
+      "brandColor": "브랜드 컬러 (--accent-primary)",
+      "radius": "모서리 곡률 (--radius)",
+      "inviteTitle": "팀 워크스페이스 초대",
+      "cancel": "취소",
+      "sendInvite": "초대 링크 보내기"
+    },
+    "blocks": {
+      "title": "라이브 디자인 블록",
+      "desc": "탭을 눌러 실제 블록을 확인하고, add 명령을 복사해 내 프로젝트로 가져가세요.",
+      "copyAdd": "add 명령 복사"
+    },
+    "coreTokens": {
+      "title": "핵심 토큰",
+      "desc": "토큰을 누르면 CSS 변수가 복사돼요.",
+      "copied": "✓ 복사됨"
+    },
+    "exploreTitle": "전체 문서 & 카탈로그",
+    "openLink": "바로가기",
     "directory": {
       "guideTitle": "Docs & 설치 가이드",
       "guideDesc": "3분 설치, CLI 명령어 사전, AI 연동법",
@@ -92,6 +131,8 @@
     "dependencies": "디펜던시",
     "guide": "가이드",
     "studio": "로컬 스튜디오",
+    "themes": "테마",
+    "recipes": "레시피",
     "subDescriptions": {
       "/principles": "SSOT, 제로 런타임, 3계층 아키텍처 등 6대 핵심 설계 규격",
       "/tokens": "색상, 타이포, 곡률, 간격, 그림자 W3C DTCG 표준 명세",
@@ -103,7 +144,9 @@
       "/patterns": "대시보드, 폼 유효성, 결제 등 실무 검증 인터랙션 가이드",
       "/dependencies": "0KB 런타임 아키텍처 및 프레임워크 크로스 호환성 매트릭스",
       "/guide": "React, Vue, Vanilla HTML 어디서나 의존성 없는 연동 실전 지침",
-      "/studio": "npx atomsystem studio 실행 방법 및 토큰/컴포넌트 GUI 사용 가이드"
+      "/studio": "npx atomsystem studio 실행 방법 및 토큰/컴포넌트 GUI 사용 가이드",
+      "/themes": "등록 테마 전체를 실시간 적용하고 theme --set으로 도입",
+      "/recipes": "목적 기반 시작 레시피 6종과 plan 플레이그라운드"
     },
     "docs": "Docs"
   },
@@ -472,6 +515,23 @@
     "tabPalette": "팔레트 관리자",
     "tabJson": "W3C JSON & CSS 보기",
     "tabBrand": "브랜드 셋팅",
+    "tabGateway": "게이트웨이 허브",
+    "gatewayTitle": "Gateway Hub — 4방향 연결 상태",
+    "gatewayDesc": "SSOT 파일 · Figma 등록 · MCP 설정 · 테마 적용을 한곳에서 확인해요. 로컬 스튜디오 전용이에요.",
+    "gatewaySsot": "SSOT 파일",
+    "gatewayFigma": "Figma 동기화 대상",
+    "gatewayFigmaNote": "Figma 파일 쪽 상태는 플러그인에서 확인해요. 여기서는 manifest 등록과 로컬 drift를 보여줘요.",
+    "gatewayMcp": "MCP (AI 에이전트)",
+    "gatewayThemes": "테마 원클릭 적용",
+    "gatewayDoctor": "doctor 자가 진단",
+    "gatewayCopyMcp": ".mcp.json 복사",
+    "gatewayCopied": "복사됨",
+    "gatewayApply": "적용",
+    "gatewayActive": "적용 중",
+    "gatewayRefresh": "새로고침",
+    "gatewayUnavailable": "로컬 스튜디오 API에 연결할 수 없어요. npx atomsystem studio로 실행했는지 확인하세요.",
+    "gatewayDriftOk": "drift 없음",
+    "gatewayDriftBad": "drift 있음",
     "searchComponent": "컴포넌트 검색...",
     "categoryAll": "전체",
     "variableLabel": "디자인 변형",
@@ -501,5 +561,101 @@
     "deleteBtn": "삭제",
     "livePreview": "실시간 미리보기",
     "codeSnippet": "컴포넌트 사용 코드"
+  },
+  "themes": {
+    "title": "테마 — 라이브 갤러리",
+    "description": "등록된 테마 {count}종을 실제 색상 조합으로 미리 봅니다. 적용하면 이 사이트 전체에 즉시 반영되고, 프로젝트에는 theme --set 명령 한 줄로 같은 테마를 적용할 수 있습니다.",
+    "categoryLabel": "테마 카테고리",
+    "categories": {
+      "all": "전체",
+      "fintech": "핀테크",
+      "lifestyle": "라이프스타일",
+      "developer": "개발자",
+      "dark": "다크",
+      "minimal": "미니멀"
+    },
+    "searchPlaceholder": "테마 검색",
+    "showing": "{count}종 표시 중",
+    "emptyTitle": "검색 결과가 없습니다",
+    "emptyDescription": "카테고리나 검색어를 변경해 보세요.",
+    "applied": "적용 중: {name}",
+    "reset": "기본 테마로 되돌리기",
+    "apply": "사이트에 적용",
+    "appliedButton": "적용됨",
+    "applyLabel": "{name} 테마를 사이트에 적용",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyLabel": "{name} theme --set 명령 복사",
+    "downloadTokensLabel": "{name} tokens.json 다운로드",
+    "downloadCssLabel": "{name} atom-ui.css 다운로드",
+    "sampleTitle": "미니 앱 미리보기",
+    "sampleBody": "표면·텍스트·주요 색상이 실제 토큰 값으로 렌더링됩니다.",
+    "sampleAction": "시작하기"
+  },
+  "recipes": {
+    "title": "레시피 — 목적 기반 시작 화면",
+    "description": "컴포넌트 이름 대신 만들 화면으로 시작하는 레시피 {count}종입니다. 각 레시피는 등록된 템플릿 plan과 연결돼 있어 라이브 프리뷰·plan.json·생성 코드가 실제 레지스트리와 항상 일치합니다.",
+    "searchPlaceholder": "레시피 검색",
+    "showing": "{count}종 표시 중",
+    "emptyTitle": "검색 결과가 없습니다",
+    "emptyDescription": "검색어를 변경해 보세요.",
+    "componentsLabel": "필요한 컴포넌트",
+    "nodesLabel": "노드 {count}개",
+    "view": "자세히 보기",
+    "viewing": "보는 중",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyLabel": "{name} recipe --apply 명령 복사",
+    "tabs": {
+      "preview": "라이브 프리뷰",
+      "code": "생성된 코드",
+      "run": "CLI & MCP 실행법"
+    },
+    "cliTitle": "CLI로 적용하기",
+    "mcpTitle": "AI 에이전트(MCP)로 조립하기",
+    "playground": {
+      "title": "Plan 플레이그라운드",
+      "description": "plan.json을 직접 고쳐 보세요. 등록된 컴포넌트·토큰 규칙으로 즉시 검증하고, 통과한 plan에서만 React 코드를 생성합니다. AI 에이전트가 MCP로 받는 검증과 같은 규칙입니다.",
+      "planLabel": "plan.json",
+      "valid": "검증 통과 · 노드 {count}개",
+      "invalid": "검증 실패",
+      "fix": "안전한 자동 수정",
+      "reset": "선택한 레시피로 되돌리기",
+      "generatedCode": "생성된 React 코드",
+      "fixApplied": "{count}건을 자동 수정했습니다.",
+      "noFix": "자동으로 고칠 수 있는 항목이 없습니다."
+    },
+    "items": {
+      "login": {
+        "title": "로그인 화면",
+        "goal": "이메일·비밀번호 입력과 로그인 버튼이 있는 화면을 만든다",
+        "when": "서비스 진입, 회원 인증 화면을 시작할 때"
+      },
+      "admin-list": {
+        "title": "관리자 목록·상세",
+        "goal": "검색·필터·목록·상세와 페이지 이동이 있는 관리 화면을 만든다",
+        "when": "데이터 목록을 조회하고 한 건을 자세히 보는 화면을 시작할 때"
+      },
+      "settings": {
+        "title": "설정 화면",
+        "goal": "프로필 입력과 알림 토글, 저장 동작이 있는 설정 화면을 만든다",
+        "when": "사용자 설정·환경설정 화면을 시작할 때"
+      },
+      "dashboard": {
+        "title": "대시보드",
+        "goal": "핵심 지표와 상태를 한눈에 보는 대시보드를 만든다",
+        "when": "현황 요약·모니터링 화면을 시작할 때"
+      },
+      "mobile-list": {
+        "title": "모바일 목록",
+        "goal": "필터 탭과 카드 목록, 하단 내비게이션이 있는 모바일 화면을 만든다",
+        "when": "모바일 웹 목록 화면을 시작할 때"
+      },
+      "mobile-detail": {
+        "title": "모바일 상세·폼",
+        "goal": "입력 폼과 하단 확인 동작, 하단 내비게이션이 있는 모바일 화면을 만든다",
+        "when": "모바일 상세 입력·수정 화면을 시작할 때"
+      }
+    }
   }
 }

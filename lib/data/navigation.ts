@@ -50,6 +50,30 @@ export const NAVIGATION_DEPTH: NavGroup[] = [
     ],
   },
   {
+    id: 'recipes',
+    label: '레시피',
+    englishLabel: 'Recipes',
+    items: [
+      {
+        title: '레시피',
+        href: '/recipes',
+        description: '목적 기반 시작 레시피 6종과 plan 플레이그라운드',
+      },
+    ],
+  },
+  {
+    id: 'themes',
+    label: '테마',
+    englishLabel: 'Themes',
+    items: [
+      {
+        title: '테마 갤러리',
+        href: '/themes',
+        description: '등록 테마 전체를 실시간 적용하고 theme --set으로 도입',
+      },
+    ],
+  },
+  {
     id: 'tokens',
     label: '토큰',
     englishLabel: 'Tokens',

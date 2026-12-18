@@ -35,7 +35,7 @@ import {
 } from '@/lib/services/studioStore';
 import { emitStudioRegistryUpdated } from '@/lib/hooks/useStudioRegistry';
 
-export type StudioTab = 'components' | 'themes' | 'palette' | 'preview' | 'brand';
+export type StudioTab = 'components' | 'themes' | 'palette' | 'preview' | 'brand' | 'gateway';
 export type PaletteCategoryFilter = 'all' | 'status' | 'color' | 'size' | 'radius' | 'typography';
 export type OnboardingStep = 1 | 2 | 3 | 4;
 export type OnboardingProjectMode = 'existing' | 'new' | null;
@@ -198,13 +198,15 @@ function resolveTabFromRoute(pathname: string | null, urlTab: string | null): St
   if (pathname?.endsWith('/studio/palette')) return 'palette';
   if (pathname?.endsWith('/studio/code')) return 'preview';
   if (pathname?.endsWith('/studio/brand')) return 'brand';
+  if (pathname?.endsWith('/studio/gateway')) return 'gateway';
   if (pathname?.includes('/studio/components')) return 'components';
   if (
     urlTab === 'themes' ||
     urlTab === 'palette' ||
     urlTab === 'preview' ||
     urlTab === 'components' ||
-    urlTab === 'brand'
+    urlTab === 'brand' ||
+    urlTab === 'gateway'
   ) {
     return urlTab;
   }
@@ -217,6 +219,7 @@ const TAB_TO_ROUTE: Record<StudioTab, string> = {
   palette: '/studio/palette',
   preview: '/studio/code',
   brand: '/studio/brand',
+  gateway: '/studio/gateway',
 };
 
 function mergeWithCuratedThemes(incoming: StudioTheme[]): StudioTheme[] {

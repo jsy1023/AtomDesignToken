@@ -19,7 +19,7 @@ describe('dialog focus management', () => {
     expect(s).toContain('trapTabIndex(e.shiftKey');
     expect(s).toContain("e.key === 'Escape'");
     // Restores the previous body overflow instead of clobbering it.
-    expect(s).toContain('document.body.style.overflow = previousOverflow');
+    expect(s).toContain('document.body.style.overflow = savedOverflow');
   });
 
   it.each(['Modal.tsx', 'Offcanvas.tsx', 'Sheet.tsx'])(
@@ -40,6 +40,8 @@ describe('dialog focus management', () => {
   it('Modal shows a close button even without a title', () => {
     const s = read('Modal.tsx');
     expect(s).not.toContain('{title && (');
-    expect(s).toContain('aria-label="닫기"');
+    // Close label comes from the locale table (default ko: 닫기, rendered
+    // output pinned in dialogAccessibility.test.ts), not a hardcoded string.
+    expect(s).toContain('aria-label={atomLabels(locale).close}');
   });
 });

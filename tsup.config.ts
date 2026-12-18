@@ -4,7 +4,8 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     themes: 'src/themes.ts',
-    cli: 'src/cli.ts'
+    cli: 'src/cli.ts',
+    node: 'src/node.ts'
   },
   format: ['cjs', 'esm'],
   dts: true,

@@ -81,13 +81,9 @@ const SECTION_SPACING_MAP = {
   lg: 'atom-section-lg',
 };
 
-const LayoutHeader: React.FC<LayoutHeaderProps> = ({
-  sticky = true,
-  className = '',
-  children,
-  ...props
-}) => (
+const LayoutHeader = React.forwardRef<HTMLElement, LayoutHeaderProps>(({ sticky = true, className = '', children, ...props }, ref) => (
   <header
+    ref={ref}
     className={`${
       sticky ? 'atom-layout-header-sticky' : ''
     } atom-layout-header ${className}`.trim()}
@@ -95,46 +91,35 @@ const LayoutHeader: React.FC<LayoutHeaderProps> = ({
   >
     {children}
   </header>
-);
+));
 
-const LayoutSidebar: React.FC<LayoutSidebarProps> = ({
-  width = 'md',
-  className = '',
-  children,
-  ...props
-}) => (
+const LayoutSidebar = React.forwardRef<HTMLElement, LayoutSidebarProps>(({ width = 'md', className = '', children, ...props }, ref) => (
   <aside
+    ref={ref}
     className={`atom-layout-sidebar ${SIDEBAR_WIDTH_MAP[width]} ${className}`.trim()}
     {...props}
   >
     {children}
   </aside>
-);
+));
 
-const LayoutContent: React.FC<LayoutContentProps> = ({
-  className = '',
-  children,
-  ...props
-}) => (
-  <main className={`atom-layout-content ${className}`.trim()} {...props}>
+const LayoutContent = React.forwardRef<HTMLElement, LayoutContentProps>(({ className = '', children, ...props }, ref) => (
+  <main ref={ref} className={`atom-layout-content ${className}`.trim()} {...props}>
     {children}
   </main>
-);
+));
 
-const LayoutFooter: React.FC<LayoutFooterProps> = ({
-  className = '',
-  children,
-  ...props
-}) => (
+const LayoutFooter = React.forwardRef<HTMLElement, LayoutFooterProps>(({ className = '', children, ...props }, ref) => (
   <footer
+    ref={ref}
     className={`atom-layout-footer ${className}`.trim()}
     {...props}
   >
     {children}
   </footer>
-);
+));
 
-export const Stack: React.FC<StackProps> = ({
+export const Stack = React.forwardRef<HTMLDivElement, StackProps>(({
   direction = 'vertical',
   gap = '4',
   align = 'stretch',
@@ -143,7 +128,7 @@ export const Stack: React.FC<StackProps> = ({
   className = '',
   children,
   ...props
-}) => {
+}, ref) => {
   const dirClass = direction === 'horizontal' ? 'atom-stack atom-stack-horizontal' : 'atom-stack atom-stack-vertical';
   const gapClass = STACK_GAP_MAP[gap] || STACK_GAP_MAP['4'];
   const alignClass = STACK_ALIGN_MAP[align] || '';
@@ -152,69 +137,67 @@ export const Stack: React.FC<StackProps> = ({
 
   return (
     <div
+      ref={ref}
       className={`${dirClass} ${gapClass} ${alignClass} ${justifyClass} ${wrapClass} ${className}`.trim()}
       {...props}
     >
       {children}
     </div>
   );
-};
+});
 
-export const Grid: React.FC<GridProps> = ({
+export const Grid = React.forwardRef<HTMLDivElement, GridProps>(({
   cols = 3,
   gap = '4',
   className = '',
   children,
   ...props
-}) => {
+}, ref) => {
   const colsClass = GRID_COLS_MAP[cols] || GRID_COLS_MAP[3];
   const gapClass = STACK_GAP_MAP[gap] || STACK_GAP_MAP['4'];
   return (
-    <div className={`atom-grid ${colsClass} ${gapClass} ${className}`.trim()} {...props}>
+    <div ref={ref} className={`atom-grid ${colsClass} ${gapClass} ${className}`.trim()} {...props}>
       {children}
     </div>
   );
-};
+});
 
-export const Section: React.FC<SectionProps> = ({
+export const Section = React.forwardRef<HTMLElement, SectionProps>(({
   spacing = 'md',
   className = '',
   children,
   ...props
-}) => {
+}, ref) => {
   const spacingClass = SECTION_SPACING_MAP[spacing];
   return (
-    <section className={`atom-section ${spacingClass} ${className}`.trim()} {...props}>
+    <section ref={ref} className={`atom-section ${spacingClass} ${className}`.trim()} {...props}>
       {children}
     </section>
   );
-};
+});
 
-export const Layout: React.FC<LayoutProps> & {
-  Header: React.FC<LayoutHeaderProps>;
-  Sidebar: React.FC<LayoutSidebarProps>;
-  Content: React.FC<LayoutContentProps>;
-  Footer: React.FC<LayoutFooterProps>;
-  Stack: React.FC<StackProps>;
-  Grid: React.FC<GridProps>;
-  Section: React.FC<SectionProps>;
-} = ({ as: Component = 'div', className = '', children, ...props }) => {
-  return (
-    <Component
-      className={`atom-layout ${className}`.trim()}
-      {...props}
-    >
+const LayoutRoot = React.forwardRef<HTMLElement, LayoutProps>(
+  ({ as: Component = 'div', className = '', children, ...props }, ref) => (
+    <Component ref={ref} className={`atom-layout ${className}`.trim()} {...props}>
       {children}
     </Component>
-  );
-};
+  ),
+);
+LayoutRoot.displayName = 'Layout';
+LayoutHeader.displayName = 'LayoutHeader';
+LayoutSidebar.displayName = 'LayoutSidebar';
+LayoutContent.displayName = 'LayoutContent';
+LayoutFooter.displayName = 'LayoutFooter';
+Stack.displayName = 'Stack';
+Grid.displayName = 'Grid';
+Section.displayName = 'Section';
 
-Layout.Header = LayoutHeader;
-Layout.Sidebar = LayoutSidebar;
-Layout.Content = LayoutContent;
-Layout.Footer = LayoutFooter;
-Layout.Stack = Stack;
-Layout.Grid = Grid;
-Layout.Section = Section;
-
-Layout.displayName = 'Layout';
+export const Layout = Object.assign(LayoutRoot, {
+  Header: LayoutHeader,
+  Sidebar: LayoutSidebar,
+  Content: LayoutContent,
+  Footer: LayoutFooter,
+  Stack,
+  Grid,
+  Section,
+});

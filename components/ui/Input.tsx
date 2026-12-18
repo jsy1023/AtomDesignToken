@@ -20,7 +20,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, className = '', id, disabled, style, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, className = '', id, disabled, required, readOnly, style, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     // Unconditional: a conditional useId changes the hook count when the
     // id prop appears/disappears between renders and React unmounts the form.
     const generatedId = React.useId();
@@ -39,7 +39,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <div className="atom-field">
         {label && (
           <label htmlFor={inputId} className="atom-field-label">
-            {label}
+            {label}{required ? <span aria-hidden="true"> *</span> : null}
           </label>
         )}
         <div className="atom-field-wrap">
@@ -56,6 +56,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             data-status={status}
             data-type={componentType}
             disabled={isActuallyDisabled}
+            readOnly={readOnly}
+            aria-readonly={readOnly || undefined}
+            required={required}
+            aria-required={required || undefined}
             aria-disabled={isActuallyDisabled}
             aria-invalid={!!error || variable === 'error'}
             aria-describedby={describedBy}

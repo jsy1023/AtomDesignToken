@@ -1,7 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { Header } from '@/components/Header';
 import { ComponentLiveGallery } from '@/components/docs/ComponentLiveGallery';
 
 export async function generateMetadata({
@@ -27,12 +26,8 @@ export default async function ComponentsPage({
 }) {
   const { locale } = await params;
   if (locale) setRequestLocale(locale);
-  return (
-    <div>
-      <Header />
-      <main>
-        <ComponentLiveGallery />
-      </main>
-    </div>
-  );
+  // The components layout already renders the global Header and docs
+  // sidebar; rendering another Header here duplicated it inside the
+  // content column and squeezed the gallery.
+  return <ComponentLiveGallery />;
 }

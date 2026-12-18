@@ -1,18 +1,26 @@
 import React from 'react';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface StepperProps {
+export interface StepperProps extends DataAttrs {
   steps: string[];
   /** 0-based index of the current step. `steps.length` means every step is done. */
   current: number;
+  /** Accessible name for the step list. Defaults to the locale label. */
+  'aria-label'?: string;
+  /** @deprecated Use 'aria-label' (the spelling every other component and plan codegen use). */
   ariaLabel?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
-export const Stepper: React.FC<StepperProps> = ({ steps, current, ariaLabel = '진행 단계', className = '' }) => {
+export const Stepper = React.forwardRef<HTMLOListElement, StepperProps>(function Stepper({ steps, current, 'aria-label': ariaLabelProp, ariaLabel: ariaLabelAlias, 'aria-labelledby': ariaLabelledBy, locale, className = '', ...rest }, ref) {
+  const labels = atomLabels(locale);
   if (steps.length === 0) return null;
   const active = Math.min(Math.max(current, 0), steps.length);
   return (
-    <ol className={`atom-stepper ${className}`} aria-label={ariaLabel}>
+    <ol ref={ref} className={`atom-stepper ${className}`} aria-label={ariaLabelledBy ? undefined : (ariaLabelProp ?? ariaLabelAlias ?? labels.stepper)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
       {steps.map((label, i) => {
         const state = i < active ? 'done' : i === active ? 'current' : 'upcoming';
         return (
@@ -24,11 +32,12 @@ export const Stepper: React.FC<StepperProps> = ({ steps, current, ariaLabel = '�
             <span className="atom-stepper-dot" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
             <span className="atom-stepper-label">{label}</span>
             <span className="atom-sr-only">
-              {state === 'done' ? '(완료)' : state === 'current' ? '(현재 단계)' : '(예정)'}
+              {state === 'done' ? labels.stepDone : state === 'current' ? labels.stepCurrent : labels.stepUpcoming}
             </span>
           </li>
         );
       })}
     </ol>
   );
-};
+});
+Stepper.displayName = 'Stepper';

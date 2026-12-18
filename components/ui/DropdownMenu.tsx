@@ -1,11 +1,25 @@
 'use client';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { nextEnabledNavIndex } from './keyboardNav';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 export interface DropdownMenuItem { id: string; label: string; disabled?: boolean; variant?: 'default' | 'danger'; separatorBefore?: boolean; }
-export interface DropdownMenuProps { trigger: React.ReactNode; items: DropdownMenuItem[]; onSelect?: (id: string) => void; className?: string; }
-export const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger, items, onSelect, className = '' }) => {
-  const [open, setOpen] = useState(false);
+export interface DropdownMenuProps extends DataAttrs { trigger: React.ReactNode; items: DropdownMenuItem[]; onSelect?: (id: string) => void; /** Controlled open state. Omit for uncontrolled use (see defaultOpen). */ open?: boolean; /** Open on first render when uncontrolled. */ defaultOpen?: boolean; /** Called whenever the menu opens or closes. */ onOpenChange?: (open: boolean) => void; /** Message row shown when items is empty. Defaults to the locale menu-empty string. */ emptyText?: string; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; className?: string; }
+export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(function DropdownMenu({ trigger, items, onSelect, open: controlledOpen, defaultOpen = false, onOpenChange, emptyText, locale, className = '', ...rest }, forwardedRef) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    if (next !== open) onOpenChange?.(next);
+  };
   const ref = useRef<HTMLDivElement>(null);
+  // The root div doubles as the outside-click boundary, so the forwarded
+  // ref merges into the same node instead of replacing the internal one.
+  const setRootRef = (el: HTMLDivElement | null) => {
+    ref.current = el;
+    if (typeof forwardedRef === 'function') forwardedRef(el);
+    else if (forwardedRef) forwardedRef.current = el;
+  };
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const menuId = useId();
@@ -14,7 +28,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger, items, onSe
     const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
-  }, []);
+  }, [open, controlledOpen, onOpenChange]);
   const focusItem = (index: number | null) => { if (index !== null) itemRefs.current[index]?.focus(); };
   const closeAndRefocus = () => { setOpen(false); triggerRef.current?.focus(); };
   // Menu keyboard pattern: arrows/Home/End move between enabled items,
@@ -36,12 +50,15 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger, items, onSe
     }
   };
   return (
-    <div ref={ref} className={`atom-dropdown ${className}`}>
+    <div ref={setRootRef} className={`atom-dropdown ${className}`} {...pickDataAttrs(rest)}>
       <button ref={triggerRef} type="button" className="atom-dropdown-trigger" aria-haspopup="menu" aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen(!open)} onKeyDown={onTriggerKeyDown}>{trigger}</button>
       {open && (
         <ul id={menuId} className="atom-dropdown-menu" role="menu">
+          {items.length === 0 && (
+            <li className="atom-dropdown-empty" role="presentation" aria-disabled="true">{emptyText ?? atomLabels(locale).menuEmpty}</li>
+          )}
           {items.map((item, index) => (
             <li key={item.id}>
               {item.separatorBefore && <div className="atom-dropdown-separator" role="separator" />}
@@ -55,4 +72,5 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger, items, onSe
       )}
     </div>
   );
-};
+});
+DropdownMenu.displayName = 'DropdownMenu';

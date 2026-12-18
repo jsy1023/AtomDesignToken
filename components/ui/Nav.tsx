@@ -1,5 +1,7 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { safeLinkRel } from './linkAttrs';
 
 export type NavVariant = 'default' | 'pills' | 'tabs' | 'segmented';
 export type NavSize = 'sm' | 'md' | 'lg';
@@ -142,8 +144,8 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary';
     } else if (variant === 'tabs') {
       variantClasses = active
-        ? 'text-(--accent-primary) font-bold border-b-2 border-(--accent-primary) -mb-[1px]'
-        : 'text-(--text-secondary) hover:text-(--text-primary) border-b-2 border-transparent -mb-[1px]';
+        ? 'atom-u-text-accent-primary atom-u-font-bold atom-u-border-b-2 atom-u-border-accent-primary atom-u--mb-px'
+        : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-border-b-2 atom-u-border-transparent atom-u--mb-px';
     } else {
       // default
       variantClasses = active
@@ -151,9 +153,17 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         : 'atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-hover-bg-bg-secondary-60';
     }
 
-    const baseClasses = `inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-(--radius-sm) font-medium transition cursor-pointer select-none no-underline ${sizeClasses} ${variantClasses} ${
+    const baseClasses = `atom-u-inline-flex atom-u-items-center atom-u-gap-1-5 atom-u-whitespace-nowrap atom-u-shrink-0 atom-u-rounded-radius-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer atom-u-select-none atom-u-no-underline ${sizeClasses} ${variantClasses} ${
       disabled ? 'atom-u-opacity-50 atom-u-pointer-events-none atom-u-cursor-not-allowed' : ''
     } ${className}`;
+
+    // href/onClick are handled per element below: a disabled anchor must
+    // not stay keyboard-focusable or navigable (pointer-events-none only
+    // blocked the mouse), and href must not leak onto <button>/<span>.
+    const { href, onClick, target, rel, ...restProps } = props;
+    const guardedOnClick = disabled
+      ? (e: React.MouseEvent<any>) => e.preventDefault()
+      : onClick;
 
     if (asButton) {
       return (
@@ -164,7 +174,8 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
           aria-current={active ? 'page' : undefined}
           data-component="nav-link"
           className={baseClasses}
-          {...(props as any)}
+          onClick={guardedOnClick}
+          {...(restProps as any)}
         >
           {icon && <span className="atom-u-shrink-0">{icon}</span>}
           <span>{children}</span>
@@ -178,9 +189,11 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         <span
           ref={ref as any}
           aria-current={active ? 'page' : undefined}
+          aria-disabled={disabled || undefined}
           data-component="nav-link"
           className={baseClasses}
-          {...(props as any)}
+          onClick={guardedOnClick}
+          {...(restProps as any)}
         >
           {icon && <span className="atom-u-shrink-0">{icon}</span>}
           <span>{children}</span>
@@ -193,9 +206,15 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
       <a
         ref={ref as any}
         aria-current={active ? 'page' : undefined}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : undefined}
+        href={disabled ? undefined : href}
+        target={disabled ? undefined : target}
+        rel={disabled ? undefined : safeLinkRel(target, rel)}
         data-component="nav-link"
         className={baseClasses}
-        {...props}
+        onClick={guardedOnClick}
+        {...restProps}
       >
         {icon && <span className="atom-u-shrink-0">{icon}</span>}
         <span>{children}</span>
@@ -206,7 +225,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
 );
 NavLink.displayName = 'NavLink';
 
-export interface NavDropdownProps {
+export interface NavDropdownProps extends DataAttrs {
   label: React.ReactNode;
   active?: boolean;
   children: React.ReactNode;
@@ -214,9 +233,15 @@ export interface NavDropdownProps {
   triggerClassName?: string;
   align?: 'left' | 'right';
   icon?: React.ReactNode;
+  /** Controlled open state. Omit for uncontrolled use (see defaultOpen). */
+  open?: boolean;
+  /** Open on first render when uncontrolled. */
+  defaultOpen?: boolean;
+  /** Called whenever the dropdown opens or closes. */
+  onOpenChange?: (open: boolean) => void;
 }
 
-export const NavDropdown: React.FC<NavDropdownProps> = ({
+export const NavDropdown = React.forwardRef<HTMLDivElement, NavDropdownProps>(({
   label,
   active = false,
   children,
@@ -224,10 +249,20 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
   triggerClassName = '',
   align = 'left',
   icon,
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
+  open: controlledOpen,
+  defaultOpen = false,
+  onOpenChange,
+  ...rest
+}, ref) => {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const isOpen = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
+  const setIsOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    if (next !== isOpen) onOpenChange?.(next);
+  };
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const menuId = useId();
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -248,13 +283,21 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [isOpen, controlledOpen, onOpenChange]);
 
   return (
     <div
-      ref={containerRef}
+      {...pickDataAttrs(rest)}
+      ref={(node) => {
+        containerRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && isOpen) setIsOpen(false);
+      }}
       data-component="nav-dropdown"
       className={`atom-u-relative atom-u-inline-block ${className}`}
     >
@@ -263,6 +306,7 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         aria-haspopup="true"
         aria-expanded={isOpen}
+        aria-controls={menuId}
         aria-current={active ? 'page' : undefined}
         className={`atom-u-inline-flex atom-u-items-center atom-u-gap-1-5 atom-u-px-3 atom-u-py-1-5 atom-u-rounded-radius-sm atom-u-text-sm atom-u-font-medium atom-u-transition atom-u-cursor-pointer atom-u-select-none ${
           active || isOpen
@@ -285,6 +329,7 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
 
       {isOpen && (
         <div
+          id={menuId}
           role="menu"
           className={`atom-u-absolute atom-u-top-full atom-u-mt-1-5 ${
             align === 'right' ? 'atom-u-right-0' : 'atom-u-left-0'
@@ -295,10 +340,14 @@ export const NavDropdown: React.FC<NavDropdownProps> = ({
       )}
     </div>
   );
-};
+});
+NavDropdown.displayName = 'NavDropdown';
+
 
 export interface NavDropdownItemProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'title'> {
   active?: boolean;
+  /** Disabled item (e.g. "coming soon"): not navigable, clickable, or focusable. */
+  disabled?: boolean;
   icon?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;
@@ -311,6 +360,7 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
   (
     {
       active = false,
+      disabled = false,
       icon,
       title,
       description,
@@ -318,6 +368,12 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
       asButton = false,
       as,
       className = '',
+      href,
+      target,
+      rel,
+      onClick,
+      onKeyDown,
+      tabIndex,
       ...props
     },
     ref
@@ -345,7 +401,10 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
       active
         ? 'atom-u-bg-accent-primary-10 atom-u-text-accent-primary'
         : 'atom-u-hover-bg-bg-secondary atom-u-text-text-primary'
-    } ${className}`;
+    } ${disabled ? 'atom-u-opacity-50 atom-u-pointer-events-none atom-u-cursor-not-allowed' : ''} ${className}`;
+    const guardedOnClick = disabled
+      ? (e: React.MouseEvent<any>) => e.preventDefault()
+      : onClick;
 
     if (asButton || as === 'button') {
       return (
@@ -353,7 +412,11 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
           ref={ref as any}
           type="button"
           role="menuitem"
+          disabled={disabled}
           className={baseClass}
+          onClick={guardedOnClick}
+          onKeyDown={onKeyDown}
+          tabIndex={tabIndex}
           {...(props as any)}
         >
           {itemContent}
@@ -361,12 +424,24 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
       );
     }
 
-    if (as === 'div' || (!props.href && as !== 'a')) {
+    if (as === 'div' || (!href && as !== 'a')) {
+      // A div menuitem with onClick must be keyboard-operable, not
+      // mouse-only; disabled removes it from the tab order.
       return (
         <div
           ref={ref as any}
           role="menuitem"
+          aria-disabled={disabled || undefined}
+          tabIndex={disabled ? -1 : tabIndex ?? (onClick ? 0 : undefined)}
           className={baseClass}
+          onClick={guardedOnClick}
+          onKeyDown={(e) => {
+            onKeyDown?.(e as any);
+            if (!disabled && onClick && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              (e.currentTarget as HTMLDivElement).click();
+            }
+          }}
           {...(props as any)}
         >
           {itemContent}
@@ -378,7 +453,14 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
       <a
         ref={ref as any}
         role="menuitem"
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : tabIndex}
+        href={disabled ? undefined : href}
+        target={disabled ? undefined : target}
+        rel={disabled ? undefined : safeLinkRel(target, rel)}
         className={baseClass}
+        onClick={guardedOnClick}
+        onKeyDown={onKeyDown}
         {...props}
       >
         {itemContent}

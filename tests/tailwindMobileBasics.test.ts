@@ -4,15 +4,17 @@ import path from 'node:path';
 import { BottomNav } from '../components/ui/BottomNav';
 
 const root = process.cwd();
+// CLI handlers live in src/commands/*.ts; src/cli.ts is only the router.
+const cliSource = () => [fs.readFileSync(path.join(root,'src/cli.ts'),'utf8'), ...fs.readdirSync(path.join(root,'src/commands')).map((f)=>fs.readFileSync(path.join(root,'src/commands',f),'utf8'))].join('\n');
 describe('tailwind + mobile basics', () => {
   it('documents Tailwind as optional in README and init output', () => {
     expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('Tailwind CSS (optional)');
     expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('components and blocks render with atom CSS only');
-    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain('blocks render with atom CSS only');
-    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).not.toContain('blocks still use Tailwind');
+    expect(cliSource()).toContain('blocks render with atom CSS only');
+    expect(cliSource()).not.toContain('blocks still use Tailwind');
     expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('postcss.config.mjs');
     expect(fs.readFileSync(path.join(root,'README.md'),'utf8')).toContain('"@tailwindcss/postcss": {}');
-    expect(fs.readFileSync(path.join(root,'src/cli.ts'),'utf8')).toContain('postcss.config.mjs');
+    expect(cliSource()).toContain('postcss.config.mjs');
   });
   it('accepts Button ghost/outline variant aliases but not type IDs as variant', async () => {
     const { validateTemplate } = await import('../lib/services/atomManifest');

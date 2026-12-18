@@ -45,7 +45,7 @@ describe('Chart negative values and keyboard access', () => {
     expect(line).toContain('aria-label="Feb: 50"');
     // The chart itself summarizes the data instead of a generic label,
     // and an explicit aria-label still wins.
-    expect(line).toContain('aria-label="line chart: Jan -100, Feb 50, Mar -20"');
+    expect(line).toContain('aria-label="선 차트: Jan -100, Feb 50, Mar -20"');
     const named = renderToStaticMarkup(
       React.createElement(Chart, { type: 'line', data, 'aria-label': '월별 손익' }),
     );
@@ -64,6 +64,6 @@ describe('Chart negative values and keyboard access', () => {
     const empty = renderToStaticMarkup(
       React.createElement(Chart, { data: [{ label: 'Jan', value: Number.POSITIVE_INFINITY }] }),
     );
-    expect(empty).toContain('No chart data available');
+    expect(empty).toContain('차트 데이터가 없습니다');
   });
 });

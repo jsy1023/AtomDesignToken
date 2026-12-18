@@ -32,7 +32,7 @@ describe('Calendar controlled selected sync', () => {
       React.createElement(Calendar, { selected: new Date('not-a-date') }),
     );
     expect(html).not.toContain('NaN');
-    expect(html).toMatch(/atom-calendar-title[^>]*>\d{4}<!-- -->년/);
+    expect(html).toMatch(/atom-calendar-title[^>]*>\d{4}년 \d{1,2}월</);
     expect(html).not.toContain('aria-pressed="true"');
   });
 

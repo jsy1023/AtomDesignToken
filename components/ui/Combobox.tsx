@@ -1,9 +1,13 @@
 'use client';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { nextEnabledNavIndex } from './keyboardNav';
+import { useFormReset } from './formReset';
+import { fieldFocusHandlers } from './fieldFocus';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 
 export interface ComboboxOption { value: string; label: string; disabled?: boolean; }
-export interface ComboboxProps { options: ComboboxOption[];
+export interface ComboboxProps extends DataAttrs { options: ComboboxOption[];
   /** Controlled value. Omit for uncontrolled use (see defaultValue). */
   value?: string;
   /** Initial value when uncontrolled: picking updates the input itself,
@@ -13,8 +17,16 @@ export interface ComboboxProps { options: ComboboxOption[];
   /** Form field name: the chosen value (not the typed label) rides a
       hidden input on submit. */
   name?: string;
+  /** Id of the form this control submits with when it lives outside
+      the <form> element (modal footer, sticky bar), like native form. */
+  form?: string;
   /** Input id, for an external <label htmlFor>. */
-  id?: string; placeholder?: string; emptyText?: string; disabled?: boolean; className?: string;
+  id?: string; placeholder?: string; emptyText?: string;
+  /** Options are being fetched: input is aria-busy and the open menu
+      shows a loading row (stale options stay pickable below it). */
+  loading?: boolean;
+  /** Menu row shown while loading. Defaults to the locale string. */
+  loadingText?: string; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; disabled?: boolean; className?: string;
   /** Visible label above the input, linked with htmlFor. Without it (or
       aria-label) the input's only name is its placeholder/value. */
   label?: string;
@@ -24,7 +36,22 @@ export interface ComboboxProps { options: ComboboxOption[];
   error?: string;
   /** Hint shown under the input when there is no error. */
   helperText?: string;
+  /** Required choice: label gets a * marker; the input carries native required. */
+  required?: boolean;
+  /** Read-only confirmation value: input stays focusable and submitted
+      (native readonly), but the listbox never opens. Unlike disabled. */
+  readOnly?: boolean;
+  /** Focus this control on mount (first field of a form/dialog), like native autoFocus. Ignored while disabled. */
+  autoFocus?: boolean;
+  /** Browser autofill hint. Defaults to 'off': the combobox has its own
+      listbox, and the browser autofill dropdown would overlay it. Pass
+      e.g. 'country-name' for an address combobox that should autofill. */
+  autoComplete?: string;
   'aria-describedby'?: string;
+  /** Fires when focus enters the control (for touched/focus styling). */
+  onFocus?: () => void;
+  /** Fires when focus leaves the whole control — validate on blur here. */
+  onBlur?: () => void;
 }
 
 /** What the input shows: the search text while open, the selected label
@@ -33,7 +60,8 @@ export function comboboxDisplayValue(open: boolean, query: string, selectedLabel
   return open ? query : selectedLabel ?? '';
 }
 
-export const Combobox: React.FC<ComboboxProps> = ({ options, value, defaultValue, onChange, name, id, placeholder = '검색', emptyText = '결과 없음', disabled, className = '', label, 'aria-label': ariaLabel, error, helperText, 'aria-describedby': ariaDescribedBy }) => {
+// Ref forwards to the text input (focus-first-error contract).
+export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(function Combobox({ options, value, defaultValue, onChange, name, form, id, placeholder, emptyText, loading, loadingText, locale, disabled, className = '', label, 'aria-label': ariaLabel, error, helperText, required, readOnly, autoFocus, autoComplete = 'off', 'aria-describedby': ariaDescribedBy, onFocus, onBlur, ...rest }, ref) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -64,6 +92,11 @@ export const Combobox: React.FC<ComboboxProps> = ({ options, value, defaultValue
   // looking like the selected value, and reopening shows a list filtered
   // by text the user already abandoned.
   const closeList = () => { cancelScheduledClose(); setOpen(false); setQuery(''); setActive(-1); };
+  const rootRef = useRef<HTMLDivElement>(null);
+  useFormReset(rootRef, () => {
+    if (value === undefined) setUncontrolledValue(defaultValue);
+    closeList();
+  }, form);
 
   const openList = (list: ComboboxOption[] = filtered) => {
     // Refocusing within the blur grace period must not let the pending
@@ -73,22 +106,23 @@ export const Combobox: React.FC<ComboboxProps> = ({ options, value, defaultValue
     const selectedIndex = list.findIndex((o) => o.value === currentValue && !o.disabled);
     setActive(selectedIndex >= 0 ? selectedIndex : firstEnabled(list));
   };
-  const pick = (opt: ComboboxOption) => { if (opt.disabled) return; if (value === undefined) setUncontrolledValue(opt.value); onChange?.(opt.value); closeList(); };
+  const pick = (opt: ComboboxOption) => { if (opt.disabled || readOnly) return; if (value === undefined) setUncontrolledValue(opt.value); onChange?.(opt.value); closeList(); };
 
   return (
-    <div className={`atom-combobox ${label || error || helperText ? 'atom-field' : ''} ${className}`}>
-      {label && <label htmlFor={inputId} className="atom-field-label">{label}</label>}
-      {name && <input type="hidden" name={name} value={currentValue ?? ''} />}
-      <input id={inputId} aria-label={label ? undefined : ariaLabel} className={`atom-combobox-input${error ? ' atom-field-invalid' : ''}`} role="combobox" aria-expanded={open} aria-controls={listboxId}
-        aria-invalid={error ? true : undefined} aria-describedby={describedBy}
-        aria-haspopup="listbox" aria-autocomplete="list"
+    <div ref={rootRef} className={`atom-combobox ${label || error || helperText ? 'atom-field' : ''} ${className}`} {...fieldFocusHandlers(onFocus, onBlur)}>
+      {label && <label htmlFor={inputId} className="atom-field-label">{label}{required ? <span aria-hidden="true"> *</span> : null}</label>}
+      {name && <input type="hidden" name={name} form={form} value={currentValue ?? ''} />}
+      <input ref={ref} id={inputId} {...pickDataAttrs(rest)} aria-label={label ? undefined : ariaLabel} className={`atom-combobox-input${error ? ' atom-field-invalid' : ''}`} role="combobox" aria-busy={loading || undefined} aria-expanded={open} aria-controls={listboxId}
+        aria-invalid={error ? true : undefined} aria-describedby={describedBy} required={required} aria-required={required || undefined}
+        aria-haspopup="listbox" aria-autocomplete="list" readOnly={readOnly} aria-readonly={readOnly || undefined}
         aria-activedescendant={open && active >= 0 && filtered[active] ? optionId(active) : undefined}
-        placeholder={placeholder} disabled={disabled}
+        placeholder={placeholder ?? atomLabels(locale).comboboxPlaceholder} disabled={disabled} autoFocus={autoFocus && !disabled} autoComplete={autoComplete}
         value={comboboxDisplayValue(open, query, selected?.label)}
-        onFocus={() => openList()}
+        onFocus={() => { if (!readOnly) openList(); }}
         onBlur={() => { cancelScheduledClose(); closeTimer.current = setTimeout(closeList, 120); }}
-        onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(firstEnabled(filter(e.target.value))); }}
+        onChange={(e) => { if (readOnly) return; setQuery(e.target.value); setOpen(true); setActive(firstEnabled(filter(e.target.value))); }}
         onKeyDown={(e) => {
+          if (readOnly) { if (e.key === 'Escape' || e.key === 'Tab') closeList(); return; }
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
             e.preventDefault();
             if (!open) { openList(); return; }
@@ -105,8 +139,9 @@ export const Combobox: React.FC<ComboboxProps> = ({ options, value, defaultValue
         <span id={messageId} className="atom-field-help">{helperText}</span>
       ) : null}
       {open && (
-        <ul className="atom-combobox-menu" role="listbox" id={listboxId}>
-          {filtered.length === 0 && <li className="atom-combobox-empty" role="presentation">{emptyText}</li>}
+        <ul className="atom-combobox-menu" role="listbox" id={listboxId} aria-busy={loading || undefined}>
+          {loading && <li className="atom-combobox-loading" role="presentation">{loadingText ?? atomLabels(locale).optionsLoading}</li>}
+          {!loading && filtered.length === 0 && <li className="atom-combobox-empty" role="presentation">{emptyText ?? atomLabels(locale).comboboxEmpty}</li>}
           {filtered.map((opt, i) => (
             <li key={opt.value} id={optionId(i)} role="option" aria-selected={opt.value === currentValue}
               aria-disabled={opt.disabled || undefined}
@@ -119,4 +154,5 @@ export const Combobox: React.FC<ComboboxProps> = ({ options, value, defaultValue
       )}
     </div>
   );
-};
+});
+Combobox.displayName = 'Combobox';

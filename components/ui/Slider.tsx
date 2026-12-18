@@ -1,8 +1,11 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
+import { useFormReset } from './formReset';
+import { fieldFocusHandlers } from './fieldFocus';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface SliderProps {
+export interface SliderProps extends DataAttrs {
   /** Controlled value. Omit for uncontrolled use (see defaultValue). */
   value?: number;
   defaultValue?: number;
@@ -14,7 +17,16 @@ export interface SliderProps {
   label?: string;
   id?: string;
   name?: string;
+  /** Id of the form this control submits with when it lives outside
+      the <form> element (modal footer, sticky bar), like native form. */
+  form?: string;
   disabled?: boolean;
+  /** Read-only confirmation value: focusable and submitted, but drag and
+      arrow keys cannot move it. Range inputs ignore native readonly, so
+      changes are blocked here. Unlike disabled. */
+  readOnly?: boolean;
+  /** Focus this control on mount (first field of a form/dialog), like native autoFocus. Ignored while disabled. */
+  autoFocus?: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
   'aria-describedby'?: string;
@@ -23,9 +35,14 @@ export interface SliderProps {
   /** Hint shown under the slider when there is no error. */
   helperText?: string;
   className?: string;
+  /** Fires when focus enters the control (for touched/focus styling). */
+  onFocus?: () => void;
+  /** Fires when focus leaves the whole control — validate on blur here. */
+  onBlur?: () => void;
 }
 
-export const Slider: React.FC<SliderProps> = ({
+// Ref forwards to the range input (focus-first-error contract).
+export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(function Slider({
   value,
   defaultValue,
   min = 0,
@@ -35,14 +52,20 @@ export const Slider: React.FC<SliderProps> = ({
   label,
   id,
   name,
+  form,
   disabled = false,
+  readOnly = false,
+  autoFocus,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   'aria-describedby': ariaDescribedBy,
   error,
   helperText,
   className = '',
-}) => {
+  onFocus,
+  onBlur,
+  ...rest
+}, ref) {
   const generatedId = useId();
   const inputId = id ?? (label || error || helperText ? generatedId : undefined);
   const messageId = error || helperText ? `${inputId}-message` : undefined;
@@ -54,28 +77,42 @@ export const Slider: React.FC<SliderProps> = ({
   const safeMax = Number.isFinite(max) && max >= safeMin ? max : safeMin;
   const safeStep = Number.isFinite(step) && step > 0 ? step : 1;
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useFormReset(rootRef, () => {
+    if (value === undefined) setUncontrolledValue(defaultValue);
+  }, form);
   const currentValue = value === undefined ? uncontrolledValue : value;
   const safeValue = Number.isFinite(currentValue)
     ? Math.min(safeMax, Math.max(safeMin, currentValue as number))
     : safeMin;
 
   return (
-    <div className={`atom-slider${label ? ' atom-slider-labeled' : ''} ${className}`}>
+    <div ref={rootRef} className={`atom-slider${label ? ' atom-slider-labeled' : ''} ${className}`} {...fieldFocusHandlers(onFocus, onBlur)}>
       {label && (
         <label htmlFor={inputId} className="atom-field-label">
           {label}
         </label>
       )}
       <input
+        ref={ref}
         type="range"
+        {...pickDataAttrs(rest)}
         id={inputId}
         name={name}
+        form={form}
         min={safeMin}
         max={safeMax}
         step={safeStep}
         value={safeValue}
         disabled={disabled}
-        onChange={(e) => { const next = Number(e.target.value); if (value === undefined) setUncontrolledValue(next); onChange?.(next); }}
+        autoFocus={autoFocus && !disabled}
+        aria-readonly={readOnly || undefined}
+        onChange={(e) => { if (readOnly) return; const next = Number(e.target.value); if (value === undefined) setUncontrolledValue(next); onChange?.(next); }}
+        onKeyDown={(e) => {
+          // Value keys would fire onChange (blocked above) and fight the
+          // controlled value; swallow them, keep Tab/focus keys working.
+          if (readOnly && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) e.preventDefault();
+        }}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-invalid={error ? true : undefined}
@@ -89,4 +126,5 @@ export const Slider: React.FC<SliderProps> = ({
       ) : null}
     </div>
   );
-};
+});
+Slider.displayName = 'Slider';

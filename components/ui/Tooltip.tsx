@@ -1,14 +1,15 @@
 'use client';
 import React, { useId, useState } from 'react';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface TooltipProps {
+export interface TooltipProps extends DataAttrs {
   content: React.ReactNode;
   children: React.ReactNode;
   position?: 'top' | 'bottom';
   className?: string;
 }
 
-export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 'top', className = '' }) => {
+export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(function Tooltip({ content, children, position = 'top', className = '', ...rest }, ref) {
   const [isVisible, setIsVisible] = useState(false);
   // Escape로 닫은 뒤에는 포커스/호버가 벗어났다 다시 들어올 때까지 다시 열지 않는다.
   const [isDismissed, setIsDismissed] = useState(false);
@@ -36,6 +37,8 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 
 
   return (
     <div
+      ref={ref}
+      {...pickDataAttrs(rest)}
       className={`atom-tooltip-wrapper ${className}`}
       onMouseEnter={open}
       onMouseLeave={close}
@@ -56,4 +59,5 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 
       )}
     </div>
   );
-};
+});
+Tooltip.displayName = 'Tooltip';

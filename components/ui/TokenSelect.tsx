@@ -4,6 +4,10 @@ import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
 import { Search, ChevronDown, Check, X, Sparkles } from 'lucide-react';
 import { Input } from './Input';
 import { Badge } from './Badge';
+import { useFormReset } from './formReset';
+import { fieldFocusHandlers } from './fieldFocus';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 
 export interface TokenOption {
   id: string; // e.g. '--atom-palette-blue-500'
@@ -14,7 +18,7 @@ export interface TokenOption {
   description?: string;
 }
 
-export interface TokenSelectProps {
+export interface TokenSelectProps extends DataAttrs {
   options: TokenOption[];
   /** Controlled value (token id or value). Omit for uncontrolled use. */
   value?: string;
@@ -24,7 +28,12 @@ export interface TokenSelectProps {
   onChange?: (value: string, option?: TokenOption) => void;
   /** Form field name: the current token id rides a hidden input on submit. */
   name?: string;
+  /** Id of the form this control submits with when it lives outside
+      the <form> element (modal footer, sticky bar), like native form. */
+  form?: string;
   placeholder?: string;
+  /** Message shown when no token matches. Defaults to the locale token-empty string (with its hint). */
+  emptyText?: string;
   label?: string;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'outlined' | 'filled' | 'subtle';
@@ -39,7 +48,20 @@ export interface TokenSelectProps {
   error?: string;
   /** Hint shown under the trigger when there is no error. */
   helperText?: string;
+  /** Required choice: label gets a * marker and the trigger aria-required. */
+  required?: boolean;
+  /** Read-only confirmation value: trigger stays focusable and the token
+      id still submits, but the popover never opens. Unlike disabled. */
+  readOnly?: boolean;
+  /** Focus this control on mount (first field of a form/dialog), like native autoFocus. Ignored while disabled. */
+  autoFocus?: boolean;
   'aria-describedby'?: string;
+  /** Fires when focus enters the control (for touched/focus styling). */
+  onFocus?: () => void;
+  /** Fires when focus leaves the whole control — validate on blur here. */
+  onBlur?: () => void;
+  /** Internal strings language; defaults to 'ko'. */
+  locale?: AtomLocale;
 }
 
 const isColorValue = (val?: string): boolean => {
@@ -53,13 +75,16 @@ const isColorValue = (val?: string): boolean => {
   );
 };
 
-export const TokenSelect: React.FC<TokenSelectProps> = ({
+// Ref forwards to the combobox trigger (focus-first-error contract).
+export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(function TokenSelect({
   options = [],
   value,
   defaultValue,
   onChange,
   name,
-  placeholder = '토큰 검색 및 선택...',
+  form,
+  placeholder,
+  emptyText,
   label,
   size = 'md',
   variant = 'outlined',
@@ -72,8 +97,18 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
   'aria-label': ariaLabel,
   error,
   helperText,
+  required,
+  readOnly,
+  autoFocus,
   'aria-describedby': ariaDescribedBy,
-}) => {
+  'aria-labelledby': ariaLabelledBy,
+  onFocus,
+  onBlur,
+  locale,
+  ...rest
+}, ref) {
+  const labels = atomLabels(locale);
+  const effectivePlaceholder = placeholder ?? labels.tokenPlaceholder;
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFamily, setSelectedFamily] = useState<string>('all');
@@ -81,14 +116,26 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
   const currentValue = value === undefined ? uncontrolledValue : value;
   const uid = useId().replace(/:/g, '');
   const listboxId = `atom-token-select-listbox-${uid}`;
+  const labelId = `atom-token-select-label-${uid}`;
   const messageId = error || helperText ? `atom-token-select-${uid}-message` : undefined;
   const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
   const pick = (opt: TokenOption) => {
+    if (readOnly) return;
     if (value === undefined) setUncontrolledValue(opt.id);
     onChange?.(opt.id, opt);
     setIsOpen(false);
   };
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement | null>(null);
+  const setTriggerRef = (node: HTMLDivElement | null) => {
+    triggerRef.current = node;
+    if (typeof ref === 'function') ref(node);
+    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
+  };
+  useFormReset(containerRef, () => {
+    if (value === undefined) setUncontrolledValue(defaultValue);
+    setIsOpen(false);
+  }, form);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Find currently selected option by id or by value
@@ -152,12 +199,43 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
     }
   }, [isOpen]);
 
-  // Handle keyboard events (Escape to close, Enter to select top)
+  // Escape closes from anywhere inside and returns focus to the trigger,
+  // so keyboard users are not dropped on <body> when the popover unmounts.
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
       setIsOpen(false);
-    } else if (e.key === 'Enter' && isOpen && filteredOptions.length > 0) {
+      triggerRef.current?.focus();
+    }
+  };
+
+  // The trigger is a div combobox: without this, Enter/Space/Arrow keys on
+  // the focused trigger did nothing and only a mouse click could open it
+  // (Select/Combobox already open from the keyboard).
+  const handleTriggerKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled || readOnly) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) setIsOpen(true);
+      else if (e.key === 'Enter' || e.key === ' ') setIsOpen(false);
+      else searchInputRef.current?.focus();
+    }
+  };
+
+  // Enter picks the top match only while typing in the search box; a
+  // container-level handler also fired on the family chips / clear button.
+  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && filteredOptions.length > 0) {
+      e.preventDefault();
       pick(filteredOptions[0]);
+    }
+  };
+
+  // role="button" chips/clear are focusable but had no key activation.
+  const activateOnKey = (fn: () => void) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fn();
     }
   };
 
@@ -182,31 +260,39 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
       ref={containerRef}
       className={`atom-u-relative atom-u-w-full atom-u-flex atom-u-flex-col atom-u-gap-1 ${className}`}
       onKeyDown={handleKeyDown}
+      {...fieldFocusHandlers(onFocus, onBlur)}
     >
       {label && (
-        <label
-          htmlFor={id}
+        <span
+          id={labelId}
           className="atom-u-text-11px atom-u-font-medium atom-u-text-text-secondary atom-u-block atom-u-select-none"
         >
-          {label}
-        </label>
+          {label}{required ? <span aria-hidden="true"> *</span> : null}
+        </span>
       )}
 
-      {name && <input type="hidden" name={name} value={selectedOption?.id ?? currentValue ?? ''} />}
+      {name && <input type="hidden" name={name} form={form} value={selectedOption?.id ?? currentValue ?? ''} />}
 
       {/* Trigger Button */}
       <div
+        ref={setTriggerRef}
         id={id}
         role="combobox"
+        {...pickDataAttrs(rest)}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-controls={listboxId}
-        aria-label={ariaLabel || label || placeholder}
+        aria-label={ariaLabel || (label || ariaLabelledBy ? undefined : effectivePlaceholder)}
+        aria-labelledby={label && !ariaLabel ? labelId : ariaLabelledBy}
         aria-invalid={error ? true : undefined}
+        aria-required={required || undefined}
+        aria-readonly={readOnly || undefined}
         aria-describedby={describedBy}
         tabIndex={disabled ? -1 : 0}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-rounded-radius-sm atom-u-cursor-pointer atom-u-select-none atom-u-transition-all atom-u-outline-none atom-u-focus-visible-ring-1 atom-u-focus-visible-ring-accent-primary ${sizeClasses} ${variantClasses} ${
+        autoFocus={autoFocus && !disabled}
+        onClick={() => !disabled && !readOnly && setIsOpen(!isOpen)}
+        onKeyDown={handleTriggerKeyDown}
+        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-rounded-radius-sm ${readOnly ? 'atom-u-cursor-default' : 'atom-u-cursor-pointer'} atom-u-select-none atom-u-transition-all atom-u-outline-none atom-u-focus-visible-ring-1 atom-u-focus-visible-ring-accent-primary ${sizeClasses} ${variantClasses} ${
           disabled ? 'atom-u-opacity-50 atom-u-cursor-not-allowed atom-u-pointer-events-none' : ''
         } ${isOpen ? 'atom-u-ring-1 atom-u-ring-accent-primary atom-u-border-accent-primary' : ''}`}
       >
@@ -222,7 +308,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
 
           {/* Token Name & Value */}
           <span className="atom-u-truncate atom-u-font-medium atom-u-text-text-primary">
-            {selectedOption ? selectedOption.name : placeholder}
+            {selectedOption ? selectedOption.name : effectivePlaceholder}
           </span>
 
           {/* Value Badge */}
@@ -260,9 +346,11 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
             <div className="atom-u-relative atom-u-flex-1">
               <Input
                 ref={searchInputRef}
+                autoComplete="off"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="토큰명, var ID, HEX 검색..."
+                onKeyDown={handleSearchKeyDown}
+                placeholder={labels.tokenSearchPlaceholder}
                 leftIcon={<Search className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-text-muted" />}
                 className="atom-u-h-7 atom-u-text-xs atom-u-bg-bg-primary"
               />
@@ -270,9 +358,11 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
                 <div
                   role="button"
                   tabIndex={0}
+                  aria-label={labels.clearSearch}
                   onClick={() => setSearchQuery('')}
+                  onKeyDown={activateOnKey(() => setSearchQuery(''))}
                   className="atom-u-absolute atom-u-right-2 atom-u-top-1-2 atom-u-translate-y-1-2 atom-u-text-text-muted atom-u-hover-text-text-primary atom-u-cursor-pointer"
-                  title="검색어 지우기"
+                  title={labels.clearSearch}
                 >
                   <X className="atom-u-w-3 atom-u-h-3" />
                 </div>
@@ -286,14 +376,16 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
               <span
                 role="button"
                 tabIndex={0}
+                aria-pressed={selectedFamily === 'all'}
                 onClick={() => setSelectedFamily('all')}
+                onKeyDown={activateOnKey(() => setSelectedFamily('all'))}
                 className={`atom-u-text-10px atom-u-font-mono atom-u-px-2 atom-u-py-0-5 atom-u-rounded atom-u-cursor-pointer atom-u-transition atom-u-shrink-0 ${
                   selectedFamily === 'all'
                     ? 'atom-u-bg-accent-primary atom-u-text-white atom-u-font-semibold'
                     : 'atom-u-bg-bg-primary atom-u-text-text-secondary atom-u-hover-text-text-primary atom-u-border atom-u-border-border-subtle'
                 }`}
               >
-                전체 ({options.length})
+                {labels.all} ({options.length})
               </span>
               {uniqueFamilies.map((fam) => {
                 const count = options.filter(
@@ -304,7 +396,9 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
                     key={fam}
                     role="button"
                     tabIndex={0}
+                    aria-pressed={selectedFamily === fam}
                     onClick={() => setSelectedFamily(fam)}
+                    onKeyDown={activateOnKey(() => setSelectedFamily(fam))}
                     className={`atom-u-text-10px atom-u-font-mono atom-u-px-2 atom-u-py-0-5 atom-u-rounded atom-u-cursor-pointer atom-u-transition atom-u-shrink-0 atom-u-capitalize ${
                       selectedFamily === fam
                         ? 'atom-u-bg-accent-primary atom-u-text-white atom-u-font-semibold'
@@ -323,9 +417,9 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
             {filteredOptions.length === 0 ? (
               <div className="atom-u-p-4 atom-u-text-center atom-u-text-xs atom-u-text-text-muted atom-u-flex atom-u-flex-col atom-u-items-center atom-u-justify-center atom-u-gap-1">
                 <Search className="atom-u-w-4 atom-u-h-4 atom-u-opacity-40 atom-u-mb-1" />
-                <span>일치하는 디자인 토큰이 없습니다.</span>
+                <span>{emptyText ?? labels.tokenEmpty}</span>
                 <span className="atom-u-text-10px atom-u-opacity-70">
-                  다른 키워드나 색상값(HEX)으로 검색해 보세요.
+                  {labels.tokenEmptyHint}
                 </span>
               </div>
             ) : (
@@ -399,7 +493,7 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
 
           {/* Footer Info */}
           <div className="atom-u-px-2-5 atom-u-py-1 atom-u-bg-bg-secondary-30 atom-u-border-t atom-u-border-border-subtle atom-u-text-10px atom-u-font-mono atom-u-text-text-muted atom-u-flex atom-u-items-center atom-u-justify-between atom-u-shrink-0">
-            <span>총 {filteredOptions.length}개 토큰</span>
+            <span>{labels.tokenCount(filteredOptions.length)}</span>
             <span className="atom-u-flex atom-u-items-center atom-u-gap-1">
               <Sparkles className="atom-u-w-2-5 atom-u-h-2-5 atom-u-text-accent-primary" />
               W3C DTCG
@@ -409,4 +503,5 @@ export const TokenSelect: React.FC<TokenSelectProps> = ({
       )}
     </div>
   );
-};
+});
+TokenSelect.displayName = 'TokenSelect';

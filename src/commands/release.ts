@@ -1,0 +1,113 @@
+import fs from 'fs';
+import path from 'path';
+import { loadProjectRegistry } from '../../lib/services/studioRegistryServer';
+import { checkManifestDrift } from '../../lib/services/atomManifest';
+import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync } from '../../lib/services/aiInstructions';
+import type { AtomManifest } from '../../lib/services/atomManifest';
+import { REQUIRED_RELEASE_DOCS, evaluateReleaseReadiness, formatReleaseLines } from '../../lib/services/releaseChecklist';
+import { formatJudgmentLines, parseJudgments, summarizeJudgments } from '../../lib/services/judgmentFeedback';
+import { generateMigrationGuide } from '../../lib/services/migrationGuide';
+import { args } from './context';
+
+/**
+ * `atomsystem release --check [--json]` — readiness gates, never publishes.
+ * `atomsystem release --migration=<from>..<to> [--out=<md>]` — migration
+ * guide generated from CHANGELOG.md (to may be `unreleased`).
+ */
+export function handleRelease() {
+  const cwd = process.cwd();
+  const read = (rel: string) => { try { return fs.readFileSync(path.join(cwd, rel), 'utf-8'); } catch { return ''; } };
+  const migrationArg = args.find((a) => a.startsWith('--migration='));
+  if (migrationArg) {
+    const [from, to] = migrationArg.slice('--migration='.length).split('..');
+    if (!from || !to) {
+      console.error('\n❌ 사용법: npx atomsystem release --migration=<from>..<to> [--out=<md>] (예: --migration=0.19.0..unreleased)\n');
+      process.exitCode = 2;
+      return;
+    }
+    const changelog = read('CHANGELOG.md');
+    if (!changelog) {
+      console.error('\n❌ CHANGELOG.md를 읽을 수 없습니다.\n');
+      process.exitCode = 2;
+      return;
+    }
+    const guide = generateMigrationGuide(changelog, { from, to });
+    const outArg = args.find((a) => a.startsWith('--out='));
+    if (outArg) {
+      const outPath = path.resolve(cwd, outArg.slice('--out='.length));
+      fs.writeFileSync(outPath, guide.markdown, 'utf-8');
+      console.log(`\n🧭 마이그레이션 가이드 v${guide.from} → ${guide.to} → ${outPath} (breaking 후보 ${guide.breaking.length}건)\n`);
+    } else {
+      console.log(guide.markdown);
+    }
+    return;
+  }
+  let pkg: any = {};
+  try { pkg = JSON.parse(read('package.json')); } catch { /* gate reports it */ }
+  const version = typeof pkg.version === 'string' ? pkg.version : null;
+  const srcVersion = read('lib/version.ts').match(/ATOM_VERSION\s*=\s*'([^']+)'/)?.[1] ?? null;
+  const changelog = read('CHANGELOG.md');
+  const { registry } = loadProjectRegistry(cwd);
+  const drift = checkManifestDrift(cwd, registry);
+  let manifest: AtomManifest | null = null;
+  try { manifest = JSON.parse(read('atom.manifest.json')); } catch { /* gate reports it */ }
+  const instructionsInSync = !!manifest && Object.values(AI_INSTRUCTION_TARGETS).every((rel) => {
+    const content = read(rel);
+    return content !== '' && aiInstructionsInSync(content, manifest as AtomManifest);
+  });
+  const docsPresent = REQUIRED_RELEASE_DOCS.filter((d) => fs.existsSync(path.join(cwd, d)));
+  const docsMissing = REQUIRED_RELEASE_DOCS.filter((d) => !docsPresent.includes(d));
+  let testFileCount = 0;
+  try { testFileCount = fs.readdirSync(path.join(cwd, 'tests')).filter((f) => f.endsWith('.test.ts')).length; } catch { /* 0 */ }
+  const report = evaluateReleaseReadiness({
+    packageVersion: version,
+    sourceVersion: srcVersion,
+    changelogHasVersion: !!version && changelog.includes(version),
+    changelogHasUnreleased: /unreleased/i.test(changelog),
+    manifestInSync: drift.ok,
+    instructionsInSync,
+    docsPresent,
+    docsMissing,
+    testScriptPresent: !!pkg.scripts?.test,
+    testFileCount,
+    publishFilesIncludePostinstall: Array.isArray(pkg.files) && pkg.files.includes('scripts/postinstall.mjs'),
+  });
+  if (args.includes('--json')) console.log(JSON.stringify(report, null, 2));
+  else formatReleaseLines(report).forEach((l) => console.log(l));
+  if (!report.ready) process.exitCode = 1;
+}
+
+/**
+ * `atomsystem feedback --report <judgments.json> [--threshold=<n>] [--json]`
+ *
+ * Aggregates human approve/reject judgments (with reasons) into
+ * rule-improvement proposals. Proposals are reported, never auto-applied.
+ */
+export function handleFeedback() {
+  const reportIdx = args.indexOf('--report');
+  const file = reportIdx >= 0 ? args[reportIdx + 1] : undefined;
+  if (!file) {
+    console.error('\n❌ 사용법: npx atomsystem feedback --report <judgments.json> [--threshold=<n>] [--json]\n');
+    process.exitCode = 2;
+    return;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), file), 'utf-8'));
+  } catch {
+    console.error(`\n❌ 판정 파일을 읽을 수 없습니다: ${file}\n`);
+    process.exitCode = 2;
+    return;
+  }
+  const { judgments, errors } = parseJudgments(parsed);
+  if (errors.length > 0) {
+    errors.forEach((e) => console.error(`❌ ${e}`));
+    process.exitCode = 2;
+    return;
+  }
+  const thresholdArg = args.find((a) => a.startsWith('--threshold='));
+  const threshold = thresholdArg ? Number(thresholdArg.slice('--threshold='.length)) : undefined;
+  const report = summarizeJudgments(judgments, { threshold });
+  if (args.includes('--json')) console.log(JSON.stringify(report, null, 2));
+  else { console.log(''); formatJudgmentLines(report).forEach((l) => console.log(l)); console.log(''); }
+}

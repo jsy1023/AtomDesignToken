@@ -1,5 +1,7 @@
 'use client';
 import React, { useId, useState } from 'react';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
 export interface AccordionItem {
   id: string;
@@ -8,41 +10,67 @@ export interface AccordionItem {
   disabled?: boolean;
 }
 
-export interface AccordionProps {
+export interface AccordionProps extends DataAttrs {
   items: AccordionItem[];
   type?: 'single' | 'multiple';
   /** Item ids open on first render. In `single` mode only the first valid id opens. */
   defaultOpenIds?: string[];
+  /** Controlled open item ids. Omit for uncontrolled use (see defaultOpenIds). */
+  openIds?: string[];
+  /** Called with the next open ids whenever a trigger toggles an item. */
+  onOpenChange?: (openIds: string[]) => void;
+  /** Message shown when items is empty. Defaults to the locale list-empty string. */
+  emptyText?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
-export const Accordion: React.FC<AccordionProps> = ({
+export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(function Accordion({
   items,
   type = 'single',
   defaultOpenIds = [],
+  openIds: controlledOpenIds,
+  onOpenChange,
+  emptyText,
+  locale,
   className = '',
-}) => {
+  ...rest
+}, ref) {
   // Per-instance id base: two accordions with the same item ids on one page
   // must not share trigger/panel ids, or aria-controls points at the other
   // accordion's panel.
   const baseId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const [openIds, setOpenIds] = useState<string[]>(() => {
-    const valid = defaultOpenIds.filter((id) =>
+  const sanitize = (ids: string[]) => {
+    const valid = ids.filter((id) =>
       items.some((item) => item.id === id && !item.disabled),
     );
     return type === 'single' ? valid.slice(0, 1) : valid;
-  });
+  };
+  const [uncontrolledOpenIds, setUncontrolledOpenIds] = useState<string[]>(() =>
+    sanitize(defaultOpenIds),
+  );
+  const openIds =
+    controlledOpenIds !== undefined ? sanitize(controlledOpenIds) : uncontrolledOpenIds;
 
   const toggle = (id: string) => {
-    if (type === 'single') {
-      setOpenIds(openIds.includes(id) ? [] : [id]);
-    } else {
-      setOpenIds(openIds.includes(id) ? openIds.filter((item) => item !== id) : [...openIds, id]);
-    }
+    const next =
+      type === 'single'
+        ? openIds.includes(id)
+          ? []
+          : [id]
+        : openIds.includes(id)
+          ? openIds.filter((item) => item !== id)
+          : [...openIds, id];
+    if (controlledOpenIds === undefined) setUncontrolledOpenIds(next);
+    onOpenChange?.(next);
   };
 
   return (
-    <div className={`atom-accordion ${className}`}>
+    <div ref={ref} className={`atom-accordion ${className}`} {...pickDataAttrs(rest)}>
+      {items.length === 0 && (
+        <p className="atom-accordion-empty" role="status">{emptyText ?? atomLabels(locale).listEmpty}</p>
+      )}
       {items.map((item, index) => {
         const isOpen = openIds.includes(item.id);
         const triggerId = `${baseId}-trigger-${index}`;
@@ -83,4 +111,5 @@ export const Accordion: React.FC<AccordionProps> = ({
       })}
     </div>
   );
-};
+});
+Accordion.displayName = 'Accordion';

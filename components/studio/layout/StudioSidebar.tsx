@@ -4,6 +4,7 @@ import React from 'react';
 import { Button, Input } from '@/components/ui';
 import {
   Building2,
+  Cable,
   Component,
   FileCode,
   Layers,
@@ -87,6 +88,12 @@ export function StudioSidebar() {
             icon: FileCode,
             label: locale === 'ko' ? '코드' : 'Code Export',
             title: t('tabJson'),
+          },
+          {
+            id: 'gateway' as StudioTab,
+            icon: Cable,
+            label: t('tabGateway'),
+            title: t('tabGateway'),
           },
           {
             id: 'brand' as StudioTab,

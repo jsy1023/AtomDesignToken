@@ -14,6 +14,20 @@ describe('site flat audit fixes', () => {
     expect(read('components/Header.tsx')).not.toContain("g.id !== 'tokens'");
     expect(read('app/[locale]/page.tsx')).not.toContain("item.href !== '/tokens'");
   });
+  it('tokens/patterns pages are public (no LocalOnlyGuard) and version comes from ATOM_VERSION', () => {
+    for (const page of ['app/[locale]/tokens/page.tsx', 'app/[locale]/patterns/page.tsx']) {
+      expect(read(page)).not.toContain('LocalOnlyGuard');
+    }
+    const tokens = read('app/[locale]/tokens/page.tsx');
+    expect(tokens).toContain("from '@/lib/version'");
+    expect(tokens).not.toContain('v0.1.48');
+    expect(tokens).not.toContain("'0.14.2'");
+    // single source: lib/version.ts defines it, src/index.ts re-exports
+    expect(read('lib/version.ts')).toMatch(/export const ATOM_VERSION = '[^']+';/);
+    expect(read('src/index.ts')).toContain("export { ATOM_VERSION } from '../lib/version';");
+    const pkg = JSON.parse(read('package.json'));
+    expect(read('lib/version.ts')).toContain(`ATOM_VERSION = '${pkg.version}'`);
+  });
   it('no shadow utilities or stale counts on site surfaces', () => {
     const files = [...walk('app'), ...walk('components')];
     const offenders = files.filter((f) => /\bshadow-(xs|sm|md|lg|xl|2xl|inner)\b/.test(read(f)));

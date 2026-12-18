@@ -65,6 +65,11 @@ export interface StudioGuideCopy {
   figmaDescBefore: string;
   figmaDescMiddle: string;
   figmaDescAfter: string;
+  gatewayTitle: string;
+  gatewayDesc: string;
+  gatewayNodes: { label: string; desc: string }[];
+  mcpTitle: string;
+  mcpDesc: string;
   cliTableTitle: string;
   cliTableCommandHeader: string;
   cliTablePurposeHeader: string;
@@ -356,6 +361,44 @@ export function getStudioGuideCopy(locale: string): StudioGuideCopy {
     }),
     ...getLocalized(locale, {
       ko: {
+        gatewayTitle: '로컬 게이트웨이 구조',
+        gatewayDesc: '파일시스템 쓰기와 Figma 동기화는 로컬 스튜디오에서만 일어납니다. 이 웹은 공개 열람·체험·설치 안내 포털입니다.',
+        gatewayNodes: [
+          { label: 'Figma', desc: '등록된 컴포넌트 규칙대로 조립·동기화' },
+          { label: '로컬 스튜디오 (localhost:4000)', desc: 'SSOT 토큰·컴포넌트 편집과 저장' },
+          { label: '프로젝트 코드', desc: 'tokens.json · atom.manifest.json · components/ui' },
+          { label: 'AI 에이전트 (MCP)', desc: '같은 SSOT를 실시간 조회·검증·코드생성' },
+        ],
+        mcpTitle: 'AI 에이전트 연결 (.mcp.json)',
+        mcpDesc: '프로젝트 루트에 아래 .mcp.json을 두거나 npx atomsystem init --mcp 로 자동 생성하면, AI 에이전트가 스튜디오와 같은 최신 SSOT를 MCP로 읽습니다.',
+      },
+      en: {
+        gatewayTitle: 'Local Gateway Architecture',
+        gatewayDesc: 'Filesystem writes and Figma sync happen only in the local studio. This website is a public portal for browsing, trying, and install guidance.',
+        gatewayNodes: [
+          { label: 'Figma', desc: 'Assemble and sync by the registered component rules' },
+          { label: 'Local Studio (localhost:4000)', desc: 'Edit and save SSOT tokens and components' },
+          { label: 'Project Code', desc: 'tokens.json · atom.manifest.json · components/ui' },
+          { label: 'AI Agent (MCP)', desc: 'Read, validate, and generate from the same live SSOT' },
+        ],
+        mcpTitle: 'Connect an AI Agent (.mcp.json)',
+        mcpDesc: 'Put this .mcp.json in your project root, or generate it with npx atomsystem init --mcp, and your AI agent reads the same live SSOT as the studio over MCP.',
+      },
+      ja: {
+        gatewayTitle: 'ローカルゲートウェイ構成',
+        gatewayDesc: 'ファイル書き込みとFigma同期はローカルスタジオでのみ行われます。このWebは公開閲覧・体験・導入案内ポータルです。',
+        gatewayNodes: [
+          { label: 'Figma', desc: '登録コンポーネント規則で組み立て・同期' },
+          { label: 'ローカルスタジオ (localhost:4000)', desc: 'SSOTトークン・コンポーネントの編集と保存' },
+          { label: 'プロジェクトコード', desc: 'tokens.json · atom.manifest.json · components/ui' },
+          { label: 'AIエージェント (MCP)', desc: '同じSSOTをリアルタイム参照・検証・コード生成' },
+        ],
+        mcpTitle: 'AIエージェント接続 (.mcp.json)',
+        mcpDesc: 'プロジェクトルートにこの .mcp.json を置くか npx atomsystem init --mcp で生成すると、AIエージェントがスタジオと同じ最新SSOTをMCPで読みます。',
+      },
+    }),
+    ...getLocalized(locale, {
+      ko: {
         cliTableTitle: '함께 사용하는 CLI 명령어',
         cliTableCommandHeader: '명령어',
         cliTablePurposeHeader: '설명',
@@ -431,3 +474,19 @@ export function getStudioGuideCopy(locale: string): StudioGuideCopy {
     ],
   };
 }
+
+/** `.mcp.json` snippet shown on /studio — identical to what
+ * `npx atomsystem mcp --print-config` prints (src/mcp/tools.ts
+ * mcpConfigSnippet); tests/siteSearch.test.ts pins the two together. */
+export const mcpConfigSnippetText = JSON.stringify(
+  {
+    mcpServers: {
+      atomsystem: {
+        command: 'npx',
+        args: ['-y', 'atomsystem', 'mcp'],
+      },
+    },
+  },
+  null,
+  2,
+);

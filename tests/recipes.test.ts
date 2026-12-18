@@ -45,7 +45,7 @@ describe('purpose-first recipes', () => {
   });
 
   it('cli exposes recipe in help, flags and dispatch', () => {
-    const cli = fs.readFileSync(path.join(root, 'src/cli.ts'), 'utf-8');
+    const cli = [fs.readFileSync(path.join(root, 'src/cli.ts'), 'utf-8'), ...fs.readdirSync(path.join(root, 'src/commands')).map((f) => fs.readFileSync(path.join(root, 'src/commands', f), 'utf-8'))].join('\n');
     expect(cli).toContain("recipe [id] [--apply]");
     expect(cli).toContain("case 'recipe':");
     expect(cli).toContain("recipe: { bool: ['--apply'");

@@ -2,6 +2,9 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { nextEnabledNavIndex, useDialogFocus } from './keyboardNav';
+import { OverlayPortal } from './overlay';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
 export interface CommandItem {
   id: string;
@@ -13,32 +16,55 @@ export interface CommandItem {
   onSelect?: () => void;
 }
 
-export interface CommandPaletteProps {
+export interface CommandPaletteProps extends DataAttrs {
   items: CommandItem[];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   onSelect?: (item: CommandItem) => void;
   placeholder?: string;
   emptyText?: string;
+  /** Async command loading: shows the loading row instead of no-results. */
+  loading?: boolean;
+  /** Loading row text. Defaults to the locale command-loading string. */
+  loadingText?: string;
+  /** Backdrop click closes. Default true. */
+  closeOnBackdrop?: boolean;
+  /** Escape closes. Default true. */
+  closeOnEscape?: boolean;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
 /** Cmd/Ctrl+K command palette: filter, arrow-key navigation, Enter to run, Esc to close. */
-export const CommandPalette: React.FC<CommandPaletteProps> = ({
+export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPaletteProps>(function CommandPalette({
   items,
   open: openProp,
   onOpenChange,
   onSelect,
-  placeholder = '명령 검색…',
-  emptyText = '결과가 없습니다',
+  placeholder,
+  emptyText,
+  loading,
+  loadingText,
+  closeOnBackdrop = true,
+  closeOnEscape = true,
+  locale,
   className = '',
-}) => {
+  ...rest
+}, forwardedRef) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = openProp ?? internalOpen;
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
+  // The panel doubles as the focus-trap node, so the forwarded ref
+  // merges into the same node instead of replacing the internal one.
+  const setPanelNode = (el: HTMLDivElement | null) => {
+    setPanelRef(el);
+    if (typeof forwardedRef === 'function') forwardedRef(el);
+    else if (forwardedRef) forwardedRef.current = el;
+  };
   // Instance-scoped ids: two palettes on one page must not share
   // listbox/option ids, or aria-controls/activedescendant point at the
   // other palette's list.
@@ -73,7 +99,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   }, [openProp]);
   // aria-modal dialog: trap Tab inside, close on Escape, restore focus
   // to whatever opened the palette (previously focus fell to <body>).
-  useDialogFocus(panelRef, open, close);
+  useDialogFocus(panelRef, open, close, closeOnEscape);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -108,7 +134,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   };
 
   const onInputKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
+    if (e.key === 'Escape' && closeOnEscape) { e.preventDefault(); setOpen(false); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       setActive(nextEnabledNavIndex(e.key, activeIndex, filtered.map((i) => !!i.disabled)) ?? activeIndex);
@@ -120,13 +146,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   let lastGroup: string | undefined;
   return (
-    <div className="atom-command-palette-backdrop" onClick={() => setOpen(false)}>
+    <OverlayPortal>
+    <div className="atom-command-palette-backdrop" onClick={closeOnBackdrop ? () => setOpen(false) : undefined}>
       <div
-        ref={panelRef}
+        ref={setPanelNode}
+        {...pickDataAttrs(rest)}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="명령 팔레트"
+        aria-label={atomLabels(locale).commandPalette}
         data-component="command-palette"
         className={`atom-command-palette ${className}`}
         onClick={(e) => e.stopPropagation()}
@@ -134,17 +162,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         <input
           ref={inputRef}
           className="atom-command-palette-input"
+          autoComplete="off"
           role="combobox"
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={activeIndex >= 0 ? optionId(filtered[activeIndex].id) : undefined}
-          placeholder={placeholder}
+          placeholder={placeholder ?? atomLabels(locale).commandPlaceholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onInputKey}
         />
-        <ul id={listId} role="listbox" className="atom-command-palette-list">
-          {filtered.length === 0 && <li className="atom-command-palette-empty">{emptyText}</li>}
+        <ul id={listId} role="listbox" className="atom-command-palette-list" aria-busy={loading || undefined}>
+          {loading && <li className="atom-command-palette-loading" role="status">{loadingText ?? atomLabels(locale).commandLoading}</li>}
+          {!loading && filtered.length === 0 && <li className="atom-command-palette-empty">{emptyText ?? atomLabels(locale).commandEmpty}</li>}
           {filtered.map((item, i) => {
             const groupHeader = item.group && item.group !== lastGroup ? item.group : null;
             lastGroup = item.group;
@@ -173,7 +203,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </ul>
       </div>
     </div>
+    </OverlayPortal>
   );
-};
+});
 
 CommandPalette.displayName = 'CommandPalette';

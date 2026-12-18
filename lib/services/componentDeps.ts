@@ -74,7 +74,7 @@ export const COMPONENT_DEPS: Record<string, string[]> = {
 };
 
 /** Non-component sibling modules copied alongside when imported. */
-export const SUPPORT_MODULES = ['keyboardNav.ts'];
+export const SUPPORT_MODULES = ['keyboardNav.ts', 'formReset.ts', 'fieldFocus.ts', 'overlay.ts', 'labels.ts', 'dataAttrs.ts', 'linkAttrs.ts'];
 
 export const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
   'realtime-chart': { file: 'RealtimeChartBlock.tsx', deps: ['card', 'button'] },

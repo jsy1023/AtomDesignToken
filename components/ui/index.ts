@@ -42,3 +42,4 @@ export * from './Rating';
 export * from './ToggleGroup';
 export * from './Combobox';
 export * from './CommandPalette';
+export { atomLabels, type AtomLocale, type AtomLabels } from './labels';

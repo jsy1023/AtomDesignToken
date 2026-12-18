@@ -1,14 +1,22 @@
 'use client';
 
 import React from 'react';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
-export interface PaginationProps {
+export interface PaginationProps extends DataAttrs {
   /** Controlled page. Omit for uncontrolled use (clicks update internal state). */
   currentPage?: number;
   /** Page shown first when uncontrolled. */
   defaultPage?: number;
   totalPages: number;
   onPageChange?: (page: number) => void;
+  /** Landmark name override — name each pagination when a screen has
+      two (top/bottom) so a screen reader can tell them apart.
+      Defaults to the locale pagination string. */
+  'aria-label'?: string;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
   className?: string;
 }
 
@@ -42,13 +50,18 @@ export function paginationItems(currentPage: number, totalPages: number): Pagina
   return items;
 }
 
-export const Pagination: React.FC<PaginationProps> = ({
+export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(function Pagination({
   currentPage,
   defaultPage = 1,
   totalPages,
   onPageChange,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  locale,
   className = '',
-}) => {
+  ...rest
+}, ref) {
+  const labels = atomLabels(locale);
   const total = Number.isFinite(totalPages) ? Math.max(Math.floor(totalPages), 1) : 1;
   // Uncontrolled fallback: generated screens and live previews render
   // <Pagination totalPages={5} /> with no state wiring; without internal
@@ -63,15 +76,15 @@ export const Pagination: React.FC<PaginationProps> = ({
   };
 
   return (
-    <nav className={`atom-pagination ${className}`} aria-label="페이지 네비게이션">
+    <nav ref={ref} className={`atom-pagination ${className}`} aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.pagination)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
       <button
         type="button"
         disabled={current <= 1}
         onClick={() => goTo(current - 1)}
         className="atom-pagination-btn"
-        aria-label="이전 페이지"
+        aria-label={labels.prevPage}
       >
-        &lt; 이전
+        &lt; {labels.prev}
       </button>
       {items.map((item, i) =>
         item === 'ellipsis' ? (
@@ -85,7 +98,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             onClick={() => goTo(item)}
             className={`atom-pagination-btn ${item === current ? 'atom-pagination-active' : ''}`}
             aria-current={item === current ? 'page' : undefined}
-            aria-label={`${item} 페이지`}
+            aria-label={labels.pageLabel(item)}
           >
             {item}
           </button>
@@ -96,10 +109,11 @@ export const Pagination: React.FC<PaginationProps> = ({
         disabled={current >= total}
         onClick={() => goTo(current + 1)}
         className="atom-pagination-btn"
-        aria-label="다음 페이지"
+        aria-label={labels.nextPage}
       >
-        다음 &gt;
+        {labels.next} &gt;
       </button>
     </nav>
   );
-};
+});
+Pagination.displayName = 'Pagination';

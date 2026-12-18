@@ -32,7 +32,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui';
-import { getStudioGuideCopy } from '@/lib/data/studioGuideCopy';
+import { getStudioGuideCopy, mcpConfigSnippetText } from '@/lib/data/studioGuideCopy';
 
 export function StudioGuideView() {
   const locale = useLocale();
@@ -281,6 +281,44 @@ export function StudioGuideView() {
             <code className="font-mono text-xs">localhost:4000</code>
             {copy.figmaDescAfter}
           </p>
+        </Card>
+      </section>
+
+      {/* Local gateway: Figma <-> Studio <-> Code <-> MCP */}
+      <section className="space-y-5" data-testid="studio-gateway">
+        <div className="space-y-1.5">
+          <h2 className="text-xl sm:text-2xl font-bold text-(--text-primary)">{copy.gatewayTitle}</h2>
+          <p className="text-xs sm:text-sm text-(--text-secondary)">{copy.gatewayDesc}</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {copy.gatewayNodes.map((node) => (
+            <Card key={node.label} className="p-5 space-y-2 bg-(--bg-primary) border border-(--border-subtle)">
+              <div className="text-sm font-bold text-(--text-primary)">{node.label}</div>
+              <p className="text-xs text-(--text-secondary) leading-relaxed">{node.desc}</p>
+            </Card>
+          ))}
+        </div>
+        <h3 className="text-base font-bold text-(--text-primary)">{copy.mcpTitle}</h3>
+        <Card className="overflow-hidden border border-(--border-subtle) bg-(--bg-primary)">
+          <div className="px-4 py-2.5 bg-(--bg-secondary)/60 border-b border-(--border-subtle) flex items-center justify-between text-xs font-mono text-(--text-secondary)">
+            <span>.mcp.json</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="mcp-config-copy"
+              onClick={() => handleCopy(mcpConfigSnippetText, 'mcp-config')}
+              className="h-auto py-1 px-2 text-xs"
+            >
+              {copiedId === 'mcp-config' ? (
+                <Check className="w-3.5 h-3.5 mr-1 text-(--atom-color-success)" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 mr-1" />
+              )}
+              <span>{copiedId === 'mcp-config' ? copy.copiedLabel : copy.copyLabel}</span>
+            </Button>
+          </div>
+          <div className="px-4 pt-3 text-xs sm:text-sm text-(--text-secondary)">{copy.mcpDesc}</div>
+          <CodeHighlight code={mcpConfigSnippetText} language="json" className="p-4 text-xs font-mono" />
         </Card>
       </section>
 

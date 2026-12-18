@@ -1,8 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Info, CheckCircle2, AlertTriangle, AlertCircle, X } from 'lucide-react';
 import { Button } from './Button';
+import { OverlayPortal } from './overlay';
+import { atomLabels, type AtomLocale } from './labels';
+import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
 type ComponentInteractiveStatus =
   | 'default'
@@ -37,6 +40,8 @@ export interface ToastProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   status?: ComponentInteractiveStatus;
   /** Live region politeness. Defaults: danger/warning=assertive, others=polite. */
   live?: 'polite' | 'assertive' | 'off';
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 /** Auto-dismiss delay for `duration`, or null when it must stay open. */
@@ -55,7 +60,7 @@ const defaultIcons: Record<ToastVariant, React.ReactNode> = {
   action: <Info className="atom-u-w-5 atom-u-h-5 atom-u-text-accent-primary atom-u-shrink-0" />,
 };
 
-export const Toast: React.FC<ToastProps> = ({
+export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(function Toast({
   variant = 'info',
   title,
   description,
@@ -71,10 +76,11 @@ export const Toast: React.FC<ToastProps> = ({
   value,
   status = 'default',
   live,
+  locale,
   className = '',
   style,
   ...props
-}) => {
+}, ref) {
   const [visible, setVisible] = useState(isOpen);
 
   useEffect(() => {
@@ -107,6 +113,7 @@ export const Toast: React.FC<ToastProps> = ({
 
   const content = (
     <div
+      ref={ref}
       role={liveMode === 'off' ? undefined : liveMode === 'assertive' ? 'alert' : 'status'}
       aria-live={liveMode === 'off' ? undefined : liveMode}
       aria-atomic="true"
@@ -151,16 +158,16 @@ export const Toast: React.FC<ToastProps> = ({
         </div>
       )}
 
-      {showCloseButton && onClose && (
+      {showCloseButton && (
         <div className="atom-u-shrink-0 atom-u-mr-1 atom-u-mt-1">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
               setVisible(false);
-              onClose();
+              onClose?.();
             }}
-            aria-label="알림 닫기"
+            aria-label={atomLabels(locale).notificationClose}
             className="atom-u-p-1 atom-u-h-auto atom-u-w-auto atom-u-text-inherit atom-u-opacity-70 atom-u-hover-opacity-100"
           >
             <X className="atom-u-w-4 atom-u-h-4" />
@@ -175,6 +182,123 @@ export const Toast: React.FC<ToastProps> = ({
   }
 
   return content;
-};
+});
 
 Toast.displayName = 'Toast';
+
+/**
+ * Imperative toast API: call toast(...) from anywhere (event handlers,
+ * fetch callbacks) and mount <Toaster /> once near the app root.
+ * The declarative <Toast> above stays fully supported.
+ */
+export interface ToastOptions {
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  variant?: ToastVariant;
+  /** Auto-dismiss delay in ms. Default 4000; 0 keeps it until dismissed. */
+  duration?: number;
+  action?: ToastAction;
+}
+
+export interface QueuedToast extends ToastOptions {
+  id: number;
+}
+
+let nextToastId = 1;
+let toastQueue: QueuedToast[] = [];
+const toastListeners = new Set<() => void>();
+
+function emitToasts() {
+  for (const listener of toastListeners) listener();
+}
+
+export function subscribeToasts(listener: () => void): () => void {
+  toastListeners.add(listener);
+  return () => { toastListeners.delete(listener); };
+}
+
+export function getToastSnapshot(): QueuedToast[] {
+  return toastQueue;
+}
+
+export function dismissToast(id: number): void {
+  const next = toastQueue.filter((item) => item.id !== id);
+  if (next.length === toastQueue.length) return;
+  toastQueue = next;
+  emitToasts();
+}
+
+function pushToast(options: ToastOptions): number {
+  const id = nextToastId++;
+  toastQueue = [...toastQueue, { duration: 4000, ...options, id }];
+  emitToasts();
+  return id;
+}
+
+type ToastInput = string | ToastOptions;
+
+function normalizeToastInput(input: ToastInput, variant?: ToastVariant): ToastOptions {
+  const options = typeof input === 'string' ? { title: input } : input;
+  return variant ? { ...options, variant } : options;
+}
+
+export const toast = Object.assign(
+  (input: ToastInput): number => pushToast(normalizeToastInput(input)),
+  {
+    info: (input: ToastInput): number => pushToast(normalizeToastInput(input, 'info')),
+    success: (input: ToastInput): number => pushToast(normalizeToastInput(input, 'success')),
+    warning: (input: ToastInput): number => pushToast(normalizeToastInput(input, 'warning')),
+    danger: (input: ToastInput): number => pushToast(normalizeToastInput(input, 'danger')),
+    dismiss: dismissToast,
+  },
+);
+
+export type ToasterPosition = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+
+export interface ToasterProps extends DataAttrs {
+  position?: ToasterPosition;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
+
+  /** How many toasts show at once; the rest wait in queue. Default 5. */
+  maxVisible?: number;
+  className?: string;
+}
+
+/**
+ * Renders the imperative toast queue in a portal region above dialogs
+ * (z-index in .atom-toaster). Queued toasts beyond maxVisible render
+ * as earlier ones dismiss, so their auto-dismiss timers start when
+ * they actually become visible.
+ */
+export const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(function Toaster({
+  position = 'bottom-right',
+  locale,
+  maxVisible = 5,
+  className = '',
+  ...rest
+}, ref) {
+  const items = useSyncExternalStore(subscribeToasts, getToastSnapshot, getToastSnapshot);
+  const visible = items.slice(0, Math.max(1, maxVisible));
+  if (visible.length === 0) return null;
+  return (
+    <OverlayPortal>
+      <div ref={ref} {...pickDataAttrs(rest)} className={`atom-toaster atom-toaster--${position} ${className}`.trim()}>
+        {visible.map((item) => (
+          <Toast
+            key={item.id}
+            variant={item.variant}
+            title={item.title}
+            description={item.description}
+            duration={item.duration}
+            action={item.action}
+            locale={locale}
+            onClose={() => dismissToast(item.id)}
+          />
+        ))}
+      </div>
+    </OverlayPortal>
+  );
+});
+
+Toaster.displayName = 'Toaster';

@@ -29,6 +29,12 @@
   border-color: var(--atom-destructive);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
 }
+/* Group controls (Switch/Rating/ToggleGroup) stack their message under
+   the control instead of beside it. */
+.atom-switch-group, .atom-toggle-group-wrap { display: inline-flex; flex-direction: column; }
+.atom-field-help { display: block; margin-top: var(--atom-space-1, 0.25rem); }
+.atom-rating-wrap { flex-wrap: wrap; }
+.atom-rating-wrap .atom-field-error, .atom-rating-wrap .atom-field-help { flex-basis: 100%; }
 /* Shared invalid border for field controls that show an error message
    (Textarea, Select, Combobox): same danger treatment as Input. */
 .atom-field-invalid {
@@ -104,6 +110,14 @@
 .atom-select-trigger:disabled {
   color: var(--atom-text-muted);
   cursor: not-allowed;
+}
+/* readOnly is not disabled: full-strength colors, only the cursor says
+   the value cannot change. */
+.atom-select-trigger[aria-readonly="true"],
+.atom-switch[aria-readonly="true"],
+.atom-checkbox[aria-readonly="true"],
+.atom-slider-input[aria-readonly="true"] {
+  cursor: default;
 }
 
 
@@ -227,11 +241,11 @@
 .atom-checkbox-row { display: flex; align-items: flex-start; gap: 0.625rem; user-select: none; }
 .atom-checkbox-wrap { position: relative; display: flex; align-items: center; justify-content: center; margin-top: 0.125rem; }
 .atom-checkbox { appearance: none; width: 1rem; height: 1rem; border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-strong); background: var(--atom-bg-primary); transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s; cursor: pointer; }
-.atom-checkbox:checked { background: var(--atom-color-primary); border-color: var(--atom-color-primary); }
+.atom-checkbox:checked, .atom-checkbox:indeterminate, .atom-checkbox[aria-checked="mixed"] { background: var(--atom-color-primary); border-color: var(--atom-color-primary); }
 .atom-checkbox:focus { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--atom-color-primary) 30%, transparent); }
 .atom-checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
 .atom-checkbox-check { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; color: var(--atom-text-on-primary); opacity: 0; transition: opacity 0.15s; }
-.atom-checkbox:checked + .atom-checkbox-check { opacity: 1; }
+.atom-checkbox:checked + .atom-checkbox-check, .atom-checkbox:indeterminate + .atom-checkbox-check { opacity: 1; }
 .atom-checkbox-text { display: flex; flex-direction: column; gap: 0.125rem; line-height: 1; }
 .atom-checkbox-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-checkbox-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
