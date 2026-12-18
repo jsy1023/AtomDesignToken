@@ -55,7 +55,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           VERSION=$(node -p "require('./package.json').version")
-          git add package.json src/index.ts src/cli.ts tokens/ atom.design.md atom.uxPattern.md presets/ components/ui/
+          git add package.json lib/version.ts src/index.ts src/cli.ts tokens/ atom.design.md atom.uxPattern.md atom.manifest.json AGENTS.md CLAUDE.md GEMINI.md .cursorrules presets/ components/ui/
           git commit -m "chore(release): v${VERSION} [skip ci]" || echo "No changes to commit"
           git tag "v${VERSION}" || echo "Tag already exists"
           git push origin main --tags
