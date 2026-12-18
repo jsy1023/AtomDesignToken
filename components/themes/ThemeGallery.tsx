@@ -71,7 +71,7 @@ function ThemePreview({ theme, sampleTitle, sampleBody, sampleAction }: {
             className="text-xs font-semibold px-3 py-1.5"
             style={{
               backgroundColor: c.primary,
-              // WCAG relative-luminance pick (#ffffff vs #111111), never
+              // WCAG relative-luminance pick (white vs near-black), never
               // the page background: light primaries need dark text.
               color: onPrimaryColor(c.primary),
               borderRadius: theme.borderRadius,
