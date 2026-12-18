@@ -1891,6 +1891,16 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
           borderRadius: '--atom-radius-full',
         },
       },
+      {
+        id: 'warning',
+        name: '주의 진행 바 (Warning)',
+        description: '주의 상태 황색 진행 바',
+        tokenBindings: {
+          background: '--atom-palette-gray-200',
+          fillColor: '--atom-palette-amber-700',
+          borderRadius: '--atom-radius-full',
+        },
+      },
     ],
   },
 
