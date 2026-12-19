@@ -29,34 +29,34 @@ export function BlocksSidebar({ activeId }: BlocksSidebarProps) {
   });
 
   return (
-    <aside className="w-64 border-r border-(--border-subtle) bg-(--bg-primary) p-4 flex flex-col shrink-0 h-full overflow-y-auto">
+    <aside className="atom-u-w-64 atom-u-border-r atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-p-4 atom-u-flex atom-u-flex-col atom-u-shrink-0 atom-u-h-full atom-u-overflow-y-auto">
       {/* 1. Header & Search */}
-      <div className="mb-4 space-y-2">
-        <div className="flex items-center justify-between">
+      <div className="atom-u-mb-4 atom-u-space-y-2">
+        <div className="atom-u-flex atom-u-items-center atom-u-justify-between">
           <Link
             href="/blocks"
-            className="flex items-center gap-1.5 text-xs font-semibold text-(--text-primary) hover:text-(--accent-primary) transition-colors"
+            className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-text-xs atom-u-font-semibold atom-u-text-text-primary atom-u-hover-text-accent-primary atom-u-transition-colors"
           >
-            <Layers className="w-3.5 h-3.5" />
+            <Layers className="atom-u-w-3-5 atom-u-h-3-5" />
             <span>{locale === 'en' ? 'Design Blocks' : locale === 'ja' ? 'デザインブロック' : '디자인 블록 카탈로그'}</span>
           </Link>
-          <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-(--radius-sm) bg-(--bg-secondary) text-(--text-secondary) border border-(--border-subtle)">
+          <span className="atom-u-font-mono atom-u-text-11px atom-u-px-1-5 atom-u-py-0-5 atom-u-rounded-radius-sm atom-u-bg-bg-secondary atom-u-text-text-secondary atom-u-border atom-u-border-border-subtle">
             {BLOCKS_COLLECTION.length}
           </span>
         </div>
 
         <Input
           type="text"
-          leftIcon={<Search className="w-3.5 h-3.5 text-(--text-secondary)" />}
+          leftIcon={<Search className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-text-secondary" />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={locale === 'en' ? 'Search blocks...' : locale === 'ja' ? 'ブロック検索...' : '블록 검색...'}
-          className="text-xs py-1.5 h-auto"
+          className="atom-u-text-xs atom-u-py-1-5 atom-u-h-auto"
         />
       </div>
 
       {/* 2. Block List by Category using SideMenu */}
-      <SideMenu variant="default" size="sm" className="space-y-3">
+      <SideMenu variant="default" size="sm" className="atom-u-space-y-3">
         {BLOCK_CATEGORIES.filter((cat) => cat.id !== 'all').map((cat) => {
           const categoryBlocks = filteredBlocks.filter((b) => b.category === cat.id);
           if (categoryBlocks.length === 0) return null;
@@ -66,14 +66,14 @@ export function BlocksSidebar({ activeId }: BlocksSidebarProps) {
               {categoryBlocks.map((block) => {
                 const isActive = activeId === block.id;
                 return (
-                  <Link key={block.id} href={`/blocks/${block.id}`} className="no-underline block">
+                  <Link key={block.id} href={`/blocks/${block.id}`} className="atom-u-no-underline atom-u-block">
                     <SideMenuItem
                       active={isActive}
                       label={block.title}
                       badge={
                         <ChevronRight
-                          className={`w-3 h-3 shrink-0 ${
-                            isActive ? 'text-white' : 'opacity-40'
+                          className={`atom-u-w-3 atom-u-h-3 atom-u-shrink-0 ${
+                            isActive ? 'atom-u-text-white' : 'atom-u-opacity-40'
                           }`}
                         />
                       }

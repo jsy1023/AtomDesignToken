@@ -1,0 +1,127 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "Onboarding wizard: stepper with progress, profile step form and back/next actions. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+    "id": "onboarding-wizard",
+    "layout": {
+        "gapToken": "--atom-space-4",
+        "paddingToken": "--atom-space-6"
+    },
+    "name": "Onboarding Wizard (온보딩 마법사)",
+    "root": {
+        "children": [
+            {
+                "component": "stepper",
+                "props": {
+                    "componentType": "default-type",
+                    "variant": "default",
+                    "items": "welcome:환영, profile:프로필, preferences:환경설정, done:완료",
+                    "current": 1
+                }
+            },
+            {
+                "component": "progress",
+                "props": {
+                    "componentType": "default-type",
+                    "variant": "default",
+                    "value": 50,
+                    "max": 100,
+                    "showValue": true,
+                    "aria-label": "온보딩 진행률"
+                }
+            },
+            {
+                "children": [
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "2 / 4 단계",
+                            "componentType": "solid",
+                            "variant": "active"
+                        }
+                    },
+                    {
+                        "component": "input",
+                        "props": {
+                            "componentType": "outlined",
+                            "variant": "standard",
+                            "label": "이름",
+                            "placeholder": "이름을 입력하세요",
+                            "name": "name",
+                            "autoComplete": "name",
+                            "required": true
+                        }
+                    },
+                    {
+                        "component": "select",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "default",
+                            "label": "언어",
+                            "placeholder": "언어를 선택하세요",
+                            "name": "language",
+                            "options": "ko:한국어, ja:日本語, en:English",
+                            "required": true
+                        }
+                    },
+                    {
+                        "component": "checkbox",
+                        "props": {
+                            "children": "이용약관에 동의합니다",
+                            "componentType": "default-type",
+                            "variant": "default",
+                            "name": "terms",
+                            "required": true
+                        }
+                    },
+                    {
+                        "component": "separator",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "horizontal"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "이전",
+                            "componentType": "outline",
+                            "size": "md",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "다음",
+                            "componentType": "solid",
+                            "size": "md",
+                            "variant": "primary",
+                            "buttonType": "submit"
+                        },
+                        "tokenRefs": [
+                            "--atom-color-primary",
+                            "--atom-radius-md"
+                        ]
+                    }
+                ],
+                "component": "card",
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            }
+        ],
+        "component": "container",
+        "layout": {
+            "gapToken": "--atom-space-4"
+        },
+        "props": {
+            "componentType": "centered",
+            "variant": "standard"
+        }
+    }
+}

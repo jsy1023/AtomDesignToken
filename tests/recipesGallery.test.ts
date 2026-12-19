@@ -26,10 +26,10 @@ function keys(obj: unknown, prefix = ''): string[] {
 }
 
 describe('Phase 2 /recipes gallery + plan playground', () => {
-  it('builds all 6 recipes from manifest template plans that still validate', () => {
+  it('builds all 10 recipes from manifest template plans that still validate', () => {
     const entries = buildRecipeGallery(manifest);
     expect(entries.map((e) => e.recipe.id)).toEqual(RECIPES.map((r) => r.id));
-    expect(entries).toHaveLength(6);
+    expect(entries).toHaveLength(10);
     for (const entry of entries) {
       const template = manifest.templates.find((t) => t.id === entry.recipe.templateId);
       expect(template, entry.recipe.id).toBeTruthy();

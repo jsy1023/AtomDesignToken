@@ -1,3 +1,4 @@
+import { ATOM_VERSION } from '../version';
 import { ComponentTokenLayer } from './ComponentTokens';
 import { PaletteTokenLayer } from './PaletteTokens';
 import { ThemeTokenLayer } from './ThemeTokens';
@@ -96,7 +97,7 @@ export class AtomTokenSystem {
         options?.baseDocument?.registrySchema ||
         'https://system.atomground.com/schemas/studio-registry.schema.json',
       name: options?.baseDocument?.name || 'AtomDesignToken System',
-      version: registry.version || options?.baseDocument?.version || '0.14.2',
+      version: registry.version || options?.baseDocument?.version || ATOM_VERSION,
       updatedAt: registry.updatedAt || new Date().toISOString(),
       ...(brand ? { brand } : {}),
       palette: paletteTree,
@@ -133,7 +134,7 @@ export class AtomTokenSystem {
       $schema:
         this.document.registrySchema ||
         'https://system.atomground.com/schemas/studio-registry.schema.json',
-      version: this.document.version || '0.14.2',
+      version: this.document.version || ATOM_VERSION,
       updatedAt: this.document.updatedAt || new Date().toISOString(),
       activeThemeId: this.theme.activeThemeId,
       statusTokens,

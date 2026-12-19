@@ -244,3 +244,149 @@ describe('refactor engine v2: raw HTML migration hints', () => {
     expect(report.matches.filter((m) => m.type === 'raw-html')).toEqual([]);
   });
 });
+
+describe('refactor engine: comments are not hardcoding', () => {
+  it('ignores hex/classes/raw tags inside line, block, JSX, CSS and HTML comments; --fix leaves them untouched', () => {
+    const tmp = makeTempDir();
+    const targetFile = path.join(tmp, 'Commented.tsx');
+    const content = [
+      '// brand was #3182f6, text-blue-500, p-[16px] before tokens',
+      '/* multi',
+      '   line #111111 <button> comment */',
+      'export const A = () => <div>{/* <input /> #eaeaea */}</div>;',
+      'export const url = "https://example.com/a"; export const c = "#3182f6"; // was #111111',
+      'export const tpl = `see https://example.com // not a comment #666666`;',
+    ].join('\n');
+    fs.writeFileSync(targetFile, content, 'utf-8');
+    fs.writeFileSync(
+      path.join(tmp, 'styles.css'),
+      '/* was #3182f6 */\n.x { color: #111111; }\n',
+      'utf-8',
+    );
+    fs.writeFileSync(
+      path.join(tmp, 'page.html'),
+      '<!-- <button> #3182f6 -->\n<p style="color:#111111">x</p>\n',
+      'utf-8',
+    );
+
+    const report = scanAndRefactorDirectory(tmp, {
+      fix: true,
+      suggest: true,
+      tokensDoc: TOKENS_DOC,
+      rawHtmlHints: true,
+    });
+
+    // Only the three real violations: the #3182f6 after the URL string,
+    // the #666666 inside a template literal, and the CSS/HTML #111111s.
+    expect(report.matches.map((m) => m.original).sort()).toEqual([
+      '#111111', '#111111', '#3182f6', '#666666',
+    ]);
+    const updated = fs.readFileSync(targetFile, 'utf-8');
+    expect(updated).toContain('// brand was #3182f6, text-blue-500, p-[16px] before tokens');
+    expect(updated).toContain('line #111111 <button> comment */');
+    expect(updated).toContain('{/* <input /> #eaeaea */}');
+    expect(updated).toContain('export const c = "var(--accent-primary)"; // was #111111');
+    expect(updated).toContain('not a comment var(--text-secondary)`;');
+    expect(fs.readFileSync(path.join(tmp, 'styles.css'), 'utf-8')).toContain(
+      '/* was #3182f6 */\n.x { color: var(--text-primary); }',
+    );
+    expect(fs.readFileSync(path.join(tmp, 'page.html'), 'utf-8')).toContain(
+      '<!-- <button> #3182f6 -->',
+    );
+  });
+});
+
+describe('refactor engine: token fallbacks and data files are not hardcoding', () => {
+  it('skips var() fallbacks, color-mix ingredients and HTML entities; --fix leaves them untouched', () => {
+    const tmp = makeTempDir();
+    const css = [
+      '.a { color: var(--atom-color-success, #047857); }',
+      '.b { border-color: color-mix(in srgb, var(--atom-color-primary) 88%, #000000); }',
+      '.c { color: var(--atom-text-primary, #111111); }',
+      '.d { color: #047857; }',
+    ].join('\n');
+    fs.writeFileSync(path.join(tmp, 'styles.css'), css, 'utf-8');
+    fs.writeFileSync(
+      path.join(tmp, 'escape.ts'),
+      "export const esc = (t: string) => t.replace(/{/g, '&#123;').replace(/}/g, '&#125;');\n",
+      'utf-8',
+    );
+
+    const report = scanAndRefactorDirectory(tmp, {
+      fix: true,
+      suggest: true,
+      tokensDoc: TOKENS_DOC,
+    });
+
+    // Only the bare #047857 in .d is real hardcoding.
+    expect(report.matches.map((m) => m.original)).toEqual(['#047857']);
+    const updated = fs.readFileSync(path.join(tmp, 'styles.css'), 'utf-8');
+    expect(updated).toContain('var(--atom-color-success, #047857)');
+    expect(updated).toContain('color-mix(in srgb, var(--atom-color-primary) 88%, #000000)');
+    expect(updated).toContain('var(--atom-text-primary, #111111)');
+    expect(updated).toContain('.d { color: var(--atom-color-success); }');
+  });
+
+  it('exempts components/ui raw tags even when the scan root is components/ itself', () => {
+    const tmp = makeTempDir();
+    fs.mkdirSync(path.join(tmp, 'components/ui'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'components/blocks'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmp, 'components/ui/Input.tsx'),
+      'export const Input = () => <input />;\n',
+      'utf-8',
+    );
+    fs.writeFileSync(
+      path.join(tmp, 'components/blocks/Card.tsx'),
+      'export const Card = () => <button>확인</button>;\n',
+      'utf-8',
+    );
+    // The CLI scans app/components/css/lib as separate roots, so the ui
+    // exemption must not depend on the root being the project root.
+    const report = scanAndRefactorDirectory(path.join(tmp, 'components'), { rawHtmlHints: true });
+    expect(report.matches.filter((m) => m.type === 'raw-html').map((m) => m.original)).toEqual([
+      '<button>',
+    ]);
+    const blocks = scanAndRefactorDirectory(path.join(tmp, 'components/blocks'), { rawHtmlHints: true });
+    expect(blocks.matches.filter((m) => m.type === 'raw-html')).toHaveLength(1);
+  });
+
+  it('ignores token-data definition files that must keep raw hex values', () => {
+    const tmp = makeTempDir();
+    fs.writeFileSync(
+      path.join(tmp, 'componentTokens.ts'),
+      "export const M = [{ defaultValue: '#047857' }];\n",
+      'utf-8',
+    );
+    fs.writeFileSync(
+      path.join(tmp, 'themeEditorDefaults.ts'),
+      "export const D = { primary: '#3182f6' };\n",
+      'utf-8',
+    );
+    const report = scanAndRefactorDirectory(tmp, {
+      fix: true,
+      suggest: true,
+      tokensDoc: TOKENS_DOC,
+    });
+    expect(report.totalMatches).toBe(0);
+    expect(fs.readFileSync(path.join(tmp, 'componentTokens.ts'), 'utf-8')).toContain('#047857');
+    expect(fs.readFileSync(path.join(tmp, 'themeEditorDefaults.ts'), 'utf-8')).toContain('#3182f6');
+  });
+
+  it('reports no suggest matches in this repo: remaining raw hexes are color data, not styling', () => {
+    // Brand presets/swatches, sample token values, snippet/guide example
+    // strings, contrast endpoints and palette/theme generation defaults
+    // must keep raw hex values; each carries an atom-ignore reason.
+    // A match here means new hardcoded styling (fix it) or new color
+    // data (mark it with atom-ignore + reason) — and --fix must never
+    // rewrite data values into var() references.
+    const matches = ['app', 'components', 'css', 'lib'].flatMap(
+      (dir) =>
+        scanAndRefactorDirectory(path.join(process.cwd(), dir), {
+          suggest: true,
+          tokensDoc: TOKENS_DOC,
+        }).matches,
+    );
+    expect(matches.map((m) => `${m.file}:${m.line} ${m.original}`)).toEqual([]);
+  });
+});

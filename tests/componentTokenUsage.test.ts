@@ -38,8 +38,11 @@ describe('per-component token usage from manifest bindings', () => {
       0,
     );
     expect(usage.reduce((sum, c) => sum + c.bindingCount, 0)).toBe(manifestBindings);
+    // Binding-site tokens have usages; CSS-attributed core tokens are
+    // tokenRefs-only (no variant binding site) but still resolve.
+    expect(usage.every((c) => c.tokens.every((t) => t.value !== null))).toBe(true);
     expect(
-      usage.every((c) => c.tokens.every((t) => t.value !== null && t.usages.length > 0)),
+      usage.some((c) => c.tokens.some((t) => t.token === '--atom-bg-primary' && t.usages.length === 0)),
     ).toBe(true);
   });
 

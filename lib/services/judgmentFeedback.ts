@@ -8,6 +8,9 @@
 // proposals. It never edits rules by itself: proposals are for a human
 // (or a later, reviewed cycle) to apply.
 
+import fs from 'fs';
+import path from 'path';
+
 export type JudgmentDecision = 'approve' | 'reject';
 
 export interface Judgment {
@@ -24,6 +27,8 @@ export interface Judgment {
   errorCodes?: string[];
   /** Free-form note, kept verbatim for the human reviewer. */
   note?: string;
+  /** ISO timestamp stamped when appended to the project log. */
+  recordedAt?: string;
 }
 
 export interface JudgmentProposal {
@@ -196,6 +201,7 @@ export function parseJudgments(input: unknown): { judgments: Judgment[]; errors:
       tokens: strings(j.tokens),
       errorCodes: strings(j.errorCodes),
       note: typeof j.note === 'string' ? j.note : undefined,
+      recordedAt: typeof j.recordedAt === 'string' ? j.recordedAt : undefined,
     });
   });
   return { judgments, errors };
@@ -217,4 +223,104 @@ export function formatJudgmentLines(report: JudgmentReport): string[] {
     lines.push('규칙 개선 제안 없음 (반복되는 반려 신호가 임계값 미만)');
   }
   return lines;
+}
+
+// ---------------------------------------------------------------------------
+// Project-local judgment log (.atomsystem/judgments.json).
+//
+// The MCP tools and the local studio append human approve/reject
+// judgments here so the report aggregates real history instead of a
+// hand-written file. Writes are confined to the project root: a
+// symlinked .atomsystem directory or log file pointing outside the
+// project is refused, and a corrupted log is never overwritten —
+// history is the signal, losing it silently would break the loop.
+// ---------------------------------------------------------------------------
+
+export const JUDGMENT_LOG_RELATIVE_PATH = path.join('.atomsystem', 'judgments.json');
+
+export function judgmentLogPath(root: string): string {
+  return path.join(path.resolve(root), JUDGMENT_LOG_RELATIVE_PATH);
+}
+
+function assertLogInsideProject(root: string): string {
+  const resolvedRoot = path.resolve(root);
+  const logPath = judgmentLogPath(resolvedRoot);
+  const inside = (base: string, target: string) =>
+    target === base || target.startsWith(`${base}${path.sep}`);
+  let ancestor = logPath;
+  while (!fs.existsSync(ancestor) && ancestor !== resolvedRoot) {
+    ancestor = path.dirname(ancestor);
+  }
+  try {
+    const realRoot = fs.realpathSync(resolvedRoot);
+    const realAncestor = fs.realpathSync(ancestor);
+    if (!inside(realRoot, realAncestor)) {
+      throw new Error(
+        `판정 로그 경로가 심링크를 통해 프로젝트 밖을 가리킵니다: ${JUDGMENT_LOG_RELATIVE_PATH}`,
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('심링크')) throw err;
+    // Root missing/unreadable: the lexical path is already inside.
+  }
+  return logPath;
+}
+
+export interface JudgmentLog {
+  path: string;
+  exists: boolean;
+  judgments: Judgment[];
+  errors: string[];
+}
+
+export function readJudgmentLog(root: string): JudgmentLog {
+  const logPath = assertLogInsideProject(root);
+  if (!fs.existsSync(logPath)) {
+    return { path: logPath, exists: false, judgments: [], errors: [] };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(logPath, 'utf-8'));
+  } catch {
+    return {
+      path: logPath,
+      exists: true,
+      judgments: [],
+      errors: [`판정 로그가 유효한 JSON이 아닙니다: ${JUDGMENT_LOG_RELATIVE_PATH}`],
+    };
+  }
+  const { judgments, errors } = parseJudgments(parsed);
+  return { path: logPath, exists: true, judgments, errors };
+}
+
+/**
+ * Validate and append one judgment to the project log. Throws (writing
+ * nothing) on invalid input or a corrupted existing log.
+ */
+export function appendJudgment(
+  root: string,
+  input: unknown,
+): { path: string; judgment: Judgment; total: number } {
+  const { judgments: parsed, errors } = parseJudgments([input]);
+  if (errors.length > 0 || parsed.length !== 1) {
+    throw new Error(`판정 기록이 유효하지 않습니다: ${errors.join('; ') || '알 수 없는 오류'}`);
+  }
+  const log = readJudgmentLog(root);
+  if (log.errors.length > 0) {
+    throw new Error(
+      `기존 판정 로그를 읽을 수 없어 덮어쓰지 않습니다: ${log.errors.join('; ')}`,
+    );
+  }
+  const judgment: Judgment = {
+    ...parsed[0],
+    recordedAt: parsed[0].recordedAt ?? new Date().toISOString(),
+  };
+  const next = [...log.judgments, judgment];
+  fs.mkdirSync(path.dirname(log.path), { recursive: true });
+  // Re-check after mkdir: a pre-planted symlink must not redirect the write.
+  assertLogInsideProject(root);
+  const tmpPath = `${log.path}.tmp-${process.pid}`;
+  fs.writeFileSync(tmpPath, `${JSON.stringify(next, null, 2)}\n`, 'utf-8');
+  fs.renameSync(tmpPath, log.path);
+  return { path: log.path, judgment, total: next.length };
 }

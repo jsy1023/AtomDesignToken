@@ -128,6 +128,7 @@ export function SpacingDemo() {
       }
     ],
     relatedPatternIds: ['fintech-transfer', 'ecommerce-checkout'],
+    // atom-ignore-start: documented default values and the quoted HTML snippet are example color data, not styling
     propsSpec: [
       { name: 'color.brand.primary', type: 'color', defaultValue: 'var(--accent-primary)', description: '주요 행동 브랜드 색상' },
       { name: 'color.status.success', type: 'color', defaultValue: '#10b981', description: '긍정/완료 상태 색상' },
@@ -144,6 +145,7 @@ export function SpacingDemo() {
 <div style="background-color: var(--atom-status-danger); color: #fff; padding: 12px; border-radius: 8px;">
   Destructive (#ef4444)
 </div>`,
+    // atom-ignore-end
     reactSnippet: `export function ColorStatusDemo() {
   return (
     <div className="atom-u-grid atom-u-grid-cols-2 atom-u-gap-3">
@@ -160,17 +162,16 @@ export function SpacingDemo() {
     name: '폰트 & 타이포그래피 (Font & Typography)',
     category: 'foundation',
     source: 'Swiss Modern Hierarchy',
-    description: '가독성과 시각적 위계를 보장하는 표준 타이포그래피 스케일 (Display, Heading, Body, Caption)',
+    description: '가독성과 시각적 위계를 보장하는 표준 타이포그래피 스케일 (Display, Title 1~3, Body 1~2)',
     callout: {
       type: 'tip',
       title: '스위스 모더니즘 타이포그래피 위계',
-      text: '정보의 중요도에 따라 Display > Heading 1~4 > Body 1~2 > Caption으로 명확한 시각적 사다리를 형성합니다. 모든 스케일은 폰트 크기, 행간, 자간, 굵기가 일체형으로 정밀 튜닝되어 있습니다.'
+      text: '정보의 중요도에 따라 Display > Title 1~3 > Body 1~2로 명확한 시각적 사다리를 형성합니다. 모든 스케일은 폰트 크기, 행간, 자간, 굵기가 일체형으로 정밀 튜닝되어 있습니다.'
     },
     useCases: [
       '화면의 최상단 강조를 위한 Display 및 Hero 타이틀',
-      '문서 구조와 정보 구획을 명확히 하는 계층형 H1 ~ H4 제목',
-      '본문 가독성을 위한 Body-1 (14px) / Body-2 (16px)',
-      '메타데이터, 타임스탬프, 부가 설명을 위한 Caption (12px)'
+      '문서 구조와 정보 구획을 명확히 하는 계층형 Title 1~3 제목',
+      '본문 가독성을 위한 Body-1 (14px) / 캡션·메타데이터용 Body-2 (12px)',
     ],
     usagePatterns: [
       '텍스트 크기, 행간(line-height), 굵기(font-weight)가 묶인 복합 토큰을 사용합니다.',
@@ -179,7 +180,7 @@ export function SpacingDemo() {
     ],
     dosAndDonts: [
       {
-        do: '시각적 위계(H1 > H2 > Body > Caption)에 따라 올바른 시맨틱 HTML 태그를 사용합니다.',
+        do: '시각적 위계(Display > Title > Body)에 따라 올바른 시맨틱 HTML 태그를 사용합니다.',
         dont: '모바일이나 좁은 공간이라고 해서 10px 이하의 극소 폰트를 남발하지 마세요.'
       },
       {
@@ -189,24 +190,25 @@ export function SpacingDemo() {
     ],
     relatedPatternIds: ['developer-docs', 'saas-dashboard'],
     propsSpec: [
-      { name: 'typography.font-display', type: 'font', defaultValue: '36px / 1.2 / 700', description: '대형 디스플레이 타이틀' },
-      { name: 'typography.font-heading-1', type: 'font', defaultValue: '24px / 1.3 / 700', description: 'H1 메인 제목' },
-      { name: 'typography.font-heading-2', type: 'font', defaultValue: '20px / 1.35 / 600', description: 'H2 섹션 제목' },
+      { name: 'typography.font-display', type: 'font', defaultValue: '36px / 1.25 / 800', description: '대형 디스플레이 타이틀' },
+      { name: 'typography.font-title-1', type: 'font', defaultValue: '28px / 1.3 / 700', description: '페이지 제목' },
+      { name: 'typography.font-title-2', type: 'font', defaultValue: '20px / 1.35 / 700', description: '섹션 제목' },
+      { name: 'typography.font-title-3', type: 'font', defaultValue: '16px / 1.4 / 600', description: '카드 제목' },
       { name: 'typography.font-body-1', type: 'font', defaultValue: '14px / 1.5 / 400', description: '표준 본문 텍스트 (14px)' },
-      { name: 'typography.font-caption-1', type: 'font', defaultValue: '12px / 1.4 / 400', description: '캡션 및 부가 메타데이터 (12px)' }
+      { name: 'typography.font-body-2', type: 'font', defaultValue: '12px / 1.5 / 500', description: '캡션 및 부가 메타데이터 (12px)' }
     ],
     htmlSnippet: `<!-- Typography Scale -->
-<h1 style="font: var(--atom-font-heading-1); color: var(--atom-text-primary);">Heading 1 (24px)</h1>
-<h2 style="font: var(--atom-font-heading-2); color: var(--atom-text-primary);">Heading 2 (20px)</h2>
+<h1 style="font: var(--atom-font-title-1); color: var(--atom-text-primary);">Title 1 (28px)</h1>
+<h2 style="font: var(--atom-font-title-2); color: var(--atom-text-primary);">Title 2 (20px)</h2>
 <p style="font: var(--atom-font-body-1); color: var(--atom-text-secondary);">Body Text (14px)</p>
-<span style="font: var(--atom-font-caption-1); color: var(--atom-text-muted);">Caption (12px)</span>`,
+<span style="font: var(--atom-font-body-2); color: var(--atom-text-muted);">Caption (12px)</span>`,
     reactSnippet: `export function TypographyDemo() {
   return (
     <div className="atom-u-space-y-3">
-      <h1 className="atom-u-text-2xl atom-u-font-bold atom-u-text-text-primary">Heading 1 (24px)</h1>
-      <h2 className="atom-u-text-xl atom-u-font-semibold atom-u-text-text-primary">Heading 2 (20px)</h2>
-      <p className="atom-u-text-sm atom-u-text-text-secondary atom-u-leading-relaxed">Body Text (14px)</p>
-      <span className="atom-u-text-xs atom-u-text-text-muted">Caption (12px)</span>
+      <h1 style={{ font: 'var(--atom-font-title-1)' }} className="atom-u-text-text-primary">Title 1 (28px)</h1>
+      <h2 style={{ font: 'var(--atom-font-title-2)' }} className="atom-u-text-text-primary">Title 2 (20px)</h2>
+      <p style={{ font: 'var(--atom-font-body-1)' }} className="atom-u-text-text-secondary">Body Text (14px)</p>
+      <span style={{ font: 'var(--atom-font-body-2)' }} className="atom-u-text-text-muted">Caption (12px)</span>
     </div>
   );
 }`
@@ -262,7 +264,10 @@ export function SpacingDemo() {
       { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '클릭 차단 및 불투명도 축소' },
       { name: 'href', type: 'string', defaultValue: '-', description: '지정 시 버튼 스타일의 링크(<a>)로 렌더링되는 이동 CTA. disabled/loading이면 href가 빠져 이동·포커스 불가' },
       { name: 'target', type: "'_self' | '_blank' | '_parent' | '_top'", defaultValue: '-', description: '링크 대상. _blank는 rel에 noopener noreferrer 자동 병합' },
-      { name: 'rel', type: 'string', defaultValue: '-', description: '링크 rel. _blank 안전 토큰과 병합됨' }
+      { name: 'rel', type: 'string', defaultValue: '-', description: '링크 rel. _blank 안전 토큰과 병합됨' },
+      { name: 'download', type: 'boolean | string', defaultValue: '-', description: '이동 대신 파일 다운로드 (문자열이면 저장 파일명, href 필요)' },
+      { name: 'name', type: 'string', defaultValue: '-', description: '제출 버튼 이름 — value와 쌍으로 제출되어 저장/임시저장 같은 제출 버튼을 서버에서 구분' },
+      { name: 'value', type: 'string', defaultValue: '-', description: '제출 버튼 값 — name과 쌍으로 제출 (name 없이 지정 불가)' }
     ],
     htmlSnippet: `<!-- 1. 계층별 (Hierarchy) -->
 <button class="atom-btn atom-btn-primary">Primary (1계층)</button>
@@ -356,7 +361,8 @@ export function ButtonDemo() {
       { name: 'error', type: 'string', defaultValue: 'undefined', description: '에러 메시지 및 레드 테두리 상태 표시' },
       { name: 'helperText', type: 'string', defaultValue: 'undefined', description: '입력 필드 하단 보조 설명 텍스트' },
       { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '값이 있을 때 필드 안 지우기(×) 버튼 표시 (텍스트 계열 타입)' },
-      { name: 'passwordToggle', type: 'boolean', defaultValue: 'false', description: 'type="password" 필드에 비밀번호 보기/숨기기 버튼 표시 (라벨 언어는 locale)' }
+      { name: 'passwordToggle', type: 'boolean', defaultValue: 'false', description: 'type="password" 필드에 비밀번호 보기/숨기기 버튼 표시 (라벨 언어는 locale)' },
+      { name: 'maxLength', type: 'number', defaultValue: 'undefined', description: '최대 글자수 — 텍스트 계열 타입에서 "n / max자" 카운터 표시 (aria-describedby 연결)' }
     ],
     htmlSnippet: `<div class="atom-field">
   <label class="atom-field-label">이메일 주소</label>
@@ -643,7 +649,9 @@ export function AlertDemo() {
     relatedPatternIds: ['saas-dashboard', 'flight-booking', 'developer-docs'],
     propsSpec: [
       { name: 'defaultValue', type: 'string', defaultValue: 'undefined', description: '초기 활성화 탭 식별값' },
-      { name: 'onChange', type: '(tab: string) => void', defaultValue: 'undefined', description: '탭 전환 시 콜백' }
+      { name: 'onChange', type: '(tab: string) => void', defaultValue: 'undefined', description: '탭 전환 시 콜백' },
+      { name: 'TabsTrigger.href', type: 'string', defaultValue: 'undefined', description: '페이지 이동 탭은 앵커로 렌더링(가운데 클릭·링크 복사), 비활성 시 href 제거' },
+      { name: 'TabsTrigger.target', type: 'string', defaultValue: 'undefined', description: '_blank 시 noopener noreferrer 자동 병합' }
     ],
     htmlSnippet: `<div class="atom-tabs">
   <button class="atom-tabs-trigger atom-tabs-trigger-active">계정 설정</button>
@@ -698,6 +706,13 @@ export function TabsDemo() {
     relatedPatternIds: ['saas-dashboard', 'chat-support', 'developer-docs'],
     propsSpec: [
       { name: 'variant', type: "'primary' | 'success' | 'warning' | 'destructive' | 'neutral'", defaultValue: "'neutral'", description: '배지 색상 스타일' },
+      { name: 'href', type: 'string', defaultValue: '', description: '링크 배지(태그/주제 칩 이동): <a>로 렌더링' },
+      { name: 'target', type: 'string', defaultValue: '', description: '링크 target (_blank는 noopener noreferrer 자동 병합)' },
+      { name: 'rel', type: 'string', defaultValue: '', description: '링크 rel' },
+      { name: 'download', type: 'boolean | string', defaultValue: '-', description: '이동 대신 파일 다운로드 (문자열이면 저장 파일명, href 필요)' },
+      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '비활성 배지: 링크 이동 차단+aria-disabled' },
+      { name: 'onRemove', type: '() => void', defaultValue: '-', description: '제거 칩: 라벨 뒤 × 버튼 렌더링 (href와 함께면 앵커 옆에 배치)' },
+      { name: 'removeLabel', type: 'string', defaultValue: '-', description: '제거 버튼 aria-label (기본: "{라벨} 제거")' },
     ],
     htmlSnippet: `<span class="atom-badge atom-badge-primary">NEW</span>
 <span class="atom-badge atom-badge-success">활성</span>
@@ -750,6 +765,7 @@ export function BadgeDemo() {
       { name: 'href', type: 'string', defaultValue: '', description: '상세 페이지로 이동하는 링크 카드(<a> 렌더, interactive 자동)' },
       { name: 'target', type: 'string', defaultValue: '', description: '링크 target (_blank는 rel noopener noreferrer 자동 병합)' },
       { name: 'rel', type: 'string', defaultValue: '', description: '링크 rel' },
+      { name: 'download', type: 'boolean | string', defaultValue: '-', description: '이동 대신 파일 다운로드 (문자열이면 저장 파일명, href 필요)' },
       { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '이동·활성화 불가 (aria-disabled, 탭 순서 제외)' }
     ],
     htmlSnippet: `<div class="atom-card atom-card-interactive">
@@ -958,7 +974,8 @@ export function CalendarDemo() {
       { name: 'value', type: 'string', defaultValue: "''", description: '현재 선택된 옵션의 고유 식별 값' },
       { name: 'placeholder', type: 'string', defaultValue: "'선택하세요'", description: '미선택 상태의 안내 문구' },
       { name: 'onChange', type: '(value: string) => void', defaultValue: 'undefined', description: '옵션 선택 변경 시 이벤트 핸들러' },
-      { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '선택값이 있을 때 지우기(×) 버튼 표시 — 빈 상태(placeholder)로 복귀, onChange(\'\') 발생' }
+      { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '선택값이 있을 때 지우기(×) 버튼 표시 — 빈 상태(placeholder)로 복귀, onChange(\'\') 발생' },
+      { name: 'loading', type: 'boolean', defaultValue: 'false', description: '토큰 목록 조회 중 — 트리거 aria-busy, 팝오버에 빈 메시지 대신 로딩 행 표시' }
     ],
     htmlSnippet: `<div class="atom-select">
   <button class="atom-select-trigger" aria-haspopup="listbox">
@@ -1301,7 +1318,12 @@ export function SliderDemo() {
       { name: 'alt', type: 'string', defaultValue: "''", description: '사용자 이름/대체 텍스트' },
       { name: 'fallback', type: 'string', defaultValue: "''", description: '대체 이니셜 (예: 김민수 -> KM)' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: '아바타 크기' },
-      { name: 'status', type: "'online' | 'offline' | 'busy'", defaultValue: 'undefined', description: '접속 상태 표시' }
+      { name: 'status', type: "'online' | 'offline' | 'busy'", defaultValue: 'undefined', description: '접속 상태 표시' },
+      { name: 'href', type: 'string', defaultValue: '', description: '링크 아바타(프로필 이동): <a>로 렌더링' },
+      { name: 'target', type: 'string', defaultValue: '', description: '링크 target (_blank는 noopener noreferrer 자동 병합)' },
+      { name: 'rel', type: 'string', defaultValue: '', description: '링크 rel' },
+      { name: 'download', type: 'boolean | string', defaultValue: '-', description: '이동 대신 파일 다운로드 (문자열이면 저장 파일명, href 필요)' },
+      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '비활성 아바타: 링크 이동 차단+aria-disabled' }
     ],
     htmlSnippet: `<div class="atom-avatar atom-avatar-md">
   <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb" alt="이지은" class="atom-avatar-img" />
@@ -1981,7 +2003,7 @@ export function ExampleNav() {
       },
       {
         do: '상승이나 위험 같은 비즈니스 의미가 담긴 차트는 variant="success" 또는 variant="danger"를 활용하십시오.',
-        dont: '하드코딩된 HEX 컬러(var(--accent-primary), #10b981)를 차트에 인라인으로 직접 작성하지 마십시오.'
+        dont: '하드코딩된 HEX 컬러(var(--accent-primary), #10b981)를 차트에 인라인으로 직접 작성하지 마십시오.' // atom-ignore: quoted anti-pattern example in guidance text
       }
     ],
     relatedPatternIds: ['dashboard-analytics', 'metric-stat-card'],
@@ -2045,7 +2067,7 @@ export function ExampleChart() {
       },
       {
         do: '모바일 환경에서 필터나 옵션 시트를 제공할 때는 placement="bottom"을 활용하십시오.',
-        dont: '인라인 하드코딩된 HEX 컬러(#ffffff, #000000)를 쓰지 말고 W3C DTCG 시맨틱 토큰(var(--bg-primary))을 사용하십시오.'
+        dont: '인라인 하드코딩된 HEX 컬러(#ffffff, #000000)를 쓰지 말고 W3C DTCG 시맨틱 토큰(var(--bg-primary))을 사용하십시오.' // atom-ignore: quoted anti-pattern example in guidance text
       }
     ],
     relatedPatternIds: ['navigation-drawer', 'detail-inspector-panel'],

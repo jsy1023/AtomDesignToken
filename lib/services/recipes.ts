@@ -65,6 +65,38 @@ export const RECIPES: Recipe[] = [
     templateId: 'mobile-detail-form',
     aliases: ['모바일상세', '모바일 상세', 'mobile-detail-form', 'mobile-form'],
   },
+  {
+    id: 'ai-chat',
+    title: 'AI 채팅 화면',
+    goal: '대화 메시지와 추천 질문, 입력창이 있는 AI 채팅 화면을 만든다',
+    when: '챗봇·AI 어시스턴트 화면을 시작할 때',
+    templateId: 'ai-chat',
+    aliases: ['ai채팅', 'ai 채팅', '챗봇', 'chat'],
+  },
+  {
+    id: 'onboarding-wizard',
+    title: '온보딩 마법사',
+    goal: '단계 표시와 진행률, 단계별 입력 폼이 있는 온보딩 화면을 만든다',
+    when: '가입 직후 단계별 설정 흐름을 시작할 때',
+    templateId: 'onboarding-wizard',
+    aliases: ['온보딩', '마법사', 'wizard', 'onboarding'],
+  },
+  {
+    id: 'pricing',
+    title: '요금제 화면',
+    goal: '결제 주기 전환과 요금제 카드 비교가 있는 요금제 화면을 만든다',
+    when: '구독 요금제·플랜 비교 화면을 시작할 때',
+    templateId: 'pricing',
+    aliases: ['요금제', '가격', '플랜', 'plans'],
+  },
+  {
+    id: 'search-results',
+    title: '검색 결과 화면',
+    goal: '검색 입력과 필터, 결과 목록, 빈 상태 복구 안내가 있는 검색 화면을 만든다',
+    when: '검색·필터링 결과 화면을 시작할 때',
+    templateId: 'search-results',
+    aliases: ['검색결과', '검색 결과', '검색', 'search'],
+  },
 ];
 
 function normalize(value: string): string {

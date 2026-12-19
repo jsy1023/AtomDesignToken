@@ -24,6 +24,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   /** Link target (e.g. '_blank' for external docs). _blank adds rel="noopener noreferrer". */
   target?: string;
   rel?: string;
+  /** Download the linked file instead of navigating; a string sets the saved filename. Requires href. */
+  download?: boolean | string;
+  /** Submit-button name: submitted as name=value so 저장/임시저장
+   * buttons can be told apart server-side. Dropped on link buttons. */
+  name?: string;
+  /** Submit-button value paired with name. Dropped on link buttons. */
+  value?: string;
   paddingX?: string;
   paddingY?: string;
 }
@@ -48,6 +55,7 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
       href,
       target,
       rel,
+      download,
       disabled,
       className = '',
       style,
@@ -102,6 +110,7 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
           href={isActuallyDisabled ? undefined : href}
           target={isActuallyDisabled ? undefined : target}
           rel={isActuallyDisabled ? undefined : safeLinkRel(target, rel)}
+          download={isActuallyDisabled ? undefined : download}
           tabIndex={isActuallyDisabled ? -1 : (callerTabIndex as number | undefined)}
           onClick={isActuallyDisabled ? (event) => event.preventDefault() : (callerOnClick as React.MouseEventHandler<HTMLAnchorElement> | undefined)}
           data-component="button"

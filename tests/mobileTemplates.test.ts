@@ -29,11 +29,15 @@ describe('template examples', () => {
       manifest.templates.map((t: any) => [t.id, t])
     );
     expect([...byId.keys()].sort()).toEqual([
+      'ai-chat',
       'dashboard',
       'list-detail',
       'login',
       'mobile-detail-form',
       'mobile-list',
+      'onboarding-wizard',
+      'pricing',
+      'search-results',
       'settings',
     ]);
     expect(byId.get('login').componentRefs).toEqual(

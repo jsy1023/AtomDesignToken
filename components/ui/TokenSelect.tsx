@@ -35,6 +35,12 @@ export interface TokenSelectProps extends DataAttrs {
   placeholder?: string;
   /** Message shown when no token matches. Defaults to the locale token-empty string (with its hint). */
   emptyText?: string;
+  /** Tokens are being fetched: the trigger is aria-busy and the open
+      popover shows a loading row instead of the empty message, so a
+      slow load is not read as "no tokens". */
+  loading?: boolean;
+  /** Popover row shown while loading. Defaults to the locale string. */
+  loadingText?: string;
   label?: string;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'outlined' | 'filled' | 'subtle';
@@ -92,6 +98,8 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
   form,
   placeholder,
   emptyText,
+  loading,
+  loadingText,
   label,
   size = 'md',
   variant = 'outlined',
@@ -328,6 +336,7 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
         role="combobox"
         {...pickDataAttrs(rest)}
         aria-expanded={isOpen}
+        aria-busy={loading || undefined}
         aria-haspopup="listbox"
         aria-controls={listboxId}
         aria-label={ariaLabel || (label || ariaLabelledBy ? undefined : effectivePlaceholder)}
@@ -394,6 +403,7 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
         <div
           id={listboxId}
           role="listbox"
+          aria-busy={loading || undefined}
           className="atom-u-absolute atom-u-top-full atom-u-left-0 atom-u-right-0 atom-u-z-50 atom-u-mt-1 atom-u-min-w-280px atom-u-max-w-420px atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 atom-u-duration-100 atom-u-flex atom-u-flex-col"
           style={{ maxHeight: '340px' }}
         >
@@ -479,10 +489,16 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
             {filteredOptions.length === 0 ? (
               <div className="atom-u-p-4 atom-u-text-center atom-u-text-xs atom-u-text-text-muted atom-u-flex atom-u-flex-col atom-u-items-center atom-u-justify-center atom-u-gap-1">
                 <Search className="atom-u-w-4 atom-u-h-4 atom-u-opacity-40 atom-u-mb-1" />
+                {loading ? (
+                  <span className="atom-token-select-loading" role="status">{loadingText ?? labels.optionsLoading}</span>
+                ) : (
                 <span>{emptyText ?? labels.tokenEmpty}</span>
+                )}
+                {!loading && (
                 <span className="atom-u-text-10px atom-u-opacity-70">
                   {labels.tokenEmptyHint}
                 </span>
+                )}
               </div>
             ) : (
               filteredOptions.map((opt, index) => {

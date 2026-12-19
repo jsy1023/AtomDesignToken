@@ -58,6 +58,7 @@ export interface AtomLabels {
   clearInput: string;
   clearSelection: string;
   clearDate: string;
+  removeChip: (label: string) => string;
   showPassword: string;
   hidePassword: string;
   all: string;
@@ -87,6 +88,7 @@ export interface AtomLabels {
   fontDefaultSuffix: string;
   breadcrumb: string;
   bottomNav: string;
+  badgeCount: (badge: string) => string;
   avatarAlt: string;
   chartLoading: string;
   chartEmpty: string;
@@ -150,6 +152,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     clearInput: '입력 지우기',
     clearSelection: '선택 지우기',
     clearDate: '날짜 지우기',
+    removeChip: (label) => (label ? `${label} 제거` : '제거'),
     showPassword: '비밀번호 보기',
     hidePassword: '비밀번호 숨기기',
     all: '전체',
@@ -179,6 +182,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '(기본)',
     breadcrumb: '탐색 경로',
     bottomNav: '하단 탐색',
+    badgeCount: (badge) => (/^\d+$/.test(badge) ? `새 알림 ${badge}개` : badge),
     avatarAlt: '아바타',
     chartLoading: '차트 불러오는 중…',
     chartEmpty: '차트 데이터가 없습니다',
@@ -235,6 +239,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     clearInput: 'Clear input',
     clearSelection: 'Clear selection',
     clearDate: 'Clear date',
+    removeChip: (label) => (label ? `Remove ${label}` : 'Remove'),
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     all: 'All',
@@ -264,6 +269,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '(default)',
     breadcrumb: 'Breadcrumb',
     bottomNav: 'Bottom navigation',
+    badgeCount: (badge) => (/^\d+$/.test(badge) ? `${badge} new notifications` : badge),
     avatarAlt: 'Avatar',
     chartLoading: 'Loading chart…',
     chartEmpty: 'No chart data available',
@@ -320,6 +326,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     clearInput: '入力をクリア',
     clearSelection: '選択をクリア',
     clearDate: '日付をクリア',
+    removeChip: (label) => (label ? `${label}を削除` : '削除'),
     showPassword: 'パスワードを表示',
     hidePassword: 'パスワードを隠す',
     all: 'すべて',
@@ -349,6 +356,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '（デフォルト）',
     breadcrumb: 'パンくずリスト',
     bottomNav: '下部ナビゲーション',
+    badgeCount: (badge) => (/^\d+$/.test(badge) ? `新着${badge}件` : badge),
     avatarAlt: 'アバター',
     chartLoading: 'チャートを読み込み中…',
     chartEmpty: 'チャートデータがありません',

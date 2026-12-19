@@ -80,17 +80,32 @@ comes from variant/type/status props and token references.
   choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
   segment uses the label as its value); malformed or duplicate values
   are rejected, and `plan --code` emits the real options array. The
-  same spelling carries `items` for accordion/command-palette
-  (`"edit:수정, delete:삭제"`, id:label), bottom-nav and dropdown-menu
+  same spelling carries `items` for accordion
+  (`"edit:수정, delete:삭제"`, id:label), command-palette
+  (`"settings:설정:/settings, theme:테마 전환"`, id:label with an
+  optional href so page-jump commands are real links), bottom-nav and dropdown-menu
   (`"home:홈:/, search:검색:/search"`, id:label with an optional third
-  href segment so tabs and account-menu items are real links) and
+  href segment so tabs and account-menu items are real links; a
+  bottom-nav label may carry an unread-count badge in brackets,
+  `"alerts:알림[3]:/alerts"`, empty brackets rejected), stepper
+  (`"cart:장바구니:/cart, pay:결제:/pay, done:완료"`, id:label with an
+  optional href so done steps link back to earlier pages; slash children
+  stay the label-only spelling) and
   breadcrumb (`"홈:/, 프로필"`,
-  label:href). A `disabled:` segment
+  label:href). Tree takes `data` as comma-separated paths
+  (`"src:/src > lib:/src/lib, README"`); a segment may carry
+  `label:/href` so explorer/docs nodes are real links (the colon only
+  starts an href when what follows looks like one, so labels like
+  `"회의 12:30"` keep their meaning), and node ids stay label paths for
+  `selectedId`. A `disabled:` segment
   prefix (`"home:홈, disabled:search:검색"`) marks that item/option
   disabled everywhere except breadcrumb, which rejects it. Tabs labels
   are slash-separated children (`"전체 / 진행 중 / disabled:완료"`); the
   same `disabled:` prefix marks a tab unavailable, generated code opens
-  on the first enabled tab, and an all-disabled tablist is rejected. Calendar
+  on the first enabled tab, and an all-disabled tablist is rejected. A
+  trailing bracket carries a tab href (`"프로필[/settings/profile] /
+  보안[/settings/security]"`) so settings/account tabs are real links;
+  an empty bracket is rejected and a disabled link tab drops its href. Calendar
   dates are real `YYYY-MM-DD` strings: `selected`, `min` and `max` name
   one day each and `disabledDates` is a comma list of unavailable days
   (`"2026-12-13,2026-12-14"`); an inverted range or a selected day the
@@ -137,14 +152,30 @@ comes from variant/type/status props and token references.
   to return a filter to the empty state) and `passwordToggle` (show/hide on
   `inputType: "password"`); `passwordToggle` on a non-password type and
   `clearable` on a non-text-like input type (file, date, …) are rejected.
-  A navigation CTA is `button` with `href` (plus optional `target`/`rel`);
+  A navigation CTA is `button` with `href` (plus optional `target`/`rel`/`download` — `download: true` saves the linked file, a string sets the filename; `button`/`card`/`badge`/`avatar` all accept it and it requires `href`);
   it renders an anchor with button styling, `_blank` merges
   `noopener noreferrer`, and combining `href` with a submit/reset
-  `buttonType`, `name`, or `form` — or `target`/`rel` without `href` —
-  is rejected. A navigation card is `card` with `href` (plus optional
+  `buttonType`, `name`, `value`, or `form` — or `target`/`rel` without `href` —
+  is rejected. A submit button distinguishes itself with the
+  `name`/`value` pair (`"name": "action", "value": "draft"` submits
+  `action=draft`, so 저장/임시저장 buttons differ server-side);
+  `value` without `name` is rejected. A navigation card is `card` with `href` (plus optional
   `target`/`rel`/`disabled`); it renders an anchor with card styling
   instead of a dead surface, and `target`/`rel` without `href` is
-  rejected the same way. Link pagination is `pagination` with
+  rejected the same way. A tag/topic chip is `badge` with `href` (plus
+  optional `target`/`rel`/`disabled`); it renders an anchor with badge
+  styling, `_blank` merges `noopener noreferrer`, a disabled badge drops
+  its href, and `target`/`rel` without `href` is rejected the same way.
+  A filter chip is `badge` with `removable: true` (plus optional
+  `removeLabel`/`locale` naming the × button; React codegen emits an
+  `onRemove` stub to wire to filter state, HTML emits the button beside
+  the label — or beside the anchor when `href` is also set, never nested
+  inside it); `removeLabel` without `removable` is rejected.
+  A profile avatar is `avatar` with `href` (plus optional
+  `target`/`rel`/`disabled`); it renders an anchor with avatar styling,
+  `_blank` merges `noopener noreferrer`, a disabled avatar drops its
+  href, and `target`/`rel` without `href` is rejected the same way.
+  Link pagination is `pagination` with
   `pageHrefTemplate` (e.g. `"/posts?page={page}"`); prev/page/next
   render as real anchors (React `getPageHref`, HTML hrefs with the page
   number substituted, boundary prev/next as disabled href-less

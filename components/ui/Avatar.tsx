@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { safeLinkRel } from './linkAttrs';
 
 export interface AvatarProps extends DataAttrs {
   src?: string;
@@ -11,16 +12,35 @@ export interface AvatarProps extends DataAttrs {
   status?: 'online' | 'offline' | 'busy';
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
+  /** Profile navigation (comment author → profile page): renders an <a>
+   * with avatar styling instead of a div, so middle-click,
+   * open-in-new-tab and copy-link work and assistive tech announces a
+   * link. Disabled links drop href and leave the tab order. */
+  href?: string;
+  /** Link target (e.g. '_blank' for external pages). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
+  /** Download the linked file instead of navigating; a string sets the saved filename. Requires href. */
+  download?: boolean | string;
+  /** Inert avatar: no navigation, aria-disabled for assistive tech. */
+  disabled?: boolean;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement | HTMLDivElement>;
   className?: string;
 }
 
-export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(function Avatar({
+export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, AvatarProps>(function Avatar({
   src,
   alt: altProp,
   fallback,
   size = 'md',
   status,
   locale,
+  href,
+  target,
+  rel,
+  download,
+  disabled = false,
+  onClick,
   className = '',
   ...rest
 }, ref) {
@@ -31,8 +51,9 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(function Ava
   const alt = altProp ?? atomLabels(locale).avatarAlt;
   const showImage = Boolean(src) && errorSrc !== src;
 
-  return (
-    <div ref={ref} className={`atom-avatar atom-avatar-${size} ${className}`} {...pickDataAttrs(rest)}>
+  const inner = (
+    <>
+
       {showImage ? (
         <img
           src={src}
@@ -52,6 +73,36 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(function Ava
           aria-label={atomLabels(locale)[status]}
         />
       )}
+    </>
+  );
+  const avatarClassName = `atom-avatar atom-avatar-${size} ${className}`;
+  if (href !== undefined) {
+    return (
+      <a
+        ref={ref as React.Ref<HTMLAnchorElement>}
+        href={disabled ? undefined : href}
+        target={disabled ? undefined : target}
+        rel={disabled ? undefined : safeLinkRel(target, rel)}
+        download={disabled ? undefined : download}
+        className={avatarClassName}
+        tabIndex={disabled ? -1 : undefined}
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? (e) => e.preventDefault() : (onClick as React.MouseEventHandler<HTMLAnchorElement> | undefined)}
+        {...pickDataAttrs(rest)}
+      >
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <div
+      ref={ref as React.Ref<HTMLDivElement>}
+      className={avatarClassName}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : (onClick as React.MouseEventHandler<HTMLDivElement> | undefined)}
+      {...pickDataAttrs(rest)}
+    >
+      {inner}
     </div>
   );
 });

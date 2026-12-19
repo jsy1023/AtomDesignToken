@@ -11,6 +11,7 @@ const READMES = ['README.md', 'README.ko.md', 'README.ja.md'];
 // refactor --suggest flag must be documented in every language.
 const SPRINT4_TERMS = [
   'apply_theme', 'install_components', 'run_doctor', 'dryRun',
+  'record_judgment', 'get_feedback_report',
   'build_screen_from_recipe', 'audit_and_fix_hardcoding', 'switch_project_theme',
   'prompts/list', 'prompts/get', 'refactor --suggest', 'Delta-E',
 ];

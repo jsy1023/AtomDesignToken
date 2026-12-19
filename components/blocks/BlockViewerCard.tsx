@@ -43,45 +43,45 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
   const getViewportMaxWidth = () => {
     switch (viewport) {
       case 'mobile':
-        return 'max-w-[390px]';
+        return 'atom-u-max-w-390px';
       case 'tablet':
-        return 'max-w-[768px]';
+        return 'atom-u-max-w-768px';
       default:
-        return 'max-w-full';
+        return 'atom-u-max-w-full';
     }
   };
 
   return (
     <Card
       id={block.id}
-      className="scroll-mt-20 overflow-hidden"
+      className="atom-u-scroll-mt-20 atom-u-overflow-hidden"
     >
       {/* 1. Block Toolbar */}
-      <div className="px-5 py-3 border-b border-(--border-subtle) bg-(--bg-secondary)/40 flex flex-wrap items-center justify-between gap-3">
+      <div className="atom-u-px-5 atom-u-py-3 atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-secondary-40 atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-justify-between atom-u-gap-3">
         {/* Left: ID & Title */}
-        <div className="flex items-center gap-3">
-          <Badge variant="neutral" className="font-mono text-xs">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-3">
+          <Badge variant="neutral" className="atom-u-font-mono atom-u-text-xs">
             {block.id}
           </Badge>
-          <h2 className="text-sm font-semibold text-(--text-primary)">
+          <h2 className="atom-u-text-sm atom-u-font-semibold atom-u-text-text-primary">
             {block.title}
           </h2>
         </div>
 
         {/* Right Toolbar */}
-        <div className="flex items-center gap-2">
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
           {/* Viewport Resizer */}
           {activeTab === 'preview' && (
-            <div className="hidden sm:flex items-center gap-0.5 bg-(--bg-primary) p-0.5 rounded border border-(--border-subtle)">
+            <div className="atom-u-hidden atom-u-sm-flex atom-u-items-center atom-u-gap-0-5 atom-u-bg-bg-primary atom-u-p-0-5 atom-u-rounded atom-u-border atom-u-border-border-subtle">
               <Button
                 variant={viewport === 'desktop' ? 'primary' : 'ghost'}
                 size="sm"
                 isIconOnly
                 onClick={() => setViewport('desktop')}
                 title="Desktop 100%"
-                className="p-1 h-auto"
+                className="atom-u-p-1 atom-u-h-auto"
               >
-                <Monitor className="w-3.5 h-3.5" />
+                <Monitor className="atom-u-w-3-5 atom-u-h-3-5" />
               </Button>
               <Button
                 variant={viewport === 'tablet' ? 'primary' : 'ghost'}
@@ -89,9 +89,9 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
                 isIconOnly
                 onClick={() => setViewport('tablet')}
                 title="Tablet 768px"
-                className="p-1 h-auto"
+                className="atom-u-p-1 atom-u-h-auto"
               >
-                <Tablet className="w-3.5 h-3.5" />
+                <Tablet className="atom-u-w-3-5 atom-u-h-3-5" />
               </Button>
               <Button
                 variant={viewport === 'mobile' ? 'primary' : 'ghost'}
@@ -99,23 +99,23 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
                 isIconOnly
                 onClick={() => setViewport('mobile')}
                 title="Mobile 390px"
-                className="p-1 h-auto"
+                className="atom-u-p-1 atom-u-h-auto"
               >
-                <Smartphone className="w-3.5 h-3.5" />
+                <Smartphone className="atom-u-w-3-5 atom-u-h-3-5" />
               </Button>
             </div>
           )}
 
           {/* Preview / Code Tabs */}
-          <div className="flex items-center gap-1 bg-(--bg-primary) p-0.5 rounded border border-(--border-subtle)">
+          <div className="atom-u-flex atom-u-items-center atom-u-gap-1 atom-u-bg-bg-primary atom-u-p-0-5 atom-u-rounded atom-u-border atom-u-border-border-subtle">
             <Button
               variant={activeTab === 'preview' ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => setActiveTab('preview')}
               data-tab="preview"
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium h-auto"
+              className="atom-u-flex atom-u-items-center atom-u-gap-1 atom-u-px-2-5 atom-u-py-1 atom-u-text-xs atom-u-font-medium atom-u-h-auto"
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="atom-u-w-3-5 atom-u-h-3-5" />
               <span>Preview</span>
             </Button>
             <Button
@@ -123,9 +123,9 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
               size="sm"
               onClick={() => setActiveTab('react')}
               data-tab="react"
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium h-auto"
+              className="atom-u-flex atom-u-items-center atom-u-gap-1 atom-u-px-2-5 atom-u-py-1 atom-u-text-xs atom-u-font-medium atom-u-h-auto"
             >
-              <Code2 className="w-3.5 h-3.5" />
+              <Code2 className="atom-u-w-3-5 atom-u-h-3-5" />
               <span>React</span>
             </Button>
             <Button
@@ -133,9 +133,9 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
               size="sm"
               onClick={() => setActiveTab('html')}
               data-tab="html"
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium h-auto"
+              className="atom-u-flex atom-u-items-center atom-u-gap-1 atom-u-px-2-5 atom-u-py-1 atom-u-text-xs atom-u-font-medium atom-u-h-auto"
             >
-              <Code2 className="w-3.5 h-3.5" />
+              <Code2 className="atom-u-w-3-5 atom-u-h-3-5" />
               <span>HTML</span>
             </Button>
           </div>
@@ -146,9 +146,9 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
             size="sm"
             onClick={handleCopyCli}
             title={cliCommand}
-            className="hidden lg:flex items-center gap-1 text-xs font-mono"
+            className="atom-u-hidden atom-u-lg-flex atom-u-items-center atom-u-gap-1 atom-u-text-xs atom-u-font-mono"
           >
-            <Terminal className="w-3 h-3 text-(--text-primary)" />
+            <Terminal className="atom-u-w-3 atom-u-h-3 atom-u-text-text-primary" />
             <span>{copiedCli ? 'Copied' : cliCommand}</span>
           </Button>
 
@@ -161,16 +161,16 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
                 activeTab === 'html' ? block.codeSnippets.htmlCss : block.codeSnippets.react
               )
             }
-            className="flex items-center gap-1 text-xs font-medium"
+            className="atom-u-flex atom-u-items-center atom-u-gap-1 atom-u-text-xs atom-u-font-medium"
           >
             {copiedCode ? (
               <>
-                <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
-                <span className="text-(--atom-color-success) font-semibold">Copied</span>
+                <Check className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-color-success" />
+                <span className="atom-u-text-color-success atom-u-font-semibold">Copied</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-(--text-secondary)" />
+                <Copy className="atom-u-w-3-5 atom-u-h-3-5 atom-u-text-text-secondary" />
                 <span>Copy Code</span>
               </>
             )}
@@ -179,41 +179,41 @@ export function BlockViewerCard({ block, children }: BlockViewerCardProps) {
       </div>
 
       {/* 2. Main Viewport */}
-      <div className="p-4 sm:p-6 bg-(--bg-secondary)/30 flex justify-center items-center">
+      <div className="atom-u-p-4 atom-u-sm-p-6 atom-u-bg-bg-secondary-30 atom-u-flex atom-u-justify-center atom-u-items-center">
         {activeTab === 'preview' ? (
           <div
-            className={`w-full transition-all duration-300 mx-auto ${getViewportMaxWidth()} ${
+            className={`atom-u-w-full atom-u-transition-all atom-u-duration-300 atom-u-mx-auto ${getViewportMaxWidth()} ${
               viewport !== 'desktop'
-                ? 'border border-(--border-strong) rounded-lg p-2 bg-(--bg-primary)'
+                ? 'atom-u-border atom-u-border-border-strong atom-u-rounded-lg atom-u-p-2 atom-u-bg-bg-primary'
                 : ''
             }`}
           >
             {children}
           </div>
         ) : (
-          <div className="w-full bg-(--bg-primary) rounded-md border border-(--border-subtle) overflow-hidden">
-            <div className="px-4 py-2 border-b border-(--border-subtle) bg-(--bg-secondary)/50 text-xs font-mono text-(--text-secondary) flex justify-between items-center">
+          <div className="atom-u-w-full atom-u-bg-bg-primary atom-u-rounded-md atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden">
+            <div className="atom-u-px-4 atom-u-py-2 atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-secondary-50 atom-u-text-xs atom-u-font-mono atom-u-text-text-secondary atom-u-flex atom-u-justify-between atom-u-items-center">
               <span>{activeTab === 'react' ? `${block.id}.tsx` : `${block.id}.html`}</span>
-              <span>{activeTab === 'react' ? 'React + Tailwind TSX' : 'HTML / Tailwind'}</span>
+              <span>{activeTab === 'react' ? 'React TSX' : 'HTML / CSS'}</span>
             </div>
             <CodeHighlight
               code={activeTab === 'react' ? block.codeSnippets.react : block.codeSnippets.htmlCss}
               language={activeTab === 'react' ? 'tsx' : 'html'}
-              className="p-4 max-h-[480px]"
+              className="atom-u-p-4 atom-u-max-h-480px"
             />
           </div>
         )}
       </div>
 
       {/* 3. Block Meta Footer */}
-      <div className="px-5 py-2.5 bg-(--bg-primary) border-t border-(--border-subtle) flex flex-wrap items-center justify-between gap-2 text-xs text-(--text-secondary)">
-        <p className="line-clamp-1 max-w-xl">{block.description}</p>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-(--text-muted)">Tokens:</span>
+      <div className="atom-u-px-5 atom-u-py-2-5 atom-u-bg-bg-primary atom-u-border-t atom-u-border-border-subtle atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-text-xs atom-u-text-text-secondary">
+        <p className="atom-u-line-clamp-1 atom-u-max-w-xl">{block.description}</p>
+        <div className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-shrink-0">
+          <span className="atom-u-text-text-muted">Tokens:</span>
           {block.tokensUsed.map((token) => (
             <span
               key={token}
-              className="font-mono text-xs px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-primary) border border-(--border-subtle)"
+              className="atom-u-font-mono atom-u-text-xs atom-u-px-1-5 atom-u-py-0-5 atom-u-rounded atom-u-bg-bg-secondary atom-u-text-text-primary atom-u-border atom-u-border-border-subtle"
             >
               {token}
             </span>

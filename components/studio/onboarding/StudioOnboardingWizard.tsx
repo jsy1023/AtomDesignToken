@@ -62,13 +62,14 @@ const ONBOARDING_STEPS: { step: OnboardingStep; labelKo: string; labelEn: string
   },
 ];
 
+// atom-ignore-start: brand preset seed colors are raw color data the user picks from, not page styling
 const NEW_PROJECT_PRESETS = [
-  // atom-ignore-next-line
   { id: 'ocean-blue', name: 'Ocean Blue', color: '#1b64da', descKo: '토스 스타일 깔끔한 블루', descEn: 'Clean modern blue' },
   { id: 'emerald-eco', name: 'Emerald Eco', color: '#047857', descKo: '신뢰감 있는 그린/민트', descEn: 'Fresh emerald & mint' },
   { id: 'violet-tech', name: 'Modern Violet', color: '#7c3aed', descKo: '크리에이티브 바이올렛', descEn: 'Creative violet accent' },
   { id: 'midnight-black', name: 'Midnight Black', color: '#18181b', descKo: '모노크롬 다크 베이스', descEn: 'Monochrome dark base' },
 ];
+// atom-ignore-end
 
 export function StudioOnboardingWizard() {
   const {

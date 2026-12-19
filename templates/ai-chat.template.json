@@ -1,0 +1,113 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "AI chat screen: conversation card with assistant/user messages, suggestion chips and a prompt composer. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+    "id": "ai-chat",
+    "layout": {
+        "gapToken": "--atom-space-4",
+        "paddingToken": "--atom-space-6"
+    },
+    "name": "AI Chat (AI 채팅)",
+    "root": {
+        "children": [
+            {
+                "children": [
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "AI 어시스턴트",
+                            "componentType": "solid",
+                            "variant": "active"
+                        }
+                    },
+                    {
+                        "component": "alert",
+                        "props": {
+                            "componentType": "soft",
+                            "variant": "info",
+                            "title": "무엇을 도와드릴까요?",
+                            "description": "등록된 토큰·컴포넌트 규칙 안에서 화면을 조립합니다."
+                        }
+                    },
+                    {
+                        "component": "avatar",
+                        "props": {
+                            "children": "AI",
+                            "componentType": "outlined-type",
+                            "variant": "circle",
+                            "fallback": "AI",
+                            "presence": "online"
+                        }
+                    },
+                    {
+                        "component": "toggle-group",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "default",
+                            "label": "추천 질문",
+                            "options": "summary:요약해줘, plan:화면 계획 세워줘, code:코드 생성해줘"
+                        }
+                    },
+                    {
+                        "component": "separator",
+                        "props": {
+                            "componentType": "default-type",
+                            "variant": "horizontal"
+                        }
+                    },
+                    {
+                        "component": "textarea",
+                        "props": {
+                            "componentType": "outlined-type",
+                            "variant": "standard",
+                            "label": "메시지",
+                            "placeholder": "메시지를 입력하세요",
+                            "name": "prompt",
+                            "rows": 3,
+                            "required": true
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "보내기",
+                            "componentType": "solid",
+                            "size": "md",
+                            "variant": "primary",
+                            "buttonType": "submit"
+                        },
+                        "tokenRefs": [
+                            "--atom-color-primary",
+                            "--atom-radius-md"
+                        ]
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "대화 초기화",
+                            "componentType": "ghost",
+                            "size": "md",
+                            "variant": "secondary"
+                        }
+                    }
+                ],
+                "component": "card",
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            }
+        ],
+        "component": "container",
+        "layout": {
+            "gapToken": "--atom-space-4"
+        },
+        "props": {
+            "componentType": "boxed",
+            "variant": "standard"
+        }
+    }
+}

@@ -1,3 +1,4 @@
+import { ATOM_VERSION } from '../version';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -53,7 +54,7 @@ function readProjectVersion(cwd: string): string {
   } catch {
     // ignore
   }
-  return '0.14.2';
+  return ATOM_VERSION;
 }
 
 function buildDefaultPropertiesForSpec(spec: AtomComponentSubmissionSpec): ComponentPropertySpec[] {

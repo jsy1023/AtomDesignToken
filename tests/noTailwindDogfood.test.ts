@@ -22,14 +22,6 @@ function run(command: string, args: string[], cwd: string, env: Record<string, s
   return result;
 }
 
-function runEsbuildChecked(args: string[], cwd: string, env: Record<string, string> = {}) {
-  const result = runEsbuild(args, { cwd, env: { ...process.env, ...env } });
-  if (result.status !== 0) {
-    throw new Error(`esbuild ${args.join(' ')} failed (${result.status})\n${result.stdout}\n${result.stderr}`);
-  }
-  return result;
-}
-
 describe('no-tailwind dogfood app', () => {
   it('init --no-tailwind + add + app compiles with atom CSS only', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-no-tailwind-dogfood-'));
@@ -190,7 +182,7 @@ body {
         }),
       );
 
-      const js = runEsbuildChecked(
+      const js = runEsbuild(
         [
           'src/main.tsx',
           '--bundle',
@@ -199,10 +191,11 @@ body {
           '--jsx=automatic',
           '--outfile=dist/app.js',
         ],
-        dir,
-        { NODE_PATH: path.join(REPO, 'node_modules') },
+        { cwd: dir, env: { ...process.env, NODE_PATH: path.join(REPO, 'node_modules') } },
       );
-      const css = runEsbuildChecked(['src/globals.css', '--bundle', '--outfile=dist/app.css'], dir);
+      if (js.status !== 0) throw new Error(`esbuild js failed (${js.status})\n${js.stdout}\n${js.stderr}`);
+      const css = runEsbuild(['src/globals.css', '--bundle', '--outfile=dist/app.css'], { cwd: dir });
+      if (css.status !== 0) throw new Error(`esbuild css failed (${css.status})\n${css.stdout}\n${css.stderr}`);
       expect(`${js.stderr}\n${css.stderr}`).not.toContain('css-syntax-error');
       run(TSC_ENTRY, ['--noEmit', '-p', 'tsconfig.json'], dir);
 

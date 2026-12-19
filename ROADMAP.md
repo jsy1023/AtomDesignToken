@@ -44,12 +44,12 @@ AtomSystem은 단순한 UI 컴포넌트 라이브러리가 아닙니다.
 - [x] **CLI 리팩토링 커맨드 (`npx atomsystem refactor`, `npx atomsystem analyze`) 개발**
   - 소스코드 내 하드코딩 탐지 리포트 및 자동 치환(`--fix`) 옵션, 기존 프로젝트 분석/임포트 제공
 
-### Phase 2: 실전 비즈니스 UseCase 블록 확장
-- [ ] **엔터프라이즈 SaaS 대시보드 UseCase** (KPI 지표, 반응형 데이터 그리드)
-- [ ] **고접근성 복합 폼 & 필터링 UseCase** (멀티스텝 마법사, 유효성 검사)
-- [ ] **실시간 모니터링 & 위젯 UseCase** (차트, 상태 인디케이터, 알림 피드)
-- [ ] **AI 대화형 인터랙션 UseCase** (스트리밍 챗봇, 프롬프트 튜닝 패널)
-- *모든 UseCase는 토큰 테마 변경 시 100% 실시간 반응 보장*
+### Phase 2: 실전 비즈니스 UseCase 블록 확장 (완료)
+- [x] **엔터프라이즈 SaaS 대시보드 UseCase** — `dashboard` 템플릿 + MetricStats/RealtimeChart 블록 (KPI 지표, 데이터 그리드)
+- [x] **고접근성 복합 폼 & 필터링 UseCase** — `onboarding-wizard`·`mobile-detail-form`·`settings` 템플릿 (멀티스텝, 유효성·에러 표시)
+- [x] **실시간 모니터링 & 위젯 UseCase** — RealtimeChart 블록 + `dashboard` 템플릿 (차트, 상태 인디케이터)
+- [x] **AI 대화형 인터랙션 UseCase** — `ai-chat` 템플릿 + InteractiveChat 블록, `search-results`·`pricing`·`list-detail`·`login`·`mobile-list` 포함 템플릿 총 10종
+- *모든 UseCase는 등록 컴포넌트·토큰만으로 조립되고 plan 검증(`plan --check`)과 코드생성 컴파일을 통과한다*
 
 ### Phase 3: AI Agent Skill 배포 및 원클릭 설치 생태계
 - [x] **Skill 패키징 고도화 (`skills/atomsystem.skill.md`)**
@@ -71,6 +71,16 @@ AtomSystem은 단순한 UI 컴포넌트 라이브러리가 아닙니다.
 - [x] **Figma Variables ➔ `tokens/tokens.json` 내보내기 및 스튜디오 역동기화**
   - 디자이너가 피그마에서 작업한 토큰 변경사항을 W3C DTCG 표준 JSON 및 `atom-ui.css`로 자동 변환하여 개발 환경에 반영
 - [x] **디자인 <-> 개발 간 하드코딩 0% 무결성 검증 파이프라인 완성**
+- [ ] **실제 Figma 환경 검증** — 플러그인 동기화·composition plan 조립·drift 보고는 코어/어댑터 테스트까지 완료, 실제 Figma 안에서의 수동 검증은 아직 남아 있다
+
+### Phase 6: v0.26+ 방향 (소비자 계약 완결 이후)
+- [x] 블록 Tailwind 제거로 `--no-tailwind` 소비자 계약 완결 + 외부 소비자 E2E 스모크(CI 연동)
+- [x] 판정 피드백 루프 연결 (MCP `record_judgment`/`get_feedback_report`, 스튜디오 승인/반려 UI)
+- [x] 템플릿 6→10종, 거대 코어 파일 분해 (studioServer·mcp/tools·planCodegen·스튜디오 테마 UI)
+- [ ] 토큰 바인딩 누락 정리 (`docs/token-cleanup.md`의 소스 참조 전용 토큰 점검; breaking rename은 오너 승인 전 변경 금지)
+- [ ] 실제 Figma 환경 검증 (Phase 5 잔여) — 대화형 디자인 조립이 등록 컴포넌트 규칙대로 동작하는지 수동 확인
+- [ ] Agent Marketplace 및 오픈소스 카탈로그 등록 (Phase 3 잔여)
+- [ ] `extract`로 읽은 기존 프로젝트 스타일의 SSOT 승격 경로 확정
 
 ---
 

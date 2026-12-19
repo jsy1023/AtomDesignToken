@@ -164,24 +164,24 @@ export function ComponentCoreStage({
             </span>
             <div className="flex flex-col gap-3 p-4 rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle)">
               <div className="pb-3 border-b border-(--border-subtle) flex items-baseline justify-between">
-                <span className="text-2xl sm:text-3xl font-bold tracking-tight text-(--text-primary)">Display (36px)</span>
+                <span className="tracking-tight text-(--text-primary)" style={{ font: 'var(--atom-font-display)' }}>Display (36px)</span>
                 <code className="text-xs font-mono text-(--text-secondary)">--atom-font-display</code>
               </div>
               <div className="pb-3 border-b border-(--border-subtle) flex items-baseline justify-between">
-                <span className="text-xl sm:text-2xl font-bold text-(--text-primary)">Heading 1 (24px)</span>
-                <code className="text-xs font-mono text-(--text-secondary)">--atom-font-heading-1</code>
+                <span className="text-(--text-primary)" style={{ font: 'var(--atom-font-title-1)' }}>Title 1 (28px)</span>
+                <code className="text-xs font-mono text-(--text-secondary)">--atom-font-title-1</code>
               </div>
               <div className="pb-3 border-b border-(--border-subtle) flex items-baseline justify-between">
-                <span className="text-lg font-semibold text-(--text-primary)">Heading 2 (20px)</span>
-                <code className="text-xs font-mono text-(--text-secondary)">--atom-font-heading-2</code>
+                <span className="text-(--text-primary)" style={{ font: 'var(--atom-font-title-2)' }}>Title 2 (20px)</span>
+                <code className="text-xs font-mono text-(--text-secondary)">--atom-font-title-2</code>
               </div>
               <div className="pb-3 border-b border-(--border-subtle) flex items-baseline justify-between">
-                <span className="text-sm text-(--text-primary)">Body-1 Standard Copy (14px / 1.5)</span>
+                <span className="text-(--text-primary)" style={{ font: 'var(--atom-font-body-1)' }}>Body-1 Standard Copy (14px / 1.5)</span>
                 <code className="text-xs font-mono text-(--text-secondary)">--atom-font-body-1</code>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-xs text-(--text-muted)">Caption Supporting Metadata (12px / 1.4)</span>
-                <code className="text-xs font-mono text-(--text-secondary)">--atom-font-caption-1</code>
+                <span className="text-(--text-muted)" style={{ font: 'var(--atom-font-body-2)' }}>Body-2 Caption Metadata (12px / 1.5)</span>
+                <code className="text-xs font-mono text-(--text-secondary)">--atom-font-body-2</code>
               </div>
             </div>
           </div>

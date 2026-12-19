@@ -1,0 +1,330 @@
+// HTML/Vue emitters: renderHtmlNode builds shared attrs/field state,
+// then delegates per-component markup to htmlForm/htmlDisplay/htmlStructured.
+import type { CompositionNode, CompositionPlan } from '../../../packages/figma-plugin/src/compositionPlan';
+import {
+  parsePlanChartData,
+  parsePlanOptions,
+  parsePlanTabLabels,
+  parsePlanTable,
+  parsePlanTreeData,
+  type PlanTabLabel,
+  type PlanTreeNode,
+} from '../../../packages/figma-plugin/src/planOptions';
+import type { AtomManifest } from '../atomManifest';
+import { escapeJsxAttr, escapeJsxText, planIdForComment } from './shared';
+import { HTML_ELEMENT, HTML_FORM_CONTROLS, HTML_NO_TEXT, htmlClasses, htmlLayoutStyle, type HtmlContext, type HtmlNodeContext } from './htmlShared';
+import { renderHtmlFormControl } from './htmlForm';
+import { renderHtmlDisplay } from './htmlDisplay';
+import { renderHtmlStructured } from './htmlStructured';
+
+function renderHtmlNode(
+  node: CompositionNode, depth: number, ctx: HtmlContext,
+): string[] {
+  const indent = '  '.repeat(depth);
+  const id = node.component;
+  const props = node.props ?? {};
+  const text = typeof props.children === 'string' ? props.children : null;
+  const childNodes = [...(node.children ?? []), ...Object.values(node.slots ?? {}).flat()];
+  const attrs: string[] = [
+    `class="${htmlClasses(node)}"`,
+    `data-atom-component="${escapeJsxAttr(id)}"`,
+  ];
+  const style = htmlLayoutStyle(node);
+  if (style) attrs.push(`style="${escapeJsxAttr(style)}"`);
+  // Descriptive aria references survive into static markup: a Calendar
+  // pointing at the booking-rules text beside it, a Tree named by the
+  // heading above it. Form controls merge the external describedby with
+  // their helper/error message id in controlAttrs instead, so the base
+  // attrs carry it only for non-form roots (no duplicate attribute).
+  if (typeof props['aria-labelledby'] === 'string') {
+    attrs.push(`aria-labelledby="${escapeJsxAttr(props['aria-labelledby'])}"`);
+  }
+  if (typeof props['aria-describedby'] === 'string' && !HTML_FORM_CONTROLS.has(id)) {
+    attrs.push(`aria-describedby="${escapeJsxAttr(props['aria-describedby'])}"`);
+  }
+  // Subtree language/direction survive into static markup the same way:
+  // lang="ja" on a Japanese Calendar inside a Korean page.
+  if (typeof props.lang === 'string') {
+    attrs.push(`lang="${escapeJsxAttr(props.lang)}"`);
+  }
+  if (typeof props.dir === 'string') {
+    attrs.push(`dir="${escapeJsxAttr(props.dir)}"`);
+  }
+  // Mounted-but-hidden / inert subtree state survives into static
+  // markup as the native boolean attributes.
+  if (props.hidden === true) attrs.push('hidden');
+  if (props.inert === true) attrs.push('inert');
+  // Group controls anchor by plan id (external label / error-summary
+  // link); single controls get their id from fieldId wiring below.
+  if ((id === 'radio' || id === 'toggle-group' || id === 'rating')
+    && typeof props.id === 'string') {
+    attrs.push(`id="${escapeJsxAttr(props.id)}"`);
+  }
+  // Dialog dismissal opt-outs have no static-markup behavior, but the
+  // requirement must survive into the HTML for whoever wires behavior.
+  if (id === 'modal' || id === 'sheet' || id === 'offcanvas' || id === 'command-palette') {
+    if (props.closeOnBackdrop === false) attrs.push('data-close-on-backdrop="false"');
+    if (props.closeOnEscape === false) attrs.push('data-close-on-escape="false"');
+  }
+  // Overlay/feedback behavior with no static-markup equivalent must still
+  // survive for whoever wires behavior: tooltip side, drawer placement,
+  // hidden close button, toast auto-dismiss. live is native aria-live.
+  if (id === 'tooltip' && typeof props.position === 'string') {
+    attrs.push(`data-position="${escapeJsxAttr(props.position)}"`);
+  }
+  if (id === 'offcanvas' && typeof props.placement === 'string') {
+    attrs.push(`data-placement="${escapeJsxAttr(props.placement)}"`);
+  }
+  if ((id === 'offcanvas' || id === 'toast') && props.showCloseButton === false) {
+    attrs.push('data-show-close-button="false"');
+  }
+  if (id === 'toast' && typeof props.duration === 'number') {
+    attrs.push(`data-duration="${props.duration}"`);
+  }
+  if ((id === 'alert' || id === 'toast') && typeof props.live === 'string') {
+    attrs.push(`aria-live="${escapeJsxAttr(props.live)}"`);
+  }
+  // Layout/navigation structure with no static-markup equivalent must
+  // still survive for whoever wires behavior: interactive card, dropped
+  // gutters/centering, vertical fluid nav, pinned borderless navbar,
+  // collapsed sidebar. Landmark names are native aria-label.
+  if (id === 'card' && (props.interactive === true || typeof props.href === 'string')) attrs.push('data-interactive="true"');
+  // Group clear buttons have no static-markup behavior, but the
+  // requirement must survive for whoever wires the filter bar.
+  if ((id === 'rating' || id === 'toggle-group' || id === 'calendar') && props.clearable === true) attrs.push('data-clearable="true"');
+  if (id === 'container' && props.gutters === false) attrs.push('data-gutters="false"');
+  if (id === 'container' && props.center === false) attrs.push('data-center="false"');
+  if (id === 'nav' && typeof props.orientation === 'string') {
+    attrs.push(`data-orientation="${escapeJsxAttr(props.orientation)}"`);
+  }
+  if (id === 'nav' && props.fluid === true) attrs.push('data-fluid="true"');
+  if (id === 'navbar' && props.sticky === true) attrs.push('data-sticky="true"');
+  if (id === 'navbar' && props.bordered === false) attrs.push('data-bordered="false"');
+  if (id === 'sidebar' && props.collapsed === true) attrs.push('data-collapsed="true"');
+  if (id === 'sidebar') {
+    // Static markup shows the current width inline (collapsed picks
+    // collapsedWidth, like the React component) and keeps the other
+    // state in a data attribute for whoever wires the toggle.
+    const width = typeof props.width === 'string' ? props.width : null;
+    const collapsedWidth = typeof props.collapsedWidth === 'string' ? props.collapsedWidth : null;
+    const current = props.collapsed === true ? collapsedWidth ?? width : width ?? collapsedWidth;
+    if (current) {
+      const styleIdx = attrs.findIndex((a) => a.startsWith('style="'));
+      if (styleIdx >= 0) attrs[styleIdx] = attrs[styleIdx].replace(/"$/, `; width:${escapeJsxAttr(current)}"`);
+      else attrs.push(`style="width:${escapeJsxAttr(current)}"`);
+    }
+    if (collapsedWidth && props.collapsed !== true) {
+      attrs.push(`data-collapsed-width="${escapeJsxAttr(collapsedWidth)}"`);
+    }
+    if (width && props.collapsed === true) {
+      attrs.push(`data-width="${escapeJsxAttr(width)}"`);
+    }
+  }
+  if ((id === 'nav' || id === 'navbar' || id === 'sidebar')
+    && typeof props['aria-label'] === 'string') {
+    attrs.push(`aria-label="${escapeJsxAttr(props['aria-label'])}"`);
+  }
+  // Display toggles with no static-markup equivalent must still survive:
+  // decluttered chart, custom breadcrumb divider, token-select without
+  // swatch/var-id/value decorations. A disabled chart is aria-disabled
+  // (figure has no disabled attribute).
+  if (id === 'chart') {
+    if (props.showGrid === false) attrs.push('data-show-grid="false"');
+    if (props.showPoints === false) attrs.push('data-show-points="false"');
+    if (props.showLabels === false) attrs.push('data-show-labels="false"');
+    if (props.showTooltip === false) attrs.push('data-show-tooltip="false"');
+    if (props.disabled === true) attrs.push('aria-disabled="true"');
+    // Token-variable colors have no static-markup rendering, but the
+    // requirement must survive for whoever wires the chart.
+    for (const [key, attr] of [['strokeColor', 'data-stroke-color'], ['fillColor', 'data-fill-color'], ['gridColor', 'data-grid-color']] as const) {
+      if (typeof props[key] === 'string') attrs.push(`${attr}="${escapeJsxAttr(props[key] as string)}"`);
+    }
+  }
+  // ThemeSwitcher initial/display state has no static-markup behavior,
+  // but the requirement must survive for whoever wires behavior.
+  if (id === 'theme-switcher') {
+    if (typeof props.defaultThemeId === 'string') {
+      attrs.push(`data-default-theme-id="${escapeJsxAttr(props.defaultThemeId)}"`);
+    }
+    if (typeof props.label === 'string') {
+      attrs.push(`data-label="${escapeJsxAttr(props.label)}"`);
+    }
+    if (props.showModeBadge === false) attrs.push('data-show-mode-badge="false"');
+    if (props.persistKey === false) attrs.push('data-persist-key="false"');
+    else if (typeof props.persistKey === 'string') {
+      attrs.push(`data-persist-key="${escapeJsxAttr(props.persistKey)}"`);
+    }
+  }
+  if (id === 'breadcrumb' && typeof props.separator === 'string') {
+    attrs.push(`data-separator="${escapeJsxAttr(props.separator)}"`);
+  }
+  if (id === 'token-select') {
+    if (props.showColorSwatch === false) attrs.push('data-show-color-swatch="false"');
+    if (props.showVarId === false) attrs.push('data-show-var-id="false"');
+    if (props.showValueBadge === false) attrs.push('data-show-value-badge="false"');
+  }
+  const str = (key: string) => (typeof props[key] === 'string' ? props[key] as string : null);
+  const label = str('label') ?? (HTML_FORM_CONTROLS.has(id) ? text : null);
+  const helperText = str('helperText');
+  const error = str('error');
+  let fieldId: string | null = null;
+  if (HTML_FORM_CONTROLS.has(id) && (label || helperText || error)) {
+    ctx.fieldSeq += 1;
+    fieldId = `atom-field-${ctx.fieldSeq}`;
+  }
+  const messageId = fieldId && (error || helperText) ? `${fieldId}-message` : null;
+  const describedBy = [str('aria-describedby'), messageId].filter(Boolean).join(' ') || null;
+
+  const controlAttrs = (): string[] => {
+    const out: string[] = [];
+    if (fieldId) out.push(`id="${fieldId}"`);
+    if (str('name')) out.push(`name="${escapeJsxAttr(str('name')!)}"`);
+    // Association with a form the control lives outside of (modal
+    // footer, sticky bar) must survive into static markup or the
+    // value silently never submits.
+    if (str('form')) out.push(`form="${escapeJsxAttr(str('form')!)}"`);
+    if (str('placeholder')) out.push(`placeholder="${escapeJsxAttr(str('placeholder')!)}"`);
+    if (str('aria-label')) out.push(`aria-label="${escapeJsxAttr(str('aria-label')!)}"`);
+    if (props.required === true) out.push('required', 'aria-required="true"');
+    if (props.disabled === true) out.push('disabled');
+    if (props.autoFocus === true && props.disabled !== true) out.push('autofocus');
+    // Native readonly only works on text-like inputs/textarea; select,
+    // checkbox, switch and range ignore it, so those carry aria-readonly
+    // (and, unlike disabled, still submit their value).
+    if (props.readOnly === true) {
+      out.push(['input', 'textarea', 'date-picker', 'token-select'].includes(id)
+        ? 'readonly' : 'aria-readonly="true"');
+    }
+    if (error) out.push('aria-invalid="true"');
+    if (describedBy) out.push(`aria-describedby="${describedBy}"`);
+    return out;
+  };
+  const wrapField = (controlLines: string[]): string[] => {
+    if (!fieldId) return controlLines;
+    const lines: string[] = [];
+    if (label) {
+      lines.push(`${indent}<label class="atom-field-label" for="${fieldId}">${escapeJsxText(label)}${props.required === true ? ' <span aria-hidden="true">*</span>' : ''}</label>`);
+    }
+    lines.push(...controlLines);
+    if (error || helperText) {
+      lines.push(`${indent}<p class="${error ? 'atom-field-error' : 'atom-field-help'}" id="${messageId}">${escapeJsxText((error ?? helperText)!)}</p>`);
+    }
+    return lines;
+  };
+  const options = () => parsePlanOptions(props.options).options ?? [];
+
+  const context: HtmlNodeContext = {
+    node, depth, ctx, indent, id, props, text, childNodes, attrs, str,
+    label, helperText, error, fieldId, messageId, describedBy,
+    controlAttrs, wrapField, options,
+  };
+  const delegated = renderHtmlFormControl(context)
+    ?? renderHtmlDisplay(context)
+    ?? renderHtmlStructured(context);
+  if (delegated) return delegated;
+
+
+  // Generic container / display component. Container/Layout `as` picks
+  // the semantic element (validation restricts it to sectioning/landmark
+  // tags; re-check here so an unvalidated plan cannot inject a tag name).
+  const semanticAs = (id === 'container' || id === 'layout')
+    && typeof props.as === 'string'
+    && ['div', 'section', 'main', 'article', 'aside', 'nav', 'header', 'footer'].includes(props.as)
+    ? props.as
+    : null;
+  // A link card/badge is an anchor, not a section/span: href/target/rel
+  // survive, _blank merges noopener noreferrer, disabled drops href
+  // (anchors have no disabled attribute) and leaves the tab order.
+  // A removable badge keeps the span wrapper even with href: the × button
+  // cannot nest inside the anchor, so the link renders beside it below.
+  const badgeRemovableLink = id === 'badge' && props.removable === true && typeof props.href === 'string';
+  const cardHref = ((id === 'card' || id === 'badge') && typeof props.href === 'string' && !badgeRemovableLink) ? props.href : null;
+  const tag = cardHref !== null ? 'a' : semanticAs ?? HTML_ELEMENT[id] ?? 'div';
+  let cardLinkAttrs = '';
+  if (cardHref !== null) {
+    if (props.disabled === true) {
+      cardLinkAttrs = ' aria-disabled="true" tabindex="-1"';
+    } else {
+      const target = str('target');
+      const relTokens = (str('rel') ?? '').split(/\s+/).filter(Boolean);
+      if (target === '_blank') {
+        for (const token of ['noopener', 'noreferrer']) {
+          if (!relTokens.includes(token)) relTokens.push(token);
+        }
+      }
+      cardLinkAttrs = ` href="${escapeJsxAttr(cardHref)}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}${props.download === true ? ' download=""' : typeof props.download === 'string' ? ` download="${escapeJsxAttr(props.download)}"` : ''}`;
+    }
+  }
+  const role = id === 'alert' ? ' role="alert"'
+    : id === 'toast' ? ' role="status"'
+    : (id === 'modal' || id === 'sheet' || id === 'offcanvas') ? ' role="dialog" aria-modal="true"'
+    : '';
+  const ariaLabel = str('aria-label') ?? ((id === 'modal' || id === 'sheet' || id === 'offcanvas') ? str('title') : null);
+  const open = `${indent}<${tag} ${attrs.join(' ')}${cardLinkAttrs}${role}${ariaLabel ? ` aria-label="${escapeJsxAttr(ariaLabel)}"` : ''}>`;
+  const lines = [open];
+  if ((id === 'alert' || id === 'toast' || id === 'modal' || id === 'sheet' || id === 'offcanvas') && str('title')) {
+    lines.push(`${indent}  <p class="atom-${id}-title">${escapeJsxText(str('title')!)}</p>`);
+  }
+  if ((id === 'alert' || id === 'toast' || id === 'offcanvas') && str('description')) {
+    lines.push(`${indent}  <p class="atom-${id}-description">${escapeJsxText(str('description')!)}</p>`);
+  }
+  if (id === 'tooltip' && str('content')) {
+    lines.push(`${indent}  <span role="tooltip">${escapeJsxText(str('content')!)}</span>`);
+  }
+  if (badgeRemovableLink && text) {
+    const target = str('target');
+    const relTokens = (str('rel') ?? '').split(/\s+/).filter(Boolean);
+    if (target === '_blank') {
+      for (const token of ['noopener', 'noreferrer']) {
+        if (!relTokens.includes(token)) relTokens.push(token);
+      }
+    }
+    const linkAttrs = props.disabled === true
+      ? ' aria-disabled="true" tabindex="-1"'
+      : ` href="${escapeJsxAttr(String(props.href))}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}`;
+    lines.push(`${indent}  <a class="atom-badge-link"${linkAttrs}>${escapeJsxText(text)}</a>`);
+  } else if (text && !HTML_NO_TEXT.has(id)) lines.push(`${indent}  ${escapeJsxText(text)}`);
+  if (id === 'badge' && props.removable === true) {
+    // Removable chip: the × button is real markup (wire its click to
+    // filter state); aria-label mirrors the React removeLabel default.
+    const locale = str('locale');
+    const fallback = text
+      ? (locale === 'en' ? `Remove ${text}` : locale === 'ja' ? `${text}を削除` : `${text} 제거`)
+      : (locale === 'en' ? 'Remove' : locale === 'ja' ? '削除' : '제거');
+    const label = str('removeLabel') ?? fallback;
+    lines.push(`${indent}  <button type="button" class="atom-badge-remove" aria-label="${escapeJsxAttr(label)}"${props.disabled === true ? ' disabled' : ''}><span aria-hidden="true">×</span></button>`);
+  }
+  for (const child of childNodes) lines.push(...renderHtmlNode(child, depth + 1, ctx));
+  lines.push(`${indent}</${tag}>`);
+  return lines;
+}
+
+function planHeaderComment(plan: CompositionPlan, manifest: AtomManifest, format: 'html' | 'vue'): string[] {
+  return [
+    `<!-- Generated by \`atomsystem plan --code --format=${format}\` from plan ${planIdForComment(plan.id)} (manifest ${manifest.contentHash.slice(0, 12)}). -->`,
+    '<!-- Only registered components/props/tokens; edit the plan, not this file. Link css/atom-ui.css (token variables + .atom-* classes) for styling. -->',
+  ];
+}
+
+/** Emits pure semantic HTML (.atom-* classes) from a validated plan. */
+export function planToHtmlCode(plan: CompositionPlan, manifest: AtomManifest): string {
+  const body = renderHtmlNode(plan.root, 0, { fieldSeq: 0 });
+  return [...planHeaderComment(plan, manifest, 'html'), ...body, ''].join('\n');
+}
+
+/** Emits a Vue 3 single-file component from a validated plan. */
+export function planToVueCode(plan: CompositionPlan, manifest: AtomManifest): string {
+  const body = renderHtmlNode(plan.root, 1, { fieldSeq: 0 });
+  return [
+    ...planHeaderComment(plan, manifest, 'vue'),
+    '<script setup lang="ts">',
+    '// Static markup generated from the composition plan; wire state/handlers here.',
+    '</script>',
+    '',
+    '<template>',
+    ...body,
+    '</template>',
+    '',
+  ].join('\n');
+}
+

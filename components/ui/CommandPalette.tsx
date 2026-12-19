@@ -5,6 +5,7 @@ import { nextEnabledNavIndex, useDialogFocus } from './keyboardNav';
 import { OverlayPortal } from './overlay';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { safeLinkRel } from './linkAttrs';
 
 export interface CommandItem {
   id: string;
@@ -13,6 +14,14 @@ export interface CommandItem {
   group?: string;
   keywords?: string;
   disabled?: boolean;
+  /** Real navigation target (설정으로 이동, 문서 열기): renders a link
+      instead of a button, so the item can be middle-clicked and
+      link-copied. A disabled link drops its href. Enter still
+      navigates even though focus stays in the search input. */
+  href?: string;
+  /** Link target (e.g. '_blank' for external docs). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
   onSelect?: () => void;
 }
 
@@ -126,11 +135,18 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
 
   if (!open) return null;
 
-  const run = (item: CommandItem | undefined) => {
+  const run = (item: CommandItem | undefined, viaAnchorClick = false) => {
     if (!item || item.disabled) return;
     item.onSelect?.();
     onSelect?.(item);
     setOpen(false);
+    // Enter runs from the search input, so the anchor never receives
+    // the click that would follow its href — navigate explicitly.
+    // A real anchor click already navigates; do not double it.
+    if (item.href && !viaAnchorClick && typeof window !== 'undefined') {
+      if (item.target === '_blank') window.open(item.href, '_blank', 'noopener,noreferrer');
+      else window.location.assign(item.href);
+    }
   };
 
   const onInputKey = (e: React.KeyboardEvent) => {
@@ -186,20 +202,39 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
               <React.Fragment key={item.id}>
                 {groupHeader && <li className="atom-command-palette-group" aria-hidden="true">{groupHeader}</li>}
                 <li>
-                  <button
-                    type="button"
-                    id={optionId(item.id)}
-                    role="option"
-                    aria-selected={i === activeIndex}
-                    tabIndex={-1}
-                    disabled={item.disabled}
-                    className={`atom-command-palette-item${i === activeIndex ? ' atom-command-palette-item--active' : ''}`}
-                    onMouseEnter={() => { if (!item.disabled) setActive(i); }}
-                    onClick={() => run(item)}
-                  >
-                    <span>{item.label}</span>
-                    {item.hint && <kbd className="atom-command-palette-hint">{item.hint}</kbd>}
-                  </button>
+                  {item.href !== undefined ? (
+                    <a
+                      id={optionId(item.id)}
+                      role="option"
+                      aria-selected={i === activeIndex}
+                      aria-disabled={item.disabled || undefined}
+                      tabIndex={-1}
+                      href={item.disabled ? undefined : item.href}
+                      target={item.disabled ? undefined : item.target}
+                      rel={item.disabled ? undefined : safeLinkRel(item.target, item.rel)}
+                      className={`atom-command-palette-item${i === activeIndex ? ' atom-command-palette-item--active' : ''}`}
+                      onMouseEnter={() => { if (!item.disabled) setActive(i); }}
+                      onClick={(e) => { if (item.disabled) { e.preventDefault(); return; } run(item, true); }}
+                    >
+                      <span>{item.label}</span>
+                      {item.hint && <kbd className="atom-command-palette-hint">{item.hint}</kbd>}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      id={optionId(item.id)}
+                      role="option"
+                      aria-selected={i === activeIndex}
+                      tabIndex={-1}
+                      disabled={item.disabled}
+                      className={`atom-command-palette-item${i === activeIndex ? ' atom-command-palette-item--active' : ''}`}
+                      onMouseEnter={() => { if (!item.disabled) setActive(i); }}
+                      onClick={() => run(item)}
+                    >
+                      <span>{item.label}</span>
+                      {item.hint && <kbd className="atom-command-palette-hint">{item.hint}</kbd>}
+                    </button>
+                  )}
                 </li>
               </React.Fragment>
             );

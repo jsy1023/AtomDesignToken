@@ -2,8 +2,35 @@
 
 ## Unreleased (로컬 개발분, 미발행)
 
-다음 릴리스 후보: **v0.20.0** (minor — 기능 추가 중심, breaking change 없음).
-아래는 v0.19.0 이후 로컬 커밋 기준 초안이며, 발행은 별도 승인 후 진행한다.
+### Added
+- 판정 피드백 루프 연결: MCP `record_judgment`/`get_feedback_report` 툴과 로컬 스튜디오 `GET/POST /api/studio/feedback` API, Plan 프리뷰 승인/반려 UI
+- 템플릿 4종 추가(ai-chat, onboarding-wizard, pricing, search-results)로 총 10종
+- 외부 소비자 E2E 스모크: `npm pack` 산출물을 격리 프로젝트에 설치해 init(--no-tailwind) → add → plan --code → tsc/esbuild → doctor 자동 검증
+
+### Changed
+- `components/blocks/` 블록 10종의 Tailwind 유틸리티를 atom-* 클래스+토큰 CSS로 전환해 `--no-tailwind` 소비자 계약 완결(가드 테스트로 재유입 차단)
+- 거대 코어 파일 분해: studioServer, mcp/tools, planCodegen, StudioThemeManager/EditorModal을 책임별 모듈로 분리(공개 API·동작 동일, 각 500줄 이하)
+
+## v0.25.2
+### Changed
+- PR #20 병합분 반영 릴리스
+
+## v0.25.1
+### Fixed
+- 접근성 패턴 감사 후속과 Sprint 1 기반 복구: 크로스 OS·릴리즈 경로 정비 (PR #19)
+
+## v0.25.0
+### Added
+- 접근성·모바일 패턴 감사 30건: 키보드 패턴, forced-colors, RTL 논리 속성, 인쇄 스타일, 모션 토큰 SSOT 등록 (PR #18)
+
+## v0.24.0
+### Added
+- 내장 MCP 서버(stdio JSON-RPC), 테마 갤러리 82종, 레시피 갤러리·plan 플레이그라운드, Cmd+K 통합 검색
+- CLI `doctor [--fix] [--json]`, `ci init`, plan 코드생성 html/vue 포맷, 오버레이 Portal·FocusTrap·ScrollLock과 명령형 `toast()`
+- 패턴 감사 75건: 폼 컨트롤·plan 표현 확장 등 (PR #17)
+
+## v0.23.1
+v0.19.0 이후 누적된 로컬 개발분이 한 번에 발행된 릴리스(PR #6~#16).
 
 ### Added
 - Figma composition plan: 검증 코어, Plan 탭 UI, 템플릿을 시작 plan으로 불러오기, slot 메타데이터·검증·슬롯 호스트 프레임 배치, variant 축 단위 정확 매칭, 배치 동기화 코어(실패 격리·재개·진행 보고)

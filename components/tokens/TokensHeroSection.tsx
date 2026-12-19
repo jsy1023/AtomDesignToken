@@ -20,7 +20,7 @@ interface TokensHeroSectionProps {
   onSelectJsonTab: () => void;
 }
 
-const BRAND_COLOR_SWATCHES = ['var(--accent-primary)', '#ff6f0f', '#047857', '#7c3aed'] as const;
+const BRAND_COLOR_SWATCHES = ['var(--accent-primary)', '#ff6f0f', '#047857', '#7c3aed'] as const; // atom-ignore: brand swatch seed colors the visitor applies, not page styling
 
 export function TokensHeroSection({
   locale,
