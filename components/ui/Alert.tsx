@@ -103,7 +103,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       ? {
           backgroundColor: toneMeta.color,
           borderColor: toneMeta.color,
-          color: activeTone === 'neutral' ? 'var(--bg-primary)' : '#ffffff',
+          color: activeTone === 'neutral' ? 'var(--bg-primary)' : 'var(--atom-text-on-primary)',
         }
       : isOutlined
       ? {
@@ -127,7 +127,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
 
     const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
     const liveMode = live ?? (activeTone === 'warning' || activeTone === 'destructive' ? 'assertive' : 'polite');
-    const iconColor = isSolid ? (activeTone === 'neutral' ? 'var(--bg-primary)' : '#ffffff') : toneMeta.color;
+    const iconColor = isSolid ? (activeTone === 'neutral' ? 'var(--bg-primary)' : 'var(--atom-text-on-primary)') : toneMeta.color;
 
     return (
       <div

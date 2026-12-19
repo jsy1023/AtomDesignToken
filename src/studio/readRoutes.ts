@@ -1,0 +1,237 @@
+import fs from 'fs';
+import type http from 'http';
+import { loadProjectRegistry } from '../../lib/services/studioRegistryServer';
+import {
+  buildComponentPreviewHtml,
+  resolveProjectComponentFile,
+} from '../componentPreviewBundler';
+import {
+  buildAtomManifest,
+  checkManifestDrift,
+  collectResolvedTokenValues,
+} from '../../lib/services/atomManifest';
+import { buildComponentTokenUsage } from '../../lib/services/componentTokenUsage';
+import { EXAMPLE_COMPOSITION_PLAN } from '../../packages/figma-plugin/src/compositionPlan';
+import { aiInstructionsStatus } from '../../lib/services/aiInstructions';
+import { buildComponentPreviewList } from '../../lib/services/studioPreviews';
+import { parseTokenSearchQuery, searchStudioTokens } from '../../lib/services/studioTokenSearch';
+import { buildStudioGatewayStatus } from '../studioGateway';
+import {
+  formatJudgmentLines,
+  JUDGMENT_LOG_RELATIVE_PATH,
+  readJudgmentLog,
+  summarizeJudgments,
+} from '../../lib/services/judgmentFeedback';
+import { sendJson } from './security';
+
+export interface StudioReadContext {
+  cwd: string;
+  tokenJsonPath: string;
+  readProjectFile: (cwd: string, file: string) => string | null;
+}
+
+/**
+ * Read-only studio GET routes (manifest, templates, tokens, gateway,
+ * feedback, registry, previews). Returns true when the request was
+ * handled. Write endpoints stay in studioServer.ts so the localhost
+ * origin guard for file-writing routes remains in one place.
+ */
+export function handleStudioReadRoutes(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  url: URL,
+  ctx: StudioReadContext
+): boolean {
+  const { cwd, tokenJsonPath, readProjectFile } = ctx;
+  // 0. Manifest contract + drift status (studio <-> project <-> templates)
+  if (url.pathname === '/api/studio/manifest' && req.method === 'GET') {
+    try {
+      const { registry } = loadProjectRegistry(cwd);
+      const drift = checkManifestDrift(cwd, registry);
+      const { manifest } = buildAtomManifest(cwd, registry);
+      sendJson(res, 200, { success: true, manifest, drift });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      sendJson(res, 500, { success: false, error: msg });
+    }
+    return true;
+  }
+  if (url.pathname === '/api/studio/instructions' && req.method === 'GET') {
+    try {
+      const { registry } = loadProjectRegistry(cwd);
+      const { manifest } = buildAtomManifest(cwd, registry);
+      sendJson(res, 200, {
+        success: true,
+        instructions: aiInstructionsStatus(manifest, (f) => readProjectFile(cwd, f)),
+        manifestContentHash: manifest.contentHash,
+      });
+    } catch (err: unknown) {
+      sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+    }
+    return true;
+  }
+  // 0.5 Templates from manifest + composition plan validation (studio <-> AI plan)
+  if (url.pathname === '/api/studio/templates' && req.method === 'GET') {
+    try {
+      const { registry } = loadProjectRegistry(cwd);
+      const { manifest, templateErrors } = buildAtomManifest(cwd, registry);
+      sendJson(res, 200, {
+        success: true,
+        templates: manifest.templates,
+        templateErrors,
+        examplePlan: EXAMPLE_COMPOSITION_PLAN,
+        manifestContentHash: manifest.contentHash,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      sendJson(res, 500, { success: false, error: msg });
+    }
+    return true;
+  }
+  // 0.6 Token search/filter over the SSOT (q, tier, type, family, used, limit, offset)
+  if (url.pathname === '/api/studio/tokens' && req.method === 'GET') {
+    try {
+      const ssot = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+      const { registry } = loadProjectRegistry(cwd);
+      const { manifest } = buildAtomManifest(cwd, registry);
+      const result = searchStudioTokens(ssot, manifest, parseTokenSearchQuery(url.searchParams));
+      sendJson(res, 200, { success: true, ...result, manifestContentHash: manifest.contentHash });
+    } catch (err: unknown) {
+      sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+    }
+    return true;
+  }
+  // 0.7 Per-component token usage from manifest bindings: token name,
+  // resolved SSOT value, and where used (variant · property sites).
+  // ?component=<id> narrows to one component (404 when unknown).
+  if (url.pathname === '/api/studio/component-tokens' && req.method === 'GET') {
+    try {
+      const { registry } = loadProjectRegistry(cwd);
+      const { manifest } = buildAtomManifest(cwd, registry);
+      const all = buildComponentTokenUsage(manifest, collectResolvedTokenValues(cwd));
+      const componentId = url.searchParams.get('component');
+      if (componentId) {
+        const component = all.find((c) => c.id === componentId);
+        if (!component) {
+          sendJson(res, 404, { success: false, error: `Unknown component: ${componentId}` });
+          return true;
+        }
+        sendJson(res, 200, {
+          success: true,
+          components: [component],
+          manifestContentHash: manifest.contentHash,
+        });
+        return true;
+      }
+      sendJson(res, 200, {
+        success: true,
+        components: all,
+        manifestContentHash: manifest.contentHash,
+      });
+    } catch (err: unknown) {
+      sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+    }
+    return true;
+  }
+  // 0.8 Gateway Hub: SSOT files + Figma registry + MCP config + themes
+  // in one read; theme apply is a local-only write (localhost origin
+  // required by the CORS guard above, like every file-writing endpoint).
+  if (url.pathname === '/api/studio/gateway' && req.method === 'GET') {
+    try {
+      sendJson(res, 200, { success: true, gateway: buildStudioGatewayStatus(cwd) });
+    } catch (err: unknown) {
+      sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+    }
+    return true;
+  }
+  // 0.9 Judgment feedback loop: GET aggregates the project-local log
+  // (.atomsystem/judgments.json); POST appends one approve/reject
+  // judgment. POST writes a project file, so the CORS guard above
+  // already restricts it to a localhost origin (Origin "null" only
+  // reaches GET reads and plan validation).
+  if (url.pathname === '/api/studio/feedback' && req.method === 'GET') {
+    try {
+      const rawThreshold = Number(url.searchParams.get('threshold'));
+      const threshold =
+        Number.isFinite(rawThreshold) && rawThreshold > 0
+          ? Math.max(1, Math.floor(rawThreshold))
+          : undefined;
+      const log = readJudgmentLog(cwd);
+      const report = summarizeJudgments(log.judgments, { threshold });
+      sendJson(res, 200, {
+        success: true,
+        path: JUDGMENT_LOG_RELATIVE_PATH,
+        exists: log.exists,
+        errors: log.errors,
+        judgments: log.judgments,
+        report,
+        lines: formatJudgmentLines(report),
+      });
+    } catch (err: unknown) {
+      sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+    }
+    return true;
+  }
+  // 1. SSOT Studio Registry API
+  if (url.pathname === '/api/studio/registry' && req.method === 'GET') {
+    try {
+      const result = loadProjectRegistry(cwd);
+      sendJson(res, 200, {
+        ...result,
+        syncedAt: new Date().toISOString(),
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      sendJson(res, 500, { error: msg });
+    }
+    return true;
+  }
+  if (url.pathname === '/api/studio/component-previews' && req.method === 'GET') {
+    try {
+      const { registry } = loadProjectRegistry(cwd);
+      const { manifest } = buildAtomManifest(cwd, registry);
+      sendJson(res, 200, {
+        success: true,
+        ...buildComponentPreviewList(manifest, (id) => resolveProjectComponentFile(cwd, id)),
+      });
+    } catch (err: unknown) {
+      sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+    }
+    return true;
+  }
+  if (url.pathname === '/api/studio/component-preview-meta' && req.method === 'GET') {
+    const compId = url.searchParams.get('component') || '';
+    const resolved = resolveProjectComponentFile(cwd, compId);
+    sendJson(res, 200, {
+      available: Boolean(resolved),
+      relPath: resolved?.relPath || null,
+    });
+    return true;
+  }
+  if (url.pathname === '/api/studio/preview-frame' && req.method === 'GET') {
+    const compId = url.searchParams.get('component') || '';
+    const preview = buildComponentPreviewHtml(cwd, compId);
+    if (!preview) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Component source file not found in project');
+      return true;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(preview.html);
+    return true;
+  }
+  // Backward-compatible tokens read (GET /api/tokens)
+  if (url.pathname === '/api/tokens' && req.method === 'GET') {
+    let data: Record<string, unknown> = {};
+    if (fs.existsSync(tokenJsonPath)) {
+      try {
+        data = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+      } catch {
+        data = { error: 'Failed to parse tokens/tokens.json' };
+      }
+    }
+    sendJson(res, 200, data);
+    return true;
+  }
+  return false;
+}

@@ -8,6 +8,7 @@ import {
   TypographyLevelConfig,
   ColorPreset,
   DEFAULT_THEME_CONFIG,
+  DARK_SURFACE_COLORS,
   BrandConfig,
   DEFAULT_BRAND_CONFIG,
 } from '@/lib/data/themeEditorDefaults';
@@ -141,13 +142,7 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
           ...DEFAULT_THEME_CONFIG,
           color: {
             ...DEFAULT_THEME_CONFIG.color,
-            bgPrimary: '#0a0a0a',
-            bgSecondary: '#141414',
-            textPrimary: '#ededed',
-            textSecondary: '#a0a0a0',
-            textMuted: '#71717a',
-            borderSubtle: '#222222',
-            borderStrong: '#333333',
+            ...DARK_SURFACE_COLORS,
           },
         };
         setTheme(systemDark);
@@ -355,13 +350,7 @@ export function ThemeEditorProvider({ children }: { children: React.ReactNode })
         ? DEFAULT_THEME_CONFIG.color
         : {
             ...prev.color,
-            bgPrimary: '#0a0a0a',
-            bgSecondary: '#141414',
-            textPrimary: '#ededed',
-            textSecondary: '#a0a0a0',
-            textMuted: '#71717a',
-            borderSubtle: '#222222',
-            borderStrong: '#333333',
+            ...DARK_SURFACE_COLORS,
           };
       const next: ThemeConfig = {
         ...prev,

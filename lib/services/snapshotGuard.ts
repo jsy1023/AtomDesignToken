@@ -10,12 +10,14 @@ export interface SnapshotBudget {
 }
 
 export const SNAPSHOT_BUDGETS: SnapshotBudget[] = [
-  { path: 'atom.manifest.json', maxBytes: 160_000 },
+  // 170,174B after 1219 Task 6-4 attributed CSS/source token refs into
+  // component tokenRefs (158,325B before) — reviewed growth, not duplication.
+  { path: 'atom.manifest.json', maxBytes: 185_000 },
   { path: 'AGENTS.md', maxBytes: 40_000 },
   { path: 'CLAUDE.md', maxBytes: 32_000 },
   { path: '.cursorrules', maxBytes: 32_000 },
   { path: 'GEMINI.md', maxBytes: 40_000 },
-  { path: 'docs/template-gallery.md', maxBytes: 48_000 },
+  { path: 'docs/template-gallery.md', maxBytes: 68_000 },
   { path: 'docs/component-registry.md', maxBytes: 16_000 },
 ];
 

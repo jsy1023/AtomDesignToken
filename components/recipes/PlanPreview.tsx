@@ -115,7 +115,7 @@ function slashLabels(value: string | undefined): string[] {
 /** Plan options/items spelling ("ko:한국어, ja:일본어"); [] when absent. */
 function planOptions(node: CompositionNode, key = 'options') {
   const parsed = parsePlanOptions(node.props?.[key], key, undefined, {
-    allowHref: node.component === 'bottom-nav' || node.component === 'dropdown-menu',
+    allowHref: node.component === 'bottom-nav' || node.component === 'dropdown-menu' || node.component === 'stepper',
   });
   return parsed.options ?? [];
 }
@@ -583,7 +583,10 @@ function PlanNode({ node }: { node: CompositionNode }) {
       );
     }
     case 'stepper': {
-      const steps = slashLabels(label);
+      const itemSteps = planOptions(node, 'items');
+      const steps = itemSteps.length > 0
+        ? itemSteps.map((option) => ({ label: option.label, href: option.href, disabled: option.disabled }))
+        : slashLabels(label);
       return (
         <Stepper
           steps={steps}

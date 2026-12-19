@@ -1,0 +1,158 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "Search results screen: search input, filter tabs and select, result cards, empty-state recovery alert and pagination. Every component id, prop, variant/type value and token reference is validated against atom.manifest.json (`npx atomsystem manifest --check`).",
+    "id": "search-results",
+    "layout": {
+        "gapToken": "--atom-space-4",
+        "paddingToken": "--atom-space-6"
+    },
+    "name": "Search Results (검색 결과)",
+    "root": {
+        "children": [
+            {
+                "component": "input",
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "pill-search",
+                    "label": "검색",
+                    "placeholder": "검색어를 입력하세요",
+                    "name": "q",
+                    "inputType": "search",
+                    "clearable": true
+                }
+            },
+            {
+                "component": "tabs",
+                "props": {
+                    "children": "전체 / 문서 / 컴포넌트 / 템플릿",
+                    "componentType": "default-type",
+                    "variant": "pills"
+                }
+            },
+            {
+                "component": "select",
+                "props": {
+                    "componentType": "default-type",
+                    "variant": "default",
+                    "label": "정렬",
+                    "placeholder": "정렬 기준",
+                    "name": "sort",
+                    "options": "relevance:관련도순, recent:최신순, popular:인기순"
+                }
+            },
+            {
+                "children": [
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "컴포넌트",
+                            "componentType": "solid",
+                            "variant": "active"
+                        }
+                    },
+                    {
+                        "component": "alert",
+                        "props": {
+                            "componentType": "soft",
+                            "variant": "info",
+                            "title": "Button",
+                            "description": "기본 액션 버튼 — variant 6종, type 6종"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "자세히 보기",
+                            "componentType": "outline",
+                            "size": "md",
+                            "variant": "secondary"
+                        }
+                    }
+                ],
+                "component": "card",
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            },
+            {
+                "children": [
+                    {
+                        "component": "badge",
+                        "props": {
+                            "children": "템플릿",
+                            "componentType": "solid",
+                            "variant": "active"
+                        }
+                    },
+                    {
+                        "component": "alert",
+                        "props": {
+                            "componentType": "soft",
+                            "variant": "info",
+                            "title": "AI Chat 템플릿",
+                            "description": "대화 화면 시작 템플릿"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "자세히 보기",
+                            "componentType": "outline",
+                            "size": "md",
+                            "variant": "secondary"
+                        }
+                    }
+                ],
+                "component": "card",
+                "layout": {
+                    "gapToken": "--atom-space-3",
+                    "paddingToken": "--atom-space-4"
+                },
+                "props": {
+                    "componentType": "outlined",
+                    "variant": "elevated"
+                }
+            },
+            {
+                "component": "alert",
+                "props": {
+                    "componentType": "soft",
+                    "variant": "warning",
+                    "title": "결과가 없나요?",
+                    "description": "필터를 초기화하거나 검색어를 줄여보세요."
+                }
+            },
+            {
+                "component": "button",
+                "props": {
+                    "children": "필터 초기화",
+                    "componentType": "ghost",
+                    "size": "md",
+                    "variant": "secondary"
+                }
+            },
+            {
+                "component": "pagination",
+                "props": {
+                    "componentType": "default-type",
+                    "variant": "default",
+                    "totalPages": 5,
+                    "currentPage": 1
+                }
+            }
+        ],
+        "component": "container",
+        "layout": {
+            "gapToken": "--atom-space-4"
+        },
+        "props": {
+            "componentType": "boxed",
+            "variant": "standard"
+        }
+    }
+}

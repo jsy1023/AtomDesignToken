@@ -6,6 +6,7 @@ import { resolveComponentAlias } from '../../packages/figma-plugin/src/component
 import { resolveTokenAlias, tokenSuffixCandidates } from '../../packages/figma-plugin/src/tokenAliases';
 import { didYouMean } from '../../packages/figma-plugin/src/nameSuggestion';
 import { parsePlanOptions } from '../../packages/figma-plugin/src/planOptions';
+import { componentSourceTokenRefs, parseCssClassTokenRefs } from './componentCssTokens';
 
 /**
  * atom.manifest.json — the small, deterministic contract that links the
@@ -158,7 +159,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // `form` associates a control/button outside the <form> element
   // (modal footer, sticky submit bar) with its form by id, like the
   // native form attribute; without it the value never submits.
-  button: ['buttonType', 'form', 'name', 'disabled', 'loading', 'isIconOnly', 'href', 'target', 'rel'],
+  button: ['buttonType', 'form', 'name', 'value', 'disabled', 'loading', 'isIconOnly', 'href', 'target', 'rel', 'download'],
   // Input constraints/keyboard hints: without minLength/pattern/
   // inputMode/enterKeyHint and numeric min/max/step a plan could not
   // express an OTP numeric keypad, a password minimum, or a bounded
@@ -176,7 +177,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   radio: ['defaultValue', 'name', 'form', 'aria-label', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
   'toggle-group': ['defaultValue', 'label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'options', 'helperText', 'error', 'locale'],
   slider: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'disabled', 'readOnly', 'autoFocus', 'min', 'max', 'step', 'showValue', 'helperText', 'error'],
-  'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
+  'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
   rating: ['defaultValue', 'label', 'name', 'form', 'max', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale'],
   // Dialogs: title names the panel, trigger labels the built-in open
   // button — without them a plan could not say how the dialog opens.
@@ -192,17 +193,22 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // single|multiple (plan `type` is the design type) and its initially
   // open item ids ("item-1,item-2", the ids generated from `items`).
   accordion: ['items', 'mode', 'openIds', 'emptyText', 'loading', 'loadingText', 'locale'],
-  'dropdown-menu': ['trigger', 'items', 'emptyText', 'locale'],
+  'dropdown-menu': ['trigger', 'items', 'emptyText', 'loading', 'loadingText', 'locale'],
   // pageHrefTemplate ("/posts?page={page}") makes pagination real links;
   // without it a plan page list was buttons detached from the URL.
   pagination: ['totalPages', 'currentPage', 'pageHrefTemplate', 'aria-label', 'locale'],
-  stepper: ['current', 'aria-label', 'locale'],
+  // items ("cart:장바구니:/cart, pay:결제") carries per-step hrefs; slash
+  // children remain the label-only spelling. Done steps are navigation
+  // back to earlier pages, so a plan step needs a real URL.
+  stepper: ['items', 'current', 'aria-label', 'locale'],
   progress: ['value', 'max', 'indeterminate', 'showValue', 'aria-label'],
   alert: ['title', 'description', 'live', 'locale'],
   toast: ['title', 'description', 'live', 'duration', 'showCloseButton', 'locale'],
   // `presence` is the plan spelling for Avatar status online|offline|busy
   // (plan `status` is the interaction status enum).
-  avatar: ['src', 'alt', 'fallback', 'presence', 'locale'],
+  // href makes the avatar a real link (comment author → profile page);
+  // without it a plan avatar could only be a dead picture.
+  avatar: ['src', 'alt', 'fallback', 'presence', 'locale', 'href', 'target', 'rel', 'download', 'disabled'],
   // Tooltip children is the trigger text; content is the bubble text.
   tooltip: ['content', 'position'],
   // Structured data (round 2): without these chart/tree/command-palette
@@ -255,7 +261,12 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // landmarks, so they take aria-label like breadcrumb/bottom-nav.
   // href makes the card a real link (detail-page navigation); without it
   // a plan card could only be a dead surface or a fake button.
-  card: ['interactive', 'href', 'target', 'rel', 'disabled'],
+  card: ['interactive', 'href', 'target', 'rel', 'download', 'disabled'],
+  // href makes the badge a real link (tag/topic chip → filtered list);
+  // without it a plan badge could only be a dead label.
+  // removable makes the badge a filter chip with a × remove button;
+  // removeLabel/locale name that button for assistive tech.
+  badge: ['href', 'target', 'rel', 'download', 'disabled', 'removable', 'removeLabel', 'locale'],
   // `as` names the semantic element (main/article/aside/…) so a plan
   // page body can be a landmark instead of always a plain div.
   container: ['as', 'gutters', 'center'],
@@ -625,7 +636,7 @@ export function validateTemplate(
         }
         checkToken(value, `${where}.props.${key}`);
         if (key === 'options' || key === 'items') {
-          const parsed = parsePlanOptions(value, key, undefined, { allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu' });
+          const parsed = parsePlanOptions(value, key, undefined, { allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu' || component.id === 'stepper' || component.id === 'command-palette', allowBadge: component.id === 'bottom-nav' });
           if (parsed.error) errors.push(`${relPath}: ${where} (${node.component}) ${parsed.error}`);
         }
         // Type IDs belong to componentType/type only; passing one as
@@ -687,6 +698,19 @@ export function buildAtomManifest(
 ): { manifest: AtomManifest; templateErrors: string[] } {
   const tokenIds = collectTokenIds(cwd, registry);
   const tokenValues = collectResolvedTokenValues(cwd);
+  // Tokens a component renders with through the shared base CSS classes
+  // (core semantic surfaces etc.) are attributed from the shipped
+  // css/atom-ui.css, present in both this repo and installed projects.
+  // Absent CSS (bare fixture) simply means no class attribution.
+  let classTokenRefs = new Map<string, Set<string>>();
+  try {
+    classTokenRefs = parseCssClassTokenRefs(
+      fs.readFileSync(path.join(cwd, 'css', 'atom-ui.css'), 'utf-8')
+    );
+  } catch {
+    classTokenRefs = new Map();
+  }
+  const knownTokenIds = new Set(tokenIds);
 
   const components: ManifestComponent[] = [...(registry.components || [])]
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -701,6 +725,16 @@ export function buildAtomManifest(
           tokenRefs.add(variable.tokenBindings[key]);
         }
         tokenBindings[variable.id] = bindings;
+      }
+      if (sourcePath) {
+        try {
+          const sourceText = fs.readFileSync(path.join(cwd, sourcePath), 'utf-8');
+          for (const ref of componentSourceTokenRefs(sourceText, classTokenRefs, knownTokenIds)) {
+            tokenRefs.add(ref);
+          }
+        } catch {
+          // Not installed in this project; bindings alone describe it.
+        }
       }
       const props: string[] = [];
       for (const spec of comp.docs?.propsSpec || []) {

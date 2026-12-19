@@ -39,6 +39,71 @@ export function compileTokensToCss(tokenJson: Record<string, any>): string {
   return `:root {\n${cssVars.join('\n')}\n}\n`;
 }
 
+// Universal semantic aliases (same set the studio engine emits). Component
+// CSS references some directly (e.g. --atom-primary-light focus rings), so
+// shipped token CSS must define them or those declarations drop as invalid.
+const SEMANTIC_ALIASES: Array<[string, string]> = [
+  ['--atom-primary', '--atom-color-primary'],
+  ['--atom-primary-hover', '--atom-color-primary-hover'],
+  ['--atom-primary-light', '--atom-color-primary-subtle'],
+  ['--atom-secondary', '--atom-color-secondary'],
+  ['--atom-secondary-hover', '--atom-color-secondary-hover'],
+  ['--atom-secondary-light', '--atom-color-secondary-subtle'],
+  ['--atom-success', '--atom-color-success'],
+  ['--atom-success-hover', '--atom-color-success-hover'],
+  ['--atom-success-light', '--atom-color-success-subtle'],
+  ['--atom-destructive', '--atom-color-danger'],
+  ['--atom-destructive-hover', '--atom-color-danger-hover'],
+  ['--atom-destructive-light', '--atom-color-danger-subtle'],
+  ['--atom-warning', '--atom-color-warning'],
+  ['--atom-warning-hover', '--atom-color-warning-hover'],
+  ['--atom-warning-light', '--atom-color-warning-subtle'],
+  ['--atom-status-success', '--atom-color-success'],
+  ['--atom-status-danger', '--atom-color-danger'],
+  ['--atom-status-warning', '--atom-color-warning'],
+];
+
+// Component token defaults documented in lib/data/componentTokens.ts.
+// Component CSS consumes them with fallbacks (e.g. button padding), and the
+// studio theme engine overrides them at runtime, but the shipped token CSS
+// never defined them — a consumer copying the documented var(--atom-btn-px)
+// got an invalid declaration. Defaults match the existing CSS fallbacks, so
+// emitting them changes no rendering.
+const COMPONENT_TOKEN_DEFAULTS: Array<[string, string]> = [
+  ['--atom-btn-py', '0.55rem'],
+  ['--atom-btn-px', '1rem'],
+  ['--atom-btn-py-sm', '4px'],
+  ['--atom-btn-px-sm', '10px'],
+  ['--atom-btn-py-lg', '12px'],
+  ['--atom-btn-px-lg', '24px'],
+  ['--atom-overlay-backdrop', 'rgb(0 0 0 / 0.5)'],
+];
+
+function appendComponentTokenDefaults(vars: string[]): void {
+  const defined = new Set(
+    vars.map((line) => line.match(/^\s*(--[\w-]+)\s*:/)?.[1]).filter(Boolean)
+  );
+  for (const [variable, value] of COMPONENT_TOKEN_DEFAULTS) {
+    if (!defined.has(variable)) {
+      vars.push(`  ${variable}: ${value};`);
+    }
+  }
+}
+
+// Append alias declarations for every canonical token the block defines.
+// A :root alias is inherited as its :root-computed value, so a theme block
+// overriding a canonical token must re-declare its alias to take effect.
+function appendSemanticAliases(vars: string[]): void {
+  const defined = new Set(
+    vars.map((line) => line.match(/^\s*(--[\w-]+)\s*:/)?.[1]).filter(Boolean)
+  );
+  for (const [alias, canonical] of SEMANTIC_ALIASES) {
+    if (defined.has(canonical) && !defined.has(alias)) {
+      vars.push(`  ${alias}: var(${canonical});`);
+    }
+  }
+}
+
 function buildPresetCssVars(
   preset: NonNullable<NonNullable<UnifiedTokensDocument['theme']>['presets']>[string],
   resolver: TokenReferenceResolver
@@ -128,6 +193,7 @@ function buildPresetCssVars(
     vars.push(`  --atom-color-danger-subtle: color-mix(in srgb, ${statusDanger} 12%, transparent);`);
   }
   if (radius) vars.push(`  --radius: ${radius};`);
+  appendSemanticAliases(vars);
   if (preset.mode) vars.push(`  color-scheme: ${preset.mode};`);
 
   return vars;
@@ -172,7 +238,29 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
   const themePresetBlocks: string[] = [];
 
   // 1. Collect Webfont CDNs + Palette CSS Variables
-  function collectPalette(obj: any, skipScale = false) {
+  const emittedPaletteVars = new Set<string>();
+  // Composite typography tokens (palette.typography.scale) carry an object
+  // $value; emit them as CSS font shorthand so the documented
+  // `font: var(--atom-font-body-1)` actually resolves. Literal fields may
+  // carry a human label ("28px (1.75rem)", "800 (ExtraBold)") — keep only
+  // the leading CSS token. Aliases resolve to var(--atom-*) so studio edits
+  // to size/weight tokens flow through.
+  function typographyShorthand(value: Record<string, unknown>): string | null {
+    const field = (raw: unknown): string => {
+      if (typeof raw !== 'string' || !raw.trim()) return '';
+      const resolved = resolver.resolveCssReference(raw.trim());
+      return resolved.startsWith('var(') ? resolved : resolved.split(/\s+/)[0];
+    };
+    const size = field(value.fontSize);
+    if (!size) return null;
+    const weight = field(value.fontWeight);
+    const lineHeight = field(value.lineHeight);
+    const family = field(value.fontFamily) || 'var(--atom-font-sans)';
+    const sizePart = lineHeight ? `${size}/${lineHeight}` : size;
+    return [weight, sizePart, family].filter(Boolean).join(' ');
+  }
+
+  function collectPalette(obj: any) {
     if (!obj || typeof obj !== 'object') return;
     if (typeof obj.cdnUrl === 'string' && obj.cdnUrl.trim()) {
       cdnUrls.add(obj.cdnUrl.trim());
@@ -182,12 +270,26 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
         cdnUrls.add('https://spoqa.github.io/spoqa-han-sans/css/SpoqaHanSansNeo.css');
       }
       paletteVars.push(`  ${obj.variable}: ${obj.$value};`);
+      emittedPaletteVars.add(obj.variable);
+      return;
+    }
+    if (typeof obj.variable === 'string' && obj.$value && typeof obj.$value === 'object') {
+      // scale.mono reuses --atom-font-mono, already emitted as the font
+      // family; overwriting it with shorthand would break every
+      // font-family consumer, so the first emission wins.
+      if (!emittedPaletteVars.has(obj.variable)) {
+        const shorthand = typographyShorthand(obj.$value);
+        if (shorthand) {
+          paletteVars.push(`  ${obj.variable}: ${shorthand};`);
+          emittedPaletteVars.add(obj.variable);
+        }
+      }
       return;
     }
     for (const [key, child] of Object.entries(obj)) {
-      if (key.startsWith('$') || (skipScale && key === 'scale')) continue;
+      if (key.startsWith('$')) continue;
       if (child && typeof child === 'object') {
-        collectPalette(child, key === 'typography');
+        collectPalette(child);
       }
     }
   }
@@ -210,6 +312,8 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
   }
 
   collectSemantic(doc.theme?.semantic);
+  appendSemanticAliases(semanticVars);
+  appendComponentTokenDefaults(semanticVars);
 
   const presets = doc.theme?.presets || {};
   const activePresetId = doc.theme?.activeThemeId;

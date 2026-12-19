@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TSX_ENTRY, TSC_ENTRY, runEsbuild } from './helpers/runCli';
+import { TSX_ENTRY, TSC_ENTRY, ESBUILD_ENTRY } from './helpers/runCli';
 
 const REPO = process.cwd();
 const CLI = path.join(REPO, 'src/cli.ts');
@@ -18,14 +18,6 @@ function run(command: string, args: string[], cwd: string, env: Record<string, s
     throw new Error(
       `${command} ${args.join(' ')} failed (${result.status})\n${result.stdout}\n${result.stderr}`,
     );
-  }
-  return result;
-}
-
-function runEsbuildChecked(args: string[], cwd: string, env: Record<string, string> = {}) {
-  const result = runEsbuild(args, { cwd, env: { ...process.env, ...env } });
-  if (result.status !== 0) {
-    throw new Error(`esbuild ${args.join(' ')} failed (${result.status})\n${result.stdout}\n${result.stderr}`);
   }
   return result;
 }
@@ -190,7 +182,8 @@ body {
         }),
       );
 
-      const js = runEsbuildChecked(
+      const js = run(
+        ESBUILD_ENTRY,
         [
           'src/main.tsx',
           '--bundle',
@@ -202,7 +195,7 @@ body {
         dir,
         { NODE_PATH: path.join(REPO, 'node_modules') },
       );
-      const css = runEsbuildChecked(['src/globals.css', '--bundle', '--outfile=dist/app.css'], dir);
+      const css = run(ESBUILD_ENTRY, ['src/globals.css', '--bundle', '--outfile=dist/app.css'], dir);
       expect(`${js.stderr}\n${css.stderr}`).not.toContain('css-syntax-error');
       run(TSC_ENTRY, ['--noEmit', '-p', 'tsconfig.json'], dir);
 

@@ -4,12 +4,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { treeAncestorIds, treeNavAction, typeaheadIndex, typeaheadQuery, type TreeNavNode, type TypeaheadState } from './keyboardNav';
 import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { safeLinkRel } from './linkAttrs';
 
 export interface TreeNode {
   id: string;
   label: string;
   icon?: React.ReactNode;
   children?: TreeNode[];
+  /** Link target for this node. File-explorer and docs-tree nodes are
+      navigation; without an anchor they cannot middle-click, copy a
+      link, or be crawled. The label renders as the anchor (the node
+      already holds the toggle button, so the whole node cannot be one). */
+  href?: string;
+  target?: React.AnchorHTMLAttributes<HTMLAnchorElement>['target'];
+  rel?: string;
+  /** A disabled node keeps its place but drops the href and leaves the
+      tab order (anchors have no disabled attribute). */
   disabled?: boolean;
 }
 
@@ -136,6 +146,19 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   };
 
   const handleKeyDown = (node: TreeNode, e: React.KeyboardEvent) => {
+    // Nested interactive elements keep their own keys: the toggle button
+    // and the label anchor must not also trigger node toggle/select.
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    // Enter activates a linked node (APG: Enter is activation, Space is
+    // selection) by delegating to the label anchor, so target/rel and
+    // modified clicks behave like a real link. Space keeps the existing
+    // toggle/select, and href-less Enter is unchanged.
+    if (e.key === 'Enter' && node.href && !node.disabled) {
+      e.preventDefault();
+      handleSelect(node);
+      e.currentTarget.querySelector<HTMLAnchorElement>('a.atom-tree-link')?.click();
+      return;
+    }
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       if (node.children && node.children.length > 0) {
@@ -224,7 +247,16 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
                 )}
 
                 {node.icon && <span className="atom-tree-icon">{node.icon}</span>}
-                <span className="atom-tree-label">{node.label}</span>
+                {node.href && !node.disabled ? (
+                  // tabIndex -1: the roving tabindex owns the tree's one
+                  // tab stop and Enter delegates here; the anchor still
+                  // middle-clicks, copies, and crawls.
+                  <a className="atom-tree-label atom-tree-link" href={node.href} target={node.target} rel={safeLinkRel(node.target, node.rel)} tabIndex={-1}>{node.label}</a>
+                ) : node.href ? (
+                  <span className="atom-tree-label atom-tree-link" aria-disabled="true" tabIndex={-1}>{node.label}</span>
+                ) : (
+                  <span className="atom-tree-label">{node.label}</span>
+                )}
               </div>
 
               {hasChildren && isExpanded && (

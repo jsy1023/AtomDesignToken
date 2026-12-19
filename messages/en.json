@@ -210,7 +210,7 @@
       "/guide": "Zero-dependency integration guides for React, Next.js, Vue, and Vanilla HTML",
       "/studio": "Guide to running npx atomsystem studio and using the local GUI",
       "/themes": "Apply any registered theme live and adopt it with theme --set",
-      "/recipes": "Six purpose-first starter recipes and the plan playground"
+      "/recipes": "Ten purpose-first starter recipes and the plan playground"
     },
     "docs": "Docs"
   },
@@ -1232,6 +1232,16 @@
     "gatewayUnavailable": "Cannot reach the local studio API. Check that npx atomsystem studio is running.",
     "gatewayDriftOk": "No drift",
     "gatewayDriftBad": "Drift detected",
+    "feedbackTitle": "Judgment feedback (approve/reject)",
+    "feedbackDesc": "Approve a generated design or plan, or reject it with reason tags. Judgments accumulate in .atomsystem/judgments.json and aggregate into rule-improvement proposals. Local studio only.",
+    "feedbackSubject": "Subject (e.g. mobile-list v1)",
+    "feedbackReasons": "Reason tags (comma-separated, e.g. spacing-too-tight, wrong-variant)",
+    "feedbackNote": "Note (optional)",
+    "feedbackApprove": "Approve",
+    "feedbackReject": "Reject",
+    "feedbackRecorded": "Judgment recorded.",
+    "feedbackSubjectRequired": "Enter a subject first.",
+    "feedbackSummary": "{total} judgments · {approved} approved · {rejected} rejected · {rate}% approval",
     "searchComponent": "Search components...",
     "categoryAll": "All",
     "variableLabel": "Design Variables",
@@ -1362,6 +1372,26 @@
         "title": "Mobile detail & form",
         "goal": "Build a mobile screen with an input form, a bottom confirm action, and bottom navigation",
         "when": "Starting a mobile detail entry or edit screen"
+      },
+      "ai-chat": {
+        "title": "AI chat screen",
+        "goal": "Build an AI chat screen with conversation messages, suggestion chips, and a composer",
+        "when": "Starting a chatbot or AI assistant screen"
+      },
+      "onboarding-wizard": {
+        "title": "Onboarding wizard",
+        "goal": "Build an onboarding screen with steps, progress, and a per-step form",
+        "when": "Starting a step-by-step setup flow after sign-up"
+      },
+      "pricing": {
+        "title": "Pricing screen",
+        "goal": "Build a pricing screen with a billing-period toggle and plan card comparison",
+        "when": "Starting a subscription pricing or plan comparison screen"
+      },
+      "search-results": {
+        "title": "Search results screen",
+        "goal": "Build a search screen with a search input, filters, results, and empty-state recovery",
+        "when": "Starting a search and filtering results screen"
       }
     },
     "formatLabel": "Code format",

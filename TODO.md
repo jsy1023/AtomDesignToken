@@ -142,5 +142,13 @@
 - [x] **CI 품질 게이트 고도화 (`lint:components`, `refactor:check`, `lint:i18n --strict`, `tsc`, `vitest`, `build`, `test:e2e:smoke`)**
 
 ### Phase 4: 배포 & 문서화 (우선순위: 추후)
-- [ ] `atomsystem` CLI 명령어 (`npx atomsystem init`) 동작 검증
-- [ ] Vercel 배포 (`system.atomground.com`)
+- [x] `atomsystem` CLI 명령어 (`npx atomsystem init`) 동작 검증 — 외부 소비자 스모크 `npm run test:consumer-smoke` (pack→init --no-tailwind→add→plan --code→tsc/esbuild→doctor)
+- [x] Vercel 배포 (`system.atomground.com`)
+
+### Phase 5: v0.26+ 백로그 (1219 지시서 이후)
+- [x] 블록 Tailwind 제거 + 외부 소비자 E2E 스모크 (`test:consumer-smoke`, CI 잡)
+- [x] 판정 피드백 루프 MCP·스튜디오 연결, 템플릿 6→10종, 거대 코어 파일 분해
+- [x] CHANGELOG v0.23.1~v0.25.2 정리, `tokens.json` 버전 동기화, ROADMAP/TODO 동기화
+- [ ] 토큰 바인딩 누락 정리 (`docs/token-cleanup.md` 소스 참조 전용 토큰; breaking rename은 오너 승인 전 금지)
+- [ ] 실제 Figma 환경 검증 (플러그인 동기화·plan 조립 수동 확인)
+- [ ] Agent Marketplace 및 오픈소스 카탈로그 등록

@@ -210,7 +210,7 @@
       "/guide": "React, Vue, Vanilla HTML 어디서나 의존성 없는 연동 실전 지침",
       "/studio": "npx atomsystem studio 실행 방법 및 토큰/컴포넌트 GUI 사용 가이드",
       "/themes": "등록 테마 전체를 실시간 적용하고 theme --set으로 도입",
-      "/recipes": "목적 기반 시작 레시피 6종과 plan 플레이그라운드"
+      "/recipes": "목적 기반 시작 레시피 10종과 plan 플레이그라운드"
     },
     "docs": "Docs"
   },
@@ -596,6 +596,16 @@
     "gatewayUnavailable": "로컬 스튜디오 API에 연결할 수 없어요. npx atomsystem studio로 실행했는지 확인하세요.",
     "gatewayDriftOk": "drift 없음",
     "gatewayDriftBad": "drift 있음",
+    "feedbackTitle": "판정 피드백 (승인/반려)",
+    "feedbackDesc": "생성된 디자인·plan을 승인하거나 사유 태그와 함께 반려하면 .atomsystem/judgments.json에 쌓여 규칙 개선 제안으로 집계돼요. 로컬 스튜디오 전용이에요.",
+    "feedbackSubject": "판정 대상 (예: mobile-list v1)",
+    "feedbackReasons": "사유 태그 (쉼표 구분, 예: spacing-too-tight, wrong-variant)",
+    "feedbackNote": "메모 (선택)",
+    "feedbackApprove": "승인",
+    "feedbackReject": "반려",
+    "feedbackRecorded": "판정이 기록됐어요.",
+    "feedbackSubjectRequired": "판정 대상을 먼저 입력하세요.",
+    "feedbackSummary": "누적 {total}건 · 승인 {approved} · 반려 {rejected} · 승인율 {rate}%",
     "searchComponent": "컴포넌트 검색...",
     "categoryAll": "전체",
     "variableLabel": "디자인 변형",
@@ -726,6 +736,26 @@
         "title": "모바일 상세·폼",
         "goal": "입력 폼과 하단 확인 동작, 하단 내비게이션이 있는 모바일 화면을 만든다",
         "when": "모바일 상세 입력·수정 화면을 시작할 때"
+      },
+      "ai-chat": {
+        "title": "AI 채팅 화면",
+        "goal": "대화 메시지와 추천 질문, 입력창이 있는 AI 채팅 화면을 만든다",
+        "when": "챗봇·AI 어시스턴트 화면을 시작할 때"
+      },
+      "onboarding-wizard": {
+        "title": "온보딩 마법사",
+        "goal": "단계 표시와 진행률, 단계별 입력 폼이 있는 온보딩 화면을 만든다",
+        "when": "가입 직후 단계별 설정 흐름을 시작할 때"
+      },
+      "pricing": {
+        "title": "요금제 화면",
+        "goal": "결제 주기 전환과 요금제 카드 비교가 있는 요금제 화면을 만든다",
+        "when": "구독 요금제·플랜 비교 화면을 시작할 때"
+      },
+      "search-results": {
+        "title": "검색 결과 화면",
+        "goal": "검색 입력과 필터, 결과 목록, 빈 상태 복구 안내가 있는 검색 화면을 만든다",
+        "when": "검색·필터링 결과 화면을 시작할 때"
       }
     },
     "formatLabel": "코드 포맷",

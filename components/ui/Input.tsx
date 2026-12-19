@@ -26,6 +26,9 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   clearable?: boolean;
   /** Show/hide button for type="password" fields. */
   passwordToggle?: boolean;
+  /** Character limit; text-like types show an "n / max" counter linked
+   *  via aria-describedby (same pattern as Textarea). */
+  maxLength?: number;
   /** Called after the clear button empties the field. */
   onClear?: () => void;
   locale?: AtomLocale;
@@ -37,15 +40,23 @@ const CLEARABLE_TYPES = new Set([
   'text', 'search', 'email', 'url', 'tel', 'password', 'number',
 ]);
 
+// Types where maxLength actually limits typed characters; the counter
+// only makes sense there (number/checkbox/date ignore maxLength).
+const COUNTER_TYPES = new Set([
+  'text', 'search', 'email', 'url', 'tel', 'password',
+]);
+
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, clearable = false, passwordToggle = false, onClear, locale = 'ko', className = '', id, type = 'text', value, defaultValue, onChange, disabled, required, readOnly, style, form, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, clearable = false, passwordToggle = false, onClear, locale = 'ko', className = '', id, type = 'text', value, defaultValue, onChange, disabled, required, readOnly, maxLength, style, form, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     // Unconditional: a conditional useId changes the hook count when the
     // id prop appears/disappears between renders and React unmounts the form.
     const generatedId = React.useId();
     const inputId = id || generatedId;
     const isActuallyDisabled = disabled || status === 'disabled' || status === 'loading';
     const messageId = error || helperText ? `${inputId}-message` : undefined;
-    const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(' ') || undefined;
+    const showCounter = maxLength != null && COUNTER_TYPES.has(type);
+    const counterId = showCounter ? `${inputId}-counter` : undefined;
+    const describedBy = [ariaDescribedBy, messageId, counterId].filter(Boolean).join(' ') || undefined;
     const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
     const labels = atomLabels(locale);
 
@@ -137,6 +148,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             data-type={componentType}
             disabled={isActuallyDisabled}
             readOnly={readOnly}
+            maxLength={maxLength}
             aria-readonly={readOnly || undefined}
             required={required}
             aria-required={required || undefined}
@@ -191,6 +203,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ) : helperText ? (
           <span id={messageId} className="atom-field-help">{helperText}</span>
         ) : null}
+        {showCounter && (
+          <div id={counterId} className="atom-input-counter">
+            {labels.charCount(currentValue.length, maxLength)}
+          </div>
+        )}
       </div>
     );
   }

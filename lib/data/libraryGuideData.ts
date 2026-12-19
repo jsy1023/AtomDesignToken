@@ -196,6 +196,7 @@ const saveProfile = () => {
       "jQuery의 $('#btn').addClass('atom-btn-primary') 같은 동적 조작도 아무런 제약 없이 작동합니다.",
       "기존 스타일과의 충돌을 방지하기 위해 모든 클래스는 'atom-' 접두사 네임스페이스를 가집니다."
     ],
+    // atom-ignore-start: quoted example document shown in the guide, not this site's styling
     code: `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -225,6 +226,7 @@ const saveProfile = () => {
 
 </body>
 </html>`
+    // atom-ignore-end
   },
   {
     id: "ai-prompt",
@@ -352,17 +354,19 @@ export const AI_REFERENCE_PIPELINE: {
       ],
       inputPrompt: "Agent 매핑 엔진: '컴포넌트의 버튼과 컨테이너에 어떤 클래스를 적용해야 할까?'",
       aiThinking: "Agent 추론: 버튼에는 .atom-btn + .atom-btn-primary를 결합하고, 카드 컨테이너에는 .atom-card를 지정한다. 색상은 var(--atom-primary)를 사용하므로 추후 테마 변경 시 자동 반영된다.",
+      // atom-ignore-start: quoted example CSS shown in the guide, not this site's styling
       outputCode: `/* 2. Agent가 참조한 표준 라이브러리 CSS */
 .atom-btn {
   display: inline-flex;
   align-items: center;
-  border-radius: var(--atom-radius-base);
+  border-radius: var(--atom-radius-md);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .atom-btn-primary {
   background-color: var(--atom-primary);
   color: #ffffff;
 }`,
+      // atom-ignore-end
       outputLanguage: "css"
     },
     {

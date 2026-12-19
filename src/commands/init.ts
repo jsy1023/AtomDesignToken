@@ -191,7 +191,7 @@ export async function handleInit() {
   // 6. Example template compositions + manifest contract linking
   //    studio <-> project files <-> AI <-> templates <-> Figma names.
   //    Existing user templates are never overwritten.
-  for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail']) {
+  for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results']) {
     const srcTemplate = path.join(PKG_ROOT, 'templates', `${name}.template.json`);
     const destTemplate = path.join(cwd, 'templates', `${name}.template.json`);
     if (fs.existsSync(srcTemplate) && !fs.existsSync(destTemplate)) {

@@ -72,6 +72,25 @@ export interface ColorPreset {
   borderRadius: string;
 }
 
+/**
+ * Dark surface palette applied when the system prefers dark or the user
+ * toggles color mode. Token data (raw hex is the value being edited),
+ * kept here with DEFAULT_THEME_CONFIG instead of duplicated inline in
+ * ThemeEditorProvider.
+ */
+export const DARK_SURFACE_COLORS: Pick<
+  ColorConfig,
+  'bgPrimary' | 'bgSecondary' | 'textPrimary' | 'textSecondary' | 'textMuted' | 'borderSubtle' | 'borderStrong'
+> = {
+  bgPrimary: '#0a0a0a',
+  bgSecondary: '#141414',
+  textPrimary: '#ededed',
+  textSecondary: '#a0a0a0',
+  textMuted: '#71717a',
+  borderSubtle: '#222222',
+  borderStrong: '#333333',
+};
+
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   color: {
     primary: 'var(--accent-primary)',

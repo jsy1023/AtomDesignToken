@@ -4,11 +4,14 @@ import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
+  appendJudgment,
   formatJudgmentLines,
   parseJudgments,
+  readJudgmentLog,
   summarizeJudgments,
   type Judgment,
 } from '../lib/services/judgmentFeedback';
+import { callMcpTool } from '../src/mcp/tools';
 
 const REPO = path.resolve(__dirname, '..');
 
@@ -55,6 +58,45 @@ describe('judgment feedback loop', () => {
     expect(judgments[0].reasons).toEqual(['ok']);
     expect(errors).toHaveLength(2);
     expect(parseJudgments({}).errors).toHaveLength(1);
+  });
+
+  it('appendJudgment persists to .atomsystem/judgments.json and readJudgmentLog reads it back', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-judgment-log-'));
+    expect(readJudgmentLog(dir)).toMatchObject({ exists: false, judgments: [], errors: [] });
+    const first = appendJudgment(dir, SAMPLE[0]);
+    expect(first.total).toBe(1);
+    expect(first.judgment.recordedAt).toBeTruthy();
+    appendJudgment(dir, SAMPLE[1]);
+    const log = readJudgmentLog(dir);
+    expect(log.exists).toBe(true);
+    expect(log.errors).toEqual([]);
+    expect(log.judgments.map((j) => j.subject)).toEqual(['mobile-list v1', 'mobile-list v2']);
+    expect(fs.existsSync(path.join(dir, '.atomsystem', 'judgments.json'))).toBe(true);
+    // Invalid input and a corrupted log must never silently overwrite history.
+    expect(() => appendJudgment(dir, { subject: 'x', decision: 'maybe' })).toThrow();
+    fs.writeFileSync(path.join(dir, '.atomsystem', 'judgments.json'), 'not json');
+    expect(readJudgmentLog(dir).errors.length).toBeGreaterThan(0);
+    expect(() => appendJudgment(dir, SAMPLE[2])).toThrow();
+    expect(fs.readFileSync(path.join(dir, '.atomsystem', 'judgments.json'), 'utf-8')).toBe('not json');
+  });
+
+  it('MCP record_judgment -> get_feedback_report round-trips through the project log', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-judgment-mcp-'));
+    fs.mkdirSync(path.join(dir, 'tokens'), { recursive: true });
+    fs.copyFileSync(path.join(REPO, 'tokens/tokens.json'), path.join(dir, 'tokens/tokens.json'));
+    fs.cpSync(path.join(REPO, 'templates'), path.join(dir, 'templates'), { recursive: true });
+    fs.copyFileSync(path.join(REPO, 'atom.manifest.json'), path.join(dir, 'atom.manifest.json'));
+    for (const judgment of SAMPLE.slice(0, 2)) {
+      const recorded = callMcpTool(dir, 'record_judgment', { ...judgment });
+      expect(recorded.isError).toBe(false);
+    }
+    const { payload, isError } = callMcpTool(dir, 'get_feedback_report', {});
+    expect(isError).toBe(false);
+    const report = (payload as any).report;
+    expect(report.total).toBe(2);
+    expect(report.proposals.map((p: any) => p.target)).toContain('spacing-too-tight');
+    expect(() => callMcpTool(dir, 'record_judgment', { subject: 'x', decision: 'maybe' })).toThrow();
+    expect(() => callMcpTool(dir, 'record_judgment', { subject: 'x', decision: 'reject', reasons: [3] })).toThrow();
   });
 
   it('CLI feedback --report prints proposals and exits 0', () => {

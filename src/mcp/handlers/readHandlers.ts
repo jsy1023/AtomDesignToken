@@ -1,0 +1,182 @@
+// Read-only MCP tools: project status, components, tokens, recipes.
+// Split from src/mcp/tools.ts (1219 Task 5); behavior unchanged.
+
+import path from 'path';
+import { collectResolvedTokenValues } from '../../../lib/services/atomManifest';
+import { buildComponentExamples } from '../../../lib/services/componentExamples';
+import { buildComponentTokenUsage } from '../../../lib/services/componentTokenUsage';
+import { COMPONENT_DEPS, transitiveComponentDeps } from '../../../lib/services/componentDeps';
+import { RECIPES, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../../lib/services/recipes';
+import { searchStudioTokens } from '../../../lib/services/studioTokenSearch';
+import { planToCode } from '../../../lib/services/planCodegen';
+import { validateCompositionRequest } from '../../../packages/figma-plugin/src/compositionPlan';
+import { McpToolError, manifestDrift, aiSync, requireString, optionalString, themePresets , type ToolHandler } from './shared';
+
+export const readHandlers: Record<string, ToolHandler> = {
+  get_project_status(project) {
+    const drift = manifestDrift(project);
+    const ai = aiSync(project);
+    return {
+      cwd: project.cwd,
+      manifestVersion: project.manifest.version,
+      schemaVersion: project.manifest.schemaVersion,
+      contentHash: project.manifest.contentHash,
+      storedContentHash: project.storedManifest?.contentHash ?? null,
+      registeredComponentsCount: project.manifest.components.length,
+      installedComponents: project.manifest.components.filter((c) => c.installed).map((c) => c.id),
+      registeredTokensCount: project.manifest.tokens.ids.length,
+      templates: project.manifest.templates.map((t) => t.id),
+      manifestDrift: drift,
+      aiInstructionsInSync: ai.inSync,
+      aiInstructions: ai.files,
+      studioDefaultUrl: `http://localhost:${project.manifest.studio.port}`,
+      activeThemeId: themePresets(project).activeThemeId,
+      themePresets: themePresets(project).presets,
+    };
+  },
+
+  list_components(project, args) {
+    const category = optionalString(args, 'category');
+    const query = optionalString(args, 'query')?.toLowerCase();
+    const installedOnly = args.installedOnly === true;
+    const components = project.manifest.components
+      .filter((c) => !category || c.category === category)
+      .filter((c) => !installedOnly || c.installed)
+      .filter(
+        (c) =>
+          !query ||
+          c.id.toLowerCase().includes(query) ||
+          c.name.toLowerCase().includes(query) ||
+          c.category.toLowerCase().includes(query),
+      )
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        category: c.category,
+        installed: c.installed,
+        sourcePath: c.sourcePath,
+        props: c.props,
+        variants: c.variants,
+        types: c.types,
+        statuses: c.statuses,
+        slots: c.slots,
+        installCommand: `npx atomsystem add ${c.id}`,
+      }));
+    return { total: components.length, components };
+  },
+
+  get_component_spec(project, args) {
+    const id = requireString(args, 'id');
+    const component = project.manifest.components.find((c) => c.id === id);
+    if (!component) {
+      throw new McpToolError(
+        `Unknown component "${id}". Registered ids: ${project.manifest.components.map((c) => c.id).join(', ')}`,
+      );
+    }
+    const usage = buildComponentTokenUsage(
+      project.manifest,
+      collectResolvedTokenValues(project.cwd),
+    ).find((u) => u.id === id);
+    const example = buildComponentExamples(project.manifest).find((e) => e.id === id);
+    return {
+      ...component,
+      boundTokens: usage?.tokens ?? [],
+      dependencies: COMPONENT_DEPS[id] ?? [],
+      transitiveDependencies: transitiveComponentDeps([id]).installOrder.filter((d) => d !== id),
+      examplePlan: example?.plan ?? null,
+      exampleCode: example?.reactCode ?? null,
+      installCommand: `npx atomsystem add ${id}`,
+    };
+  },
+
+  search_tokens(project, args) {
+    const query = optionalString(args, 'query');
+    const limit = typeof args.limit === 'number' ? args.limit : 100;
+    // Fetch wide, then rank exact id/path hits first: a plain alphabetical
+    // slice buried --atom-color-primary past the first 100 "primary" hits.
+    const wide = searchStudioTokens(project.tokens, project.manifest, {
+      q: query,
+      tier: optionalString(args, 'tier'),
+      family: optionalString(args, 'category'),
+      limit: 500,
+    });
+    const needle = query?.toLowerCase();
+    const rank = (t: (typeof wide.tokens)[number]): number => {
+      if (!needle) return 0;
+      const id = t.id?.toLowerCase();
+      if (id === needle || t.path.toLowerCase() === needle) return 0;
+      // Semantic theme tokens are the ones agents should reference; the
+      // components tier repeats the same names per component.
+      if (id?.endsWith(`-${needle}`) && t.tier === 'theme') return 1;
+      if (id?.endsWith(`-${needle}`)) return 2;
+      if (id?.includes(needle)) return 3;
+      return 4;
+    };
+    const result = {
+      ...wide,
+      tokens: [...wide.tokens]
+        .sort((a, b) => rank(a) - rank(b) || a.path.length - b.path.length)
+        .slice(0, limit),
+    };
+    const resolved = collectResolvedTokenValues(project.cwd);
+    return {
+      total: result.total,
+      tokens: result.tokens.map((t) => ({
+        id: t.id,
+        cssVar: t.id ? `var(${t.id})` : null,
+        path: t.path,
+        tier: t.tier,
+        type: t.type,
+        role: t.description ?? t.name ?? t.family,
+        value: t.value,
+        resolvedValue: t.id ? (resolved.get(t.id) ?? t.value) : t.value,
+        used: t.used,
+        usedByComponents: t.usedByComponents,
+      })),
+      facets: result.facets,
+    };
+  },
+
+  list_recipes(project) {
+    return {
+      recipes: RECIPES.map((recipe) => ({
+        id: recipe.id,
+        title: recipe.title,
+        goal: recipe.goal,
+        when: recipe.when,
+        templateId: recipe.templateId,
+        requiredComponents: recipeComponents(recipe, project.manifest),
+        installCommand: `npx atomsystem recipe ${recipe.id} --apply`,
+      })),
+    };
+  },
+
+  get_recipe(project, args) {
+    const id = requireString(args, 'id');
+    const recipe = resolveRecipe(id);
+    if (!recipe) {
+      throw new McpToolError(
+        `Unknown recipe "${id}". Known recipes: ${RECIPES.map((r) => r.id).join(', ')}`,
+      );
+    }
+    const template = project.manifest.templates.find((t) => t.id === recipe.templateId) ?? null;
+    let generatedCode: string | null = null;
+    if (template) {
+      const { plan, report } = validateCompositionRequest(template.plan, project.manifest);
+      if (plan && report.ok) generatedCode = planToCode(plan, project.manifest, 'react');
+    }
+    return {
+      id: recipe.id,
+      title: recipe.title,
+      goal: recipe.goal,
+      when: recipe.when,
+      templateId: recipe.templateId,
+      templatePath: recipeTemplatePath(recipe),
+      requiredComponents: recipeComponents(recipe, project.manifest),
+      template: template?.plan ?? null,
+      generatedCode,
+      installCommand: `npx atomsystem recipe ${recipe.id} --apply`,
+    };
+  },
+
+};

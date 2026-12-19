@@ -26,6 +26,43 @@
 - `errorCodes`: 판정 시점에 있던 검증 오류 코드
 - `note`: 자유 메모
 
+## MCP로 기록·조회
+
+판정은 프로젝트 로컬 로그 `.atomsystem/judgments.json`에 누적된다.
+MCP 툴 두 종이 이 로그를 쓴다(쓰기는 프로젝트 루트 안으로 제한,
+심링크 이탈 거부, 깨진 로그는 덮어쓰지 않음):
+
+- `record_judgment` — `subject`, `decision(approve|reject)`,
+  `reasons[]`, `components[]`, `tokens[]`, `errorCodes[]`, `note`를
+  기록하고 집계 리포트를 함께 반환한다. 기록 시각(`recordedAt`)이
+  자동으로 붙는다.
+- `get_feedback_report` — 누적 로그를 집계해 승인율·반려 사유·규칙
+  개선 제안을 반환한다(`threshold` 옵션, 기본 2).
+
+## 로컬 스튜디오 API로 기록·조회
+
+로컬 스튜디오(`npx atomsystem studio`, localhost 전용)도 같은 로그를
+쓴다:
+
+- `GET /api/studio/feedback?threshold=2` — 누적 판정 목록과 집계
+  리포트(`report`, `lines`)를 반환한다. 로그가 없으면 만들지 않고
+  `exists: false`로 정직하게 보고한다.
+- `POST /api/studio/feedback` — `record_judgment`와 같은 필드
+  (`subject`, `decision`, `reasons[]`, `components[]`, `tokens[]`,
+  `errorCodes[]`, `note`)를 받아 한 건을 추가하고 갱신된 리포트를
+  반환한다. 파일 쓰기 엔드포인트라 localhost Origin이 필요하고,
+  유효하지 않은 판정이나 깨진 기존 로그는 400으로 거부하며
+  덮어쓰지 않는다.
+
+스튜디오 화면에서도 바로 판정할 수 있다:
+
+- Gateway Hub의 **판정 피드백** 패널 — 대상·사유 태그(쉼표 구분)·메모를
+  입력하고 승인/반려를 누르면 기록되고, 누적 승인율·반려 사유·규칙 개선
+  제안이 아래에 표시된다.
+- 내장 fallback UI의 **템플릿 & Composition Plan** 탭 — 템플릿을 plan으로
+  불러오면 판정 대상이 자동으로 채워지고, 마지막 검증의 오류 코드와 plan
+  안의 컴포넌트 id가 판정에 함께 실린다.
+
 ## 리포트
 
 ```bash

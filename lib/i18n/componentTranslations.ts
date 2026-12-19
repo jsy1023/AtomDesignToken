@@ -52,7 +52,7 @@ export const COMPONENT_TRANSLATIONS: Record<'en' | 'ja', Record<string, Componen
     "useCases": [
       "Prominent hero titles and promotional display text",
       "Hierarchical document headings from H1 to H4",
-      "Body copy legibility with Body-1 (14px) and Body-2 (16px)",
+      "Body copy legibility with Body-1 (14px) and Body-2 caption text (12px)",
       "Metadata and timestamps using Caption (12px)"
     ],
     "usagePatterns": [
@@ -87,7 +87,7 @@ export const COMPONENT_TRANSLATIONS: Record<'en' | 'ja', Record<string, Componen
       },
       {
         "do": "Use semantic status colors (Red, Orange, Green) mapped to user action consequences.",
-        "dont": "Do not use random inline color hex codes like bg-[#ff0000] instead of system tokens."
+        "dont": "Do not use random inline color hex codes like bg-[#ff0000] instead of system tokens." // atom-ignore: quoted anti-pattern example in guidance text
       }
     ]
   },
@@ -674,7 +674,7 @@ export const COMPONENT_TRANSLATIONS: Record<'en' | 'ja', Record<string, Componen
     "useCases": [
       "最上部のプロモーションやヒーロータイトル用のDisplay",
       "ドキュメント構造と情報区分を明確化するH1〜H4見出し",
-      "高い可読性を備えた本文用のBody-1 (14px) / Body-2 (16px)",
+      "高い可読性を備えた本文用のBody-1 (14px) / キャプション用Body-2 (12px)",
       "補足メタデータやタイムスタンプ用のCaption (12px)"
     ],
     "usagePatterns": [
@@ -709,7 +709,7 @@ export const COMPONENT_TRANSLATIONS: Record<'en' | 'ja', Record<string, Componen
       },
       {
         "do": "結果の重大度に応じたシステム状態色（赤・橙・緑）を使用します。",
-        "dont": "システムトークンをバイパスしてbg-[#ff0000]などのインライン色を使用しないこと。"
+        "dont": "システムトークンをバイパスしてbg-[#ff0000]などのインライン色を使用しないこと。" // atom-ignore: quoted anti-pattern example in guidance text
       }
     ]
   },

@@ -108,7 +108,7 @@ export function AddPaletteModal() {
               type="text"
               value={newPaletteValue}
               onChange={(e) => setNewPaletteValue(e.target.value)}
-              placeholder="예: #06b6d4, 16px, 8px"
+              placeholder="예: #06b6d4, 16px, 8px" // atom-ignore: example token value shown in the placeholder, not styling
               className="font-mono"
             />
           </div>

@@ -1,3 +1,4 @@
+import { ATOM_VERSION } from '../version';
 import {
   PaletteVariable,
   StudioComponentDefinition,
@@ -45,7 +46,7 @@ export function exportStudioToTokensJson(
   const baseDocument = options?.baseDocument || UNIFIED_TOKENS_DOCUMENT;
   const system = AtomTokenSystem.fromStudioRegistry(
     {
-      version: options?.version || baseDocument.version || '0.14.2',
+      version: options?.version || baseDocument.version || ATOM_VERSION,
       updatedAt: options?.updatedAt || new Date().toISOString(),
       activeThemeId:
         options?.activeThemeId || baseDocument.theme?.activeThemeId || 'ocean-blue',

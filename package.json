@@ -85,7 +85,8 @@
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test e2e/all-pages-clean.spec.ts",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "test:consumer-smoke": "node scripts/verify-consumer-smoke.mjs"
   },
   "peerDependencies": {
     "react": ">=18.0.0",

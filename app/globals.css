@@ -67,7 +67,7 @@ body {
    ========================================================================== */
 .docs-h1 {
   font-size: 1.25rem; /* 20px */
-  font-weight: 700;
+  font-weight: var(--atom-font-weight-bold);
   line-height: 1.25;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -80,7 +80,7 @@ body {
 
 .docs-h2 {
   font-size: 1rem; /* 16px */
-  font-weight: 700;
+  font-weight: var(--atom-font-weight-bold);
   line-height: 1.3;
   letter-spacing: -0.015em;
   color: var(--text-primary);
@@ -93,7 +93,7 @@ body {
 
 .docs-h3 {
   font-size: 0.875rem; /* 14px */
-  font-weight: 600;
+  font-weight: var(--atom-font-weight-semibold);
   line-height: 1.4;
   letter-spacing: -0.01em;
   color: var(--text-primary);
@@ -106,7 +106,7 @@ body {
 
 .docs-h4 {
   font-size: 0.75rem; /* 12px */
-  font-weight: 600;
+  font-weight: var(--atom-font-weight-semibold);
   line-height: 1.4;
   color: var(--text-primary);
 }
@@ -118,7 +118,7 @@ body {
 
 .docs-section-header {
   font-size: 0.75rem; /* 12px */
-  font-weight: 700;
+  font-weight: var(--atom-font-weight-bold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -204,7 +204,7 @@ body {
 
 .hljs-section {
   color: #005cc5;
-  font-weight: bold;
+  font-weight: var(--atom-font-weight-bold);
 }
 
 .hljs-bullet {
@@ -310,7 +310,7 @@ body {
 .dark .hljs-section,
 [data-theme="dark"] .hljs-section {
   color: #1f6feb;
-  font-weight: bold;
+  font-weight: var(--atom-font-weight-bold);
 }
 
 .dark .hljs-bullet,

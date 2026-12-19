@@ -13,13 +13,15 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Link target (e.g. '_blank' for external pages). _blank adds rel="noopener noreferrer". */
   target?: string;
   rel?: string;
+  /** Download the linked file instead of navigating; a string sets the saved filename. Requires href. */
+  download?: boolean | string;
   /** Inert card (e.g. a not-yet-available product): no navigation, no
    * activation, aria-disabled for assistive tech. */
   disabled?: boolean;
 }
 
 export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardProps>(
-  ({ interactive = false, variable = 'elevated', href, target, rel, disabled = false, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
+  ({ interactive = false, variable = 'elevated', href, target, rel, download, disabled = false, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
     const isInteractive = interactive || href !== undefined;
     const cardClassName = `atom-card ${isInteractive && !disabled ? 'atom-card-interactive' : ''} atom-card--${variable} ${className}`;
     if (href !== undefined) {
@@ -29,6 +31,7 @@ export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardPro
           href={disabled ? undefined : href}
           target={disabled ? undefined : target}
           rel={disabled ? undefined : safeLinkRel(target, rel)}
+          download={disabled ? undefined : download}
           data-component="card"
           data-variable={variable}
           className={cardClassName}

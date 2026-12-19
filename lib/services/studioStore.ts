@@ -19,6 +19,7 @@ export interface PaletteColorFamilyItem {
   color: string;
 }
 
+// atom-ignore-start: palette family anchor seeds are raw color data fed to the generator, not styling
 const COLOR_FAMILY_PRESET_ANCHORS: Record<string, string> = {
   blue: 'var(--accent-primary)',
   gray: '#64748b',
@@ -33,6 +34,7 @@ const COLOR_FAMILY_PRESET_ANCHORS: Record<string, string> = {
   pink: '#ec4899',
   lime: '#84cc16',
 };
+// atom-ignore-end
 
 /**
  * Pure domain repository managing palette token lookup, mutations, font token upserts, and filtering.

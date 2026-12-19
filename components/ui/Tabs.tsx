@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { nextNavIndex } from './keyboardNav';
+import { safeLinkRel } from './linkAttrs';
 
 export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   value?: string;
@@ -51,6 +52,15 @@ export interface TabsListProps extends React.HTMLAttributes<HTMLDivElement> {}
 export interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean;
   value?: string;
+  /** Page-navigation tab (settings/account subpages): renders an <a>
+   * with tab styling instead of a button, so middle-click,
+   * open-in-new-tab and copy-link work. Link tabs stay in the tab
+   * order and arrow keys only move focus (no navigation until
+   * Enter/click). Disabled links drop href and leave the tab order. */
+  href?: string;
+  /** Link target (e.g. '_blank' for external pages). _blank adds rel="noopener noreferrer". */
+  target?: string;
+  rel?: string;
 }
 export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
   active?: boolean;
@@ -63,10 +73,13 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
       ref={ref}
       role="tablist"
       onKeyDown={(e) => {
-        const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled])'));
+        const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled]):not([aria-disabled="true"])'));
         const current = tabs.indexOf(document.activeElement as HTMLElement);
         const next = current >= 0 ? nextNavIndex(e.key, current, tabs.length) : null;
-        if (next !== null) { e.preventDefault(); tabs[next].focus(); tabs[next].click(); }
+        // Link tabs are navigation: arrows only move focus, Enter or
+        // click follows the href. Automatic activation would navigate
+        // on every arrow press.
+        if (next !== null) { e.preventDefault(); tabs[next].focus(); if (tabs[next].tagName !== 'A') tabs[next].click(); }
         onKeyDown?.(e);
       }}
       className={`atom-tabs-list ${className}`}
@@ -78,13 +91,37 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
 );
 TabsList.displayName = 'TabsList';
 
-export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
-  ({ active, value, onClick, className = '', id, disabled, 'aria-controls': ariaControls, children, ...props }, ref) => {
+export const TabsTrigger = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, TabsTriggerProps>(
+  ({ active, value, href, target, rel, onClick, className = '', id, disabled, 'aria-controls': ariaControls, children, ...props }, ref) => {
     const ctx = React.useContext(TabsContext);
     const isActive = active !== undefined ? active : value !== undefined && ctx.value === value;
+    const triggerClassName = `atom-tabs-trigger ${isActive ? 'atom-tabs-trigger-active' : 'atom-tabs-trigger-inactive'} ${className}`;
+    if (href !== undefined) {
+      return (
+        <a
+          ref={ref as React.Ref<HTMLAnchorElement>}
+          href={disabled ? undefined : href}
+          target={disabled ? undefined : target}
+          rel={disabled ? undefined : safeLinkRel(target, rel)}
+          role="tab"
+          id={id ?? tabId(ctx.baseId, value)}
+          aria-controls={ariaControls ?? panelId(ctx.baseId, value)}
+          aria-selected={isActive}
+          aria-disabled={disabled || undefined}
+          tabIndex={props.tabIndex ?? (disabled ? -1 : 0)}
+          onClick={disabled
+            ? (e) => e.preventDefault()
+            : (e) => { if (value !== undefined) ctx.select(value); (onClick as React.MouseEventHandler<HTMLAnchorElement> | undefined)?.(e); }}
+          className={triggerClassName}
+          {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
+          {children}
+        </a>
+      );
+    }
     return (
     <button
-      ref={ref}
+      ref={ref as React.Ref<HTMLButtonElement>}
       type="button"
       role="tab"
       id={id ?? tabId(ctx.baseId, value)}

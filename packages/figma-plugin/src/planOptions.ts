@@ -16,12 +16,17 @@ export interface PlanOption {
       per-item disabled state; without this spelling generated screens
       silently made unavailable choices tappable again. */
   disabled?: boolean;
-  /** Navigation items only (BottomNav, DropdownMenu), written as a
+  /** Navigation items only (BottomNav, DropdownMenu, Stepper, CommandPalette), written as a
       third segment: "home:홈:/". Items without URLs cannot be
       middle-clicked, link-copied, or crawled; only components whose
       items are real navigation opt in, so labels elsewhere may keep
       their colons. */
   href?: string;
+  /** BottomNav only, written as a bracket after the label:
+      "alerts:알림[3]:/alerts". The unread count is the one piece of
+      tab-bar state a plan could not express, so generated mobile
+      screens always showed a badgeless bar. */
+  badge?: string;
 }
 
 export const PLAN_OPTIONS_EXAMPLE = 'ko:한국어, ja:일본어';
@@ -30,7 +35,7 @@ export function parsePlanOptions(
   value: unknown,
   noun = 'options',
   example = PLAN_OPTIONS_EXAMPLE,
-  opts?: { allowHref?: boolean },
+  opts?: { allowHref?: boolean; allowBadge?: boolean },
 ): { options: PlanOption[]; error: null } | { options: null; error: string } {
   if (typeof value !== 'string' || !value.trim()) {
     return { options: null, error: `${noun} must be a non-empty string like "${example}"` };
@@ -53,11 +58,36 @@ export function parsePlanOptions(
       // so "https://…" keeps its own colon intact.
       const hrefColon = label.indexOf(':');
       if (hrefColon !== -1) {
-        href = label.slice(hrefColon + 1).trim();
-        label = label.slice(0, hrefColon).trim();
-        if (!href || /\s/.test(href)) {
-          return { options: null, error: `${noun} entry "${trimmed}" has an empty or spaced href; write "home:홈:/" or drop the last colon` };
+        const candidate = label.slice(hrefColon + 1).trim();
+        // Only a URL-like third segment is an href; a label colon
+        // ("edit:수정: 고급") stays in the label instead of becoming a
+        // dead relative link named "고급".
+        if (!candidate) {
+          return { options: null, error: `${noun} entry "${trimmed}" has an empty href; write "home:홈:/" or drop the last colon` };
         }
+        if (/^(\/|#|\?|\.|https?:|mailto:|tel:)/.test(candidate)) {
+          href = candidate;
+          label = label.slice(0, hrefColon).trim();
+          if (/\s/.test(href)) {
+            return { options: null, error: `${noun} entry "${trimmed}" has a spaced href; write "home:홈:/" or drop the last colon` };
+          }
+        }
+      }
+    }
+    let badge: string | undefined;
+    if (opts?.allowBadge) {
+      // "alerts:알림[3]" / "alerts:알림[3]:/alerts" — the bracket sits
+      // at the end of the label, after href extraction above.
+      const bracket = label.match(/^(.*?)\[([^\]]*)\]$/);
+      if (bracket) {
+        badge = bracket[2].trim();
+        if (!badge) {
+          return { options: null, error: `${noun} entry "${trimmed}" has an empty badge; write "alerts:알림[3]" or drop the brackets` };
+        }
+        if (/\s/.test(badge)) {
+          return { options: null, error: `${noun} entry "${trimmed}" has a spaced badge; write "alerts:알림[3]"` };
+        }
+        label = bracket[1].trim();
       }
     }
     if (!optionValue || !label) {
@@ -72,6 +102,7 @@ export function parsePlanOptions(
       label,
       ...(disabled ? { disabled: true } : {}),
       ...(href ? { href } : {}),
+      ...(badge ? { badge } : {}),
     });
   }
   return { options, error: null };
@@ -81,8 +112,12 @@ export function parsePlanOptions(
 // A "disabled:" segment prefix ("disabled:완료") marks that tab disabled,
 // the same marker items/options use; without it a plan could not say a
 // tab is unavailable and the literal prefix rendered as the tab label.
+// A trailing bracket ("프로필[/settings/profile]") carries the tab href
+// so settings/account tabs are real links; brackets keep href slashes
+// from colliding with the label separator.
 export interface PlanTabLabel {
   label: string;
+  href?: string;
   disabled?: boolean;
 }
 
@@ -94,15 +129,36 @@ export function parsePlanTabLabels(
   if (typeof value !== 'string' || !value.trim()) {
     return { tabs: null, error: `tabs children must be tab labels like "${PLAN_TABS_EXAMPLE}"` };
   }
+  // Split on '/' outside brackets so hrefs keep their own slashes.
+  const segments: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of value) {
+    if (ch === '[') depth += 1;
+    if (ch === ']') depth = Math.max(0, depth - 1);
+    if (ch === '/' && depth === 0) {
+      segments.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  segments.push(current);
   const tabs: PlanTabLabel[] = [];
-  for (const segment of value.split('/')) {
+  for (const segment of segments) {
     const trimmed = segment.trim();
     const disabled = trimmed.startsWith('disabled:');
-    const label = disabled ? trimmed.slice('disabled:'.length).trim() : trimmed;
+    const rest = disabled ? trimmed.slice('disabled:'.length).trim() : trimmed;
+    const bracket = rest.match(/^(.*?)\[([^\]]*)\]$/);
+    const label = (bracket ? bracket[1] : rest).trim();
+    const href = bracket ? bracket[2].trim() : undefined;
+    if (bracket && !href) {
+      return { tabs: null, error: `tabs tab "${label}" has an empty href in "${value}"; write "프로필[/settings/profile]" or drop the brackets` };
+    }
     if (!label) {
       return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
     }
-    tabs.push(disabled ? { label, disabled: true } : { label });
+    tabs.push({ label, ...(href ? { href } : {}), ...(disabled ? { disabled: true } : {}) });
   }
   if (tabs.every((t) => t.disabled)) {
     return { tabs: null, error: 'every tab is disabled; at least one tab must stay selectable, remove a "disabled:" prefix' };
@@ -149,18 +205,29 @@ export function parsePlanChartData(
 }
 
 // Tree data spelling: comma-separated paths, "src > components, src > lib,
-// README". Shared prefixes merge into one parent; node ids are the path
-// joined with "/" so a plan can name one in selectedId ("src/lib").
+// README". Shared prefixes merge into one parent; node ids are the label
+// path joined with "/" so a plan can name one in selectedId ("src/lib").
+// A segment may carry a link as "label:/href" (the items href spelling)
+// and the usual "disabled:" prefix: "src:/src > lib:/src/lib,
+// disabled:secret:/secret". The colon only starts an href when what
+// follows looks like one ("/…", "#…", "?…", "./…", "../…", "scheme://…",
+// "mailto:…", "tel:…"), so labels that already contain a colon
+// ("회의 12:30") keep their old meaning; a trailing colon or a spaced
+// href is rejected instead of silently rendering as a dead label.
 export interface PlanTreeNode {
   id: string;
   label: string;
+  href?: string;
+  disabled?: boolean;
   children?: PlanTreeNode[];
 }
+
+const PLAN_TREE_HREF_LIKE = /^(\/|#|\?|\.\.?\/|[a-z][a-z0-9+.-]*:\/\/|mailto:|tel:)/i;
 
 export function parsePlanTreeData(
   value: unknown,
 ): { nodes: PlanTreeNode[]; error: null } | { nodes: null; error: string } {
-  const example = 'src > components, src > lib, README';
+  const example = 'src:/src > lib:/src/lib, README';
   if (typeof value !== 'string' || !value.trim()) {
     return { nodes: null, error: `data must be a non-empty string like "${example}"` };
   }
@@ -176,12 +243,52 @@ export function parsePlanTreeData(
     let level = roots;
     let prefix = '';
     for (const part of parts) {
-      prefix = prefix ? `${prefix}/${part}` : part;
+      const disabled = part.startsWith('disabled:');
+      const entry = disabled ? part.slice('disabled:'.length).trim() : part;
+      let label = entry;
+      let href: string | undefined;
+      const colon = entry.indexOf(':');
+      if (colon !== -1) {
+        const rest = entry.slice(colon + 1);
+        if (!rest.trim()) {
+          return {
+            nodes: null,
+            error: `data entry "${part}" has an empty href; write "label:/href" or drop the colon`,
+          };
+        }
+        if (PLAN_TREE_HREF_LIKE.test(rest.trim())) {
+          href = rest.trim();
+          label = entry.slice(0, colon).trim();
+          if (!label || /\s/.test(href)) {
+            return {
+              nodes: null,
+              error: `data entry "${part}" has an empty label or spaced href; write "label:/href"`,
+            };
+          }
+        }
+      }
+      if (!label) {
+        return {
+          nodes: null,
+          error: `data entry "${segment.trim()}" has an empty path segment; write "${example}"`,
+        };
+      }
+      prefix = prefix ? `${prefix}/${label}` : label;
       let node = level.find((n) => n.id === prefix);
       if (!node) {
-        node = { id: prefix, label: part };
+        node = { id: prefix, label };
         level.push(node);
       }
+      if (href) {
+        if (node.href && node.href !== href) {
+          return {
+            nodes: null,
+            error: `data node "${prefix}" is given two hrefs ("${node.href}" and "${href}"); keep one`,
+          };
+        }
+        node.href = href;
+      }
+      if (disabled) node.disabled = true;
       node.children ??= [];
       level = node.children;
     }
@@ -189,7 +296,13 @@ export function parsePlanTreeData(
   const prune = (nodes: PlanTreeNode[]): PlanTreeNode[] =>
     nodes.map((n) => {
       const children = n.children && n.children.length > 0 ? prune(n.children) : undefined;
-      return children ? { id: n.id, label: n.label, children } : { id: n.id, label: n.label };
+      return {
+        id: n.id,
+        label: n.label,
+        ...(n.href ? { href: n.href } : {}),
+        ...(n.disabled ? { disabled: true } : {}),
+        ...(children ? { children } : {}),
+      };
     });
   return { nodes: prune(roots), error: null };
 }

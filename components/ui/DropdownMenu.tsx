@@ -5,8 +5,8 @@ import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 import { safeLinkRel } from './linkAttrs';
 export interface DropdownMenuItem { id: string; label: string; disabled?: boolean; variant?: 'default' | 'danger'; separatorBefore?: boolean; /** Real navigation target (account menus: 프로필/설정): renders a link instead of a button, so the item can be middle-clicked, link-copied, and crawled. A disabled link drops its href and leaves the tab order. */ href?: string; /** Link target (e.g. '_blank' for external docs). _blank adds rel="noopener noreferrer". */ target?: string; rel?: string; }
-export interface DropdownMenuProps extends DataAttrs { trigger: React.ReactNode; items: DropdownMenuItem[]; onSelect?: (id: string) => void; /** Controlled open state. Omit for uncontrolled use (see defaultOpen). */ open?: boolean; /** Open on first render when uncontrolled. */ defaultOpen?: boolean; /** Called whenever the menu opens or closes. */ onOpenChange?: (open: boolean) => void; /** Message row shown when items is empty. Defaults to the locale menu-empty string. */ emptyText?: string; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; className?: string; }
-export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(function DropdownMenu({ trigger, items, onSelect, open: controlledOpen, defaultOpen = false, onOpenChange, emptyText, locale, className = '', ...rest }, forwardedRef) {
+export interface DropdownMenuProps extends DataAttrs { trigger: React.ReactNode; items: DropdownMenuItem[]; onSelect?: (id: string) => void; /** Controlled open state. Omit for uncontrolled use (see defaultOpen). */ open?: boolean; /** Open on first render when uncontrolled. */ defaultOpen?: boolean; /** Called whenever the menu opens or closes. */ onOpenChange?: (open: boolean) => void; /** Message row shown when items is empty. Defaults to the locale menu-empty string. */ emptyText?: string; /** Items are being fetched: trigger/menu are aria-busy and the open menu shows a loading row instead of the empty message. */ loading?: boolean; /** Menu row shown while loading. Defaults to the locale string. */ loadingText?: string; /** Internal strings language. Default 'ko'. */ locale?: AtomLocale; className?: string; }
+export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(function DropdownMenu({ trigger, items, onSelect, open: controlledOpen, defaultOpen = false, onOpenChange, emptyText, loading, loadingText, locale, className = '', ...rest }, forwardedRef) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
   const setOpen = (next: boolean) => {
@@ -74,12 +74,15 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   };
   return (
     <div ref={setRootRef} className={`atom-dropdown ${className}`} {...pickDataAttrs(rest)}>
-      <button ref={triggerRef} type="button" className="atom-dropdown-trigger" aria-haspopup="menu" aria-expanded={open}
+      <button ref={triggerRef} type="button" className="atom-dropdown-trigger" aria-haspopup="menu" aria-expanded={open} aria-busy={loading || undefined}
         aria-controls={menuId}
         onClick={() => setOpen(!open)} onKeyDown={onTriggerKeyDown}>{trigger}</button>
       {open && (
-        <ul id={menuId} className="atom-dropdown-menu" role="menu">
-          {items.length === 0 && (
+        <ul id={menuId} className="atom-dropdown-menu" role="menu" aria-busy={loading || undefined}>
+          {loading && items.length === 0 && (
+            <li className="atom-dropdown-loading" role="presentation" aria-disabled="true">{loadingText ?? atomLabels(locale).optionsLoading}</li>
+          )}
+          {!loading && items.length === 0 && (
             <li className="atom-dropdown-empty" role="presentation" aria-disabled="true">{emptyText ?? atomLabels(locale).menuEmpty}</li>
           )}
           {items.map((item, index) => {

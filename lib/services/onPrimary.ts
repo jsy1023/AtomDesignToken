@@ -1,13 +1,11 @@
-// atom-ignore-start — contrast constants are the values being compared
 // WCAG on-primary text color: given a theme's primary fill, pick the
 // readable foreground (#ffffff vs #111111) by relative luminance /
 // contrast ratio instead of assuming the page background works on top of
 // every brand color. A light primary (yellow, pastel) gets dark text; a
 // saturated dark primary keeps white text.
 
-export const ON_PRIMARY_LIGHT = '#ffffff';
-export const ON_PRIMARY_DARK = '#111111';
-// atom-ignore-end
+export const ON_PRIMARY_LIGHT = '#ffffff'; // atom-ignore: contrast-computation endpoint, must stay a raw hex value
+export const ON_PRIMARY_DARK = '#111111'; // atom-ignore: contrast-computation endpoint, must stay a raw hex value
 
 function parseHex(hex: string): [number, number, number] | null {
   const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
@@ -44,7 +42,7 @@ export function contrastRatio(a: string, b: string): number | null {
 }
 
 /** The readable text color on top of `primary`: whichever of
- * white / near-black has the higher WCAG contrast against it.
+ * #ffffff / #111111 has the higher WCAG contrast against it.
  * Non-hex primaries fall back to white (previous behavior). */
 export function onPrimaryColor(primary: string): string {
   const withWhite = contrastRatio(primary, ON_PRIMARY_LIGHT);

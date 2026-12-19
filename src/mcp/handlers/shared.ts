@@ -1,0 +1,167 @@
+// Shared MCP project loading, argument guards, and path confinement.
+// Split from src/mcp/tools.ts (1219 Task 5); behavior unchanged.
+
+import fs from 'fs';
+import path from 'path';
+import { buildAtomManifest, checkManifestDrift, readAtomManifest, type AtomManifest } from '../../../lib/services/atomManifest';
+import { loadProjectRegistry } from '../../../lib/services/studioRegistryServer';
+import { aiInstructionsStatus } from '../../../lib/services/aiInstructions';
+
+export interface McpProject {
+  cwd: string;
+  /** Freshly generated manifest from the current SSOT (never stale). */
+  manifest: AtomManifest;
+  /** Manifest as stored on disk, null when missing/invalid. */
+  storedManifest: AtomManifest | null;
+  tokens: unknown;
+  tokensPath: string;
+}
+
+/** Re-read the whole project; called on every tool/resource request. */
+export function loadMcpProject(cwd: string): McpProject {
+  const root = path.resolve(cwd);
+  const { registry } = loadProjectRegistry(root);
+  const { manifest } = buildAtomManifest(root, registry);
+  const tokensPath = path.join(root, manifest.ssot.tokens);
+  let tokens: unknown = null;
+  try {
+    tokens = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+  } catch {
+    tokens = null;
+  }
+  return { cwd: root, manifest, storedManifest: readAtomManifest(root), tokens, tokensPath };
+}
+
+export function manifestDrift(project: McpProject) {
+  const { registry } = loadProjectRegistry(project.cwd);
+  return checkManifestDrift(project.cwd, registry);
+}
+
+export function aiSync(project: McpProject) {
+  const statuses = aiInstructionsStatus(project.manifest, (file) => {
+    const abs = path.join(project.cwd, file);
+    return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : null;
+  });
+  return {
+    inSync: statuses.every((s) => !s.present || s.inSync),
+    files: statuses,
+  };
+}
+
+export class McpToolError extends Error {}
+
+export function requireString(args: Record<string, unknown>, key: string): string {
+  const value = args[key];
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new McpToolError(`"${key}" is required and must be a non-empty string.`);
+  }
+  return value;
+}
+
+export function optionalString(args: Record<string, unknown>, key: string): string | undefined {
+  const value = args[key];
+  return typeof value === 'string' && value ? value : undefined;
+}
+
+export function optionalStringArray(
+  args: Record<string, unknown>,
+  key: string,
+): string[] | undefined {
+  const value = args[key];
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+    throw new McpToolError(`"${key}" must be an array of strings.`);
+  }
+  return value as string[];
+}
+
+export function requirePlan(args: Record<string, unknown>): unknown {
+  if (!('plan' in args) || args.plan === null || typeof args.plan !== 'object') {
+    throw new McpToolError('"plan" is required and must be a composition plan object.');
+  }
+  return args.plan;
+}
+
+
+// ---------------------------------------------------------------------------
+// Execution tools (Sprint 4). Writes are confined to the project root the
+// server was started for: every target path is resolved and checked
+// lexically AND through symlinks (nearest existing ancestor), so neither
+// "../" escapes, absolute outside paths, nor a symlinked directory inside
+// the project can redirect a write outside it. dryRun previews the exact
+// files/ids without touching disk. Engine chatter (install/refresh logs)
+// is captured instead of printed: stdout is protocol-only.
+// ---------------------------------------------------------------------------
+
+export function assertPathInsideProject(root: string, candidate: string, label: string): string {
+  const resolvedRoot = path.resolve(root);
+  const resolved = path.resolve(resolvedRoot, candidate);
+  const inside = (base: string, target: string) =>
+    target === base || target.startsWith(`${base}${path.sep}`);
+  if (!inside(resolvedRoot, resolved)) {
+    throw new McpToolError(`"${label}" must stay inside the project directory (${resolvedRoot}).`);
+  }
+  // Symlink escape: the nearest existing ancestor must also resolve inside.
+  let ancestor = resolved;
+  while (!fs.existsSync(ancestor) && ancestor !== resolvedRoot) {
+    ancestor = path.dirname(ancestor);
+  }
+  try {
+    const realRoot = fs.realpathSync(resolvedRoot);
+    const realAncestor = fs.realpathSync(ancestor);
+    if (!inside(realRoot, realAncestor)) {
+      throw new McpToolError(`"${label}" resolves outside the project directory through a symlink.`);
+    }
+  } catch (err) {
+    if (err instanceof McpToolError) throw err;
+    // Root itself missing/unreadable: the lexical check above already ran.
+  }
+  return resolved;
+}
+
+/** Optional targetDir arg -> guarded absolute project (sub)root. */
+export function targetRoot(project: McpProject, args: Record<string, unknown>): string {
+  const targetDir = optionalString(args, 'targetDir');
+  if (!targetDir) return project.cwd;
+  const resolved = assertPathInsideProject(project.cwd, targetDir, 'targetDir');
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+    throw new McpToolError(`"targetDir" is not an existing directory inside the project: ${targetDir}`);
+  }
+  return resolved;
+}
+
+export function quiet<T>(fn: () => T): { result: T; log: string[] } {
+  const log: string[] = [];
+  const original = console.log;
+  console.log = (...parts: unknown[]) => {
+    log.push(parts.map((part) => String(part)).join(' '));
+  };
+  try {
+    return { result: fn(), log };
+  } finally {
+    console.log = original;
+  }
+}
+
+export interface ThemePresetInfo {
+  id: string;
+  name: string;
+  mode: string;
+}
+
+export function themePresets(project: McpProject): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
+  const tokens = project.tokens as
+    | { theme?: { activeThemeId?: unknown; presets?: Record<string, { name?: unknown; mode?: unknown }> } }
+    | null;
+  const presets = Object.entries(tokens?.theme?.presets ?? {}).map(([id, preset]) => ({
+    id,
+    name: typeof preset?.name === 'string' ? preset.name : id,
+    mode: typeof preset?.mode === 'string' ? preset.mode : 'light',
+  }));
+  return {
+    activeThemeId: typeof tokens?.theme?.activeThemeId === 'string' ? tokens.theme.activeThemeId : null,
+    presets,
+  };
+}
+
+export type ToolHandler = (project: McpProject, args: Record<string, unknown>) => unknown;

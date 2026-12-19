@@ -1,0 +1,195 @@
+// Execution MCP tools: theme, install, doctor, judgment feedback.
+// Split from src/mcp/tools.ts (1219 Task 5); behavior unchanged.
+
+import fs from 'fs';
+import path from 'path';
+import { BLOCK_MAP, COMPONENT_MAP, resolveAddName, transitiveComponentDeps } from '../../../lib/services/componentDeps';
+import { runDoctor, runDoctorChecks } from '../../../lib/services/doctor';
+import { ensureLocalCssLinked } from '../../cssLinker';
+import { installUiComponent } from '../../commands/add';
+import { PKG_ROOT, refreshManifest } from '../../commands/context';
+import { applyGatewayTheme } from '../../studioGateway';
+import { JUDGMENT_LOG_RELATIVE_PATH, appendJudgment, formatJudgmentLines, readJudgmentLog, summarizeJudgments } from '../../../lib/services/judgmentFeedback';
+import { McpToolError, requireString, optionalString, optionalStringArray, assertPathInsideProject, targetRoot, quiet, themePresets , type ToolHandler } from './shared';
+import { writeMcpConfig } from './config';
+
+export const executionHandlers: Record<string, ToolHandler> = {
+  apply_theme(project, args) {
+    const themeId = requireString(args, 'themeId');
+    const dryRun = args.dryRun === true;
+    const root = targetRoot(project, args);
+    const { activeThemeId, presets } = themePresets(project);
+    const preset = presets.find((p) => p.id === themeId);
+    if (!preset) {
+      throw new McpToolError(
+        `Unknown theme preset "${themeId}". ${presets.length} presets are registered in tokens/tokens.json (see get_project_status themePresets).`,
+      );
+    }
+    const wouldWrite = [
+      'tokens/tokens.json',
+      'css/atom-ui.css',
+      'atom.manifest.json',
+      'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
+    ];
+    if (dryRun) {
+      return { dryRun: true, themeId, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite };
+    }
+    const { result, log } = quiet(() => applyGatewayTheme(root, themeId));
+    return {
+      dryRun: false,
+      themeId: result.themeId,
+      name: result.name,
+      mode: result.mode,
+      previousThemeId: activeThemeId,
+      wrote: wouldWrite,
+      manifestDriftOk: result.status.ssot.driftOk,
+      contentHash: result.status.ssot.contentHash,
+      doctor: {
+        pass: result.status.doctor.pass,
+        warn: result.status.doctor.warn,
+        fail: result.status.doctor.fail,
+      },
+      log,
+    };
+  },
+
+  install_components(project, args) {
+    const dryRun = args.dryRun === true;
+    const force = args.force === true;
+    const root = targetRoot(project, args);
+    if (!Array.isArray(args.ids) || args.ids.length === 0) {
+      throw new McpToolError('"ids" is required and must be a non-empty array of component ids.');
+    }
+    const requested: string[] = [];
+    for (const raw of args.ids) {
+      if (typeof raw !== 'string' || !raw.trim()) {
+        throw new McpToolError('"ids" must contain only non-empty component id strings.');
+      }
+      const resolved = resolveAddName(raw);
+      if (!resolved || !COMPONENT_MAP[resolved.name]) {
+        const isBlock = resolved ? !!BLOCK_MAP[resolved.name] : false;
+        throw new McpToolError(
+          isBlock
+            ? `"${raw}" is a block, not a component; install it with: npx atomsystem add ${resolved!.name}`
+            : `Unknown component "${raw}". Registered ids: ${Object.keys(COMPONENT_MAP).sort().join(', ')}`,
+        );
+      }
+      if (!requested.includes(resolved.name)) requested.push(resolved.name);
+    }
+    const { installOrder } = transitiveComponentDeps(requested);
+    const uiDir = assertPathInsideProject(root, path.join('components', 'ui'), 'components/ui');
+    const statusOf = (id: string) =>
+      fs.existsSync(path.join(uiDir, COMPONENT_MAP[id])) ? 'exists' : 'missing';
+    const plan = installOrder.map((id) => ({
+      id,
+      file: `components/ui/${COMPONENT_MAP[id]}`,
+      before: statusOf(id),
+      action: statusOf(id) === 'missing' ? 'install' : force ? 'overwrite' : 'keep',
+    }));
+    if (dryRun) {
+      return { dryRun: true, requested, installOrder, plan, wouldWrite: plan.filter((p) => p.action !== 'keep').map((p) => p.file) };
+    }
+    const visited = new Set<string>();
+    const { log } = quiet(() => {
+      for (const id of requested) installUiComponent(root, id, visited, force);
+      refreshManifest(root);
+    });
+    return {
+      dryRun: false,
+      requested,
+      installed: plan.filter((p) => p.action === 'install').map((p) => p.id),
+      overwritten: plan.filter((p) => p.action === 'overwrite').map((p) => p.id),
+      kept: plan.filter((p) => p.action === 'keep').map((p) => p.id),
+      files: plan.map((p) => p.file),
+      manifestRefreshed: true,
+      log,
+    };
+  },
+
+  run_doctor(project, args) {
+    const fix = args.fix === true;
+    const dryRun = args.dryRun === true;
+    const root = targetRoot(project, args);
+    if (!fix || dryRun) {
+      const checks = runDoctorChecks(root);
+      const summary = {
+        pass: checks.filter((c) => c.status === 'pass').length,
+        warn: checks.filter((c) => c.status === 'warn').length,
+        fail: checks.filter((c) => c.status === 'fail').length,
+      };
+      return {
+        cwd: root,
+        dryRun,
+        fix: false,
+        ok: summary.fail === 0,
+        checks,
+        summary,
+        fixed: [],
+        wouldFix: checks.filter((c) => c.status !== 'pass' && c.fixable).map((c) => c.id),
+      };
+    }
+    const { result, log } = quiet(() =>
+      runDoctor(root, {
+        fix: true,
+        fixers: {
+          pkgRoot: PKG_ROOT,
+          linkCss: ensureLocalCssLinked,
+          writeMcpConfig,
+          installComponent: (dir, id) => installUiComponent(dir, id),
+        },
+      }),
+    );
+    return { ...result, dryRun: false, fix: true, log };
+  },
+
+  record_judgment(project, args) {
+    const root = targetRoot(project, args);
+    // Confine the log write to the project root (lexical + symlink).
+    assertPathInsideProject(root, JUDGMENT_LOG_RELATIVE_PATH, 'judgmentLog');
+    const subject = requireString(args, 'subject');
+    if (args.decision !== 'approve' && args.decision !== 'reject') {
+      throw new McpToolError('"decision" is required and must be "approve" or "reject".');
+    }
+    const judgment = {
+      subject,
+      decision: args.decision,
+      reasons: optionalStringArray(args, 'reasons'),
+      components: optionalStringArray(args, 'components'),
+      tokens: optionalStringArray(args, 'tokens'),
+      errorCodes: optionalStringArray(args, 'errorCodes'),
+      note: optionalString(args, 'note'),
+    };
+    let recorded;
+    try {
+      recorded = appendJudgment(root, judgment);
+    } catch (err) {
+      throw new McpToolError(err instanceof Error ? err.message : String(err));
+    }
+    const log = readJudgmentLog(root);
+    return {
+      recorded: true,
+      path: JUDGMENT_LOG_RELATIVE_PATH,
+      total: recorded.total,
+      judgment: recorded.judgment,
+      report: summarizeJudgments(log.judgments),
+    };
+  },
+
+  get_feedback_report(project, args) {
+    const root = targetRoot(project, args);
+    assertPathInsideProject(root, JUDGMENT_LOG_RELATIVE_PATH, 'judgmentLog');
+    const threshold =
+      typeof args.threshold === 'number' && Number.isFinite(args.threshold)
+        ? Math.max(1, Math.floor(args.threshold))
+        : undefined;
+    const log = readJudgmentLog(root);
+    const report = summarizeJudgments(log.judgments, { threshold });
+    return {
+      path: JUDGMENT_LOG_RELATIVE_PATH,
+      exists: log.exists,
+      errors: log.errors,
+      report,
+      lines: formatJudgmentLines(report),
+    };
+  },
+};

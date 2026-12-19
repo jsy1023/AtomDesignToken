@@ -34,6 +34,7 @@ import {
   StudioPersistenceClient,
 } from '@/lib/services/studioStore';
 import { emitStudioRegistryUpdated } from '@/lib/hooks/useStudioRegistry';
+import { ATOM_VERSION } from '@/lib/version';
 
 export type StudioTab = 'components' | 'themes' | 'palette' | 'preview' | 'brand' | 'gateway';
 export type PaletteCategoryFilter = 'all' | 'status' | 'color' | 'size' | 'radius' | 'typography';
@@ -855,7 +856,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         activeThemeObj
       );
       const registryPayload: StudioRegistry = {
-        version: '0.14.2',
+        version: ATOM_VERSION,
         updatedAt: new Date().toISOString(),
         activeThemeId: selectedThemeId,
         ...(brandOverride ? { brand: brandOverride } : {}),

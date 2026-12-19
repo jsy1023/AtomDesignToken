@@ -111,7 +111,7 @@
   font-size: 0.875rem;
   cursor: pointer;
   outline: none;
-  transition: all 0.15s ease;
+  transition: all var(--atom-duration-fast) ease;
 }
 .atom-select-trigger:focus {
   border-color: var(--atom-primary);
@@ -142,7 +142,7 @@
   font-size: 0.875rem;
   color: var(--atom-text-primary);
   cursor: pointer;
-  transition: background-color 0.1s ease;
+  transition: background-color var(--atom-duration-instant) ease;
 }
 .atom-select-option-active {
   background-color: var(--atom-bg-secondary);
@@ -194,7 +194,7 @@
   background-color: var(--atom-bg-surface);
   cursor: pointer;
   outline: none;
-  transition: all 0.15s ease;
+  transition: all var(--atom-duration-fast) ease;
   position: relative;
 }
 .atom-radio:checked {
@@ -249,7 +249,7 @@
   gap: var(--atom-space-2);
 }
 .atom-slider-value {
-  font-size: var(--atom-font-size-sm, 0.875rem);
+  font-size: var(--atom-typography-sm);
   color: var(--atom-text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -277,7 +277,7 @@
   line-height: 1.5;
   outline: none;
   resize: vertical;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--atom-duration-fast) ease, box-shadow var(--atom-duration-fast) ease;
 }
 .atom-textarea:focus {
   border-color: var(--atom-primary);
@@ -290,6 +290,11 @@
   overflow-y: hidden;
 }
 .atom-textarea-counter {
+  align-self: flex-end;
+  font-size: 0.75rem;
+  color: var(--atom-text-muted);
+}
+.atom-input-counter {
   align-self: flex-end;
   font-size: 0.75rem;
   color: var(--atom-text-muted);
@@ -312,18 +317,18 @@
 .atom-switch-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
 .atom-checkbox-row { display: flex; align-items: flex-start; gap: 0.625rem; user-select: none; }
 .atom-checkbox-wrap { position: relative; display: flex; align-items: center; justify-content: center; margin-top: 0.125rem; }
-.atom-checkbox { appearance: none; width: 1rem; height: 1rem; border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-strong); background: var(--atom-bg-primary); transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s; cursor: pointer; }
+.atom-checkbox { appearance: none; width: 1rem; height: 1rem; border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-strong); background: var(--atom-bg-primary); transition: background-color var(--atom-duration-fast), border-color var(--atom-duration-fast), box-shadow var(--atom-duration-fast); cursor: pointer; }
 .atom-checkbox:checked, .atom-checkbox:indeterminate, .atom-checkbox[aria-checked="mixed"] { background: var(--atom-color-primary); border-color: var(--atom-color-primary); }
 .atom-checkbox:focus { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--atom-color-primary) 30%, transparent); }
 .atom-checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
-.atom-checkbox-check { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; color: var(--atom-text-on-primary); opacity: 0; transition: opacity 0.15s; }
+.atom-checkbox-check { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; color: var(--atom-text-on-primary); opacity: 0; transition: opacity var(--atom-duration-fast); }
 .atom-checkbox:checked + .atom-checkbox-check, .atom-checkbox:indeterminate + .atom-checkbox-check { opacity: 1; }
 .atom-checkbox-text { display: flex; flex-direction: column; gap: 0.125rem; line-height: 1; }
 .atom-checkbox-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-checkbox-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
 .atom-checkbox-description { font-size: 0.6875rem; color: var(--atom-text-secondary); }
 .atom-checkbox-error { font-size: 0.6875rem; color: var(--atom-color-destructive, var(--atom-color-danger)); }
-.atom-native-select { width: 100%; font-size: var(--atom-typography-xs); padding: var(--atom-space-2); border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+.atom-native-select { width: 100%; font-size: var(--atom-typography-xs); padding: var(--atom-space-2); border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); cursor: pointer; transition: border-color var(--atom-duration-fast), box-shadow var(--atom-duration-fast); }
 .atom-native-select:focus { outline: none; border-color: var(--atom-color-primary); box-shadow: 0 0 0 1px var(--atom-color-primary); }
 .atom-textarea-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); color: var(--atom-text-secondary); }
 .atom-radio-text { display: flex; flex-direction: column; }

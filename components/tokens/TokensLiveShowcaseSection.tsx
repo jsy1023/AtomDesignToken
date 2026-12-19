@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Terminal, ArrowRight } from 'lucide-react';
 import { Button, Input, Badge } from '@/components/ui';
 import { getTokensCopy, SupportedLocale } from './tokensCopy';
+import { onPrimaryColor } from '@/lib/services/onPrimary';
 
 interface TokensLiveShowcaseSectionProps {
   locale: SupportedLocale;
@@ -40,7 +41,7 @@ export function TokensLiveShowcaseSection({
                 style={{
                   backgroundColor: liveBrandColor,
                   borderRadius: liveRadius,
-                  color: '#ffffff',
+                  color: onPrimaryColor(liveBrandColor),
                 }}
                 className="font-semibold text-xs"
               >
@@ -72,7 +73,7 @@ export function TokensLiveShowcaseSection({
             <div className="py-1 space-y-1.5 max-w-xs">
               <Badge
                 variant="primary"
-                style={{ backgroundColor: liveBrandColor, color: '#ffffff' }}
+                style={{ backgroundColor: liveBrandColor, color: onPrimaryColor(liveBrandColor) }}
               >
                 Vivid Pill
               </Badge>

@@ -117,7 +117,23 @@ async function main() {
     console.log(`✅ Updated src/cli.ts version fallback to ${nextVersion}`);
   }
 
-  // 6. Export outputs for GitHub Actions
+  // 6. Update tokens/tokens.json version (token registry SSOT follows the
+  // package version; regex replace preserves the file's formatting, and the
+  // manifest is regenerated from it so its version/hash stay in sync)
+  const tokensPath = path.join(ROOT_DIR, 'tokens', 'tokens.json');
+  if (fs.existsSync(tokensPath)) {
+    const tokensContent = fs.readFileSync(tokensPath, 'utf-8');
+    const updatedTokens = tokensContent.replace(
+      /("version": )"[^"]+"/,
+      `$1"${nextVersion}"`
+    );
+    if (updatedTokens !== tokensContent) {
+      fs.writeFileSync(tokensPath, updatedTokens, 'utf-8');
+      console.log(`✅ Updated tokens/tokens.json version to ${nextVersion}`);
+    }
+  }
+
+  // 7. Export outputs for GitHub Actions
   const githubOutput = process.env.GITHUB_OUTPUT;
   if (githubOutput && fs.existsSync(githubOutput)) {
     fs.appendFileSync(githubOutput, `version=${nextVersion}\n`);

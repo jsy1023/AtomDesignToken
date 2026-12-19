@@ -478,9 +478,12 @@ export function validateCompositionRequest(
                 ? 'home:홈:/, search:검색:/search'
                 : component.id === 'dropdown-menu'
                   ? 'profile:프로필:/profile, logout:로그아웃'
-                  : 'home:홈, search:검색';
+                  : component.id === 'stepper'
+                    ? 'cart:장바구니:/cart, pay:결제:/pay, done:완료'
+                    : 'home:홈, search:검색';
         const parsed = parsePlanOptions(value, key, example, {
-          allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu',
+          allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu' || component.id === 'stepper' || component.id === 'command-palette',
+          allowBadge: component.id === 'bottom-nav',
         });
         if (parsed.error) {
           errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
@@ -538,13 +541,44 @@ export function validateCompositionRequest(
           || (key === 'passwordToggle' && component.id === 'input'))
         || (key === 'autoResize' && component.id === 'textarea'))
         || (key === 'defaultChecked' && (component.id === 'switch' || component.id === 'checkbox'))
-        || (key === 'indeterminate' && (component.id === 'progress' || component.id === 'checkbox'))) {
+        || (key === 'indeterminate' && (component.id === 'progress' || component.id === 'checkbox'))
+        || (key === 'removable' && component.id === 'badge')) {
         if (typeof value !== 'boolean') {
           errors.push({
             path: keyPath,
             code: 'invalid-prop-value',
             message: `prop "${key}" must be true or false`,
             suggestion: `"${key}": true`,
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'download' && (component.id === 'button' || component.id === 'card' || component.id === 'badge' || component.id === 'avatar')) {
+        // download is boolean (save as-is) or a filename string; any
+        // other type would emit JSX that does not typecheck.
+        if (typeof value !== 'boolean' && (typeof value !== 'string' || !value.trim())) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "download" must be true or a filename',
+            suggestion: '"download": "report.pdf"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'value' && component.id === 'button') {
+        // The submitted pair is name=value; a number would emit
+        // value={42} JSX and an empty string submits nothing useful.
+        if (typeof value !== 'string' || !value) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "value" must be the string submitted with "name"',
+            suggestion: '"name": "action", "value": "draft"',
           });
         } else {
           out[key] = value;
@@ -1151,8 +1185,8 @@ export function validateCompositionRequest(
         });
       }
     }
-    if (component.id === 'button' || component.id === 'card') {
-      // A link CTA / link card renders an anchor: form-submission props
+    if (component.id === 'button' || component.id === 'card' || component.id === 'badge' || component.id === 'avatar') {
+      // A link CTA / link card / link badge / link avatar renders an anchor: form-submission props
       // would be silently dropped, and target/rel without href navigate
       // nowhere.
       if (out.href !== undefined) {
@@ -1164,7 +1198,7 @@ export function validateCompositionRequest(
             suggestion: '"href": "/guide"',
           });
         }
-        for (const key of ['name', 'form'] as const) {
+        for (const key of ['name', 'value', 'form'] as const) {
           if (out[key] !== undefined) {
             errors.push({
               path: `${path}.${key}`,
@@ -1175,7 +1209,16 @@ export function validateCompositionRequest(
           }
         }
       } else {
-        for (const key of ['target', 'rel'] as const) {
+        if (out.value !== undefined && out.name === undefined) {
+          errors.push({
+            path: `${path}.value`,
+            code: 'invalid-prop-value',
+            message: 'prop "value" requires "name"; only the name=value pair is submitted',
+            suggestion: '"name": "action", "value": "draft"',
+          });
+        }
+
+        for (const key of ['target', 'rel', 'download'] as const) {
           if (out[key] !== undefined) {
             errors.push({
               path: `${path}.${key}`,
@@ -1186,6 +1229,16 @@ export function validateCompositionRequest(
           }
         }
       }
+    }
+    if (component.id === 'badge' && out.removeLabel !== undefined && out.removable !== true) {
+      // removeLabel names a button that only exists on a removable chip;
+      // without removable it would silently vanish from the screen.
+      errors.push({
+        path: `${path}.removeLabel`,
+        code: 'invalid-prop-value',
+        message: 'prop "removeLabel" requires "removable": true',
+        suggestion: '"removable": true, "removeLabel": "React 제거"',
+      });
     }
     if (component.id === 'input') {
       const min = num('min');
@@ -1290,15 +1343,20 @@ export function validateCompositionRequest(
     }
     if (component.id === 'stepper') {
       const current = num('current');
-      const steps = typeof out.children === 'string'
-        ? out.children.split('/').map((s) => s.trim()).filter(Boolean).length
-        : 0;
+      const items = typeof out.items === 'string'
+        ? parsePlanOptions(out.items, 'items', undefined, { allowHref: true }).options
+        : null;
+      const steps = items
+        ? items.length
+        : typeof out.children === 'string'
+          ? out.children.split('/').map((s) => s.trim()).filter(Boolean).length
+          : 0;
       // current === steps.length means every step is done (component doc).
       if (current !== undefined && steps > 0 && current > steps) {
         errors.push({
           path: `${path}.current`,
           code: 'invalid-prop-value',
-          message: `prop "current" (${current}) is beyond the ${steps} steps in "children"`,
+          message: `prop "current" (${current}) is beyond the ${steps} steps in "${items ? 'items' : 'children'}"`,
           suggestion: `"current": ${steps}`,
         });
       }

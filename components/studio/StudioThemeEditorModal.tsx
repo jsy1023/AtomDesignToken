@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Button, Input, NativeSelect, TokenSelect } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { StudioTheme } from '@/lib/data/themeData';
-import { getComponentTypes, PaletteVariable } from '@/lib/data/studioData';
+import { PaletteVariable } from '@/lib/data/studioData';
 import { useStudio } from '@/components/studio/context/StudioContext';
-import { formatLocaleText } from '@/lib/utils/localeFormat';
-import { Layers, Link2, Save, Shield, Sliders, Sparkles } from 'lucide-react';
+import { Save, Sliders } from 'lucide-react';
+import { ThemeEditorMetaSection } from '@/components/studio/themeEditor/ThemeEditorMetaSection';
+import { ThemeEditorPaletteSections } from '@/components/studio/themeEditor/ThemeEditorPaletteSections';
+import { ThemeEditorTypesPreviewSection } from '@/components/studio/themeEditor/ThemeEditorTypesPreviewSection';
 
 export interface StudioThemeEditorModalProps {
   isOpen: boolean;
@@ -244,293 +246,69 @@ export function StudioThemeEditorModal({
         </div>
 
         <div className="space-y-4 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="font-semibold text-(--text-primary)">{locale === 'ko' ? '테마 명칭' : 'Theme Name'}</label>
-              <Input
-                type="text"
-                value={formName}
-                onChange={(e) => {
-                  setFormName(e.target.value);
-                  if (!isEditing && !formId) {
-                    setFormId(e.target.value.toLowerCase().replace(/\s+/g, '-'));
-                  }
-                }}
-                placeholder={locale === 'ko' ? '예: 네오 민트 테크' : 'e.g. Neo Mint Tech'}
-                className="w-full"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="font-semibold text-(--text-primary)">{locale === 'ko' ? '테마 식별자' : 'Theme Identifier'}</label>
-              <Input
-                type="text"
-                value={formId}
-                onChange={(e) => setFormId(e.target.value)}
-                disabled={isEditing}
-                placeholder="예: neo-mint"
-                className="w-full font-mono disabled:opacity-60"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="font-semibold text-(--text-primary)">{locale === 'ko' ? '테마 설명' : 'Description'}</label>
-            <Input
-              type="text"
-              value={formDesc}
-              onChange={(e) => setFormDesc(e.target.value)}
-              placeholder={locale === 'ko' ? '예: 산뜻한 민트와 딥 그레이가 조화된 모던 테마' : 'e.g. Modern theme with crisp mint and deep gray'}
-              className="w-full"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="font-semibold text-(--text-primary)">{locale === 'ko' ? '기본 모드' : 'Color Mode'}</label>
-              <NativeSelect
-                value={formMode}
-                onChange={(e) => {
-                  const nextMode = e.target.value as 'light' | 'dark';
-                  setFormMode(nextMode);
-                  if (nextMode === 'dark') {
-                    setFormBgPrimaryPalId('--atom-palette-gray-900');
-                    setFormBgSecondaryPalId('--atom-palette-gray-800');
-                    setFormTextPrimaryPalId('--atom-palette-gray-50');
-                    setFormTextSecondaryPalId('--atom-palette-gray-400');
-                    setFormBorderSubtlePalId('--atom-palette-gray-700');
-                  } else {
-                    setFormBgPrimaryPalId('--atom-palette-white');
-                    setFormBgSecondaryPalId('--atom-palette-gray-50');
-                    setFormTextPrimaryPalId('--atom-palette-gray-900');
-                    setFormTextSecondaryPalId('--atom-palette-gray-700');
-                    setFormBorderSubtlePalId('--atom-palette-gray-200');
-                  }
-                }}
-                className="w-full"
-              >
-                <option value="light">☀️ {locale === 'ko' ? '라이트 모드' : 'Light Mode'}</option>
-                <option value="dark">🌙 {locale === 'ko' ? '다크 모드' : 'Dark Mode'}</option>
-              </NativeSelect>
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-semibold text-(--text-primary)">{locale === 'ko' ? '기본 모서리 곡률' : 'Default Border Radius'}</label>
-              <NativeSelect value={formBorderRadius} onChange={(e) => setFormBorderRadius(e.target.value)} className="w-full font-mono">
-                <option value="4px">4px (Sharp / Compact)</option>
-                <option value="6px">6px (Clean / Modern)</option>
-                <option value="8px">8px (Standard / Balanced)</option>
-                <option value="10px">10px (Semi-rounded)</option>
-                <option value="12px">12px (Soft / Friendly)</option>
-                <option value="14px">14px (Generous Curves)</option>
-                <option value="16px">16px (Pill Soft / Card)</option>
-                <option value="9999px">9999px (Full Rounded)</option>
-              </NativeSelect>
-            </div>
-          </div>
-
-          <div className="p-3 rounded-(--radius-sm) bg-(--accent-primary)/5 border border-(--accent-primary)/20 flex items-center gap-2 text-xs text-(--text-secondary)">
-            <Link2 className="w-4 h-4 text-(--accent-primary) shrink-0" />
-            <span>
-              {locale === 'ko'
-                ? '테마 색상은 W3C DTCG 팔레트 토큰을 기반으로 바인딩됩니다. 팔레트 관리자에서 토큰 값을 수정하면 테마에 실시간 자동 동기화됩니다.'
-                : 'Theme colors are bound to W3C DTCG Palette Tokens. Editing palettes will automatically synchronize across themes in real time.'}
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-xs text-(--text-primary) flex items-center gap-1.5 uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-(--accent-primary)" />
-                {locale === 'ko' ? '프라이머리 & 브랜드 토큰 (팔레트 기반)' : 'Primary Brand Tokens (Palette-Based)'}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-(--bg-primary) text-(--text-muted) border border-(--border-subtle)">W3C DTCG ALIAS</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                {
-                  label: locale === 'ko' ? '프라이머리 액션 컬러' : 'Primary Action Color',
-                  val: formPrimaryPalId,
-                  onChange: (pId: string) => {
-                    setFormPrimaryPalId(pId);
-                    const pal = findPaletteById(pId);
-                    if (pal?.family && pal.family !== 'neutral' && pal.family !== 'status') {
-                      const hoverMatch = colorPalettes.find((p) => p.family === pal.family && p.id.endsWith('-600'));
-                      const lightMatch = colorPalettes.find((p) => p.family === pal.family && p.id.endsWith('-50'));
-                      if (hoverMatch) setFormPrimaryHoverPalId(hoverMatch.id);
-                      if (lightMatch) setFormPrimaryLightPalId(lightMatch.id);
-                    }
-                  },
-                },
-                {
-                  label: locale === 'ko' ? '호버 상태 배경' : 'Primary Hover State',
-                  val: formPrimaryHoverPalId,
-                  onChange: setFormPrimaryHoverPalId,
-                },
-                {
-                  label: locale === 'ko' ? '은은한 틴트 배경/태그' : 'Primary Subtle Light',
-                  val: formPrimaryLightPalId,
-                  onChange: setFormPrimaryLightPalId,
-                },
-              ].map((item) => (
-                <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
-                  <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-xs text-(--text-primary) flex items-center gap-1.5 uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-(--text-secondary)" />
-                {locale === 'ko' ? '세컨더리 & 보조 액션 토큰 (팔레트 기반)' : 'Secondary & Neutral Action Tokens'}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-(--bg-primary) text-(--text-muted) border border-(--border-subtle)">W3C DTCG ALIAS</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                {
-                  label: locale === 'ko' ? '세컨더리 액션 컬러' : 'Secondary Action Color',
-                  val: formSecondaryPalId,
-                  onChange: (pId: string) => {
-                    setFormSecondaryPalId(pId);
-                    const pal = findPaletteById(pId);
-                    if (pal?.family) {
-                      const hoverMatch = colorPalettes.find((p) => p.family === pal.family && (p.id.endsWith('-300') || p.id.endsWith('-600')));
-                      const lightMatch = colorPalettes.find((p) => p.family === pal.family && (p.id.endsWith('-50') || p.id.endsWith('-100')));
-                      if (hoverMatch) setFormSecondaryHoverPalId(hoverMatch.id);
-                      if (lightMatch) setFormSecondaryLightPalId(lightMatch.id);
-                    }
-                  },
-                },
-                { label: locale === 'ko' ? '호버 상태 배경' : 'Secondary Hover State', val: formSecondaryHoverPalId, onChange: setFormSecondaryHoverPalId },
-                { label: locale === 'ko' ? '은은한 틴트 배경/태그' : 'Secondary Subtle Light', val: formSecondaryLightPalId, onChange: setFormSecondaryLightPalId },
-              ].map((item) => (
-                <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
-                  <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-3">
-            <span className="font-bold text-xs text-(--text-primary) flex items-center gap-1.5 uppercase tracking-wider">
-              <Layers className="w-3.5 h-3.5 text-(--accent-primary)" />
-              {locale === 'ko' ? '서피스 & 텍스트 토큰 (팔레트 기반)' : 'Surface & Typography Tokens'}
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[
-                { label: locale === 'ko' ? '기본 배경 (Canvas)' : 'Background Primary', val: formBgPrimaryPalId, onChange: setFormBgPrimaryPalId },
-                { label: locale === 'ko' ? '카드/서피스 보조 배경' : 'Background Secondary', val: formBgSecondaryPalId, onChange: setFormBgSecondaryPalId },
-                { label: locale === 'ko' ? '본문 주요 텍스트' : 'Text Primary', val: formTextPrimaryPalId, onChange: setFormTextPrimaryPalId },
-                { label: locale === 'ko' ? '은은한 경계선 (Border Subtle)' : 'Border Subtle', val: formBorderSubtlePalId, onChange: setFormBorderSubtlePalId },
-              ].map((item) => (
-                <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
-                  <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-3">
-            <span className="font-bold text-xs text-(--text-primary) flex items-center gap-1.5 uppercase tracking-wider">
-              <Shield className="w-3.5 h-3.5 text-(--accent-primary)" />
-              {locale === 'ko' ? '시스템 상태 피드백 토큰' : 'Semantic Status Feedback Tokens'}
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                { label: locale === 'ko' ? '성공 (Success)' : 'Success', val: formStatusSuccessPalId, onChange: setFormStatusSuccessPalId },
-                { label: locale === 'ko' ? '위험 (Danger / Destructive)' : 'Danger / Destructive', val: formStatusDangerPalId, onChange: setFormStatusDangerPalId },
-                { label: locale === 'ko' ? '주의 (Warning)' : 'Warning', val: formStatusWarningPalId, onChange: setFormStatusWarningPalId },
-              ].map((item) => (
-                <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
-                  <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-(--radius) bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-3">
-            <span className="font-bold text-xs text-(--text-primary) flex items-center gap-1.5 uppercase tracking-wider">
-              <Layers className="w-3.5 h-3.5 text-(--accent-primary)" />
-              {locale === 'ko' ? '컴포넌트별 기본 Type 지정' : 'Default Component Types'}
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {components
-                .filter((c) => ['sidebar', 'button', 'card', 'navbar', 'input', 'badge', 'tabs', 'modal'].includes(c.id))
-                .map((comp) => {
-                  const types = getComponentTypes(comp.id, comp.types);
-                  if (types.length === 0) return null;
-                  const val = formComponentTypes[comp.id] || '';
-                  return (
-                    <div key={comp.id} className="space-y-1">
-                      <label className="text-[11px] text-(--text-secondary) font-medium block truncate">
-                        {formatLocaleText(comp.name, locale)}
-                      </label>
-                      <NativeSelect
-                        value={val}
-                        onChange={(e) => {
-                          const nextVal = e.target.value;
-                          setFormComponentTypes((prev) => {
-                            const copy = { ...prev };
-                            if (nextVal) copy[comp.id] = nextVal;
-                            else delete copy[comp.id];
-                            return copy;
-                          });
-                        }}
-                        className="w-full text-xs"
-                      >
-                        <option value="">{locale === 'ko' ? '기본값 유지' : 'Default'}</option>
-                        {types.map((tp) => (
-                          <option key={tp.id} value={tp.id}>
-                            {formatLocaleText(tp.name, locale)} ({tp.id})
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <span className="font-semibold text-(--text-secondary) text-[11px] uppercase tracking-wider">
-              {locale === 'ko' ? '실시간 컴포넌트 렌더링 피드백' : 'Live Component Preview'}
-            </span>
-            <div
-              style={{
-                backgroundColor: formBgSecondary,
-                borderRadius: formBorderRadius,
-                border: `1px solid ${formBorderSubtle}`,
-              }}
-              className="p-4 flex flex-wrap items-center justify-between gap-3 transition-all"
-            >
-              <Button
-                style={{ backgroundColor: formPrimary, borderRadius: formBorderRadius, color: 'var(--bg-primary)' }}
-                size="sm"
-                className="text-xs font-semibold"
-              >
-                Action Button
-              </Button>
-              <span
-                style={{ backgroundColor: formPrimaryLight, color: formPrimary, borderRadius: formBorderRadius }}
-                className="text-xs px-2.5 py-1 font-bold"
-              >
-                Active Tag
-              </span>
-              <span style={{ color: formTextPrimary }} className="text-xs font-semibold">
-                {formName || 'Sample Text'} (곡률: {formBorderRadius})
-              </span>
-            </div>
-          </div>
+          <ThemeEditorMetaSection
+            locale={locale}
+            isEditing={isEditing}
+            formName={formName}
+            setFormName={setFormName}
+            formId={formId}
+            setFormId={setFormId}
+            formDesc={formDesc}
+            setFormDesc={setFormDesc}
+            formMode={formMode}
+            setFormMode={setFormMode}
+            formBorderRadius={formBorderRadius}
+            setFormBorderRadius={setFormBorderRadius}
+            setFormBgPrimaryPalId={setFormBgPrimaryPalId}
+            setFormBgSecondaryPalId={setFormBgSecondaryPalId}
+            setFormTextPrimaryPalId={setFormTextPrimaryPalId}
+            setFormTextSecondaryPalId={setFormTextSecondaryPalId}
+            setFormBorderSubtlePalId={setFormBorderSubtlePalId}
+          />
+          <ThemeEditorPaletteSections
+            locale={locale}
+            colorPalettes={colorPalettes}
+            findPaletteById={findPaletteById}
+            formPrimaryPalId={formPrimaryPalId}
+            setFormPrimaryPalId={setFormPrimaryPalId}
+            formPrimaryHoverPalId={formPrimaryHoverPalId}
+            setFormPrimaryHoverPalId={setFormPrimaryHoverPalId}
+            formPrimaryLightPalId={formPrimaryLightPalId}
+            setFormPrimaryLightPalId={setFormPrimaryLightPalId}
+            formSecondaryPalId={formSecondaryPalId}
+            setFormSecondaryPalId={setFormSecondaryPalId}
+            formSecondaryHoverPalId={formSecondaryHoverPalId}
+            setFormSecondaryHoverPalId={setFormSecondaryHoverPalId}
+            formSecondaryLightPalId={formSecondaryLightPalId}
+            setFormSecondaryLightPalId={setFormSecondaryLightPalId}
+            formBgPrimaryPalId={formBgPrimaryPalId}
+            setFormBgPrimaryPalId={setFormBgPrimaryPalId}
+            formBgSecondaryPalId={formBgSecondaryPalId}
+            setFormBgSecondaryPalId={setFormBgSecondaryPalId}
+            formTextPrimaryPalId={formTextPrimaryPalId}
+            setFormTextPrimaryPalId={setFormTextPrimaryPalId}
+            formBorderSubtlePalId={formBorderSubtlePalId}
+            setFormBorderSubtlePalId={setFormBorderSubtlePalId}
+            formStatusSuccessPalId={formStatusSuccessPalId}
+            setFormStatusSuccessPalId={setFormStatusSuccessPalId}
+            formStatusDangerPalId={formStatusDangerPalId}
+            setFormStatusDangerPalId={setFormStatusDangerPalId}
+            formStatusWarningPalId={formStatusWarningPalId}
+            setFormStatusWarningPalId={setFormStatusWarningPalId}
+          />
+          <ThemeEditorTypesPreviewSection
+            locale={locale}
+            components={components}
+            formComponentTypes={formComponentTypes}
+            setFormComponentTypes={setFormComponentTypes}
+            formName={formName}
+            formBorderRadius={formBorderRadius}
+            formBgSecondary={formBgSecondary}
+            formBorderSubtle={formBorderSubtle}
+            formPrimary={formPrimary}
+            formPrimaryLight={formPrimaryLight}
+            formTextPrimary={formTextPrimary}
+          />
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-(--border-subtle)">

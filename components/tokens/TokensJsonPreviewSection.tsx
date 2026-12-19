@@ -5,6 +5,7 @@ import { FileCode, Check, Copy, Download, Terminal } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { CodeHighlight } from '@/components/common/CodeHighlight';
 import { getTokensCopy, SupportedLocale, TokenJsonLayerSlice } from './tokensCopy';
+import { ATOM_VERSION } from '@/lib/version';
 
 interface TokensJsonPreviewSectionProps {
   locale: SupportedLocale;
@@ -58,7 +59,7 @@ export function TokensJsonPreviewSection({
             Unified SSOT (palette · theme · components)
           </span>
           <span className="text-[11px] font-mono text-(--text-muted)">
-            v{version || '0.14.2'}
+            v{version || ATOM_VERSION}
           </span>
           <div className="flex items-center gap-1 ml-1">
             {LAYER_SLICES.map((layer) => (

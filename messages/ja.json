@@ -210,7 +210,7 @@
       "/guide": "React、Vue、Vanilla HTMLで依存関係なく使える導入ガイド",
       "/studio": "npx atomsystem studio の実行方法とトークン/コンポーネントGUIの使い方ガイド",
       "/themes": "登録テーマをリアルタイム適用し theme --set で導入",
-      "/recipes": "目的別スターターレシピ6種と plan プレイグラウンド"
+      "/recipes": "目的別スターターレシピ10種と plan プレイグラウンド"
     },
     "docs": "ドキュメント"
   },
@@ -1232,6 +1232,16 @@
     "gatewayUnavailable": "ローカルスタジオAPIに接続できません。npx atomsystem studioが実行中か確認してください。",
     "gatewayDriftOk": "driftなし",
     "gatewayDriftBad": "driftあり",
+    "feedbackTitle": "判定フィードバック（承認/却下）",
+    "feedbackDesc": "生成されたデザイン・planを承認するか、理由タグ付きで却下すると .atomsystem/judgments.json に蓄積され、ルール改善提案として集計されます。ローカルスタジオ専用です。",
+    "feedbackSubject": "判定対象（例: mobile-list v1）",
+    "feedbackReasons": "理由タグ（カンマ区切り、例: spacing-too-tight, wrong-variant）",
+    "feedbackNote": "メモ（任意）",
+    "feedbackApprove": "承認",
+    "feedbackReject": "却下",
+    "feedbackRecorded": "判定を記録しました。",
+    "feedbackSubjectRequired": "判定対象を先に入力してください。",
+    "feedbackSummary": "累計 {total}件 · 承認 {approved} · 却下 {rejected} · 承認率 {rate}%",
     "searchComponent": "コンポーネント検索...",
     "categoryAll": "すべて",
     "variableLabel": "デザインバリエーション (Variables)",
@@ -1362,6 +1372,26 @@
         "title": "モバイル詳細・フォーム",
         "goal": "入力フォームと下部の確認動作、下部ナビゲーションがあるモバイル画面を作る",
         "when": "モバイル詳細入力・修正画面を始めるとき"
+      },
+      "ai-chat": {
+        "title": "AIチャット画面",
+        "goal": "会話メッセージとおすすめ質問、入力欄があるAIチャット画面を作る",
+        "when": "チャットボット・AIアシスタント画面を始めるとき"
+      },
+      "onboarding-wizard": {
+        "title": "オンボーディングウィザード",
+        "goal": "ステップ表示と進捗、ステップ別入力フォームがあるオンボーディング画面を作る",
+        "when": "登録直後のステップ別設定フローを始めるとき"
+      },
+      "pricing": {
+        "title": "料金プラン画面",
+        "goal": "請求周期の切り替えとプランカード比較がある料金画面を作る",
+        "when": "サブスクリプション料金・プラン比較画面を始めるとき"
+      },
+      "search-results": {
+        "title": "検索結果画面",
+        "goal": "検索入力とフィルター、結果一覧、空状態の復旧案内がある検索画面を作る",
+        "when": "検索・フィルタリング結果画面を始めるとき"
       }
     },
     "formatLabel": "コード形式",

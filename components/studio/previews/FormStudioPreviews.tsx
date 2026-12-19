@@ -220,6 +220,7 @@ export function TokenSelectStudioPreview({
   isDisabled,
 }: StudioPreviewItemProps) {
   const [previewTokenVal, setPreviewTokenVal] = React.useState('--atom-palette-blue-500');
+  // atom-ignore-start: sample token values shown in the preview are raw color data, not styling
   const sampleTokens: TokenOption[] = [
     { id: '--atom-palette-blue-500', name: 'Blue 500 (Primary)', value: 'var(--accent-primary)', category: 'color', family: 'blue' },
     { id: '--atom-palette-blue-600', name: 'Blue 600 (Hover)', value: 'var(--accent-primary-hover)', category: 'color', family: 'blue' },
@@ -227,6 +228,7 @@ export function TokenSelectStudioPreview({
     { id: '--atom-palette-rose-500', name: 'Rose 500 (Destructive)', value: '#ef4444', category: 'color', family: 'rose' },
     { id: '--atom-radius-md', name: 'Radius Medium', value: '8px', category: 'radius', family: 'radius' },
   ];
+  // atom-ignore-end
   const variantMode = activeTypeId.includes('filled')
     ? 'filled'
     : activeTypeId.includes('subtle')

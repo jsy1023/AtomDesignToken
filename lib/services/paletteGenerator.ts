@@ -38,7 +38,7 @@ export interface GeneratedPaletteStep {
   description: string;
   isBaseAnchor?: boolean;
   contrastRatioWithWhite: number;
-  bestTextColor: '#ffffff' | '#0f172a';
+  bestTextColor: '#ffffff' | '#0f172a'; // atom-ignore: contrast-computation endpoints, must stay raw hex values
 }
 
 export interface GeneratedPaletteResult {
@@ -171,7 +171,7 @@ export function getRelativeLuminance(r: number, g: number, b: number): number {
 /**
  * Calculate contrast ratio against white (#ffffff)
  */
-export function getContrastRatio(hex: string, backgroundHex: string = '#ffffff'): number {
+export function getContrastRatio(hex: string, backgroundHex: string = '#ffffff'): number { // atom-ignore: white contrast endpoint, must stay a raw hex value
   const rgb1 = hexToRgb(hex);
   const rgb2 = hexToRgb(backgroundHex);
   if (!rgb1 || !rgb2) return 1;
@@ -214,7 +214,7 @@ export function detectBestAnchorStep(hex: string): {
   const rgb = hexToRgb(cleanHex) || { r: 99, g: 102, b: 241 };
   const { l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
   const luminance = getRelativeLuminance(rgb.r, rgb.g, rgb.b);
-  const contrastWithWhite = getContrastRatio(cleanHex, '#ffffff');
+  const contrastWithWhite = getContrastRatio(cleanHex, '#ffffff'); // atom-ignore: white contrast endpoint
 
   // Find step with closest standard lightness
   let bestStep: PaletteScaleStepNumber = 500;
@@ -332,8 +332,8 @@ export function generateColorPalette50to900(
       hexValue = hslToHex(h, stepS, stepL);
     }
 
-    const contrastWithWhite = getContrastRatio(hexValue, '#ffffff');
-    const bestTextColor: '#ffffff' | '#0f172a' = contrastWithWhite >= 4.5 ? '#ffffff' : '#0f172a';
+    const contrastWithWhite = getContrastRatio(hexValue, '#ffffff'); // atom-ignore: white contrast endpoint
+    const bestTextColor: '#ffffff' | '#0f172a' = contrastWithWhite >= 4.5 ? '#ffffff' : '#0f172a'; // atom-ignore: contrast-computation endpoints
 
     const stepName =
       step === effectiveAnchorStep

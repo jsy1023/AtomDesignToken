@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { onPrimaryColor } from '@/lib/services/onPrimary';
 import {
   Badge,
   Breadcrumb,
@@ -120,7 +121,7 @@ export function NavbarStudioPreview({ getPaletteValue, b }: StudioPreviewItemPro
             size="sm"
             style={{
               backgroundColor: getPaletteValue(b.activeText || ''),
-              color: '#ffffff',
+              color: onPrimaryColor(getPaletteValue(b.activeText || '')),
               borderColor: 'transparent',
             }}
             className="text-xs h-7 px-2.5"

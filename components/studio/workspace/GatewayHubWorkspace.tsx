@@ -14,6 +14,15 @@ import type { StudioGatewayStatus } from '@/src/studioGateway';
  * public web there is no such API and the panel says so instead of
  * pretending to be connected.
  */
+interface FeedbackReportSummary {
+  total: number;
+  approved: number;
+  rejected: number;
+  approvalRate: number;
+  rejectionReasons: Array<{ reason: string; count: number }>;
+  proposals: Array<{ target: string; evidence: number; action: string }>;
+}
+
 export function GatewayHubWorkspace() {
   const { t } = useStudio();
   const [gateway, setGateway] = useState<StudioGatewayStatus | null>(null);
@@ -21,6 +30,12 @@ export function GatewayHubWorkspace() {
   const [copied, setCopied] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [themeQuery, setThemeQuery] = useState('');
+  const [feedbackReport, setFeedbackReport] = useState<FeedbackReportSummary | null>(null);
+  const [feedbackSubject, setFeedbackSubject] = useState('');
+  const [feedbackReasons, setFeedbackReasons] = useState('');
+  const [feedbackNote, setFeedbackNote] = useState('');
+  const [recordingDecision, setRecordingDecision] = useState<'approve' | 'reject' | null>(null);
+  const [feedbackStatus, setFeedbackStatus] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -37,6 +52,56 @@ export function GatewayHubWorkspace() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadFeedback = useCallback(async () => {
+    try {
+      const res = await fetch('/api/studio/feedback');
+      const data = await res.json();
+      if (data.success) setFeedbackReport(data.report as FeedbackReportSummary);
+    } catch {
+      // Public web has no local feedback API; the panel only renders
+      // inside the gateway block, which already requires the local API.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFeedback();
+  }, [loadFeedback]);
+
+  const recordJudgment = async (decision: 'approve' | 'reject') => {
+    const subject = feedbackSubject.trim();
+    if (!subject) {
+      setFeedbackStatus(t('feedbackSubjectRequired'));
+      return;
+    }
+    setRecordingDecision(decision);
+    try {
+      const reasons = feedbackReasons
+        .split(',')
+        .map((reason) => reason.trim())
+        .filter(Boolean);
+      const res = await fetch('/api/studio/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject,
+          decision,
+          reasons,
+          note: feedbackNote.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'feedback record failed');
+      setFeedbackReport(data.report as FeedbackReportSummary);
+      setFeedbackStatus(t('feedbackRecorded'));
+      setFeedbackReasons('');
+      setFeedbackNote('');
+    } catch (err) {
+      setFeedbackStatus(err instanceof Error ? err.message : 'feedback record failed');
+    } finally {
+      setRecordingDecision(null);
+    }
+  };
 
   const copyMcpConfig = async () => {
     if (!gateway) return;
@@ -227,6 +292,80 @@ export function GatewayHubWorkspace() {
                 );
               })}
             </div>
+          </section>
+
+          <section className={sectionClass} aria-label={t('feedbackTitle')}>
+            <h3 className={titleClass}>{t('feedbackTitle')}</h3>
+            <p className="text-xs text-(--text-secondary)">{t('feedbackDesc')}</p>
+            <div className="flex flex-col gap-2">
+              <Input
+                value={feedbackSubject}
+                onChange={(event) => setFeedbackSubject(event.target.value)}
+                placeholder={t('feedbackSubject')}
+                aria-label={t('feedbackSubject')}
+                className="text-xs"
+              />
+              <Input
+                value={feedbackReasons}
+                onChange={(event) => setFeedbackReasons(event.target.value)}
+                placeholder={t('feedbackReasons')}
+                aria-label={t('feedbackReasons')}
+                className="text-xs"
+              />
+              <Input
+                value={feedbackNote}
+                onChange={(event) => setFeedbackNote(event.target.value)}
+                placeholder={t('feedbackNote')}
+                aria-label={t('feedbackNote')}
+                className="text-xs"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="success"
+                size="sm"
+                disabled={recordingDecision !== null}
+                onClick={() => void recordJudgment('approve')}
+              >
+                {t('feedbackApprove')}
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={recordingDecision !== null}
+                onClick={() => void recordJudgment('reject')}
+              >
+                {t('feedbackReject')}
+              </Button>
+              {feedbackStatus && <span className={metaClass}>{feedbackStatus}</span>}
+            </div>
+            {feedbackReport && (
+              <>
+                <p className={metaClass}>
+                  {t('feedbackSummary', {
+                    total: feedbackReport.total,
+                    approved: feedbackReport.approved,
+                    rejected: feedbackReport.rejected,
+                    rate: Math.round(feedbackReport.approvalRate * 100),
+                  })}
+                  {feedbackReport.rejectionReasons.length > 0
+                    ? ` · ${feedbackReport.rejectionReasons
+                        .slice(0, 5)
+                        .map((entry) => `${entry.reason}×${entry.count}`)
+                        .join(', ')}`
+                    : ''}
+                </p>
+                {feedbackReport.proposals.length > 0 && (
+                  <ul className="flex flex-col gap-1">
+                    {feedbackReport.proposals.map((proposal) => (
+                      <li key={proposal.target} className={metaClass}>
+                        {proposal.action}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
           </section>
         </>
       )}

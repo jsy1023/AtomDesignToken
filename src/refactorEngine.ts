@@ -442,8 +442,168 @@ const IGNORE_FILES = new Set([
   'themeData.ts',
   'ThemeTokens.ts',
   'StudioThemeManager.tsx',
+  // StudioThemeManager split panes/constants (1219 Task 5): same raw
+  // theme-palette hex the manager file above was already exempt for.
+  'ThemeListPane.tsx',
+  'ThemeWorkbench.tsx',
+  'themeManagerConstants.ts',
   'PaletteScaleGeneratorModal.tsx',
+  // Token-data definitions: defaultValue/palette hex are the data itself
+  // (fed to color inputs and token tables), rewriting them to var()
+  // would corrupt the values consumers read back.
+  'componentTokens.ts',
+  'themeEditorDefaults.ts',
 ]);
+
+/**
+ * A hex literal that is not a hardcoded surface color:
+ * - `var(--atom-color-success, #047857)` — the fallback is what renders
+ *   when the token CSS is absent; rewriting it to the same var() is
+ *   circular and removes that resilience.
+ * - `color-mix(in srgb, var(--atom-color-primary) 88%, #000000)` — the
+ *   hex is a shading ingredient, not a color choice.
+ * - `&#123;` — an HTML entity, not a color at all.
+ * Line-local heuristic, same spirit as maskComments.
+ */
+export function isNonColorHexContext(line: string, at: number): boolean {
+  if (line[at - 1] === '&') return true;
+  const prefix = line.slice(0, at);
+  if (/var\(\s*--[\w-]+\s*,\s*$/.test(prefix)) return true;
+  const mixAt = prefix.lastIndexOf('color-mix(');
+  if (mixAt !== -1) {
+    let depth = 0;
+    for (let i = mixAt; i < prefix.length; i++) {
+      if (prefix[i] === '(') depth++;
+      else if (prefix[i] === ')') depth--;
+    }
+    if (depth > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Blank out comment text (same length, newlines kept) so hardcoding
+ * mentioned in a comment — "brand was #3182f6 before tokens", a commented
+ * out <button>, a JSX {/* ... *\/} block — is neither reported nor
+ * rewritten by --fix. String/template contents stay visible (a className
+ * template is real UI), and comment markers inside strings (the // in
+ * "https://…") do not start a comment. Heuristic, not a parser: a quote
+ * in JSX text can hide a trailing comment on that line, which only keeps
+ * today's false positive instead of creating a false negative in code.
+ */
+export function maskComments(content: string, ext: string): string {
+  const lineComments = ext !== '.css' && ext !== '.html';
+  const blockComments = ext !== '.html';
+  const htmlComments = ext === '.html';
+  const out = content.split('');
+  let state: 'code' | 'line' | 'block' | 'html' | 'single' | 'double' | 'template' = 'code';
+  for (let i = 0; i < content.length; i++) {
+    const ch = content[i];
+    const next = content[i + 1] ?? '';
+    if (state === 'line') {
+      if (ch === '\n') state = 'code';
+      else out[i] = ' ';
+    } else if (state === 'block') {
+      if (ch !== '\n') out[i] = ' ';
+      if (ch === '*' && next === '/') {
+        out[i + 1] = ' ';
+        i++;
+        state = 'code';
+      }
+    } else if (state === 'html') {
+      if (ch !== '\n') out[i] = ' ';
+      if (content.startsWith('-->', i)) {
+        out[i + 1] = ' ';
+        out[i + 2] = ' ';
+        i += 2;
+        state = 'code';
+      }
+    } else if (state === 'single' || state === 'double' || state === 'template') {
+      const quote = state === 'single' ? "'" : state === 'double' ? '"' : '`';
+      if (ch === '\\') i++; // escaped char cannot close the string
+      else if (ch === quote) state = 'code';
+      else if (ch === '\n' && state !== 'template') state = 'code';
+    } else if (lineComments && ch === '/' && next === '/') {
+      out[i] = ' ';
+      out[i + 1] = ' ';
+      i++;
+      state = 'line';
+    } else if (blockComments && ch === '/' && next === '*') {
+      out[i] = ' ';
+      out[i + 1] = ' ';
+      i++;
+      state = 'block';
+    } else if (htmlComments && content.startsWith('<!--', i)) {
+      out[i] = out[i + 1] = out[i + 2] = out[i + 3] = ' ';
+      i += 3;
+      state = 'html';
+    } else if (ch === "'") state = 'single';
+    else if (ch === '"') state = 'double';
+    else if (ch === '`' && ext !== '.css' && ext !== '.html') state = 'template';
+  }
+  return out.join('');
+}
+
+/**
+ * Blank out string/template literal contents (same length, newlines
+ * kept) for the raw-html pass: a `<button>` inside a code-sample string
+ * (FileExplorerBlock's displayed file content, docs snippets) is text
+ * being shown, not a rendered raw tag, while the same tag in JSX is.
+ * Template `${...}` interpolations stay visible — real JSX can live
+ * there. Heuristic like maskComments: an apostrophe in JSX text can
+ * start a fake string and hide a later tag on that line, which only
+ * keeps a false negative in prose, never a false positive in code.
+ */
+export function maskStringLiterals(content: string): string {
+  const out = content.split('');
+  // Stack of template-interpolation brace depths; empty = plain code.
+  const interpDepths: number[] = [];
+  let state: 'code' | 'single' | 'double' | 'template' = 'code';
+  for (let i = 0; i < content.length; i++) {
+    const ch = content[i];
+    if (state === 'single' || state === 'double') {
+      const quote = state === 'single' ? "'" : '"';
+      if (ch !== '\n') out[i] = ' ';
+      if (ch === '\\') {
+        if (content[i + 1] && content[i + 1] !== '\n') out[i + 1] = ' ';
+        i++;
+      } else if (ch === quote || ch === '\n') state = 'code';
+    } else if (state === 'template') {
+      if (ch === '\\') {
+        out[i] = ' ';
+        if (content[i + 1] && content[i + 1] !== '\n') out[i + 1] = ' ';
+        i++;
+      } else if (ch === '`') {
+        out[i] = ' ';
+        state = 'code';
+      } else if (ch === '$' && content[i + 1] === '{') {
+        out[i] = ' ';
+        out[i + 1] = ' ';
+        i++;
+        interpDepths.push(1);
+        state = 'code';
+      } else if (ch !== '\n') out[i] = ' ';
+    } else if (ch === "'") {
+      out[i] = ' ';
+      state = 'single';
+    } else if (ch === '"') {
+      out[i] = ' ';
+      state = 'double';
+    } else if (ch === '`') {
+      out[i] = ' ';
+      state = 'template';
+    } else if (interpDepths.length > 0 && (ch === '{' || ch === '}')) {
+      const top = interpDepths.length - 1;
+      interpDepths[top] += ch === '{' ? 1 : -1;
+      if (interpDepths[top] === 0) {
+        interpDepths.pop();
+        out[i] = ' ';
+        state = 'template';
+      }
+    }
+  }
+  return out.join('');
+}
 
 export interface RefactorScanOptions {
   fix?: boolean;
@@ -524,40 +684,55 @@ export function scanAndRefactorDirectory(
       });
 
       const updatedLines = [...lines];
+      // Comment-blanked twin of updatedLines (same lengths): every pass
+      // scans this so comments are never reported or rewritten, and each
+      // fix is spliced into both lines to keep match offsets aligned.
+      const updatedMaskedLines = maskComments(content, ext).split('\n');
+      const spliceBoth = (lineIndex: number, at: number, length: number, replacement: string) => {
+        updatedLines[lineIndex] =
+          updatedLines[lineIndex].slice(0, at) + replacement + updatedLines[lineIndex].slice(at + length);
+        updatedMaskedLines[lineIndex] =
+          updatedMaskedLines[lineIndex].slice(0, at) + replacement + updatedMaskedLines[lineIndex].slice(at + length);
+        hasFileChanges = true;
+      };
 
       TOKEN_REPLACEMENTS.forEach((rule) => {
-        updatedLines.forEach((line, lineIndex) => {
+        const globalPattern = new RegExp(rule.pattern.source, rule.pattern.flags);
+        const singlePattern = new RegExp(
+          rule.pattern.source,
+          rule.pattern.flags.replace('g', ''),
+        );
+        updatedMaskedLines.forEach((maskedLine, lineIndex) => {
           if (ignoredLineIndices.has(lineIndex)) return;
-
-          if (rule.pattern.test(line)) {
-            // Reset regex lastIndex if global
-            rule.pattern.lastIndex = 0;
-            const matchResult = line.match(rule.pattern);
-            if (matchResult) {
-              matchResult.forEach((matchedStr) => {
-                const replacementStr =
-                  typeof rule.replacement === 'function'
-                    ? (rule.replacement as any)(matchedStr)
-                    : rule.replacement;
-
-                report.matches.push({
-                  file: path.relative(process.cwd(), currentPath),
-                  line: lineIndex + 1,
-                  original: matchedStr,
-                  replacement: replacementStr,
-                  type: rule.type,
-                });
-                report.totalMatches++;
-              });
-            }
-
-            if (options.fix) {
-              rule.pattern.lastIndex = 0;
-              const replaced = line.replace(rule.pattern, rule.replacement as any);
-              if (replaced !== line) {
-                updatedLines[lineIndex] = replaced;
-                hasFileChanges = true;
-              }
+          const found = [...maskedLine.matchAll(globalPattern)];
+          if (found.length === 0) return;
+          const fixes = found
+            .filter(
+              (match) =>
+                !match[0].startsWith('#') ||
+                !isNonColorHexContext(maskedLine, match.index ?? 0),
+            )
+            .map((match) => ({
+              at: match.index ?? 0,
+              original: match[0],
+              // Expand $1-style replacements against the actual match so the
+              // report shows p-(--space-4), not the raw $1 template.
+              replacement: match[0].replace(singlePattern, rule.replacement as any),
+            }));
+          for (const fix of fixes) {
+            report.matches.push({
+              file: path.relative(process.cwd(), currentPath),
+              line: lineIndex + 1,
+              original: fix.original,
+              replacement: fix.replacement,
+              type: rule.type,
+            });
+            report.totalMatches++;
+          }
+          if (options.fix) {
+            // Right-to-left so earlier match offsets stay valid.
+            for (const fix of [...fixes].reverse()) {
+              spliceBoth(lineIndex, fix.at, fix.original.length, fix.replacement);
             }
           }
         });
@@ -565,11 +740,11 @@ export function scanAndRefactorDirectory(
 
       // v2 pass 1: arbitrary hex -> nearest semantic token (Delta-E).
       if (options.suggest && suggestionTokens) {
-        updatedLines.forEach((line, lineIndex) => {
+        updatedMaskedLines.forEach((line, lineIndex) => {
           if (ignoredLineIndices.has(lineIndex)) return;
           const hexes = [...line.matchAll(ARBITRARY_HEX_PATTERN)];
           if (hexes.length === 0) return;
-          let nextLine = line;
+          const fixes: Array<{ at: number; length: number; replacement: string }> = [];
           const lineMatches: RefactorMatch[] = [];
           // Replace right-to-left so earlier match offsets stay valid.
           for (const match of hexes.reverse()) {
@@ -580,6 +755,9 @@ export function scanAndRefactorDirectory(
             // CSS id selectors (#decade { ... }) are not hardcoding.
             const before = line.slice(Math.max(0, at - 6), at).toLowerCase();
             if (before.endsWith('url(') || before.endsWith('href="') || before.endsWith("href='")) continue;
+            // var() fallbacks, color-mix ingredients and HTML entities
+            // are not hardcoded colors (see isNonColorHexContext).
+            if (isNonColorHexContext(line, at)) continue;
             if (/^\s*\{/.test(line.slice(at + hex.length))) continue;
             const suggestion = suggestNearestSemanticToken(hex, suggestionTokens);
             if (!suggestion) continue;
@@ -598,13 +776,13 @@ export function scanAndRefactorDirectory(
             });
             report.totalMatches++;
             if (options.fix && fixable) {
-              nextLine = nextLine.slice(0, at) + suggestion.replacement + nextLine.slice(at + hex.length);
+              fixes.push({ at, length: hex.length, replacement: suggestion.replacement });
             }
           }
           report.matches.push(...lineMatches.reverse());
-          if (nextLine !== line) {
-            updatedLines[lineIndex] = nextLine;
-            hasFileChanges = true;
+          // hexes were walked right-to-left, so fixes already are too.
+          for (const fix of fixes) {
+            spliceBoth(lineIndex, fix.at, fix.length, fix.replacement);
           }
         });
       }
@@ -613,11 +791,18 @@ export function scanAndRefactorDirectory(
       // Report-only: migrating a tag needs prop/label judgment, so --fix
       // never rewrites these.
       if (options.rawHtmlHints && ['.tsx', '.jsx', '.html'].includes(ext)) {
-        const relPath = path.relative(rootDir, currentPath).split(path.sep).join('/');
-        const inUiDir = relPath === 'components/ui' || relPath.startsWith('components/ui/') ||
-          relPath.includes('/components/ui/');
+        // Match on the full path segments, not root-relative: the CLI
+        // scans app/components/css/lib as separate roots, so a
+        // root-relative check missed the exemption entirely and told
+        // users to replace Input's own <input> with <Input>.
+        const segments = currentPath.split(path.sep);
+        const inUiDir = segments.some(
+          (seg, i) => seg === 'components' && segments[i + 1] === 'ui',
+        );
         if (!inUiDir) {
-          updatedLines.forEach((line, lineIndex) => {
+          // Sample/snippet strings display tags as text; only JSX counts.
+          const codeOnlyLines = maskStringLiterals(updatedMaskedLines.join('\n')).split('\n');
+          codeOnlyLines.forEach((line, lineIndex) => {
             if (ignoredLineIndices.has(lineIndex)) return;
             for (const match of line.matchAll(RAW_HTML_PATTERN)) {
               const tag = match[1];

@@ -53,5 +53,5 @@
 
 ## 기타
 
-- `tokens.json` version 0.14.2 vs package 0.19.0 불일치 (동기화 방식 결정 필요).
+- `tokens.json` version은 package 버전과 동기화됨 (bump-version이 함께 갱신, tests/tokensVersionSync.test.ts 가드).
 - shadow 토큰 설명은 flat 정책에 맞게 오버레이 전용으로 수정함 (값 불변).

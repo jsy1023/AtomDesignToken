@@ -17,6 +17,15 @@ export interface BottomNavItem {
       tab can be middle-clicked, link-copied, and crawled. A disabled
       link drops its href and leaves the tab order. */
   href?: string;
+  /** Unread/count pill next to the label (알림 3, 장바구니 2, NEW).
+      0 and '' render nothing, so a live count can be passed as-is.
+      NavLink/Sidebar items already carry a badge; the mobile tab bar
+      was the one navigation surface that could not show a count. */
+  badge?: string | number;
+  /** Accessible name override when the badge is not a notification
+      count (e.g. a cart: "장바구니, 담긴 상품 2개"). Defaults to
+      "<label>, 새 알림 N개" for numeric badges. */
+  badgeLabel?: string;
 }
 
 export type BottomNavVariant = 'default' | 'pills' | 'segmented' | 'tabs';
@@ -136,6 +145,9 @@ export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function 
     >
       {items.map((item) => {
         const active = item.id === activeValue;
+        const badge = item.badge === undefined || item.badge === '' || item.badge === 0
+          ? undefined
+          : String(item.badge);
         return (
           <Button
             key={item.id}
@@ -143,6 +155,9 @@ export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function 
             variant="ghost"
             href={item.href}
             disabled={item.disabled}
+            aria-label={badge
+              ? (item.badgeLabel ?? `${item.label}, ${atomLabels(locale).badgeCount(badge)}`)
+              : undefined}
             aria-current={active ? 'page' : undefined}
             onClick={() => { if (value === undefined) setUncontrolledValue(item.id); onValueChange?.(item.id); }}
             className="atom-bottom-nav-item"
@@ -150,7 +165,7 @@ export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function 
               minHeight: 44,
               gap: 'var(--atom-space-1)',
               color: active ? scoped('activeText', tokens.activeText) : scoped('textColor', tokens.textColor),
-              fontSize: 'var(--atom-font-size-sm, 0.875rem)',
+              fontSize: 'var(--atom-typography-sm)',
               fontWeight: active ? 600 : 400,
               background: active ? scoped('activeBackground', tokens.activeBackground) : 'transparent',
               border: 'none',
@@ -169,7 +184,14 @@ export const BottomNav = React.forwardRef<HTMLElement, BottomNavProps>(function 
             }}
           >
             {item.icon}
-            <span className="atom-bottom-nav-label">{item.label}</span>
+            {badge ? (
+              <span className="atom-bottom-nav-label-row">
+                <span className="atom-bottom-nav-label">{item.label}</span>
+                <span className="atom-bottom-nav-badge" aria-hidden="true">{badge}</span>
+              </span>
+            ) : (
+              <span className="atom-bottom-nav-label">{item.label}</span>
+            )}
           </Button>
         );
       })}

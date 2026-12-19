@@ -30,7 +30,7 @@ export function auditTokenContrast(tokens: any): ContrastPair[] {
   const out: ContrastPair[] = [];
   for (const [f,b] of pairs) { const fg=get(f), bg=get(b); if(!fg||!bg) continue;
     const ratio=contrastRatio(fg,bg); out.push({foreground:f,background:b,fg,bg,ratio,aa:ratio>=4.5,aaa:ratio>=7}); }
-  const onPrimary=get('text.onPrimary') ?? '#ffffff';
+  const onPrimary=get('text.onPrimary') ?? '#ffffff'; // atom-ignore: white contrast endpoint when the token is absent
   // Filled buttons/badges put onPrimary text on every semantic fill, not just primary.
   for (const bg of ['primary','success','danger','warning']) {
     const hex=get(bg); if (!hex) continue;
@@ -50,7 +50,7 @@ export interface PrimaryContrastOption { name: string; hex: string; onPrimary: s
  *  semantic primary token currently points at. Report only. */
 export function primaryContrastOptions(tokens: any): PrimaryContrastOption[] {
   const blue = tokens?.palette?.color?.blue ?? {};
-  const white = '#ffffff'; const dark = '#0f172a';
+  const white = '#ffffff'; const dark = '#0f172a'; // atom-ignore: contrast-computation endpoints
   const currentRef = String(tokens?.theme?.semantic?.primary?.$value ?? '');
   const currentStep = currentRef.match(/blue\.(\d+)/)?.[1];
   const opts: PrimaryContrastOption[] = [];
