@@ -18,7 +18,7 @@ export const executionHandlers: Record<string, ToolHandler> = {
     const themeId = requireString(args, 'themeId');
     const dryRun = args.dryRun === true;
     const root = targetRoot(project, args);
-    const { activeThemeId, presets } = themePresets(project);
+    const { activeThemeId, presets } = themePresets(project, root);
     const preset = presets.find((p) => p.id === themeId);
     if (!preset) {
       throw new McpToolError(
