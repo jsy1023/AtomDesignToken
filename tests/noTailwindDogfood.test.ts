@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TSX_ENTRY, TSC_ENTRY, ESBUILD_ENTRY } from './helpers/runCli';
+import { TSX_ENTRY, TSC_ENTRY, runEsbuild } from './helpers/runCli';
 
 const REPO = process.cwd();
 const CLI = path.join(REPO, 'src/cli.ts');
@@ -182,8 +182,7 @@ body {
         }),
       );
 
-      const js = run(
-        ESBUILD_ENTRY,
+      const js = runEsbuild(
         [
           'src/main.tsx',
           '--bundle',
@@ -192,10 +191,11 @@ body {
           '--jsx=automatic',
           '--outfile=dist/app.js',
         ],
-        dir,
-        { NODE_PATH: path.join(REPO, 'node_modules') },
+        { cwd: dir, env: { ...process.env, NODE_PATH: path.join(REPO, 'node_modules') } },
       );
-      const css = run(ESBUILD_ENTRY, ['src/globals.css', '--bundle', '--outfile=dist/app.css'], dir);
+      if (js.status !== 0) throw new Error(`esbuild js failed (${js.status})\n${js.stdout}\n${js.stderr}`);
+      const css = runEsbuild(['src/globals.css', '--bundle', '--outfile=dist/app.css'], { cwd: dir });
+      if (css.status !== 0) throw new Error(`esbuild css failed (${css.status})\n${css.stdout}\n${css.stderr}`);
       expect(`${js.stderr}\n${css.stderr}`).not.toContain('css-syntax-error');
       run(TSC_ENTRY, ['--noEmit', '-p', 'tsconfig.json'], dir);
 
