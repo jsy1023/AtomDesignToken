@@ -116,7 +116,7 @@ components/ (Presentation Layer)
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `67339f198b8ecc2daca98895976fd8f76255be85758e3829699d0f6fd82bce1a` · schema v1 · studio port 4000
+- Manifest contentHash: `5137ccc6fcf60cedd6a3d57b2227116fb8e8ad2171f14481efe768313f86bbd3` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
