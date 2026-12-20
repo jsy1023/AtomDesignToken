@@ -51,7 +51,7 @@ describe('Switch uncontrolled + label', () => {
     const { plan, report } = validateCompositionRequest(template, manifest);
     expect(report.ok).toBe(true);
     const code = planToReactCode(plan!, manifest);
-    expect(code).toContain('<Switch label="알림 받기" />');
+    expect(code).toMatch(/<Switch[^>]*label="알림 받기" \/>/);
     expect(code).not.toContain('checked={false}');
   });
 });

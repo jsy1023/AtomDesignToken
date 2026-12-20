@@ -1,4 +1,4 @@
-import type { SemanticStatusToken } from '../data/studioData';
+import { INITIAL_SEMANTIC_STATUS_TOKENS, type SemanticStatusToken } from '../data/studioData';
 import type { StudioTheme, ThemePaletteBindings } from '../data/themeData';
 import type { PaletteTokenLayer } from './PaletteTokens';
 import type { TokenReferenceResolver } from './TokenReferenceResolver';
@@ -16,6 +16,7 @@ const STATUS_KEYS: ReadonlyArray<SemanticStatusToken['key']> = [
   'success',
   'danger',
   'warning',
+  'info',
 ];
 
 const THEME_TOKEN_KEYS: ReadonlyArray<keyof ThemePaletteBindings> = [
@@ -89,7 +90,14 @@ export class ThemeTokenLayer {
     const result: SemanticStatusToken[] = [];
     for (const key of STATUS_KEYS) {
       const node = this.raw.semantic?.[key];
-      if (!isSemanticStatusGroup(node)) continue;
+      if (!isSemanticStatusGroup(node)) {
+        // Seed status tokens added after a project was created (e.g. info)
+        // from the baseline so existing tokens.json gains them on next save
+        // instead of silently dropping the semantic role forever.
+        const seed = INITIAL_SEMANTIC_STATUS_TOKENS.find((st) => st.key === key);
+        if (seed) result.push({ ...seed });
+        continue;
+      }
       result.push({
         id: node.variable,
         key,
@@ -177,6 +185,7 @@ export class ThemeTokenLayer {
       success: baseTheme?.semantic?.success as SemanticStatusGroupNode,
       danger: baseTheme?.semantic?.danger as SemanticStatusGroupNode,
       warning: baseTheme?.semantic?.warning as SemanticStatusGroupNode,
+      info: baseTheme?.semantic?.info as SemanticStatusGroupNode,
       ...(baseTheme?.semantic?.surface ? { surface: baseTheme.semantic.surface } : {}),
       ...(baseTheme?.semantic?.text ? { text: baseTheme.semantic.text } : {}),
       ...(baseTheme?.semantic?.border ? { border: baseTheme.semantic.border } : {}),

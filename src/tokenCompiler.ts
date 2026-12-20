@@ -58,9 +58,27 @@ const SEMANTIC_ALIASES: Array<[string, string]> = [
   ['--atom-warning', '--atom-color-warning'],
   ['--atom-warning-hover', '--atom-color-warning-hover'],
   ['--atom-warning-light', '--atom-color-warning-subtle'],
+  ['--atom-info', '--atom-color-info'],
+  ['--atom-info-hover', '--atom-color-info-hover'],
+  ['--atom-info-light', '--atom-color-info-subtle'],
   ['--atom-status-success', '--atom-color-success'],
   ['--atom-status-danger', '--atom-color-danger'],
   ['--atom-status-warning', '--atom-color-warning'],
+  ['--atom-status-info', '--atom-color-info'],
+  // Shorthand aliases documented in AGENTS.md and emitted by site code and
+  // `refactor --fix` (bg-(--bg-tertiary), bg-[var(--bg-card)]). Presets
+  // already define some with resolved values; appendSemanticAliases skips
+  // aliases a block defines, and re-emits the rest wherever the canonical
+  // token is overridden.
+  ['--bg-primary', '--atom-bg-primary'],
+  ['--bg-secondary', '--atom-bg-secondary'],
+  ['--bg-tertiary', '--atom-bg-muted'],
+  ['--bg-card', '--atom-bg-surface'],
+  ['--text-primary', '--atom-text-primary'],
+  ['--text-secondary', '--atom-text-secondary'],
+  ['--text-muted', '--atom-text-muted'],
+  ['--border-subtle', '--atom-border-subtle'],
+  ['--border-strong', '--atom-border-strong'],
 ];
 
 // Component token defaults documented in lib/data/componentTokens.ts.
@@ -274,9 +292,9 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
       return;
     }
     if (typeof obj.variable === 'string' && obj.$value && typeof obj.$value === 'object') {
-      // scale.mono reuses --atom-font-mono, already emitted as the font
-      // family; overwriting it with shorthand would break every
-      // font-family consumer, so the first emission wins.
+      // A composite token sharing a variable name with an already-emitted
+      // scalar (as scale.mono once did with --atom-font-mono) must not
+      // overwrite it with shorthand; the first emission wins.
       if (!emittedPaletteVars.has(obj.variable)) {
         const shorthand = typographyShorthand(obj.$value);
         if (shorthand) {
@@ -355,7 +373,7 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
   const activeThemeComment = activePresetId ? `\n\n  /* Active Theme Preset (${activePresetId}) */\n${activePresetVars.join('\n')}` : '';
 
   parts.push(
-    `:root {\n  /* Palette Primitives */\n${paletteVars.join('\n')}\n\n  /* Theme Semantics */\n${semanticVars.join('\n')}\n  --accent-primary: var(--atom-color-primary);\n  --accent-primary-hover: var(--atom-color-primary-hover);\n  --font-sans: var(--atom-font-sans);\n  --font-mono: var(--atom-font-mono);\n  --radius: var(--atom-radius-md);\n  --radius-sm: var(--atom-radius-sm);\n  --radius-md: var(--atom-radius-md);\n  --radius-lg: var(--atom-radius-lg);\n  --radius-full: var(--atom-radius-full);${activeThemeComment}\n}`
+    `:root {\n  /* Palette Primitives */\n${paletteVars.join('\n')}\n\n  /* Theme Semantics */\n${semanticVars.join('\n')}\n  --accent-primary: var(--atom-color-primary);\n  --accent-primary-hover: var(--atom-color-primary-hover);\n  --font-sans: var(--atom-font-sans);\n  --font-mono: var(--atom-font-mono);\n  --radius: var(--atom-radius-md);\n  --radius-none: var(--atom-radius-none);\n  --radius-xs: var(--atom-radius-xs);\n  --radius-sm: var(--atom-radius-sm);\n  --radius-md: var(--atom-radius-md);\n  --radius-lg: var(--atom-radius-lg);\n  --radius-xl: var(--atom-radius-xl);\n  --radius-2xl: var(--atom-radius-2xl);\n  --radius-full: var(--atom-radius-full);\n  --space-1: var(--atom-space-1);\n  --space-2: var(--atom-space-2);\n  --space-3: var(--atom-space-3);\n  --space-4: var(--atom-space-4);\n  --space-5: var(--atom-space-5);\n  --space-6: var(--atom-space-6);\n  --space-8: var(--atom-space-8);\n  --space-10: var(--atom-space-10);\n  --space-12: var(--atom-space-12);\n  --space-16: var(--atom-space-16);${activeThemeComment}\n}`
   );
   if (themePresetBlocks.length > 0) {
     parts.push(`/* Theme Presets (data-atom-theme) */\n${themePresetBlocks.join('\n\n')}`);

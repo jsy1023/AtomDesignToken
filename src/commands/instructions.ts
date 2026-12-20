@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
-import type { AtomManifest } from '../../lib/services/atomManifest';
-import { args } from './context';
+import { AI_INSTRUCTION_TARGETS, aiInstructionMarkersMalformed, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
+import { args, blockedDestinations } from './context';
+import { loadAtomManifest, reportManifestLoadFailure } from './manifestFile';
 
 /**
  * `atomsystem instructions [--target=agents|claude|cursor|gemini|all]
@@ -45,18 +45,25 @@ export function handleInstructions() {
   const manifestPath = manifestArg
     ? path.resolve(cwd, manifestArg.slice('--manifest='.length))
     : path.join(cwd, 'atom.manifest.json');
-  let manifest: AtomManifest;
-  try {
-    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as AtomManifest;
-  } catch {
-    console.error(`\n❌ manifest를 읽을 수 없습니다: ${manifestPath}`);
-    console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
-    process.exitCode = 2;
+  const { manifest, errors } = loadAtomManifest(manifestPath);
+  if (!manifest) {
+    reportManifestLoadFailure(manifestPath, errors);
     return;
   }
   const block = renderAiInstructions(manifest);
   if (!args.includes('--write') && !args.includes('--check')) {
     console.log(block);
+    return;
+  }
+  // A directory at a guide path crashed --check/--write with a raw
+  // EISDIR stack, and --target=all wrote earlier guides before dying
+  // on a later one. Check every target's shape before touching any.
+  const blocked = blockedDestinations(cwd, targets.map((t) => AI_INSTRUCTION_TARGETS[t]));
+  if (blocked.length > 0) {
+    console.error('\n❌ Cannot update AI instructions; blocked destination(s):');
+    blocked.forEach((entry) => console.error(`  - ${entry}`));
+    console.error('   Move or remove the blocking path(s), then run the command again. Nothing was written.\n');
+    process.exitCode = 2;
     return;
   }
   for (const t of targets) {
@@ -66,12 +73,16 @@ export function handleInstructions() {
       if (aiInstructionsInSync(existing, manifest)) {
         console.log(`✅ ${AI_INSTRUCTION_TARGETS[t]}: generated block in sync`);
       } else {
-        console.error(`❌ ${AI_INSTRUCTION_TARGETS[t]}: generated block missing or stale — run: npx atomsystem instructions --target=${t} --write`);
+        const why = aiInstructionMarkersMalformed(existing)
+          ? 'generated block markers damaged (duplicate block, missing END, or orphan END)'
+          : 'generated block missing or stale';
+        console.error(`❌ ${AI_INSTRUCTION_TARGETS[t]}: ${why} — run: npx atomsystem instructions --target=${t} --write`);
         process.exitCode = 1;
       }
     } else {
+      const repaired = aiInstructionMarkersMalformed(existing);
       fs.writeFileSync(file, upsertAiInstructions(existing, block));
-      console.log(`✓ ${AI_INSTRUCTION_TARGETS[t]}: generated block updated (manifest ${manifest.contentHash.slice(0, 12)})`);
+      console.log(`✓ ${AI_INSTRUCTION_TARGETS[t]}: generated block ${repaired ? 'repaired and ' : ''}updated (manifest ${manifest.contentHash.slice(0, 12)})`);
     }
   }
 }

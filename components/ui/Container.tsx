@@ -5,6 +5,11 @@ export interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   gutters?: boolean;
   center?: boolean;
   as?: ElementType;
+  /** Registered variant (manifest): surface/compact paint a bordered panel. Omit for the plain width container. */
+  variant?: 'standard' | 'surface' | 'compact';
+  /** Registered type (manifest): boxed/fluid set the width cap,
+   * bordered paints a panel frame, centered centers the box. */
+  componentType?: 'boxed' | 'fluid' | 'bordered' | 'centered';
   children?: React.ReactNode;
 }
 
@@ -14,7 +19,7 @@ const SIZE_MAP: Record<NonNullable<ContainerProps['size']>, string> = {
   lg: 'atom-u-max-w-container-lg',
   xl: 'atom-u-max-w-container-xl',
   '2xl': 'atom-u-max-w-container-2xl',
-  full: 'atom-u-max-w-full',
+  full: 'atom-u-max-w-container-full',
 };
 
 export const Container = React.forwardRef<HTMLElement, ContainerProps>(({
@@ -22,6 +27,8 @@ export const Container = React.forwardRef<HTMLElement, ContainerProps>(({
   gutters = true,
   center = true,
   as: Component = 'div',
+  variant,
+  componentType,
   className = '',
   children,
   ...props
@@ -35,7 +42,8 @@ export const Container = React.forwardRef<HTMLElement, ContainerProps>(({
   return (
     <Component
       ref={ref}
-      className={`atom-u-w-full ${sizeClass} ${gutterClass} ${centerClass} ${className}`.trim()}
+      className={`atom-u-w-full ${sizeClass} ${gutterClass} ${centerClass}${variant ? ` atom-container--${variant}` : ''}${componentType ? ` atom-container--${componentType}` : ''} ${className}`.trim()}
+      data-type={componentType}
       {...props}
     >
       {children}

@@ -7,9 +7,66 @@ import type {
   ComponentTypeSpec,
   ComponentVariable,
 } from '../data/studioData';
+import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 
 const VALID_CATEGORIES = new Set(['Form', 'Layout', 'Feedback', 'Navigation', 'Data']);
 const KEBAB_ID_RE = /^[a-z][a-z0-9-]{0,62}$/;
+// Every field the submission spec actually reads. Anything else used to be
+// dropped silently: a lowercase "componentcode" typo registered the
+// generated scaffold while the author's code vanished, still reporting
+// success. Unknown keys now fail with a did-you-mean, like plan requests.
+const SPEC_KEYS = [
+  'id',
+  'name',
+  'category',
+  'description',
+  'types',
+  'properties',
+  'variables',
+  'supportedStatuses',
+  'componentCode',
+  'overwriteCode',
+  'customCss',
+  'docs',
+];
+const VALID_STATUSES = ['default', 'hover', 'active', 'focus', 'disabled', 'loading'];
+const VALID_VARIABLE_ROLES = [
+  'primary',
+  'secondary',
+  'danger',
+  'warning',
+  'success',
+  'info',
+  'outline',
+  'ghost',
+];
+const VALID_PROPERTY_CATEGORIES = ['color', 'radius', 'spacing', 'size', 'typography'];
+
+/** Validates a supportedStatuses value; returns the accepted list or undefined. */
+function checkStatuses(
+  value: unknown,
+  field: string,
+  errors: string[]
+): ComponentInteractiveStatus[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    errors.push(`Field "${field}" must be an array of statuses (${VALID_STATUSES.join(', ')}).`);
+    return undefined;
+  }
+  const seen = new Set<string>();
+  for (const status of value) {
+    if (typeof status !== 'string' || !VALID_STATUSES.includes(status)) {
+      const near = typeof status === 'string' ? nearestName(status, VALID_STATUSES) : null;
+      errors.push(
+        `Field "${field}" has unknown status "${String(status)}" (allowed: ${VALID_STATUSES.join(', ')}).${near ? ` Did you mean "${near}"?` : ''}`
+      );
+    } else if (seen.has(status)) {
+      errors.push(`Field "${field}" lists status "${status}" more than once.`);
+    }
+    seen.add(String(status));
+  }
+  return value as ComponentInteractiveStatus[];
+}
 
 /**
  * Converts a kebab-case component ID (e.g. 'rating-chip') into PascalCase (e.g. 'RatingChip').
@@ -42,6 +99,14 @@ export function validateSubmissionSpec(
   }
 
   const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!SPEC_KEYS.includes(key)) {
+      const near = nearestName(key, SPEC_KEYS);
+      errors.push(
+        `Unknown field "${key}" in submission spec.${near ? ` Did you mean "${near}"?` : ''} Allowed fields: ${SPEC_KEYS.join(', ')}.`
+      );
+    }
+  }
   const id = typeof obj.id === 'string' ? obj.id.trim().toLowerCase() : '';
   const name = typeof obj.name === 'string' ? obj.name.trim() : '';
   const category = typeof obj.category === 'string' ? obj.category.trim() : '';
@@ -64,12 +129,19 @@ export function validateSubmissionSpec(
   if (rawTypes.length === 0) {
     errors.push('Field "types" must be a non-empty array declaring at least one Type (e.g. solid, soft, outlined).');
   }
+  const seenTypeIds = new Set<string>();
   const types: ComponentTypeSpec[] = rawTypes.map((item, idx) => {
     const t = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
     const tId = typeof t.id === 'string' ? t.id.trim().toLowerCase() : '';
     const tName = typeof t.name === 'string' ? t.name.trim() : '';
     const whenToUse = typeof t.whenToUse === 'string' ? t.whenToUse.trim() : '';
     if (!tId) errors.push(`types[${idx}].id is required.`);
+    // Duplicate ids collapse in the generated union/CSS, so the second
+    // declaration would silently never take effect.
+    if (tId && seenTypeIds.has(tId)) {
+      errors.push(`types[${idx}].id "${tId}" is a duplicate of an earlier type id.`);
+    }
+    seenTypeIds.add(tId);
     if (!tName) errors.push(`types[${idx}].name is required.`);
     if (!whenToUse) errors.push(`types[${idx}].whenToUse is required.`);
     return {
@@ -89,25 +161,51 @@ export function validateSubmissionSpec(
   if (rawVariables.length === 0) {
     errors.push('Field "variables" must be a non-empty array declaring at least one semantic Variable.');
   }
+  const seenVariableIds = new Set<string>();
   const variables: ComponentVariable[] = rawVariables.map((item, idx) => {
     const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
     const vId = typeof v.id === 'string' ? v.id.trim().toLowerCase() : '';
     const vName = typeof v.name === 'string' ? v.name.trim() : '';
     const rawBindings =
-      v.tokenBindings && typeof v.tokenBindings === 'object'
+      v.tokenBindings && typeof v.tokenBindings === 'object' && !Array.isArray(v.tokenBindings)
         ? (v.tokenBindings as Record<string, unknown>)
         : null;
     if (!vId) errors.push(`variables[${idx}].id is required.`);
+    if (vId && seenVariableIds.has(vId)) {
+      errors.push(`variables[${idx}].id "${vId}" is a duplicate of an earlier variable id.`);
+    }
+    seenVariableIds.add(vId);
     if (!vName) errors.push(`variables[${idx}].name is required.`);
     if (!rawBindings || Object.keys(rawBindings).length === 0) {
       errors.push(`variables[${idx}].tokenBindings must include at least one CSS token mapping.`);
     }
+    if (
+      v.variableRole !== undefined &&
+      (typeof v.variableRole !== 'string' || !VALID_VARIABLE_ROLES.includes(v.variableRole))
+    ) {
+      const near =
+        typeof v.variableRole === 'string' ? nearestName(v.variableRole, VALID_VARIABLE_ROLES) : null;
+      errors.push(
+        `variables[${idx}].variableRole "${String(v.variableRole)}" is not a known role (allowed: ${VALID_VARIABLE_ROLES.join(', ')}).${near ? ` Did you mean "${near}"?` : ''}`
+      );
+    }
+    const variableStatuses = checkStatuses(
+      v.supportedStatuses,
+      `variables[${idx}].supportedStatuses`,
+      errors
+    );
 
     const tokenBindings: Record<string, string> = {};
     if (rawBindings) {
       for (const [k, val] of Object.entries(rawBindings)) {
         if (typeof val === 'string' && val.trim()) {
           tokenBindings[k] = val.trim();
+        } else {
+          // A non-string value used to be dropped, which could empty the
+          // whole binding map while validation still passed.
+          errors.push(
+            `variables[${idx}].tokenBindings.${k} must be a non-empty CSS variable id string (e.g. "--atom-color-primary").`
+          );
         }
       }
     }
@@ -119,25 +217,81 @@ export function validateSubmissionSpec(
       ...(typeof v.variableRole === 'string'
         ? { variableRole: v.variableRole as ComponentVariable['variableRole'] }
         : {}),
-      ...(Array.isArray(v.supportedStatuses)
-        ? { supportedStatuses: v.supportedStatuses as ComponentInteractiveStatus[] }
-        : {}),
+      ...(variableStatuses ? { supportedStatuses: variableStatuses } : {}),
       tokenBindings,
     };
   });
 
-  const properties: ComponentPropertySpec[] | undefined = Array.isArray(obj.properties)
-    ? obj.properties
-        .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
-        .map((p) => ({
-          key: String(p.key || 'background'),
-          label: String(p.label || p.key || 'Property'),
-          category: (['color', 'radius', 'spacing', 'size', 'typography'].includes(String(p.category))
+  // Malformed properties used to be coerced (category "colour" became
+  // "color", non-objects vanished) instead of reported.
+  let properties: ComponentPropertySpec[] | undefined;
+  if (obj.properties !== undefined) {
+    if (!Array.isArray(obj.properties)) {
+      errors.push('Field "properties" must be an array of property specs.');
+    } else {
+      properties = obj.properties.map((item, idx) => {
+        const p = (item && typeof item === 'object' ? item : null) as Record<
+          string,
+          unknown
+        > | null;
+        if (!p) {
+          errors.push(`properties[${idx}] must be an object with key/label/category/defaultPaletteId.`);
+          return {
+            key: 'background',
+            label: 'Property',
+            category: 'color' as ComponentPropertySpec['category'],
+            defaultPaletteId: '--atom-color-primary',
+          };
+        }
+        for (const field of ['key', 'label', 'defaultPaletteId'] as const) {
+          if (p[field] !== undefined && (typeof p[field] !== 'string' || !(p[field] as string).trim())) {
+            errors.push(`properties[${idx}].${field} must be a non-empty string.`);
+          }
+        }
+        if (
+          p.category !== undefined &&
+          (typeof p.category !== 'string' || !VALID_PROPERTY_CATEGORIES.includes(p.category))
+        ) {
+          const near =
+            typeof p.category === 'string' ? nearestName(p.category, VALID_PROPERTY_CATEGORIES) : null;
+          errors.push(
+            `properties[${idx}].category "${String(p.category)}" is not a known category (allowed: ${VALID_PROPERTY_CATEGORIES.join(', ')}).${near ? ` Did you mean "${near}"?` : ''}`
+          );
+        }
+        return {
+          key: typeof p.key === 'string' && p.key.trim() ? p.key.trim() : 'background',
+          label:
+            typeof p.label === 'string' && p.label.trim()
+              ? p.label.trim()
+              : typeof p.key === 'string' && p.key.trim()
+                ? p.key.trim()
+                : 'Property',
+          category: (VALID_PROPERTY_CATEGORIES.includes(String(p.category))
             ? p.category
             : 'color') as ComponentPropertySpec['category'],
-          defaultPaletteId: String(p.defaultPaletteId || '--atom-color-primary'),
-        }))
-    : undefined;
+          defaultPaletteId:
+            typeof p.defaultPaletteId === 'string' && p.defaultPaletteId.trim()
+              ? p.defaultPaletteId.trim()
+              : '--atom-color-primary',
+        };
+      });
+    }
+  }
+
+  const supportedStatuses = checkStatuses(obj.supportedStatuses, 'supportedStatuses', errors);
+  // Wrong-typed optional fields used to be ignored, so e.g. a numeric
+  // componentCode registered the scaffold as if no code was supplied.
+  for (const field of ['componentCode', 'customCss'] as const) {
+    if (obj[field] !== undefined && typeof obj[field] !== 'string') {
+      errors.push(`Field "${field}" must be a string.`);
+    }
+  }
+  if (obj.overwriteCode !== undefined && typeof obj.overwriteCode !== 'boolean') {
+    errors.push('Field "overwriteCode" must be a boolean.');
+  }
+  if (obj.docs !== undefined && (!obj.docs || typeof obj.docs !== 'object' || Array.isArray(obj.docs))) {
+    errors.push('Field "docs" must be an object.');
+  }
 
   if (errors.length > 0) {
     return { valid: false, errors };
@@ -153,9 +307,7 @@ export function validateSubmissionSpec(
       types,
       ...(properties && properties.length > 0 ? { properties } : {}),
       variables,
-      ...(Array.isArray(obj.supportedStatuses)
-        ? { supportedStatuses: obj.supportedStatuses as ComponentInteractiveStatus[] }
-        : {}),
+      ...(supportedStatuses ? { supportedStatuses } : {}),
       ...(typeof obj.componentCode === 'string' && obj.componentCode.trim()
         ? { componentCode: obj.componentCode }
         : {}),

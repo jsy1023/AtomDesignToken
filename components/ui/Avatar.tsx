@@ -9,6 +9,8 @@ export interface AvatarProps extends DataAttrs {
   alt?: string;
   fallback?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** Registered variant (manifest): rounded-square swaps the circle for a rounded square. Omit for the default circle. */
+  variant?: 'circle' | 'rounded-square';
   status?: 'online' | 'offline' | 'busy';
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
@@ -25,6 +27,10 @@ export interface AvatarProps extends DataAttrs {
   /** Inert avatar: no navigation, aria-disabled for assistive tech. */
   disabled?: boolean;
   onClick?: React.MouseEventHandler<HTMLAnchorElement | HTMLDivElement>;
+  /** Keyboard handler; with onClick (no href) Enter/Space activate too. */
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+  role?: string;
+  tabIndex?: number;
   className?: string;
 }
 
@@ -33,6 +39,7 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
   alt: altProp,
   fallback,
   size = 'md',
+  variant,
   status,
   locale,
   href,
@@ -41,6 +48,9 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
   download,
   disabled = false,
   onClick,
+  onKeyDown,
+  role,
+  tabIndex,
   className = '',
   ...rest
 }, ref) {
@@ -75,7 +85,7 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
       )}
     </>
   );
-  const avatarClassName = `atom-avatar atom-avatar-${size} ${className}`;
+  const avatarClassName = `atom-avatar atom-avatar-${size}${variant ? ` atom-avatar--${variant}` : ''} ${className}`;
   if (href !== undefined) {
     return (
       <a
@@ -94,12 +104,29 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
       </a>
     );
   }
+  // An onClick avatar without href is a button for keyboard/AT users,
+  // not a mouse-only div (same contract as Card/NavbarBrand).
+  const activatable = !!onClick && !disabled;
   return (
     <div
       ref={ref as React.Ref<HTMLDivElement>}
       className={avatarClassName}
+      role={role ?? (activatable ? 'button' : undefined)}
+      tabIndex={tabIndex ?? (activatable ? 0 : undefined)}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : (onClick as React.MouseEventHandler<HTMLDivElement> | undefined)}
+      onKeyDown={
+        activatable
+          ? (e) => {
+              onKeyDown?.(e);
+              if (e.defaultPrevented || e.target !== e.currentTarget) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
+            }
+          : onKeyDown
+      }
       {...pickDataAttrs(rest)}
     >
       {inner}

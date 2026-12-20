@@ -43,6 +43,8 @@ export interface ProjectAnalysisReport {
   projectRoot: string;
   scannedFiles: number;
   suggestedBrandColor: string;
+  /** False when suggestedBrandColor is the built-in fallback, not extracted. */
+  brandColorDetected: boolean;
   extractedColors: ExtractedColorStat[];
   extractedRadii: Array<{ value: string; count: number }>;
   candidates: DetectedComponentCandidate[];
@@ -633,6 +635,7 @@ export function analyzeProject(
     projectRoot: virtualFiles ? '(uploaded-snippets)' : scanRoot,
     scannedFiles: fileEntries.length,
     suggestedBrandColor,
+    brandColorDetected: Boolean(brandCandidate),
     extractedColors,
     extractedRadii,
     candidates,

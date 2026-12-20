@@ -6,7 +6,9 @@
 // drift from the registry.
 
 import {
-  COMPONENT_SIZES,
+  componentPlanSizes,
+  componentSupportsComponentType,
+  GENERIC_COMPONENT_TYPES,
   validateCompositionRequest,
   type CompositionNode,
   type CompositionPlan,
@@ -30,12 +32,17 @@ function exampleNode(component: ManifestComponent): CompositionNode {
   const props: Record<string, string> = {};
   const variant = component.variants.find((v) => v !== 'default') ?? component.variants[0];
   if (variant) props.variant = variant;
-  const type = component.types.find((t) => t !== 'default-type') ?? component.types[0];
+  // Only a real componentType prop with a non-generic value; the manifest
+  // registers placeholder types for components that take none, and
+  // validation now rejects those instead of codegen dropping them.
+  const type = componentSupportsComponentType(component)
+    ? component.types.find((t) => !GENERIC_COMPONENT_TYPES.has(t))
+    : undefined;
   if (type) props.componentType = type;
   if (component.statuses.length > 0) props.status = component.statuses[0];
   // Only components with a real size prop get one; the manifest lists
   // size generically, but validation now rejects it where unsupported.
-  if (COMPONENT_SIZES[component.id]) props.size = 'md';
+  if (componentPlanSizes(component)) props.size = 'md';
 
   const node: CompositionNode = { component: component.id, props };
   if (component.slots.includes('default')) {

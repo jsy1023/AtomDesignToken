@@ -4,33 +4,104 @@ import { scanAndRefactorDirectory } from '../refactorEngine';
 import { ensureLocalCssLinked } from '../cssLinker';
 import { analyzeProject, importAnalyzedProject } from '../projectAnalyzer';
 import { AI_COMPONENT_SUBMISSION_TEMPLATE, buildAiComponentSubmissionPrompt } from '../../lib/data/studioData';
-import { loadProjectRegistry, saveProjectRegistry, submitComponentSpec } from '../../lib/services/studioRegistryServer';
-import { PKG_ROOT, args, copyFileSafe } from './context';
+import {
+  findMalformedSsotFiles,
+  loadProjectRegistry,
+  malformedSsotMessage,
+  saveProjectRegistry,
+  submitComponentSpec,
+} from '../../lib/services/studioRegistryServer';
+import {
+  AI_INSTRUCTION_TARGETS,
+  aiInstructionsInSync,
+  renderAiInstructions,
+  upsertAiInstructions,
+  type AiInstructionTarget,
+} from '../../lib/services/aiInstructions';
+import { loadAtomManifest } from './manifestFile';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe } from './context';
 
 export function handleSkillInstall() {
   const force = args.includes('--force') || args.includes('--overwrite');
   const cwd = process.cwd();
-  console.log('\n🤖 Installing AtomSystem Agent Skill & Universal Guidelines...\n');
 
-  // 1. AI Assistant Guidelines
+  // A broken package (missing preset/skill sources) used to install
+  // nothing and still claim success. Check every source before writing.
   const srcAgentGuide = path.join(PKG_ROOT, 'presets', 'agents.guide.md');
-  if (fs.existsSync(srcAgentGuide)) {
-    copyFileSafe(srcAgentGuide, path.join(cwd, 'AGENTS.md'), 'Universal AI Guide (AGENTS.md)', { keepExisting: !force });
-    copyFileSafe(srcAgentGuide, path.join(cwd, 'CLAUDE.md'), 'Claude Code Guidelines (CLAUDE.md)', { keepExisting: !force });
-    copyFileSafe(srcAgentGuide, path.join(cwd, '.cursorrules'), 'Cursor Rules (.cursorrules)', { keepExisting: !force });
+  const srcSkill = path.join(PKG_ROOT, 'skills', 'atomsystem.skill.md');
+  const srcUxPattern = path.join(PKG_ROOT, 'presets', 'uxPattern.md');
+  const missingSources = [srcAgentGuide, srcSkill, srcUxPattern].filter((src) => !fs.existsSync(src));
+  if (missingSources.length > 0) {
+    console.error('\n❌ AtomSystem package is incomplete; missing bundled file(s):');
+    missingSources.forEach((src) => console.error(`  - ${path.relative(PKG_ROOT, src)}`));
+    console.error('   Reinstall atomsystem, then run "npx atomsystem skill install" again.\n');
+    process.exitCode = 2;
+    return;
   }
 
-  // 2. Install AI Agent Skill
-  const srcSkill = path.join(PKG_ROOT, 'skills', 'atomsystem.skill.md');
-  if (fs.existsSync(srcSkill)) {
-    copyFileSafe(srcSkill, path.join(cwd, '.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)', { keepExisting: !force });
+  // 1. AI Assistant Guidelines — the same four surfaces init seeds.
+  //    GEMINI.md was missing here even though Gemini support is claimed
+  //    and `instructions --check` covers it.
+  // 2. Agent Skill + the UX pattern spec the skill and the README
+  //    promise (the skill tells agents to consult it first).
+  const installs: Array<[string, string, string]> = [
+    [srcAgentGuide, 'AGENTS.md', 'Universal AI Guide (AGENTS.md)'],
+    [srcAgentGuide, 'CLAUDE.md', 'Claude Code Guidelines (CLAUDE.md)'],
+    [srcAgentGuide, '.cursorrules', 'Cursor Rules (.cursorrules)'],
+    [srcAgentGuide, 'GEMINI.md', 'Gemini Guidelines (GEMINI.md)'],
+    [srcSkill, path.join('.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)'],
+    [srcUxPattern, 'atom.uxPattern.md', 'UX Patterns (atom.uxPattern.md)'],
+  ];
+
+  // A directory at a guide path used to count as "already exists, kept
+  // your file" while the run claimed success, and a regular file at
+  // `.agents` crashed with a raw ENOTDIR stack after the guides were
+  // already written. Check every destination's shape before writing.
+  const blocked = blockedDestinations(cwd, installs.map(([, rel]) => rel));
+  if (blocked.length > 0) {
+    console.error('\n❌ Cannot install the Agent Skill; blocked destination(s):');
+    blocked.forEach((entry) => console.error(`  - ${entry}`));
+    console.error('   Move or remove the blocking path(s), then run "npx atomsystem skill install" again. Nothing was written.\n');
+    process.exitCode = 2;
+    return;
+  }
+
+  console.log('\n🤖 Installing AtomSystem Agent Skill & Universal Guidelines...\n');
+  for (const [src, rel, label] of installs) {
+    // Empty guides get the preset even without --force (nothing to keep);
+    // hand-written content still needs --force to replace.
+    copyFileSafe(src, path.join(cwd, rel), label, { keepExisting: !force, seedEmpty: src === srcAgentGuide });
+  }
+
+  // 3. In an initialized project, (re)upsert the generated registry block
+  //    into the guides. --force replaces them with the static preset, so
+  //    without this the documented sync command itself left
+  //    `instructions --check`/doctor reporting drift.
+  const manifestPath = path.join(cwd, 'atom.manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    const { manifest } = loadAtomManifest(manifestPath);
+    if (!manifest) {
+      console.error('\n❌ Guides installed, but atom.manifest.json could not be read, so the generated AI instruction block was not synced.');
+      console.error('   Fix atom.manifest.json (or regenerate it: npx atomsystem manifest), then run: npx atomsystem instructions --target=all --write\n');
+      process.exitCode = 1;
+      return;
+    }
+    const block = renderAiInstructions(manifest);
+    for (const target of Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[]) {
+      const rel = AI_INSTRUCTION_TARGETS[target];
+      const file = path.join(cwd, rel);
+      const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+      if (existing && aiInstructionsInSync(existing, manifest)) continue;
+      fs.writeFileSync(file, upsertAiInstructions(existing, block));
+      console.log(`  ✓ AI Instructions (${rel}) -> generated block (manifest ${manifest.contentHash.slice(0, 12)})`);
+    }
   }
 
   console.log('\n✨ Agent Skill installed successfully!');
   console.log('📌 Supported AI Assistants:');
   console.log('  - Cursor IDE (.cursorrules)');
   console.log('  - Claude Code (CLAUDE.md)');
-  console.log('  - Antigravity / Gemini CLI (.agents/skills/atomsystem/SKILL.md)');
+  console.log('  - Antigravity / Gemini CLI (.agents/skills/atomsystem/SKILL.md, GEMINI.md)');
   console.log('  - Universal Coding Agents (AGENTS.md)\n');
 }
 
@@ -40,13 +111,40 @@ export function handleRefactor() {
   const shouldCheck = args.includes('--check');
   // v2: --suggest (and --fix) also match arbitrary hex to the nearest
   // semantic token by Delta-E and report raw HTML migration hints.
-  // Plain --check keeps fixed-table semantics so the CI gate is unchanged.
-  const shouldSuggest = args.includes('--suggest') || shouldFix;
+  // The plain dry run is the preview for --fix, so it detects the same
+  // patterns report-only; otherwise it showed 0 patterns for a page
+  // --fix then rewrote. Plain --check keeps fixed-table semantics so
+  // the CI gate is unchanged (--check --suggest opts into the wider set).
+  const shouldSuggest = args.includes('--suggest') || shouldFix || !shouldCheck;
   const targetDirs = args.filter((a) => !a.startsWith('--') && a !== 'refactor');
-  const scanDirs = targetDirs.length > 0 ? targetDirs : ['app', 'components', 'css', 'lib'];
+  // src/ and pages/ are where Vite/Next-pages projects keep their screens;
+  // without them an initialized src-layout project scanned only the
+  // css/atom-ui.css that init created (ignored as a token root), found
+  // 0 files, and the ci-init guard passed over hardcoded screens.
+  const scanDirs = targetDirs.length > 0 ? targetDirs : ['app', 'src', 'pages', 'components', 'css', 'lib'];
+
+  // A mistyped target used to be skipped silently: `refactor srcc --check`
+  // scanned 0 files and exited 0, turning the CI gate into a false green,
+  // and `--fix` fixed the existing targets while claiming full success.
+  // Reject before scanning or writing anything. With no explicit target,
+  // at least one default directory must exist instead of passing with an
+  // empty scan.
+  const missingDirs = scanDirs.filter((dirName) => !fs.existsSync(path.resolve(cwd, dirName)));
+  if (targetDirs.length > 0 && missingDirs.length > 0) {
+    console.error(`\n❌ Refactor target not found: ${missingDirs.join(', ')}`);
+    console.error('   Check the path, or run "npx atomsystem refactor <dir>..." with existing directories.\n');
+    process.exitCode = 2;
+    return;
+  }
+  if (targetDirs.length === 0 && missingDirs.length === scanDirs.length) {
+    console.error(`\n❌ None of the default refactor directories exist here: ${scanDirs.join(', ')}`);
+    console.error('   Run from the project root, or name the directories to scan: npx atomsystem refactor <dir>...\n');
+    process.exitCode = 2;
+    return;
+  }
 
   console.log('\n🔍 AtomSystem Zero-Hardcoding Refactor Engine');
-  console.log(`Mode: ${shouldFix ? '⚡ FIX (Automatic Token Replacement)' : shouldSuggest ? '💡 SUGGEST (Nearest Semantic Token + Raw HTML Hints)' : '👀 DRY RUN (Scan & Report Only)'}`);
+  console.log(`Mode: ${shouldFix ? '⚡ FIX (Automatic Token Replacement)' : args.includes('--suggest') ? '💡 SUGGEST (Nearest Semantic Token + Raw HTML Hints)' : '👀 DRY RUN (Scan & Report Only)'}`);
   console.log(`Target Directories: ${scanDirs.join(', ')}\n`);
 
   let grandScanned = 0;
@@ -86,7 +184,12 @@ export function handleRefactor() {
   console.log(`📊 Refactor Summary:`);
   console.log(`  - Files Scanned: ${grandScanned}`);
   console.log(`  - Hardcoding Patterns Found: ${grandMatches}`);
-  if (shouldFix) {
+  if (grandScanned === 0) {
+    // Scanning nothing must not pass (or claim a fix): the directories
+    // exist but hold no scannable source, e.g. only init's atom-ui.css.
+    console.error('\n❌ Scanned 0 files, so there is nothing this run can vouch for. Run from the project root, or name the directories that hold your screens: npx atomsystem refactor <dir>...\n');
+    process.exitCode = 2;
+  } else if (shouldFix) {
     console.log(`  - Files Successfully Fixed: ${grandFixed}`);
     console.log(`\n✨ Hardcoded styles successfully converted to design tokens!\n`);
   } else {
@@ -137,6 +240,14 @@ export function handleSubmit(filePathArg?: string) {
 
 export function handleSync() {
   const cwd = process.cwd();
+  // A malformed tokens/tokens.json used to fall back to the baseline
+  // registry and get overwritten with defaults while sync claimed success.
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length > 0) {
+    console.error(`\n❌ ${malformedSsotMessage(malformedFiles)}\n`);
+    process.exitCode = 2;
+    return;
+  }
   const loaded = loadProjectRegistry(cwd);
   const saved = saveProjectRegistry(cwd, loaded.registry);
   console.log(`\n🔄 Synchronized AtomSystem SSOT Registry!`);
@@ -144,13 +255,24 @@ export function handleSync() {
   console.log(`  - Scanned UI Files   : ${loaded.discoveredFiles.length}`);
   saved.filesWritten.forEach((f) => console.log(`  ✓ Recompiled ${f}`));
   saved.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
-  if (saved.templateErrors.length > 0) process.exitCode = 1;
+  loaded.specErrors.forEach((e) =>
+    e.errors.forEach((err) => console.log(`  ⚠ Invalid spec ${e.file}: ${err} (component not registered)`))
+  );
+  if (saved.templateErrors.length > 0 || loaded.specErrors.length > 0) process.exitCode = 1;
   console.log('');
 }
 
 export function handleSchema() {
-  if (args.includes('--prompt')) {
-    console.log(buildAiComponentSubmissionPrompt('요청한 신규 UI 컴포넌트'));
+  // The request names the component in the printed prompt. It used to be
+  // hard-coded to the placeholder "요청한 신규 UI 컴포넌트" with no way to
+  // pass the real request (`schema --prompt "별점 칩"` exited 2), so the
+  // copied prompt asked the AI to design a placeholder.
+  const eqPrompt = args.find((a) => a.startsWith('--prompt='));
+  if (args.includes('--prompt') || eqPrompt) {
+    const request = eqPrompt
+      ? eqPrompt.slice('--prompt='.length).trim()
+      : args.slice(1).filter((a) => !a.startsWith('-')).join(' ').trim();
+    console.log(buildAiComponentSubmissionPrompt(request || '요청한 신규 UI 컴포넌트'));
     return;
   }
   console.log(JSON.stringify(AI_COMPONENT_SUBMISSION_TEMPLATE, null, 2));
@@ -173,7 +295,11 @@ export function handleAnalyze() {
     console.log(
       `다음은 기존 프로젝트(${report.scannedFiles}개 파일) 분석 결과입니다. [Type · Variable · Status] 규격에 맞춰 components/ui 및 tokens/tokens.json에 반영할 스펙을 정제해 주세요.\n`
     );
-    console.log(`추천 브랜드 컬러: ${report.suggestedBrandColor}`);
+    console.log(
+      report.brandColorDetected
+        ? `추천 브랜드 컬러: ${report.suggestedBrandColor}`
+        : '추천 브랜드 컬러: 감지되지 않음 (중립 색상만 있거나 스캔한 파일이 없음 — 기본값을 브랜드로 쓰지 마세요)'
+    );
     console.log(
       '감지된 컴포넌트 후보:\n' +
         JSON.stringify(
@@ -187,7 +313,9 @@ export function handleAnalyze() {
 
   console.log('\n🔍 AtomSystem Project Analyzer\n');
   console.log(`  Scanned Files       : ${report.scannedFiles}`);
-  console.log(`  Suggested Brand Hex : ${report.suggestedBrandColor}`);
+  console.log(
+    `  Suggested Brand Hex : ${report.brandColorDetected ? report.suggestedBrandColor : '(감지 안 됨 — 기본값은 import에 쓰지 않음)'}`
+  );
   console.log(
     `  Top Extracted Colors: ${report.extractedColors
       .slice(0, 6)
@@ -205,15 +333,43 @@ export function handleAnalyze() {
   });
 
   if (shouldImport) {
+    const malformedFiles = findMalformedSsotFiles(cwd);
+    if (malformedFiles.length > 0) {
+      console.error(`\n❌ ${malformedSsotMessage(malformedFiles)}\n`);
+      process.exitCode = 2;
+      return;
+    }
+    // Nothing extracted means nothing to import: suggestedBrandColor is a
+    // hard-coded fallback then, and importing it switched the active theme
+    // to a default-color "Imported Project Theme" on zero evidence.
+    if (report.scannedFiles === 0) {
+      console.error(
+        '\n❌ 스캔한 소스 파일이 0개라 import할 분석 결과가 없습니다. SSOT는 바꾸지 않았어요.\n' +
+          '  ↳ src/ · app/ · components/ · pages/ · styles/ 아래(또는 프로젝트 루트)의 .tsx/.jsx/.ts/.js/.css/.scss 파일이 분석 대상입니다.\n'
+      );
+      process.exitCode = 2;
+      return;
+    }
+    if (!report.brandColorDetected && report.candidates.length === 0) {
+      console.error(
+        '\n❌ 브랜드 컬러도 컴포넌트 후보도 감지되지 않아 import할 내용이 없습니다. SSOT는 바꾸지 않았어요.\n' +
+          '  ↳ 기본 브랜드 컬러를 실제 프로젝트 색상인 것처럼 반영하지 않습니다.\n'
+      );
+      process.exitCode = 2;
+      return;
+    }
     const res = importAnalyzedProject(cwd, {
       themeName: 'Imported Project Theme',
-      brandColor: report.suggestedBrandColor,
+      // Candidates without a detected brand color import specs only; the
+      // fallback color must not become the active theme.
+      brandColor: report.brandColorDetected ? report.suggestedBrandColor : undefined,
       specs: report.candidates.map((c) => c.spec),
     });
     console.log('\n✅ Studio SSOT 반영 완료:');
     res.filesWritten.forEach((f) => console.log(`  ✓ ${f}`));
     if (res.errors.length > 0) {
       console.error('  ⚠ 일부 오류:', res.errors.join(' | '));
+      process.exitCode = 1;
     }
   } else {
     console.log('\n💡 팁:');

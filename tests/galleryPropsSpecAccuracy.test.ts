@@ -80,7 +80,8 @@ describe('gallery propsSpec accuracy vs component source', () => {
       for (const prop of gallery.propsSpec ?? []) {
         if (!prop.type.includes('|') || !prop.type.includes("'")) continue;
         const documented = unionValues(prop.type);
-        const accepted = sourceUnionFor(source, prop.name);
+        // Sub-component props are documented as e.g. Layout.variant.
+        const accepted = sourceUnionFor(source, prop.name.split('.').pop()!);
         if (accepted === null) continue;
         if (accepted.length === 0) {
           problems.push(`${gallery.id}.${prop.name}: documented ${documented.join('/')} but source has no such union`);

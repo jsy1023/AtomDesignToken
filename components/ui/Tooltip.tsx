@@ -6,10 +6,12 @@ export interface TooltipProps extends DataAttrs {
   content: React.ReactNode;
   children: React.ReactNode;
   position?: 'top' | 'bottom';
+  /** Registered variant (manifest): light = light bubble. Omit for the default dark bubble. */
+  variant?: 'default' | 'light';
   className?: string;
 }
 
-export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(function Tooltip({ content, children, position = 'top', className = '', ...rest }, ref) {
+export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(function Tooltip({ content, children, position = 'top', variant, className = '', ...rest }, ref) {
   const [isVisible, setIsVisible] = useState(false);
   // Escape로 닫은 뒤에는 포커스/호버가 벗어났다 다시 들어올 때까지 다시 열지 않는다.
   const [isDismissed, setIsDismissed] = useState(false);
@@ -39,7 +41,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(function T
     <div
       ref={ref}
       {...pickDataAttrs(rest)}
-      className={`atom-tooltip-wrapper ${className}`}
+      className={`atom-tooltip-wrapper${variant ? ` atom-tooltip--${variant}` : ''} ${className}`}
       onMouseEnter={open}
       onMouseLeave={close}
       onFocus={open}

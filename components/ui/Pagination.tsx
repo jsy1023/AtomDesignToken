@@ -23,6 +23,8 @@ export interface PaginationProps extends DataAttrs {
   'aria-label'?: string;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
+  /** Registered variant (manifest): rounded = pill page buttons. Omit for the default look. */
+  variant?: 'default' | 'rounded';
   className?: string;
 }
 
@@ -65,6 +67,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   locale,
+  variant,
   className = '',
   ...rest
 }, ref) {
@@ -139,7 +142,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
   };
 
   return (
-    <nav ref={ref} className={`atom-pagination ${className}`} aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.pagination)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
+    <nav ref={ref} className={`atom-pagination${variant ? ` atom-pagination--${variant}` : ''} ${className}`} aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.pagination)} aria-labelledby={ariaLabelledBy} {...pickDataAttrs(rest)}>
       {renderControl(current - 1, <>&lt; {labels.prev}</>, labels.prevPage, current <= 1)}
       {items.map((item, i) =>
         item === 'ellipsis' ? (

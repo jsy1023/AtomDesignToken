@@ -41,6 +41,11 @@ export interface TreeProps extends DataAttrs {
   loadingText?: string;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
+  /** Registered variant (manifest): dark-sidebar is the dark navigation tree. */
+  variant?: 'explorer' | 'dark-sidebar';
+  /** Registered type (manifest): directory is the monospace file-tree
+   * presentation with solid indent guides. */
+  componentType?: 'directory';
   className?: string;
 }
 
@@ -55,6 +60,8 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   loading,
   loadingText,
   locale,
+  variant,
+  componentType,
   className = '',
   ...rest
 }, ref) {
@@ -270,7 +277,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   };
 
   return (
-    <div ref={ref} className={`atom-tree ${className}`} role="tree" aria-busy={loading || undefined} {...pickDataAttrs(rest)}>
+    <div ref={ref} className={`atom-tree${variant ? ` atom-tree--${variant}` : ''}${componentType ? ` atom-tree--${componentType}` : ''} ${className}`} role="tree" aria-busy={loading || undefined} {...pickDataAttrs(rest)}>
       {data.length === 0 ? (loading ? (
         <p className="atom-tree-loading" role="status">{loadingText ?? atomLabels(locale).optionsLoading}</p>
       ) : (

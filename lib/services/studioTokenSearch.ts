@@ -42,6 +42,32 @@ export interface TokenSearchResult {
 
 const TIERS = ['palette', 'theme', 'components'];
 
+/** Invalid studio token-search query (route maps this to HTTP 400). */
+export class TokenSearchQueryError extends Error {}
+
+/**
+ * Resolve a filter value against the values actually present,
+ * case-insensitively ("Theme" -> "theme"). An unknown value is an
+ * error, not an empty success: a typo'd filter returning total 0 is
+ * indistinguishable from "no such tokens exist".
+ */
+function resolveFilterValue(
+  label: string,
+  raw: string | undefined,
+  known: string[]
+): string | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) throw new TokenSearchQueryError(`"${label}" must be a non-empty value.`);
+  const match = known.find((value) => value.toLowerCase() === trimmed.toLowerCase());
+  if (!match) {
+    throw new TokenSearchQueryError(
+      `Unknown ${label} "${trimmed}". Known values: ${known.join(', ')}.`
+    );
+  }
+  return match;
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -90,10 +116,31 @@ export function searchStudioTokens(
 ): TokenSearchResult {
   const all = flattenStudioTokens(ssot, manifest);
 
+  const tier = resolveFilterValue('tier', query.tier, TIERS);
+  const type = resolveFilterValue(
+    'type',
+    query.type,
+    [...new Set(all.map((e) => e.type).filter((t): t is string => !!t))].sort()
+  );
+  const family = resolveFilterValue(
+    'family',
+    query.family,
+    [...new Set(all.map((e) => e.family).filter((f): f is string => !!f))].sort()
+  );
+  if (
+    query.limit !== undefined &&
+    (!Number.isInteger(query.limit) || query.limit < 1 || query.limit > 500)
+  ) {
+    throw new TokenSearchQueryError('"limit" must be an integer between 1 and 500.');
+  }
+  if (query.offset !== undefined && (!Number.isInteger(query.offset) || query.offset < 0)) {
+    throw new TokenSearchQueryError('"offset" must be an integer of 0 or more.');
+  }
+
   const matches = all.filter((entry) => {
-    if (query.tier && entry.tier !== query.tier) return false;
-    if (query.type && entry.type !== query.type) return false;
-    if (query.family && entry.family !== query.family) return false;
+    if (tier && entry.tier !== tier) return false;
+    if (type && entry.type !== type) return false;
+    if (family && entry.family !== family) return false;
     if (query.used !== undefined && entry.used !== query.used) return false;
     if (
       !matchesTokenQuery(
@@ -115,21 +162,52 @@ export function searchStudioTokens(
   return { total: matches.length, offset, limit, tokens: matches.slice(offset, offset + limit), facets };
 }
 
+const QUERY_KEYS = ['q', 'tier', 'type', 'family', 'used', 'limit', 'offset'];
+
+/**
+ * Strict query parsing: an unknown or duplicated parameter, a
+ * non-boolean "used", or a non-integer limit/offset used to be
+ * silently dropped, so the caller got the unfiltered/default result
+ * with a success status and no hint their filter never applied.
+ */
 export function parseTokenSearchQuery(params: URLSearchParams): TokenSearchQuery {
+  for (const key of new Set(params.keys())) {
+    if (!QUERY_KEYS.includes(key)) {
+      throw new TokenSearchQueryError(
+        `Unknown query parameter "${key}". Supported parameters: ${QUERY_KEYS.join(', ')}.`
+      );
+    }
+    if (params.getAll(key).length > 1) {
+      throw new TokenSearchQueryError(`Query parameter "${key}" must appear at most once.`);
+    }
+  }
   const num = (key: string): number | undefined => {
     const raw = params.get(key);
     if (raw === null) return undefined;
-    const value = Number.parseInt(raw, 10);
-    return Number.isFinite(value) ? value : undefined;
+    if (!/^-?\d+$/.test(raw.trim())) {
+      throw new TokenSearchQueryError(`"${key}" must be an integer, got "${raw}".`);
+    }
+    return Number.parseInt(raw, 10);
   };
+  const limit = num('limit');
+  if (limit !== undefined && (limit < 1 || limit > 500)) {
+    throw new TokenSearchQueryError('"limit" must be an integer between 1 and 500.');
+  }
+  const offset = num('offset');
+  if (offset !== undefined && offset < 0) {
+    throw new TokenSearchQueryError('"offset" must be an integer of 0 or more.');
+  }
   const usedRaw = params.get('used');
+  if (usedRaw !== null && usedRaw !== 'true' && usedRaw !== 'false') {
+    throw new TokenSearchQueryError(`"used" must be "true" or "false", got "${usedRaw}".`);
+  }
   return {
     q: params.get('q') ?? undefined,
     tier: params.get('tier') ?? undefined,
     type: params.get('type') ?? undefined,
     family: params.get('family') ?? undefined,
-    used: usedRaw === 'true' ? true : usedRaw === 'false' ? false : undefined,
-    limit: num('limit'),
-    offset: num('offset'),
+    used: usedRaw === null ? undefined : usedRaw === 'true',
+    limit,
+    offset,
   };
 }

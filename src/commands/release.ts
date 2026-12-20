@@ -7,7 +7,7 @@ import type { AtomManifest } from '../../lib/services/atomManifest';
 import { REQUIRED_RELEASE_DOCS, evaluateReleaseReadiness, formatReleaseLines } from '../../lib/services/releaseChecklist';
 import { formatJudgmentLines, parseJudgments, summarizeJudgments } from '../../lib/services/judgmentFeedback';
 import { generateMigrationGuide } from '../../lib/services/migrationGuide';
-import { args } from './context';
+import { PKG_ROOT, args, writeOutFile } from './context';
 
 /**
  * `atomsystem release --check [--json]` — readiness gates, never publishes.
@@ -25,9 +25,14 @@ export function handleRelease() {
       process.exitCode = 2;
       return;
     }
-    const changelog = read('CHANGELOG.md');
+    // The migration guide describes atomsystem version changes, so it must
+    // come from the installed package's CHANGELOG — never the consumer
+    // project's own CHANGELOG.md (which either does not exist, exit 2, or
+    // silently produces a guide from the app's release notes).
+    let changelog = '';
+    try { changelog = fs.readFileSync(path.join(PKG_ROOT, 'CHANGELOG.md'), 'utf-8'); } catch { /* reported below */ }
     if (!changelog) {
-      console.error('\n❌ CHANGELOG.md를 읽을 수 없습니다.\n');
+      console.error('\n❌ 패키지의 CHANGELOG.md를 읽을 수 없습니다. atomsystem을 다시 설치해 보세요.\n');
       process.exitCode = 2;
       return;
     }
@@ -35,7 +40,12 @@ export function handleRelease() {
     const outArg = args.find((a) => a.startsWith('--out='));
     if (outArg) {
       const outPath = path.resolve(cwd, outArg.slice('--out='.length));
-      fs.writeFileSync(outPath, guide.markdown, 'utf-8');
+      const writeError = writeOutFile(cwd, outPath, guide.markdown);
+      if (writeError) {
+        console.error(`\n❌ 마이그레이션 가이드를 쓸 수 없습니다: ${writeError}\n`);
+        process.exitCode = 2;
+        return;
+      }
       console.log(`\n🧭 마이그레이션 가이드 v${guide.from} → ${guide.to} → ${outPath} (breaking 후보 ${guide.breaking.length}건)\n`);
     } else {
       console.log(guide.markdown);

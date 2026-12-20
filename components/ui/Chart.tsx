@@ -11,7 +11,8 @@ export interface ChartDataPoint {
 }
 
 export type ChartType = 'line' | 'bar' | 'area';
-export type ChartVariant = 'primary' | 'secondary' | 'success' | 'danger' | 'warning';
+/** Registered variants (manifest) area-volume/bar-metric imply the area/bar type unless `type` is set explicitly. */
+export type ChartVariant = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'area-volume' | 'bar-metric';
 
 export interface ChartProps extends React.HTMLAttributes<HTMLDivElement> {
   data: ChartDataPoint[];
@@ -41,8 +42,8 @@ export interface ChartProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
   data = [],
-  type = 'line',
-  variant = 'primary',
+  type: typeProp,
+  variant: variantProp,
   height = 200,
   showGrid = true,
   showPoints = true,
@@ -70,19 +71,25 @@ export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
   const [focusedIndex, setFocusedIndex] = useState(0);
   const pointRefs = useRef<(SVGElement | null)[]>([]);
   const labels = atomLabels(locale);
+  const variant: ChartVariant = variantProp ?? 'primary';
+  const type: ChartType = typeProp
+    ?? (variantProp === 'area-volume' ? 'area' : variantProp === 'bar-metric' ? 'bar' : 'line');
 
   // Variant color mapping fallbacks
   const variantColorMap: Record<ChartVariant, { stroke: string; fill: string }> = {
     primary: { stroke: 'var(--accent-primary)', fill: 'var(--accent-primary)' },
-    secondary: { stroke: 'var(--text-secondary)', fill: 'var(--text-secondary)' },
+    secondary: { stroke: 'var(--atom-chart-secondary-strokeColor, var(--text-secondary))', fill: 'var(--atom-chart-secondary-fillColor, var(--text-secondary))' },
     success: { stroke: 'var(--atom-color-success)', fill: 'var(--atom-color-success)' },
     danger: { stroke: 'var(--atom-color-destructive)', fill: 'var(--atom-color-destructive)' },
-    warning: { stroke: 'var(--atom-color-warning)', fill: 'var(--atom-color-warning)' },
+    warning: { stroke: 'var(--atom-chart-warning-strokeColor, var(--atom-color-warning))', fill: 'var(--atom-chart-warning-fillColor, var(--atom-color-warning))' },
+    'area-volume': { stroke: 'var(--atom-chart-area-volume-strokeColor, var(--atom-color-primary))', fill: 'var(--atom-chart-area-volume-fillColor, var(--atom-color-primary))' },
+    'bar-metric': { stroke: 'var(--atom-chart-bar-metric-strokeColor, var(--atom-color-primary))', fill: 'var(--atom-chart-bar-metric-fillColor, var(--atom-color-primary))' },
   };
 
   const activeStroke = strokeColor || variantColorMap[variant]?.stroke || 'var(--accent-primary)';
   const activeFill = fillColor || variantColorMap[variant]?.fill || 'var(--accent-primary)';
-  const activeGrid = gridColor || 'var(--border-subtle)';
+  const activeGrid = gridColor
+    || (variantProp ? `var(--atom-chart-${variantProp}-gridColor, var(--border-subtle))` : 'var(--border-subtle)');
 
   if (loading) {
     return (
@@ -178,7 +185,7 @@ export const Chart = React.forwardRef<HTMLDivElement, ChartProps>(({
   return (
     <div
       ref={ref}
-      className={`atom-u-relative atom-u-w-full atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-p-2 atom-u-overflow-hidden atom-u-transition-all ${disabled ? 'atom-u-opacity-40 atom-u-pointer-events-none' : ''} ${className}`}
+      className={`atom-chart${variantProp ? ` atom-chart--${variantProp}` : ''} atom-u-relative atom-u-w-full atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-p-2 atom-u-overflow-hidden atom-u-transition-all ${disabled ? 'atom-u-opacity-40 atom-u-pointer-events-none' : ''} ${className}`}
       style={style}
       role="graphics-document"
       aria-label={summary}

@@ -82,8 +82,10 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
     if (!template) {
       return [
         `${indent}<nav ${attrs.join(' ')} aria-label="${escapeJsxAttr(navLabel)}">`,
+        // Same button classes as the pageHrefTemplate branch below;
+        // bare anchors rendered as plain inline links.
         ...Array.from({ length: total }, (_, i) =>
-          `${indent}  <a href="#"${i + 1 === current ? ' aria-current="page"' : ''}>${i + 1}</a>`),
+          `${indent}  <a class="atom-pagination-btn${i + 1 === current ? ' atom-pagination-active' : ''}" href="#"${i + 1 === current ? ' aria-current="page"' : ''}>${i + 1}</a>`),
         `${indent}</nav>`,
       ];
     }
@@ -141,20 +143,22 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
     const busy = props.loading === true;
     return [
       `${indent}<details ${attrs.join(' ')}>`,
-      `${indent}  <summary>${escapeJsxText(str('trigger') ?? text ?? '메뉴')}</summary>`,
-      `${indent}  <ul${busy ? ' aria-busy="true"' : ''}>`,
+      // Inner classes mirror React DropdownMenu (trigger/menu/item/
+      // loading/empty); bare summary/ul/button rendered unstyled.
+      `${indent}  <summary class="atom-dropdown-trigger">${escapeJsxText(str('trigger') ?? text ?? '메뉴')}</summary>`,
+      `${indent}  <ul class="atom-dropdown-menu" role="menu"${busy ? ' aria-busy="true"' : ''}>`,
       // Items still fetching: a loading row, not the empty message.
       ...(busy && items.length === 0
-        ? [`${indent}    <li role="status" aria-disabled="true">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`] : []),
+        ? [`${indent}    <li class="atom-dropdown-loading" role="status" aria-disabled="true">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`] : []),
       // A link item is an anchor; a disabled one drops its href
       // (anchors have no disabled attribute) and carries aria-disabled.
       ...items.map((item) => item.href
         ? (item.disabled
-          ? `${indent}    <li><a data-value="${escapeJsxAttr(item.value)}" aria-disabled="true">${escapeJsxText(item.label)}</a></li>`
-          : `${indent}    <li><a href="${escapeJsxAttr(item.href)}" data-value="${escapeJsxAttr(item.value)}">${escapeJsxText(item.label)}</a></li>`)
-        : `${indent}    <li><button type="button" data-value="${escapeJsxAttr(item.value)}"${item.disabled ? ' disabled' : ''}>${escapeJsxText(item.label)}</button></li>`),
+          ? `${indent}    <li><a class="atom-dropdown-item" data-value="${escapeJsxAttr(item.value)}" aria-disabled="true">${escapeJsxText(item.label)}</a></li>`
+          : `${indent}    <li><a class="atom-dropdown-item" href="${escapeJsxAttr(item.href)}" data-value="${escapeJsxAttr(item.value)}">${escapeJsxText(item.label)}</a></li>`)
+        : `${indent}    <li><button type="button" class="atom-dropdown-item" data-value="${escapeJsxAttr(item.value)}"${item.disabled ? ' disabled' : ''}>${escapeJsxText(item.label)}</button></li>`),
       ...(!busy && items.length === 0 && str('emptyText')
-        ? [`${indent}    <li aria-disabled="true">${escapeJsxText(str('emptyText')!)}</li>`] : []),
+        ? [`${indent}    <li class="atom-dropdown-empty" aria-disabled="true">${escapeJsxText(str('emptyText')!)}</li>`] : []),
       `${indent}  </ul>`,
       `${indent}</details>`,
     ];

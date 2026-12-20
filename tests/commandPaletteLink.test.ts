@@ -79,7 +79,7 @@ describe('CommandPalette link items', () => {
       manifest,
     );
     const html = planToHtmlCode(validated!, manifest);
-    expect(html).toContain('<a href="/settings"');
+    expect(html).toContain('<a class="atom-command-palette-item" href="/settings"');
     expect(html).not.toContain('href="/billing"');
     expect(html).toContain('aria-disabled="true"');
   });

@@ -49,9 +49,23 @@ template is already a valid request:
 }
 ```
 
-A bare root node (without `id`/`root`) is also accepted. Node keys are
+A bare root node (without `id`/`root`) is also accepted. Top-level request
+keys are only `$schema`, `id`, `name`, `description`, `layout`,
+`tokenRefs`, `root` (plus `title`, mapped to the plan name and reported;
+setting both `title` and `name` is rejected) — unknown keys and
+non-string/empty `$schema`/`id`/`name`/`title`/`description` are rejected
+(`plan --fix` renames a uniquely-near typo key and reports removing the
+rest) instead of being silently dropped by normalization. Node keys are
 only `component`, `props`, `layout`, `tokenRefs`, `children`, `slots`
-(plus `text`, mapped to `props.children`). There is no `style` key: styling
+(plus `text`, mapped to `props.children`, and `componentId`, an alias for
+`component`). A non-string `text`, `text` next to `props.children`, or a
+`componentId` naming a different component is rejected instead of being
+silently dropped (`plan --fix` removes the alias and reports it). The same
+applies to the design-axis spellings: `type` next to a different
+`componentType`, or `variable` next to a different `variant`, is rejected
+(`conflicting-type`/`conflicting-variant`); a matching alias is normalized
+to `componentType`/`variant` only. There is
+no `style` key: styling
 comes from variant/type/status props and token references.
 
 ## What the AI must emit — and what is rejected
@@ -74,7 +88,17 @@ comes from variant/type/status props and token references.
   mapped and reported. `size` must be a value the component really
   takes (e.g. container `sm`–`2xl`/`full`, modal up to `2xl`,
   offcanvas `full`, most others `sm`/`md`/`lg`); a size on a component
-  without a size prop is rejected instead of being silently dropped.
+  without a size prop is rejected instead of being silently dropped
+  (`plan --fix` removes it). The same applies to the other axes:
+  `status` is rejected on components with no registered statuses
+  (`plan --fix` removes it too), and `variable` only exists on
+  alert/badge/button/card/input/navbar/sheet/sidebar — everywhere else
+  the design axis is `variant` (`plan --fix` renames it when `variant`
+  is absent). `componentType`/`type` likewise only exist on
+  alert/badge/button/card/chart/container/input/layout/offcanvas/sheet/
+  sidebar/theme-switcher/toast/token-select/tree, and the generic
+  placeholder values `default-type`/`outlined-type` are rejected
+  everywhere (`plan --fix` removes them).
   `className` styling is rejected as off-system.
   Choice controls (select/combobox/radio/toggle-group) take their
   choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
@@ -189,7 +213,11 @@ comes from variant/type/status props and token references.
   errors that name the token-reference field to use instead
   (e.g. `"gapToken": "--atom-space-4"`).
 - Layout enums are `direction` (vertical/horizontal), `align`,
-  `justify`; everything else in `layout` must be a `*Token` reference.
+  `justify`; the only layout token keys are `gapToken`, `paddingToken`,
+  `backgroundToken` and `radiusToken` (the ones generated screens can
+  carry). Any other `*Token` key (e.g. `marginToken`) is rejected
+  instead of being silently dropped; `plan --fix` removes it and
+  reports the removal.
 - Plans are capped at 200 nodes / 12 nesting levels.
 
 Every rejection is a structured issue `{ path, code, message, suggestion }`

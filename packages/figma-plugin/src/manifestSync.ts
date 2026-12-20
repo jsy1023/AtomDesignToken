@@ -106,6 +106,11 @@ export interface ManifestComponentLike {
   variants?: string[];
   types?: string[];
   statuses?: string[];
+  /** Plan design axes the component really implements; absent in older
+   *  manifests, where the built-in axis tables decide. Submit-registered
+   *  components are scaffolded with every axis, so without this record
+   *  plan validation rejected their variable/componentType/size. */
+  planAxes?: { variant: boolean; variable: boolean; componentType: boolean; status: boolean; sizes: string[] };
   /** Registered child slots; absent in older manifests (unrestricted). */
   slots?: string[];
   tokenBindings?: Record<string, Record<string, string>>;

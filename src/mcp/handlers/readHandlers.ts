@@ -7,7 +7,8 @@ import { buildComponentExamples } from '../../../lib/services/componentExamples'
 import { buildComponentTokenUsage } from '../../../lib/services/componentTokenUsage';
 import { COMPONENT_DEPS, transitiveComponentDeps } from '../../../lib/services/componentDeps';
 import { RECIPES, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../../lib/services/recipes';
-import { searchStudioTokens } from '../../../lib/services/studioTokenSearch';
+import { flattenStudioTokens, searchStudioTokens } from '../../../lib/services/studioTokenSearch';
+import { nearestName } from '../../../packages/figma-plugin/src/nameSuggestion';
 import { planToCode } from '../../../lib/services/planCodegen';
 import { validateCompositionRequest } from '../../../packages/figma-plugin/src/compositionPlan';
 import { McpToolError, manifestDrift, aiSync, requireString, optionalString, themePresets , type ToolHandler } from './shared';
@@ -36,7 +37,22 @@ export const readHandlers: Record<string, ToolHandler> = {
   },
 
   list_components(project, args) {
-    const category = optionalString(args, 'category');
+    // Registered categories are capitalized ("Form", "Forms", ...) while the
+    // advertised example is lowercase "form": an exact match returned an
+    // empty success for the documented value and for any typo alike.
+    let category: string | undefined;
+    if (args.category !== undefined) {
+      const raw = typeof args.category === 'string' ? args.category.trim() : '';
+      if (!raw) throw new McpToolError('"category" must be a non-empty string for "list_components".');
+      const known = [...new Set(project.manifest.components.map((c) => c.category))].sort();
+      category = known.find((c) => c.toLowerCase() === raw.toLowerCase());
+      if (!category) {
+        const near = nearestName(raw, known);
+        throw new McpToolError(
+          `Unknown category "${raw}" for "list_components".${near ? ` Did you mean "${near}"?` : ''} Known categories: ${known.join(', ')}.`,
+        );
+      }
+    }
     const query = optionalString(args, 'query')?.toLowerCase();
     const installedOnly = args.installedOnly === true;
     const components = project.manifest.components
@@ -92,12 +108,34 @@ export const readHandlers: Record<string, ToolHandler> = {
   search_tokens(project, args) {
     const query = optionalString(args, 'query');
     const limit = typeof args.limit === 'number' ? args.limit : 100;
+    // Same silent-empty trap for the token family filter ("Blue" vs the
+    // registered lowercase "blue", or any typo): resolve case-insensitively
+    // against the families actually present and reject unknown values.
+    let family: string | undefined;
+    if (args.category !== undefined) {
+      const raw = typeof args.category === 'string' ? args.category.trim() : '';
+      if (!raw) throw new McpToolError('"category" must be a non-empty string for "search_tokens".');
+      const known = [
+        ...new Set(
+          flattenStudioTokens(project.tokens, project.manifest)
+            .map((t) => t.family)
+            .filter((f): f is string => !!f),
+        ),
+      ].sort();
+      family = known.find((f) => f.toLowerCase() === raw.toLowerCase());
+      if (!family) {
+        const near = nearestName(raw, known);
+        throw new McpToolError(
+          `Unknown token family "${raw}" for "search_tokens".${near ? ` Did you mean "${near}"?` : ''} Known families: ${known.join(', ')}.`,
+        );
+      }
+    }
     // Fetch wide, then rank exact id/path hits first: a plain alphabetical
     // slice buried --atom-color-primary past the first 100 "primary" hits.
     const wide = searchStudioTokens(project.tokens, project.manifest, {
       q: query,
       tier: optionalString(args, 'tier'),
-      family: optionalString(args, 'category'),
+      family,
       limit: 500,
     });
     const needle = query?.toLowerCase();

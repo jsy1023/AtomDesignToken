@@ -198,15 +198,19 @@ export function SpacingDemo() {
       { name: 'typography.font-body-2', type: 'font', defaultValue: '12px / 1.5 / 500', description: '캡션 및 부가 메타데이터 (12px)' }
     ],
     htmlSnippet: `<!-- Typography Scale -->
+<div style="font: var(--atom-font-display); color: var(--atom-text-primary);">Display (36px)</div>
 <h1 style="font: var(--atom-font-title-1); color: var(--atom-text-primary);">Title 1 (28px)</h1>
 <h2 style="font: var(--atom-font-title-2); color: var(--atom-text-primary);">Title 2 (20px)</h2>
+<h3 style="font: var(--atom-font-title-3); color: var(--atom-text-primary);">Title 3 (16px)</h3>
 <p style="font: var(--atom-font-body-1); color: var(--atom-text-secondary);">Body Text (14px)</p>
 <span style="font: var(--atom-font-body-2); color: var(--atom-text-muted);">Caption (12px)</span>`,
     reactSnippet: `export function TypographyDemo() {
   return (
     <div className="atom-u-space-y-3">
+      <div style={{ font: 'var(--atom-font-display)' }} className="atom-u-text-text-primary">Display (36px)</div>
       <h1 style={{ font: 'var(--atom-font-title-1)' }} className="atom-u-text-text-primary">Title 1 (28px)</h1>
       <h2 style={{ font: 'var(--atom-font-title-2)' }} className="atom-u-text-text-primary">Title 2 (20px)</h2>
+      <h3 style={{ font: 'var(--atom-font-title-3)' }} className="atom-u-text-text-primary">Title 3 (16px)</h3>
       <p style={{ font: 'var(--atom-font-body-1)' }} className="atom-u-text-text-secondary">Body Text (14px)</p>
       <span style={{ font: 'var(--atom-font-body-2)' }} className="atom-u-text-text-muted">Caption (12px)</span>
     </div>
@@ -362,7 +366,9 @@ export function ButtonDemo() {
       { name: 'helperText', type: 'string', defaultValue: 'undefined', description: '입력 필드 하단 보조 설명 텍스트' },
       { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '값이 있을 때 필드 안 지우기(×) 버튼 표시 (텍스트 계열 타입)' },
       { name: 'passwordToggle', type: 'boolean', defaultValue: 'false', description: 'type="password" 필드에 비밀번호 보기/숨기기 버튼 표시 (라벨 언어는 locale)' },
-      { name: 'maxLength', type: 'number', defaultValue: 'undefined', description: '최대 글자수 — 텍스트 계열 타입에서 "n / max자" 카운터 표시 (aria-describedby 연결)' }
+      { name: 'maxLength', type: 'number', defaultValue: 'undefined', description: '최대 글자수 — 텍스트 계열 타입에서 "n / max자" 카운터 표시 (aria-describedby 연결)' },
+      { name: 'variant', type: "'standard' | 'pill-search'", defaultValue: 'undefined', description: 'pill-search는 채워진 알약형 검색 필드' },
+      { name: 'componentType', type: "'outlined' | 'filled' | 'underlined'", defaultValue: 'undefined', description: '등록 type (outlined 테두리 표면, filled 배경 채움, underlined 밑줄만)' }
     ],
     htmlSnippet: `<div class="atom-field">
   <label class="atom-field-label">이메일 주소</label>
@@ -423,7 +429,9 @@ export function InputDemo() {
       { name: 'defaultChecked', type: 'boolean', defaultValue: 'false', description: '비제어 모드 초기값, 클릭으로 토글' },
       { name: 'label', type: 'ReactNode', defaultValue: 'undefined', description: '보이는 레이블, 접근 이름으로도 연결' },
       { name: 'onCheckedChange', type: '(checked: boolean) => void', defaultValue: 'undefined', description: '상태 변경 이벤트 콜백' },
-      { name: 'aria-label', type: 'string', defaultValue: 'undefined', description: '스크린리더용 접근 이름 (텍스트 콘텐츠가 없어 필수에 가까움)' }
+      { name: 'aria-label', type: 'string', defaultValue: 'undefined', description: '스크린리더용 접근 이름 (텍스트 콘텐츠가 없어 필수에 가까움)' },
+      { name: 'Switch.variant', type: "'brand' | 'emerald'", defaultValue: 'undefined', description: '켜짐 채움 색상 (emerald는 에메랄드 채움)' },
+      { name: 'Checkbox.variant', type: "'default' | 'rounded'", defaultValue: 'undefined', description: 'rounded는 완전히 둥근 체크박스' }
     ],
     htmlSnippet: `<label class="atom-switch">
   <input type="checkbox" checked />
@@ -542,7 +550,9 @@ export function ModalDemo({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     propsSpec: [
       { name: 'isOpen', type: 'boolean', defaultValue: 'false', description: '시트 오픈 상태' },
       { name: 'onClose', type: '() => void', defaultValue: 'undefined', description: 'ESC 또는 바깥 클릭 시 닫기 콜백' },
-      { name: 'variable', type: "'bottom-action' | 'side-detail'", defaultValue: "'bottom-action'", description: '모바일 바텀시트 또는 우측 상세 패널' }
+      { name: 'variable', type: "'bottom-action' | 'side-detail'", defaultValue: "'bottom-action'", description: '모바일 바텀시트 또는 우측 상세 패널' },
+      { name: 'variant', type: "'bottom-action' | 'side-detail'", defaultValue: 'undefined', description: '등록 variant (variable과 같은 이름, 함께 주면 variant 우선)' },
+      { name: 'componentType', type: "'bottom-sheet' | 'side-drawer' | 'floating-sheet'", defaultValue: 'undefined', description: '등록 type (side-drawer는 오른쪽 패널, floating-sheet는 떠 있는 패널)' }
     ],
     htmlSnippet: `<div class="atom-sheet atom-sheet--bottom-action">
   <div class="atom-sheet-handle"></div>
@@ -651,7 +661,8 @@ export function AlertDemo() {
       { name: 'defaultValue', type: 'string', defaultValue: 'undefined', description: '초기 활성화 탭 식별값' },
       { name: 'onChange', type: '(tab: string) => void', defaultValue: 'undefined', description: '탭 전환 시 콜백' },
       { name: 'TabsTrigger.href', type: 'string', defaultValue: 'undefined', description: '페이지 이동 탭은 앵커로 렌더링(가운데 클릭·링크 복사), 비활성 시 href 제거' },
-      { name: 'TabsTrigger.target', type: 'string', defaultValue: 'undefined', description: '_blank 시 noopener noreferrer 자동 병합' }
+      { name: 'TabsTrigger.target', type: 'string', defaultValue: 'undefined', description: '_blank 시 noopener noreferrer 자동 병합' },
+      { name: 'variant', type: "'underlined' | 'pills'", defaultValue: 'undefined', description: '활성 표시 방식 (밑줄 인디케이터 / 채워진 알약)' }
     ],
     htmlSnippet: `<div class="atom-tabs">
   <button class="atom-tabs-trigger atom-tabs-trigger-active">계정 설정</button>
@@ -706,6 +717,7 @@ export function TabsDemo() {
     relatedPatternIds: ['saas-dashboard', 'chat-support', 'developer-docs'],
     propsSpec: [
       { name: 'variant', type: "'primary' | 'success' | 'warning' | 'destructive' | 'neutral'", defaultValue: "'neutral'", description: '배지 색상 스타일' },
+      { name: 'componentType', type: "'solid'", defaultValue: 'undefined', description: '등록 type (solid는 연한 틴트 대신 변수 색상으로 채움)' },
       { name: 'href', type: 'string', defaultValue: '', description: '링크 배지(태그/주제 칩 이동): <a>로 렌더링' },
       { name: 'target', type: 'string', defaultValue: '', description: '링크 target (_blank는 noopener noreferrer 자동 병합)' },
       { name: 'rel', type: 'string', defaultValue: '', description: '링크 rel' },
@@ -766,7 +778,8 @@ export function BadgeDemo() {
       { name: 'target', type: 'string', defaultValue: '', description: '링크 target (_blank는 rel noopener noreferrer 자동 병합)' },
       { name: 'rel', type: 'string', defaultValue: '', description: '링크 rel' },
       { name: 'download', type: 'boolean | string', defaultValue: '-', description: '이동 대신 파일 다운로드 (문자열이면 저장 파일명, href 필요)' },
-      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '이동·활성화 불가 (aria-disabled, 탭 순서 제외)' }
+      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '이동·활성화 불가 (aria-disabled, 탭 순서 제외)' },
+      { name: 'componentType', type: "'outlined' | 'elevated' | 'flat' | 'accent-border'", defaultValue: 'undefined', description: '등록 type (outlined는 투명 표면, accent-border는 왼쪽 강조선)' }
     ],
     htmlSnippet: `<div class="atom-card atom-card-interactive">
   <h4 class="atom-card-title">계좌 잔액</h4>
@@ -1092,7 +1105,8 @@ export function AccordionDemo() {
     relatedPatternIds: ['saas-dashboard', 'developer-docs'],
     propsSpec: [
       { name: 'content', type: 'string | ReactNode', defaultValue: "''", description: '툴팁 말풍선 안에 들어갈 도움말 텍스트' },
-      { name: 'position', type: "'top' | 'bottom'", defaultValue: "'top'", description: '툴팁이 노출될 기준 방향' }
+      { name: 'position', type: "'top' | 'bottom'", defaultValue: "'top'", description: '툴팁이 노출될 기준 방향' },
+      { name: 'variant', type: "'default' | 'light'", defaultValue: 'undefined', description: '말풍선 색상 (light는 밝은 말풍선)' }
     ],
     htmlSnippet: `<div class="atom-tooltip-wrapper">
   <button class="atom-btn atom-btn-outline">정보</button>
@@ -1147,7 +1161,8 @@ export function TooltipDemo() {
       { name: 'currentPage', type: 'number', defaultValue: '1', description: '현재 활성화된 페이지 번호' },
       { name: 'totalPages', type: 'number', defaultValue: '10', description: '전체 페이지 총 개수' },
       { name: 'onPageChange', type: '(page: number) => void', defaultValue: 'undefined', description: '페이지 번호 클릭 시 변경 핸들러' },
-      { name: 'getPageHref', type: '(page: number) => string', defaultValue: 'undefined', description: '페이지 URL 생성 함수 — 지정 시 이전/번호/다음이 실제 링크(<a>)로 렌더링되어 새 탭·링크 복사·URL 공유 가능' }
+      { name: 'getPageHref', type: '(page: number) => string', defaultValue: 'undefined', description: '페이지 URL 생성 함수 — 지정 시 이전/번호/다음이 실제 링크(<a>)로 렌더링되어 새 탭·링크 복사·URL 공유 가능' },
+      { name: 'variant', type: "'default' | 'rounded'", defaultValue: 'undefined', description: 'rounded는 알약형 페이지 버튼' }
     ],
     htmlSnippet: `<nav class="atom-pagination" aria-label="페이지 네비게이션">
   <button class="atom-pagination-btn" disabled>&lt; 이전</button>
@@ -1323,7 +1338,8 @@ export function SliderDemo() {
       { name: 'target', type: 'string', defaultValue: '', description: '링크 target (_blank는 noopener noreferrer 자동 병합)' },
       { name: 'rel', type: 'string', defaultValue: '', description: '링크 rel' },
       { name: 'download', type: 'boolean | string', defaultValue: '-', description: '이동 대신 파일 다운로드 (문자열이면 저장 파일명, href 필요)' },
-      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '비활성 아바타: 링크 이동 차단+aria-disabled' }
+      { name: 'disabled', type: 'boolean', defaultValue: 'false', description: '비활성 아바타: 링크 이동 차단+aria-disabled' },
+      { name: 'variant', type: "'circle' | 'rounded-square'", defaultValue: 'undefined', description: 'rounded-square는 둥근 사각형 아바타' }
     ],
     htmlSnippet: `<div class="atom-avatar atom-avatar-md">
   <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb" alt="이지은" class="atom-avatar-img" />
@@ -1419,7 +1435,8 @@ export function ProgressDemo() {
     propsSpec: [
       { name: 'width', type: 'string | number', defaultValue: "'100%'", description: '너비' },
       { name: 'height', type: 'string | number', defaultValue: "'1rem'", description: '높이' },
-      { name: 'circle', type: 'boolean', defaultValue: 'false', description: '원형 스켈레톤 (아바타 자리 표시)' }
+      { name: 'circle', type: 'boolean', defaultValue: 'false', description: '원형 스켈레톤 (아바타 자리 표시)' },
+      { name: 'variant', type: "'default' | 'circle'", defaultValue: 'undefined', description: 'circle은 원형 자리 표시 (circle boolean과 동일 모양)' }
     ],
     htmlSnippet: `<div class="atom-card atom-u-flex atom-u-flex-col atom-u-gap-3">
   <div class="atom-skeleton atom-skeleton-circle" style="width: 48px; height: 48px"></div>
@@ -1620,7 +1637,9 @@ export function TextareaDemo() {
       { name: 'selectedId', type: 'string', defaultValue: 'undefined', description: '현재 선택된 노드의 고유 ID (접힌 부모 안에 있으면 조상이 자동으로 펼쳐져 선택이 보임)' },
       { name: 'onSelect', type: '(node: TreeNode) => void', defaultValue: 'undefined', description: '노드 선택 시 호출되는 콜백 함수' },
       { name: 'defaultExpandedIds', type: 'string[]', defaultValue: '[]', description: '초기에 기본으로 펼쳐둘 노드 ID 목록' },
-      { name: 'className', type: 'string', defaultValue: "''", description: '루트 컨테이너에 전달할 추가 CSS 클래스' }
+      { name: 'className', type: 'string', defaultValue: "''", description: '루트 컨테이너에 전달할 추가 CSS 클래스' },
+      { name: 'variant', type: "'explorer' | 'dark-sidebar'", defaultValue: 'undefined', description: 'dark-sidebar는 어두운 탐색 사이드바 트리' },
+      { name: 'componentType', type: "'directory'", defaultValue: 'undefined', description: '등록 type (directory는 모노스페이스 파일 트리+실선 들여쓰기 가이드)' }
     ],
     useCases: [
       'IDE 및 코드 에디터의 소스코드 파일/디렉토리 계층 탐색기',
@@ -1664,7 +1683,9 @@ export function TextareaDemo() {
       { name: 'gutters', type: 'boolean', defaultValue: 'true', description: '화면 좌우 반응형 안전 패딩 적용 여부 (--atom-layout-gutter)' },
       { name: 'center', type: 'boolean', defaultValue: 'true', description: '중앙 정렬(mx-auto) 적용 여부' },
       { name: 'as', type: 'ElementType', defaultValue: "'div'", description: '렌더링할 시맨틱 HTML 태그 (div, section, main 등)' },
-      { name: 'className', type: 'string', defaultValue: "''", description: '추가 커스텀 클래스' }
+      { name: 'className', type: 'string', defaultValue: "''", description: '추가 커스텀 클래스' },
+      { name: 'variant', type: "'standard' | 'surface' | 'compact'", defaultValue: 'undefined', description: '테두리 패널 표면 (surface는 넓은 여백, compact는 좁은 여백)' },
+      { name: 'componentType', type: "'boxed' | 'fluid' | 'bordered' | 'centered'", defaultValue: 'undefined', description: '등록 type (boxed/fluid 너비 상한, bordered 패널 프레임, centered 중앙 정렬)' }
     ],
     useCases: [
       '대시보드 메인 뷰어 및 카탈로그의 최대 가로폭 통일',
@@ -1704,7 +1725,9 @@ export function TextareaDemo() {
       { name: 'gap', type: "'1' | '2' | '3' | '4' | '6' | '8' | '12'", defaultValue: "'4'", description: '스페이싱 토큰 단위 간격 (--atom-space-*)' },
       { name: 'align', type: "'start' | 'center' | 'end' | 'stretch'", defaultValue: "'stretch'", description: '교차축 정렬' },
       { name: 'justify', type: "'start' | 'center' | 'end' | 'between' | 'around'", defaultValue: "'start'", description: '주축 정렬' },
-      { name: 'cols', type: '1 | 2 | 3 | 4 | 6 | 12', defaultValue: '3', description: 'Grid 컬럼 수' }
+      { name: 'cols', type: '1 | 2 | 3 | 4 | 6 | 12', defaultValue: '3', description: 'Grid 컬럼 수' },
+      { name: 'Layout.variant', type: "'balanced' | 'dense' | 'spacious'", defaultValue: 'undefined', description: '셸 밀도 (dense는 좁게, spacious는 넓게)' },
+      { name: 'Layout.componentType', type: "'stack-vertical' | 'stack-horizontal' | 'grid-3col' | 'app-shell'", defaultValue: 'undefined', description: '등록 type (스택 방향 / 3열 그리드 / 앱 셸 행 구조)' }
     ],
     useCases: [
       '대시보드 글로벌 쉘 (상단 네비바 + 좌측 사이드바 + 메인 본문)',
@@ -1815,7 +1838,8 @@ export function NavbarDemo() {
     },
     propsSpec: [
       { name: 'collapsed', type: 'boolean', defaultValue: 'false', description: '슬림 모드(아이콘 전용 72px) 접힘 여부' },
-      { name: 'width', type: 'string', defaultValue: "'260px'", description: '기본 펼쳐진 너비' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: '펼쳐진 너비 규격 (sm 208px · md 260px · lg 320px)' },
+      { name: 'width', type: 'string', defaultValue: '-', description: '펼쳐진 너비 직접 지정 (size보다 우선)' },
       { name: 'collapsedWidth', type: 'string', defaultValue: "'72px'", description: '접힌 상태의 슬림 너비' },
       { name: 'variable', type: "'default' | 'floating' | string", defaultValue: "'default'", description: '스튜디오 설정 변수 클래스 (atom-sidebar--*)' },
       { name: 'SidebarMenuItem.href / SidebarMenuButton.href', type: 'string', defaultValue: '-', description: '지정 시 메뉴 항목이 링크(<a>)로 렌더링되는 실제 이동 대상. disabled이면 href가 빠져 이동·포커스 불가, target=_blank면 rel noopener noreferrer 자동' }
@@ -1978,7 +2002,7 @@ export function ExampleNav() {
     propsSpec: [
       { name: 'data', type: 'ChartDataPoint[]', defaultValue: '[]', description: '차트 데이터 배열 ({ label, value })' },
       { name: 'type', type: "'line' | 'bar' | 'area'", defaultValue: "'line'", description: '차트 유형 (라인, 바, 영역)' },
-      { name: 'variant', type: "'primary' | 'secondary' | 'success' | 'danger' | 'warning'", defaultValue: "'primary'", description: '시맨틱 색상 테마' },
+      { name: 'variant', type: "'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'area-volume' | 'bar-metric'", defaultValue: "'primary'", description: '시맨틱 색상 테마 (area-volume/bar-metric은 type 미지정 시 영역/바 차트)' },
       { name: 'height', type: 'number', defaultValue: '200', description: '차트 높이(px)' },
       { name: 'showGrid', type: 'boolean', defaultValue: 'true', description: '수평 배경 그리드 표시 여부' },
       { name: 'showPoints', type: 'boolean', defaultValue: 'true', description: '데이터 포인트 점 표시 여부' },
@@ -2041,6 +2065,7 @@ export function ExampleChart() {
       { name: 'isOpen', type: 'boolean', defaultValue: 'false', description: '오프캔버스 서랍의 열림/닫힘 상태를 제어합니다.' },
       { name: 'onClose', type: '() => void', defaultValue: '-', description: '서랍 닫기 요청 시 호출되는 콜백 함수입니다.' },
       { name: 'placement', type: "'left' | 'right' | 'top' | 'bottom'", defaultValue: "'right'", description: '서랍이 슬라이드되어 나타나는 화면 위치입니다.' },
+      { name: 'variant', type: "'right-drawer' | 'left-nav' | 'bottom-sheet' | 'settings-panel'", defaultValue: 'undefined', description: '등록 variant (placement 미지정 시 등장 위치 결정)' },
       { name: 'size', type: "'sm' | 'md' | 'lg' | 'full'", defaultValue: "'md'", description: '서랍의 너비 또는 높이 크기 규격입니다.' },
       { name: 'title', type: 'ReactNode', defaultValue: '-', description: '서랍 상단 헤더에 표시할 타이틀 텍스트 또는 노드입니다.' },
       { name: 'description', type: 'string', defaultValue: '-', description: '서랍 헤더 하단에 표시할 보조 설명 문구입니다.' },
@@ -2191,7 +2216,8 @@ export function ExampleToast() {
       { name: 'options', type: 'TokenOption[]', defaultValue: '[]', description: 'id, name, value, category, family를 포함하는 토큰 옵션 배열' },
       { name: 'value', type: 'string', defaultValue: "''", description: '현재 선택된 토큰 id 또는 CSS 변수 값' },
       { name: 'onChange', type: '(value: string, option?: TokenOption) => void', defaultValue: '-', description: '토큰 선택 변경 콜백' },
-      { name: 'variant', type: "'outlined' | 'filled' | 'subtle'", defaultValue: "'outlined'", description: '트리거 외형 스타일' },
+      { name: 'variant', type: "'outlined' | 'filled' | 'subtle' | 'primary' | 'subtle-surface'", defaultValue: "'outlined'", description: '트리거 외형 스타일 (primary/subtle-surface는 등록 variant)' },
+      { name: 'componentType', type: "'outlined' | 'filled' | 'subtle'", defaultValue: 'undefined', description: '등록 type (variant와 같은 이름, 함께 주면 variant 우선)' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: '컨트롤 높이 및 타이포 규격' },
       { name: 'showColorSwatch', type: 'boolean', defaultValue: 'true', description: '색상 토큰일 경우 컬러 스와치 칩 표시 여부' },
       { name: 'clearable', type: 'boolean', defaultValue: 'false', description: '선택값이 있을 때 지우기(×) 버튼 표시 — 빈 상태(placeholder)로 복귀, onChange(\'\') 발생' }

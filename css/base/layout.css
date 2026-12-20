@@ -23,7 +23,14 @@
 .atom-container-lg { max-width: var(--atom-container-lg); }
 .atom-container-xl { max-width: var(--atom-container-xl); }
 .atom-container-2xl { max-width: var(--atom-container-2xl); }
-.atom-container-full { max-width: 100%; }
+.atom-container-full { max-width: var(--atom-container-full); }
+/* Registered variants: the atom-container--<variant> class only sets scoped
+   token vars in the shipped bundle; consume them so variant="surface"
+   paints the bordered panel in a consumer project. Inline padding still
+   yields to the gutter utility when gutters are on. */
+.atom-container--standard { background: var(--atom-container-standard-background, var(--atom-bg-primary)); border: 1px solid var(--atom-container-standard-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-container-standard-borderRadius, var(--atom-radius-lg)); padding-block: var(--atom-container-standard-paddingY, var(--atom-space-4)); padding-inline: var(--atom-container-standard-paddingX, var(--atom-space-6)); color: var(--atom-container-standard-textColor, var(--atom-text-primary)); }
+.atom-container--surface { background: var(--atom-container-surface-background, var(--atom-bg-secondary)); border: 1px solid var(--atom-container-surface-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-container-surface-borderRadius, var(--atom-radius-xl)); padding-block: var(--atom-container-surface-paddingY, var(--atom-space-6)); padding-inline: var(--atom-container-surface-paddingX, var(--atom-space-8)); color: var(--atom-container-surface-textColor, var(--atom-text-primary)); }
+.atom-container--compact { background: var(--atom-container-compact-background, var(--atom-bg-primary)); border: 1px solid var(--atom-container-compact-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-container-compact-borderRadius, var(--atom-radius-md)); padding-block: var(--atom-container-compact-paddingY, var(--atom-space-4)); padding-inline: var(--atom-container-compact-paddingX, var(--atom-space-4)); color: var(--atom-container-compact-textColor, var(--atom-text-primary)); }
 
 .atom-layout-shell {
   min-height: 100vh;
@@ -69,7 +76,7 @@
   color: var(--atom-text-primary);
 }
 .atom-h2, .atom-title-2 {
-  font-size: 1.25rem;
+  font-size: var(--atom-typography-xl);
   font-weight: var(--atom-font-weight-semibold);
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -89,25 +96,33 @@
   color: var(--atom-text-primary);
 }
 .atom-h5 {
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   font-weight: var(--atom-font-weight-semibold);
   line-height: 1.45;
   color: var(--atom-text-primary);
 }
 .atom-h6 {
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   font-weight: var(--atom-font-weight-semibold);
   line-height: 1.5;
   color: var(--atom-text-secondary);
 }
 .atom-body-1 {
-  font-size: 1rem;
+  font-size: var(--atom-typography-base);
   line-height: 1.5;
   color: var(--atom-text-primary);
 }
 .atom-body-2 {
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   line-height: 1.45;
   color: var(--atom-text-secondary);
 }
 
+
+/* Registered types (manifest): boxed/fluid cap the width (the doubled
+   selector beats the size utility the React component also emits),
+   bordered frames a panel, centered centers the box. */
+.atom-container--boxed, .atom-container--boxed.atom-u-w-full { max-width: var(--atom-container-lg); }
+.atom-container--fluid, .atom-container--fluid.atom-u-w-full { max-width: var(--atom-container-full); }
+.atom-container--bordered { border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-xl, var(--atom-radius-lg)); padding-block: var(--atom-space-6); }
+.atom-container--centered { margin-inline-start: auto; margin-inline-end: auto; text-align: center; }

@@ -8,12 +8,20 @@
 //
 // - bound:            component/template binding in the manifest
 // - source-used:      not bound, but referenced in scanned source
-// - palette-foundation: unused palette scale step; palettes are the
-//                     foundation tier, kept for theme derivation
-// - truly-unused:     no binding, no source reference, not palette
+// - palette-foundation: unused foundation-tier scale step (palette
+//                     colors, spacing, radius, type, breakpoint,
+//                     motion...). Scales are consumer API surface:
+//                     deleting an unreferenced step (breakpoint-xl,
+//                     ease-exit) breaks the documented scale, so they
+//                     are kept like palette steps for theme derivation
+//                     and direct consumer use.
+// - truly-unused:     no binding, no source reference, not foundation
+//                     (semantic/component tokens only)
 //
 // Nothing is deleted; truly-unused is a review list for a human.
 
+import fs from 'fs';
+import path from 'path';
 import type { AtomManifest } from './atomManifest';
 import { auditTokenUsage } from './tokenAudit';
 
@@ -37,6 +45,19 @@ export interface TokenCleanupReport {
   trulyUnusedByFamily: Record<string, string[]>;
 }
 
+/**
+ * Token families from the SSOT palette tier (tokens.json `palette.*`:
+ * color, spacing, radius, shadow, typography, layout, breakpoint,
+ * motion). Their variable names do not all carry a `palette-` prefix,
+ * but every step is part of a published scale. Semantic families
+ * (color/bg/text/border) are deliberately absent: an unreferenced
+ * semantic token is a real removal candidate.
+ */
+export const FOUNDATION_TOKEN_FAMILIES = new Set([
+  'palette', 'space', 'radius', 'shadow', 'typography', 'font',
+  'container', 'layout', 'breakpoint', 'duration', 'ease',
+]);
+
 export function tokenFamily(token: string): string {
   // --atom-color-primary -> color, --atom-palette-blue-500 -> palette
   const parts = token.replace(/^--atom-/, '').split('-');
@@ -48,6 +69,29 @@ export function extractTokenReferences(text: string): string[] {
   const refs = new Set<string>();
   for (const match of text.matchAll(/var\(\s*(--atom-[a-z0-9-]+)/g)) refs.add(match[1]);
   return [...refs];
+}
+
+/**
+ * Hand-written source scanned for var(--atom-*) references. Generated
+ * bundles (css/atom-ui.css, css/tokens.css) define every token, so they
+ * must not count as usage. Shared by the CLI and the docs sync test so
+ * docs/token-cleanup.md cannot drift from the report it claims to be.
+ */
+export function collectTokenCleanupSources(root: string): Array<{ path: string; text: string }> {
+  const sources: Array<{ path: string; text: string }> = [];
+  const walk = (dir: string) => {
+    let entries: fs.Dirent[] = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(css|ts|tsx)$/.test(entry.name)) {
+        sources.push({ path: path.relative(root, full), text: fs.readFileSync(full, 'utf-8') });
+      }
+    }
+  };
+  for (const dir of ['css/base', 'components', 'app', 'lib', 'src']) walk(path.join(root, dir));
+  return sources;
 }
 
 export function buildTokenCleanupReport(
@@ -72,7 +116,7 @@ export function buildTokenCleanupReport(
     let classification: TokenCleanupClass;
     if (bound.has(token)) classification = 'bound';
     else if (refs.length > 0) classification = 'source-used';
-    else if (family === 'palette') classification = 'palette-foundation';
+    else if (FOUNDATION_TOKEN_FAMILIES.has(family)) classification = 'palette-foundation';
     else classification = 'truly-unused';
     return {
       token,
@@ -112,7 +156,7 @@ export function formatTokenCleanupLines(report: TokenCleanupReport): string[] {
   const c = report.counts;
   const lines = [
     `🧹 토큰 정리 리포트 · 전체 ${report.totalTokens}개`,
-    `  바인딩 사용 ${c.bound} · 소스 참조 ${c['source-used']} · 팔레트 기반(유지) ${c['palette-foundation']} · 진짜 미사용 ${c['truly-unused']}`,
+    `  바인딩 사용 ${c.bound} · 소스 참조 ${c['source-used']} · 팔레트·스케일 기반(유지) ${c['palette-foundation']} · 진짜 미사용 ${c['truly-unused']}`,
   ];
   if (report.trulyUnused.length > 0) {
     lines.push('진짜 미사용 (삭제 전 검토 대상, 자동 삭제 안 함):');
@@ -137,14 +181,14 @@ export function renderTokenCleanupMarkdown(report: TokenCleanupReport): string {
     `- 전체: ${report.totalTokens}개`,
     `- 바인딩 사용: ${c.bound}개`,
     `- 소스 참조 (바인딩 없음): ${c['source-used']}개`,
-    `- 팔레트 기반 단계 (테마 파생용 유지): ${c['palette-foundation']}개`,
+    `- 팔레트·스케일 기반 단계 (테마 파생·소비자 직접 사용용 유지): ${c['palette-foundation']}개`,
     `- 진짜 미사용 (검토 대상): ${c['truly-unused']}개`,
     '',
     '## 진짜 미사용 토큰',
     '',
   ];
   if (report.trulyUnused.length === 0) {
-    lines.push('없음.');
+    lines.push('없음.', '');
   } else {
     for (const [family, tokens] of Object.entries(report.trulyUnusedByFamily).sort()) {
       lines.push(`### ${family} (${tokens.length})`, '');

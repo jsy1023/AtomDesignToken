@@ -50,7 +50,7 @@ describe('judgment feedback loop', () => {
 
   it('parseJudgments validates untrusted input', () => {
     const { judgments, errors } = parseJudgments([
-      { subject: 'x', decision: 'approve', reasons: ['ok', 3] },
+      { subject: 'x', decision: 'approve', reasons: ['ok'] },
       { decision: 'approve' },
       { subject: 'y', decision: 'maybe' },
     ]);
@@ -58,6 +58,39 @@ describe('judgment feedback loop', () => {
     expect(judgments[0].reasons).toEqual(['ok']);
     expect(errors).toHaveLength(2);
     expect(parseJudgments({}).errors).toHaveLength(1);
+  });
+
+  it('parseJudgments rejects typo keys and mistyped fields instead of dropping the signal', () => {
+    // A hand-written judgments file with `reason`/`component` typos, a
+    // bare-string `reasons`, a numeric note, and non-string/empty array
+    // entries used to parse cleanly: three rejections for the same reason
+    // reported as one (plus an empty reason) with no proposal, exit 0.
+    const { judgments, errors } = parseJudgments([
+      { subject: 'a', decision: 'reject', reason: ['spacing-too-tight'], component: ['card'] },
+      { subject: 'b', decision: 'reject', reasons: 'spacing-too-tight', components: 'card', note: 42 },
+      { subject: 'c', decision: 'reject', reasons: ['spacing-too-tight', 3, ''] },
+      { subject: 'd', decision: 'reject', reasons: ['spacing-too-tight'], recordedAt: 123 },
+    ]);
+    expect(judgments).toHaveLength(0);
+    expect(errors.join('\n')).toContain('reason');
+    expect(errors.join('\n')).toContain('reasons');
+    expect(errors.join('\n')).toContain('note');
+    expect(errors.join('\n')).toContain('recordedAt');
+    // Explicit undefined (studio/MCP payloads) stays absent, not an error.
+    const ok = parseJudgments([
+      { subject: 'e', decision: 'approve', reasons: undefined, note: undefined },
+    ]);
+    expect(ok.errors).toEqual([]);
+    expect(ok.judgments).toHaveLength(1);
+  });
+
+  it('duplicate tags in one judgment do not inflate proposal evidence', () => {
+    const report = summarizeJudgments([
+      { subject: 'a', decision: 'reject', reasons: ['color', 'color'], components: ['card', 'card'] },
+    ]);
+    expect(report.rejectionReasons).toEqual([{ reason: 'color', count: 1 }]);
+    expect(report.byComponent.card).toEqual({ approved: 0, rejected: 1 });
+    expect(report.proposals).toEqual([]);
   });
 
   it('appendJudgment persists to .atomsystem/judgments.json and readJudgmentLog reads it back', () => {

@@ -166,7 +166,11 @@ export function exportStudioToCSS(
   css += `  --atom-warning-light: var(--atom-color-warning-subtle);\n`;
   css += `  --atom-status-success: var(--atom-color-success);\n`;
   css += `  --atom-status-danger: var(--atom-color-danger);\n`;
+  css += `  --atom-info: var(--atom-color-info);\n`;
+  css += `  --atom-info-hover: var(--atom-color-info-hover);\n`;
+  css += `  --atom-info-light: var(--atom-color-info-subtle);\n`;
   css += `  --atom-status-warning: var(--atom-color-warning);\n`;
+  css += `  --atom-status-info: var(--atom-color-info);\n`;
   css += `  --accent-primary: var(--atom-color-primary);\n`;
   css += `  --accent-primary-hover: var(--atom-color-primary-hover);\n`;
   css += `  --font-sans: var(--atom-font-sans, 'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, sans-serif);\n`;

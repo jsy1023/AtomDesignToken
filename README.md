@@ -19,7 +19,7 @@ AI coding assistants (Cursor, Claude Code, Antigravity, Windsurf) build fast—b
 **AtomSystem enforces end-to-end consistency from Tokens to Templates:**
 1. **Single Source of Truth (`tokens/tokens.json`)**: W3C DTCG semantic tokens compiled into zero-runtime `css/atom-ui.css`.
 2. **Zero-Hardcoding Refactor Engine**: Scan existing codebases and automatically rewrite hardcoded colors, spacing, and radii into semantic tokens (`npx atomsystem refactor --fix`).
-3. **AI Agent Guardrails (`init` / `skill install`)**: Automatically installs `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.agents/skills/atomsystem/SKILL.md`, and `atom.uxPattern.md` so AI follows your design rules.
+3. **AI Agent Guardrails (`init` / `skill install`)**: Automatically installs `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md`, `.agents/skills/atomsystem/SKILL.md`, and `atom.uxPattern.md` so AI follows your design rules.
 4. **Code-First Local Studio & Docs (`npx atomsystem studio`)**: A zero-config local GUI (`localhost:4000`) with a 4-step Onboarding Wizard, live `esbuild` component preview directly from your `.tsx` source files, and a built-in **Project Design Docs** tab.
 
 ---
@@ -109,12 +109,12 @@ npx atomsystem add realtime-chart
 | Command | Description |
 | :--- | :--- |
 | `npx atomsystem init` | Initialize AI rules, 4-tier specs, W3C tokens, CSS, and launch onboarding |
-| `npx atomsystem refactor` | Scan for hardcoded UI literals (`--fix` to auto-rewrite; `--suggest`/`--fix` also match arbitrary HEX to the nearest semantic token by CIE Lab Delta-E — `--fix` rewrites close matches only — and report raw `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>` with `@/components/ui` migration hints) |
+| `npx atomsystem refactor` | Scan for hardcoded UI literals (`--fix` to auto-rewrite; the dry run previews everything `--fix` would change, including arbitrary HEX matched to the nearest semantic token by CIE Lab Delta-E — `--fix` rewrites close matches only — and report raw `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>` with `@/components/ui` migration hints) |
 | `npx atomsystem studio` | Launch Local Studio, Code-First Preview & Project Docs (`http://localhost:4000`) |
 | `npx atomsystem skill install` | Install/sync Agent Skill for Cursor, Claude Code, and Antigravity |
 | `npx atomsystem build:tokens` | Compile `tokens/tokens.json` into `css/atom-ui.css` |
 | `npx atomsystem add <name> [--force]` | Add verified UI components or blocks into your project (existing files are kept unless `--force`) |
-| `npx atomsystem recipe [id] [--apply] [--json]` | Purpose-first starting recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail); `--apply` installs the needed components + template, keeping existing files unless `--force` |
+| `npx atomsystem recipe [id] [--apply] [--json]` | Purpose-first starting recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail, ai-chat, onboarding-wizard, pricing, search-results); `--apply` installs the needed components + template, keeping existing files unless `--force` |
 | `npx atomsystem list` | List all available components and blocks |
 | `npx atomsystem manifest` | Generate the `atom.manifest.json` contract (`--check` verifies studio/project drift and `templates/*.template.json` references) |
 | `npx atomsystem mcp` | Built-in MCP server for AI agents (stdio JSON-RPC, zero-dependency): live SSOT tools — project status, components, tokens, recipes, plan validate/fix/codegen, audit — execution tools `apply_theme` / `install_components` / `run_doctor` (all `dryRun`-capable, writes confined to the project root), judgment feedback tools `record_judgment` / `get_feedback_report` (project-local `.atomsystem/judgments.json` log), workflow prompts `build_screen_from_recipe` / `audit_and_fix_hardcoding` / `switch_project_theme` (`prompts/list`, `prompts/get`), plus manifest/tokens/guidelines resources. `--print-config` prints a `.mcp.json` snippet, `--write-config` creates/merges it, `init --mcp` wires it during setup |

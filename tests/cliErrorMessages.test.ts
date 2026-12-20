@@ -168,6 +168,8 @@ describe('CLI error messages are actionable', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-err-'));
     expect(run(['skill', 'install'], dir).status).toBe(0);
     // refactor target directories are real positionals, not excess.
+    fs.mkdirSync(path.join(dir, 'components'));
+    fs.writeFileSync(path.join(dir, 'components', 'a.tsx'), 'export const c = 1;\n');
     expect(run(['refactor', 'components'], dir).status).toBe(0);
     fs.rmSync(dir, { recursive: true, force: true });
   });

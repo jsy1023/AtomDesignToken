@@ -14,7 +14,7 @@ export const HTML_ELEMENT: Record<string, string> = {
   'command-palette': 'div', 'theme-switcher': 'div',
 };
 // Real atom-ui.css class aliases where the shipped class differs from id.
-const HTML_CLASS_ALIAS: Record<string, string> = { button: 'atom-btn' };
+const HTML_CLASS_ALIAS: Record<string, string> = { button: 'atom-btn', tooltip: 'atom-tooltip-wrapper' };
 export const HTML_FORM_CONTROLS = new Set([
   'input', 'textarea', 'select', 'combobox', 'date-picker', 'token-select',
   'checkbox', 'switch', 'slider', 'rating', 'radio', 'toggle-group',
@@ -37,7 +37,11 @@ export function htmlClasses(node: CompositionNode): string {
   for (const key of ['variant', 'variable', 'componentType', 'type', 'size', 'status']) {
     const value = node.props?.[key];
     if (typeof value === 'string' && SAFE_CLASS_VALUE.test(value)) {
-      const cls = `atom-${node.component}--${value}`;
+      // Status is a shared axis: the React components emit
+      // atom-status--<value> (skipping default) and the shipped CSS
+      // styles that class, not atom-<component>--<value>.
+      if (key === 'status' && value === 'default') continue;
+      const cls = key === 'status' ? `atom-status--${value}` : `atom-${node.component}--${value}`;
       if (!classes.includes(cls)) classes.push(cls);
     }
   }

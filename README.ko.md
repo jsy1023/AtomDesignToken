@@ -19,7 +19,7 @@
 **AtomSystem은 토큰부터 템플릿까지 전체 계층의 일관성을 강제합니다:**
 1. **단일 진실 공급원(SSOT)**: 모든 스타일은 W3C DTCG 표준 토큰(`tokens/tokens.json`)과 시맨틱 CSS 변수(`css/atom-ui.css`)로 관리됩니다.
 2. **Zero-Hardcoding Guarantee**: `npx atomsystem refactor --fix`로 기존 코드의 임의 HEX/px/Tailwind 컬러를 시맨틱 토큰으로 일괄 변환합니다.
-3. **AI Agent 원클릭 동기화**: Cursor, Claude Code, Antigravity 어디서든 `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `SKILL.md`와 `atom.uxPattern.md`가 자동 장착됩니다.
+3. **AI Agent 원클릭 동기화**: Cursor, Claude Code, Antigravity 어디서든 `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md`, `SKILL.md`와 `atom.uxPattern.md`가 자동 장착됩니다.
 4. **코드 기반 로컬 스튜디오 & 프로젝트 Docs**: `.stories.tsx` 없이도 실제 프로젝트 컴포넌트(`.tsx`)를 라이브 렌더링하고, **Docs 탭**에서 토큰·컴포넌트·UX 규칙을 한눈에 확인합니다.
 
 ---
@@ -77,11 +77,12 @@ npx atomsystem add realtime-chart
 | 명령어 | 설명 |
 | :--- | :--- |
 | `npx atomsystem init` | AI 지침서, 4단계 규격서, W3C 토큰, CSS 세팅 및 온보딩 위저드 실행 |
-| `npx atomsystem refactor` | 소스코드 내 하드코딩 탐색 및 리포트 (`--fix`로 자동 치환; `--suggest`/`--fix`는 임의 HEX를 CIE Lab Delta-E 최근접 시맨틱 토큰으로 추천 — `--fix`는 가까운 매치만 치환 — 하고 원시 `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>`에 `@/components/ui` 마이그레이션 힌트 제공) |
+| `npx atomsystem refactor` | 소스코드 내 하드코딩 탐색 및 리포트 (`--fix`로 자동 치환; dry run은 `--fix`가 바꿀 전부를 미리 보여주며 임의 HEX를 CIE Lab Delta-E 최근접 시맨틱 토큰으로 추천 — `--fix`는 가까운 매치만 치환 — 하고 원시 `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>`에 `@/components/ui` 마이그레이션 힌트 제공) |
 | `npx atomsystem studio` | 로컬 웹 스튜디오 · 코드 기반 프리뷰 · 프로젝트 Docs 실행 (`http://localhost:4000`) |
 | `npx atomsystem skill install` | Cursor, Claude Code, Antigravity용 Agent Skill 설치 |
 | `npx atomsystem build:tokens` | `tokens/tokens.json`을 `css/atom-ui.css`로 컴파일 |
 | `npx atomsystem add <name> [--force]` | 검증된 컴포넌트 또는 기능형 블록 소스 추가 (기존 파일은 `--force` 없이는 보존) |
+| `npx atomsystem recipe [id] [--apply] [--json]` | 목적별 시작 레시피 (login, admin-list, settings, dashboard, mobile-list, mobile-detail, ai-chat, onboarding-wizard, pricing, search-results); `--apply`는 필요한 컴포넌트와 템플릿을 설치하고 기존 파일은 `--force` 없이는 보존 |
 | `npx atomsystem list` | 사용 가능한 컴포넌트 및 블록 전체 목록 출력 |
 | `npx atomsystem manifest` | `atom.manifest.json` 계약 생성 (`--check`: 스튜디오↔프로젝트 drift와 `templates/*.template.json` 참조 검증) |
 | `npx atomsystem mcp` | AI 에이전트용 내장 MCP 서버(stdio JSON-RPC, 의존성 없음): 실시간 SSOT 툴 — 프로젝트 상태·컴포넌트·토큰·레시피·plan 검증/수정/코드생성·감사 — 실행형 툴 `apply_theme`/`install_components`/`run_doctor`(전부 `dryRun` 지원, 쓰기는 프로젝트 루트 안으로 제한), 판정 피드백 툴 `record_judgment`/`get_feedback_report`(프로젝트 로컬 `.atomsystem/judgments.json` 로그), 워크플로 프롬프트 `build_screen_from_recipe`/`audit_and_fix_hardcoding`/`switch_project_theme`(`prompts/list`, `prompts/get`), manifest/tokens/guidelines 리소스. `--print-config`는 `.mcp.json` 스니펫 출력, `--write-config`는 생성/병합, `init --mcp`는 초기화 때 함께 연결 |

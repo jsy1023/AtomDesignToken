@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const GLOBAL_CSS_CANDIDATES = [
+export const GLOBAL_CSS_CANDIDATES = [
   'app/globals.css',
   'src/app/globals.css',
   'app/global.css',
@@ -35,13 +35,22 @@ export function ensureLocalCssLinked(cwd: string): CssLinkResult {
   const alreadyLinkedFiles: string[] = [];
   const foundCssFiles: string[] = [];
 
-  if (!fs.existsSync(localAtomCss)) {
+  const isFile = (abs: string) => {
+    try {
+      return fs.statSync(abs).isFile();
+    } catch {
+      return false;
+    }
+  };
+  if (!isFile(localAtomCss)) {
     return { updatedFiles, alreadyLinkedFiles, foundCssFiles };
   }
 
   for (const relCandidate of GLOBAL_CSS_CANDIDATES) {
     const absCssFile = path.join(cwd, relCandidate);
-    if (!fs.existsSync(absCssFile)) continue;
+    // A directory at a candidate path is not a global CSS file; reading
+    // it crashed doctor --fix (and init) with a raw EISDIR stack.
+    if (!isFile(absCssFile)) continue;
 
     foundCssFiles.push(relCandidate);
     const content = fs.readFileSync(absCssFile, 'utf-8');

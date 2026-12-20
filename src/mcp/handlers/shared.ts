@@ -149,23 +149,8 @@ export interface ThemePresetInfo {
   mode: string;
 }
 
-export function themePresets(
-  project: McpProject,
-  root: string = project.cwd,
-): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
-  // A nested targetDir is its own project: read its tokens, not the
-  // server-startup project's, so presets registered only there resolve.
-  let rawTokens: unknown = project.tokens;
-  if (path.resolve(root) !== path.resolve(project.cwd)) {
-    try {
-      rawTokens = JSON.parse(
-        fs.readFileSync(path.join(root, project.manifest.ssot.tokens), 'utf-8'),
-      );
-    } catch {
-      rawTokens = null;
-    }
-  }
-  const tokens = rawTokens as
+export function themePresets(project: McpProject): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
+  const tokens = project.tokens as
     | { theme?: { activeThemeId?: unknown; presets?: Record<string, { name?: unknown; mode?: unknown }> } }
     | null;
   const presets = Object.entries(tokens?.theme?.presets ?? {}).map(([id, preset]) => ({

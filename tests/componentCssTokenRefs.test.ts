@@ -42,6 +42,30 @@ describe('component CSS token attribution (1219 Task 6-4)', () => {
     expect(refs.sort()).toEqual(['--atom-bg-primary', '--atom-text-on-primary']);
   });
 
+  it('expands dynamic variant classes (atom-btn-${variant}) to their CSS tokens', () => {
+    const map = parseCssClassTokenRefs(`
+      .atom-btn-info { background: var(--atom-color-info); }
+      .atom-btn-info:hover { background: var(--atom-color-info-hover); }
+      .atom-btn-primary { background: var(--atom-color-primary); }
+      .atom-badge-info { background: var(--atom-color-info); }
+    `);
+    const refs = componentSourceTokenRefs(
+      'const variantClass = `atom-btn-${normalizedVariant}`;',
+      map,
+      new Set(['--atom-color-info', '--atom-color-info-hover', '--atom-color-primary'])
+    );
+    expect(refs.sort()).toEqual([
+      '--atom-color-info',
+      '--atom-color-info-hover',
+      '--atom-color-primary',
+    ]);
+  });
+
+  it('button info hover token is bound in the manifest (not audit-unused)', () => {
+    const button = manifest.components.find((c) => c.id === 'button');
+    expect(button?.tokenRefs).toContain('--atom-color-info-hover');
+  });
+
   it('core semantic tokens are bound to real components in the manifest', () => {
     const bound = new Set(manifest.components.flatMap((c) => c.tokenRefs));
     for (const token of [

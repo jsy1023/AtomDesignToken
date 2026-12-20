@@ -43,7 +43,11 @@ export interface TokenSelectProps extends DataAttrs {
   loadingText?: string;
   label?: string;
   size?: 'sm' | 'md' | 'lg';
-  variant?: 'outlined' | 'filled' | 'subtle';
+  /** outlined/filled/subtle are the trigger styles; primary/subtle-surface are the registered variants (manifest) and map onto outlined/subtle. */
+  variant?: 'outlined' | 'filled' | 'subtle' | 'primary' | 'subtle-surface';
+  /** Registered type (manifest): outlined/filled/subtle trigger style;
+   * same names as the variant styles, variant wins when both are set. */
+  componentType?: 'outlined' | 'filled' | 'subtle';
   disabled?: boolean;
   className?: string;
   showColorSwatch?: boolean;
@@ -102,7 +106,8 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
   loadingText,
   label,
   size = 'md',
-  variant = 'outlined',
+  variant: variantProp,
+  componentType,
   disabled = false,
   className = '',
   showColorSwatch = true,
@@ -295,6 +300,7 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
   };
 
   // Size specific metrics
+  const variant = variantProp ?? componentType ?? 'outlined';
   const sizeClasses = {
     sm: 'atom-u-h-7 atom-u-text-xs atom-u-px-2 atom-u-py-1',
     md: 'atom-u-h-8 atom-u-text-xs atom-u-px-2-5 atom-u-py-1-5',
@@ -306,6 +312,8 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
     outlined: 'atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-hover-border-border-strong',
     filled: 'atom-u-border atom-u-border-transparent atom-u-bg-bg-secondary-80 atom-u-hover-bg-bg-secondary',
     subtle: 'atom-u-border atom-u-border-transparent atom-u-bg-transparent atom-u-hover-bg-bg-secondary-60',
+    primary: 'atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary atom-u-hover-border-border-strong',
+    'subtle-surface': 'atom-u-border atom-u-border-transparent atom-u-bg-transparent atom-u-hover-bg-bg-secondary-60',
   }[variant];
 
   const displayColor = selectedOption && isColorValue(selectedOption.value) ? selectedOption.value : null;
@@ -349,7 +357,7 @@ export const TokenSelect = React.forwardRef<HTMLDivElement, TokenSelectProps>(fu
         autoFocus={autoFocus && !disabled}
         onClick={() => !disabled && !readOnly && setIsOpen(!isOpen)}
         onKeyDown={handleTriggerKeyDown}
-        className={`atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-rounded-radius-sm ${showClear ? 'atom-token-select-trigger-clearable ' : ''}${readOnly ? 'atom-u-cursor-default' : 'atom-u-cursor-pointer'} atom-u-select-none atom-u-transition-all atom-u-outline-none atom-u-focus-visible-ring-1 atom-u-focus-visible-ring-accent-primary ${sizeClasses} ${variantClasses} ${
+        className={`atom-token-select-trigger${variant === 'primary' || variant === 'subtle-surface' ? ` atom-token-select--${variant}` : ''}${componentType ? ` atom-token-select--${componentType}` : ''} atom-u-w-full atom-u-flex atom-u-items-center atom-u-justify-between atom-u-gap-2 atom-u-rounded-radius-sm ${showClear ? 'atom-token-select-trigger-clearable ' : ''}${readOnly ? 'atom-u-cursor-default' : 'atom-u-cursor-pointer'} atom-u-select-none atom-u-transition-all atom-u-outline-none atom-u-focus-visible-ring-1 atom-u-focus-visible-ring-accent-primary ${sizeClasses} ${variantClasses} ${
           disabled ? 'atom-u-opacity-50 atom-u-cursor-not-allowed atom-u-pointer-events-none' : ''
         } ${isOpen ? 'atom-u-ring-1 atom-u-ring-accent-primary atom-u-border-accent-primary' : ''}`}
       >

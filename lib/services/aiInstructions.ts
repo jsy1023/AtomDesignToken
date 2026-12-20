@@ -100,24 +100,96 @@ export function renderAiInstructions(manifest: AtomManifest): string {
   return lines.join('\n');
 }
 
+interface MarkerScan {
+  /** Generated regions [start, end) — end is past END, or EOF if unterminated. */
+  regions: Array<{ start: number; end: number; terminated: boolean }>;
+  /** Orphan END markers outside any region, as [start, end) spans. */
+  orphanEnds: Array<{ start: number; end: number }>;
+  malformed: boolean;
+}
+
+function scanAiInstructionMarkers(existing: string): MarkerScan {
+  const regions: MarkerScan['regions'] = [];
+  const orphanEnds: MarkerScan['orphanEnds'] = [];
+  let malformed = false;
+  let open: number | null = null;
+  let cursor = 0;
+  for (;;) {
+    const begin = existing.indexOf(AI_INSTRUCTIONS_BEGIN, cursor);
+    const end = existing.indexOf(AI_INSTRUCTIONS_END, cursor);
+    if (begin === -1 && end === -1) break;
+    if (end !== -1 && (begin === -1 || end < begin)) {
+      if (open === null) {
+        orphanEnds.push({ start: end, end: end + AI_INSTRUCTIONS_END.length });
+        malformed = true;
+      } else {
+        regions.push({ start: open, end: end + AI_INSTRUCTIONS_END.length, terminated: true });
+        open = null;
+      }
+      cursor = end + AI_INSTRUCTIONS_END.length;
+    } else {
+      if (open !== null) malformed = true; // nested BEGIN inside a region
+      else open = begin;
+      cursor = begin + AI_INSTRUCTIONS_BEGIN.length;
+    }
+  }
+  if (open !== null) {
+    // END deleted: the generated region runs to EOF.
+    regions.push({ start: open, end: existing.length, terminated: false });
+    malformed = true;
+  }
+  if (regions.length > 1) malformed = true;
+  return { regions, orphanEnds, malformed };
+}
+
+/**
+ * True when the generated-block markers are damaged: duplicated blocks, a
+ * missing END, a nested BEGIN, or an orphan END. A fresh block sitting next
+ * to a stale duplicate still leaves the stale registry readable by AI, so
+ * damaged markers are never "in sync" even when the fresh block is present.
+ */
+export function aiInstructionMarkersMalformed(existing: string): boolean {
+  return scanAiInstructionMarkers(existing).malformed;
+}
+
 /**
  * Insert or replace the generated block in an instruction file, preserving
  * all hand-written content outside the markers. Appends the block when the
- * file has none yet.
+ * file has none yet. Explicit repair of damaged markers: duplicate blocks
+ * collapse to the first position, orphan END markers are removed, and an
+ * unterminated region (missing END) is replaced through EOF — that region
+ * is generated content by the marker contract. Automatic refresh paths do
+ * not call this on malformed files (see refreshAiInstructions).
  */
 export function upsertAiInstructions(existing: string, block: string): string {
-  const begin = existing.indexOf(AI_INSTRUCTIONS_BEGIN);
-  const end = existing.indexOf(AI_INSTRUCTIONS_END);
-  if (begin !== -1 && end !== -1 && end > begin) {
-    return existing.slice(0, begin) + block + existing.slice(end + AI_INSTRUCTIONS_END.length);
+  const { regions, orphanEnds } = scanAiInstructionMarkers(existing);
+  if (regions.length === 0 && orphanEnds.length === 0) {
+    const trimmed = existing.replace(/\s+$/, '');
+    return trimmed ? `${trimmed}\n\n${block}\n` : `${block}\n`;
   }
-  const trimmed = existing.replace(/\s+$/, '');
-  return trimmed ? `${trimmed}\n\n${block}\n` : `${block}\n`;
+  const spans = [
+    ...regions.map((r, i) => ({ ...r, replacement: i === 0 ? block + (r.terminated ? '' : '\n') : '' })),
+    ...orphanEnds.map((r) => ({ ...r, terminated: true, replacement: '' })),
+  ].sort((a, b) => a.start - b.start);
+  let out = '';
+  let cursor = 0;
+  for (const span of spans) {
+    out += existing.slice(cursor, span.start) + span.replacement;
+    cursor = span.end;
+  }
+  out += existing.slice(cursor);
+  if (regions.length === 0) {
+    const trimmed = out.replace(/\s+$/, '');
+    return trimmed ? `${trimmed}\n\n${block}\n` : `${block}\n`;
+  }
+  return out;
 }
 
-/** True when the file already contains exactly the block for this manifest. */
+/** True only when the file holds exactly one generated block, matching this manifest. */
 export function aiInstructionsInSync(existing: string, manifest: AtomManifest): boolean {
-  return existing.includes(renderAiInstructions(manifest));
+  const { regions, malformed } = scanAiInstructionMarkers(existing);
+  if (malformed || regions.length !== 1) return false;
+  return existing.slice(regions[0].start, regions[0].end) === renderAiInstructions(manifest);
 }
 
 export interface AiInstructionsFileStatus {
@@ -125,6 +197,8 @@ export interface AiInstructionsFileStatus {
   file: string;
   present: boolean;
   inSync: boolean;
+  /** Markers damaged (duplicate/unterminated/orphan); needs explicit --write repair. */
+  malformed: boolean;
   updated?: boolean;
 }
 
@@ -144,6 +218,7 @@ export function aiInstructionsStatus(
         file,
         present: existing !== null,
         inSync: existing !== null && aiInstructionsInSync(existing, manifest),
+        malformed: existing !== null && aiInstructionMarkersMalformed(existing),
       };
     }
   );
@@ -152,7 +227,10 @@ export function aiInstructionsStatus(
 /**
  * Regenerate the block in every instruction file that already exists
  * (studio token edits call this so AI rules never lag the manifest).
- * Missing files are reported, not created. Returns post-refresh status.
+ * Missing files are reported, not created. Files with damaged markers are
+ * reported malformed and left untouched: repairing an unterminated region
+ * deletes through EOF, which only an explicit `instructions --write` may do.
+ * Returns post-refresh status.
  */
 export function refreshAiInstructions(
   manifest: AtomManifest,
@@ -161,7 +239,7 @@ export function refreshAiInstructions(
 ): AiInstructionsFileStatus[] {
   const block = renderAiInstructions(manifest);
   return aiInstructionsStatus(manifest, readFile).map((status) => {
-    if (!status.present || status.inSync) return { ...status, updated: false };
+    if (!status.present || status.inSync || status.malformed) return { ...status, updated: false };
     writeFile(status.file, upsertAiInstructions(readFile(status.file) ?? '', block));
     return { ...status, inSync: true, updated: true };
   });

@@ -32,7 +32,6 @@
                         "component": "avatar",
                         "props": {
                             "children": "AI",
-                            "componentType": "outlined-type",
                             "variant": "circle",
                             "fallback": "AI",
                             "presence": "online"
@@ -41,7 +40,6 @@
                     {
                         "component": "toggle-group",
                         "props": {
-                            "componentType": "default-type",
                             "variant": "default",
                             "label": "추천 질문",
                             "options": "summary:요약해줘, plan:화면 계획 세워줘, code:코드 생성해줘"
@@ -50,14 +48,12 @@
                     {
                         "component": "separator",
                         "props": {
-                            "componentType": "default-type",
                             "variant": "horizontal"
                         }
                     },
                     {
                         "component": "textarea",
                         "props": {
-                            "componentType": "outlined-type",
                             "variant": "standard",
                             "label": "메시지",
                             "placeholder": "메시지를 입력하세요",

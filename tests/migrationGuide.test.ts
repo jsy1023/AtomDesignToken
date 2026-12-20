@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import { runCli } from './helpers/runCli';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
@@ -65,4 +66,29 @@ describe('migration guide generation', () => {
     expect(run.stdout).toContain('Unreleased');
     expect(fs.existsSync(path.join(REPO, 'docs/migration-v0.19.0-to-unreleased.md'))).toBe(true);
   }, 60_000);
+
+  it('CLI release --migration in a consumer project reads the package CHANGELOG, not the app one', () => {
+    const consumer = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-migration-'));
+    try {
+      // The consumer's own app changelog must never become the atomsystem
+      // migration guide; without one it used to fail outright (exit 2).
+      fs.writeFileSync(path.join(consumer, 'CHANGELOG.md'),
+        '# My App\n\n## v0.25.0\n### Added\n- MY APP FEATURE xyzzy\n\n## v0.20.0\n- old\n', 'utf-8');
+      const run = runCli([path.join(REPO, 'src/cli.ts'), 'release', '--migration=0.20.0..unreleased'],
+        { cwd: consumer, encoding: 'utf-8', timeout: 60_000 }
+      );
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain('마이그레이션 가이드');
+      expect(run.stdout).not.toContain('MY APP FEATURE xyzzy');
+      // Real atomsystem sections crossed by the range are present.
+      expect(run.stdout).toContain('v0.25.2');
+    } finally {
+      fs.rmSync(consumer, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('published package includes CHANGELOG.md so the migration guide works from node_modules', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf-8'));
+    expect(pkg.files).toContain('CHANGELOG.md');
+  });
 });

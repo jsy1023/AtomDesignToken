@@ -3,6 +3,7 @@ import path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
   buildTokenCleanupReport,
+  collectTokenCleanupSources,
   extractTokenReferences,
   renderTokenCleanupMarkdown,
 } from '../lib/services/tokenCleanup';
@@ -15,7 +16,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'atom.manifest.json'
 describe('token cleanup report', () => {
   it('classifies bound / source-used / palette / truly-unused', () => {
     const fake = {
-      tokens: { ids: ['--atom-color-primary', '--atom-bg-muted', '--atom-palette-blue-900', '--atom-space-16'] },
+      tokens: { ids: ['--atom-color-primary', '--atom-bg-muted', '--atom-palette-blue-900', '--atom-space-16', '--atom-breakpoint-xl', '--atom-ease-exit', '--atom-font-mono-scale', '--atom-text-muted'] },
       components: [{ id: 'button', tokenRefs: ['--atom-color-primary'] }],
       templates: [],
     } as unknown as AtomManifest;
@@ -26,15 +27,32 @@ describe('token cleanup report', () => {
     expect(byToken['--atom-color-primary']).toBe('bound');
     expect(byToken['--atom-bg-muted']).toBe('source-used');
     expect(byToken['--atom-palette-blue-900']).toBe('palette-foundation');
-    expect(byToken['--atom-space-16']).toBe('truly-unused');
-    expect(report.trulyUnused).toEqual(['--atom-space-16']);
-    expect(renderTokenCleanupMarkdown(report)).toContain('--atom-space-16');
+    // Foundation scale steps are consumer API surface even when nothing
+    // in-repo references them: deleting breakpoint-xl / ease-exit /
+    // font-mono-scale would break the published scale, so they must
+    // never be reported as removal candidates.
+    expect(byToken['--atom-space-16']).toBe('palette-foundation');
+    expect(byToken['--atom-breakpoint-xl']).toBe('palette-foundation');
+    expect(byToken['--atom-ease-exit']).toBe('palette-foundation');
+    expect(byToken['--atom-font-mono-scale']).toBe('palette-foundation');
+    // An unreferenced semantic token is a real removal candidate.
+    expect(byToken['--atom-text-muted']).toBe('truly-unused');
+    expect(report.trulyUnused).toEqual(['--atom-text-muted']);
+    expect(renderTokenCleanupMarkdown(report)).toContain('--atom-text-muted');
   });
 
   it('extracts only var() references', () => {
     expect(extractTokenReferences('color:var(--atom-color-primary); --atom-space-2: 8px;')).toEqual([
       '--atom-color-primary',
     ]);
+  });
+
+  it('docs/token-cleanup.md is in sync with the generated report', () => {
+    // The committed doc once kept listing wired-up motion tokens as
+    // truly-unused (deletion candidates) after they gained var() refs.
+    const report = buildTokenCleanupReport(manifest, collectTokenCleanupSources(REPO));
+    const docs = fs.readFileSync(path.join(REPO, 'docs', 'token-cleanup.md'), 'utf-8');
+    expect(docs).toBe(renderTokenCleanupMarkdown(report));
   });
 
   it('real manifest: counts partition all tokens, truly-unused subset of audit-unused', () => {

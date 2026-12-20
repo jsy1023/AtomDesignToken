@@ -2,6 +2,7 @@
 // Split from src/mcp/tools.ts (1219 Task 5); behavior unchanged.
 
 import type { McpResourceDefinition, McpToolDefinition } from '../protocol';
+import { RECIPES } from '../../../lib/services/recipes';
 
 const objectSchema = (
   properties: Record<string, unknown>,
@@ -47,13 +48,13 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     inputSchema: objectSchema({
       query: stringProp('Substring match on token id/path/value/role.'),
       category: stringProp('Token family filter.'),
-      tier: stringProp('Token tier: palette, theme, or components.'),
-      limit: { type: 'number', description: 'Maximum tokens to return (default 100).' },
+      tier: { type: 'string', enum: ['palette', 'theme', 'components'], description: 'Token tier: palette, theme, or components.' },
+      limit: { type: 'integer', minimum: 1, description: 'Maximum tokens to return (default 100).' },
     }),
   },
   {
     name: 'list_recipes',
-    description: 'Purpose-first starting recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail) with required components.',
+    description: `Purpose-first starting recipes (${RECIPES.map((r) => r.id).join(', ')}) with required components.`,
     inputSchema: objectSchema({}),
   },
   {
@@ -145,7 +146,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     name: 'get_feedback_report',
     description: 'Aggregate the project judgment log (.atomsystem/judgments.json) into approval rate, rejection reasons, and rule-improvement proposals for signals repeated at least threshold times (default 2).',
     inputSchema: objectSchema({
-      threshold: { type: 'number', description: 'Minimum repetitions before a signal becomes a proposal (default 2).' },
+      threshold: { type: 'integer', minimum: 1, description: 'Minimum repetitions before a signal becomes a proposal (default 2).' },
       targetDir: stringProp('Optional project subdirectory (relative, must stay inside the project).'),
     }),
   },

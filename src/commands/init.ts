@@ -3,14 +3,16 @@ import path from 'path';
 import inquirer from 'inquirer';
 import { startLocalTokenStudio } from '../studioServer';
 import { writeMcpConfig } from '../mcp/tools';
-import { ensureLocalCssLinked } from '../cssLinker';
+import { GLOBAL_CSS_CANDIDATES, ensureLocalCssLinked } from '../cssLinker';
 import { loadProjectRegistry, saveProjectRegistry } from '../../lib/services/studioRegistryServer';
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
 import { INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags, previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit } from '../../lib/services/initComponentSelection';
-import { componentSources, installUiComponent, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, args, copyFileSafe, refreshManifest } from './context';
+import { componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe, refreshManifest, suggestSimilar } from './context';
+
+const INIT_TEMPLATE_NAMES = ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results'];
 
 export async function resolveTailwindChoice(): Promise<boolean> {
   if (args.includes('--no-tailwind')) return false;
@@ -94,15 +96,26 @@ export async function promptComponentSelection(): Promise<string[]> {
   return [...selected];
 }
 
-export async function resolveInitComponents(): Promise<string[]> {
+/** Null means the selection was rejected; init must write nothing. */
+export async function resolveInitComponents(): Promise<string[] | null> {
   const flags = parseInitSelectionFlags(args);
   if (flags.error) {
     console.error(`\n❌ ${flags.error}\n`);
     process.exitCode = 2;
-    return [];
+    return null;
   }
   if (flags.unknown.length > 0) {
-    console.log(`  ⚠ 알 수 없는 컴포넌트 제외: ${flags.unknown.join(', ')} (atomsystem list 참고)`);
+    // A typo used to be warned about and excluded while init exited 0,
+    // so a partial install read as success. Fail like `add buton` does,
+    // before any file is written.
+    const known = Object.keys(COMPONENT_MAP);
+    for (const name of flags.unknown) {
+      const near = suggestSimilar(name.toLowerCase(), known);
+      console.error(`\n❌ Unknown component "${name}" in --components.${near ? ` Did you mean "${near}"?` : ''}`);
+    }
+    console.error('  ↳ 사용법: npx atomsystem init --components=button,card (npx atomsystem list)\n');
+    process.exitCode = 2;
+    return null;
   }
   const interactive =
     process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser') &&
@@ -116,9 +129,43 @@ export async function handleInit() {
   // user's edited SSOT/CSS/specs (their brand colors live in tokens.json).
   // Like `add`, existing installed files are kept unless --force.
   const force = args.includes('--force') || args.includes('--overwrite');
-  const tailwind = await resolveTailwindChoice();
+  // Validate the selection before prompting or writing anything, so a
+  // rejected selection leaves the project untouched.
   const selectedComponents = await resolveInitComponents();
+  if (selectedComponents === null) return;
+  const tailwind = await resolveTailwindChoice();
   const cwd = process.cwd();
+
+  // Every file init writes (guides, skill, specs, SSOT, CSS, templates,
+  // selected components + barrel, manifest, optional .mcp.json) plus
+  // the existing global CSS entries it edits: a directory at one of
+  // these used to count as "already exists, kept your file" while init
+  // exited 0 claiming success, and a file at an ancestor (tokens/)
+  // crashed with a raw ENOTDIR stack after partial writes. Check all
+  // destination shapes before writing anything, like add/skill install.
+  const destinations = [
+    'AGENTS.md', 'CLAUDE.md', '.cursorrules', 'GEMINI.md',
+    path.join('.agents', 'skills', 'atomsystem', 'SKILL.md'),
+    'atom.design.md', 'atom.components.md', 'atom.blocks.md', 'atom.uxPattern.md',
+    path.join('tokens', 'tokens.json'),
+    path.join('css', 'atom-ui.css'),
+    ...INIT_TEMPLATE_NAMES.map((name) => path.join('templates', `${name}.template.json`)),
+    ...(selectedComponents.length > 0 ? componentDestinations(previewSelection(selectedComponents).installOrder) : []),
+    'atom.manifest.json',
+    ...(args.includes('--mcp') ? ['.mcp.json'] : []),
+    // Only existing global CSS entries are read/edited; a missing one
+    // (or a file named app/) must not block init.
+    ...GLOBAL_CSS_CANDIDATES.filter((rel) => fs.existsSync(path.join(cwd, rel))),
+  ];
+  const blocked = blockedDestinations(cwd, destinations);
+  if (blocked.length > 0) {
+    console.error('\n❌ Cannot initialize; blocked destination(s):');
+    blocked.forEach((entry) => console.error(`  - ${entry}`));
+    console.error('   Move or remove the blocking path(s), then run "npx atomsystem init" again. Nothing was written.\n');
+    process.exitCode = 2;
+    return;
+  }
+
   console.log('\n🚀 Initializing AtomSystem Universal Design System...\n');
 
   // 1. AI Assistant Master Guidelines (Multi-agent SSOT)
@@ -133,9 +180,10 @@ export async function handleInit() {
       ['GEMINI.md', 'Gemini Guidelines (GEMINI.md)'],
     ];
     for (const [rel, label] of guides) {
-      if (!fs.existsSync(path.join(cwd, rel))) {
-        copyFileSafe(srcAgentGuide, path.join(cwd, rel), label);
-      }
+      // Hand-written guides are kept (even with --force); a missing or
+      // empty/whitespace-only one gets the preset, otherwise step 7 would
+      // leave it with only the generated block and no preset rules.
+      copyFileSafe(srcAgentGuide, path.join(cwd, rel), label, { keepExisting: true, seedEmpty: true });
     }
   }
 
@@ -191,7 +239,7 @@ export async function handleInit() {
   // 6. Example template compositions + manifest contract linking
   //    studio <-> project files <-> AI <-> templates <-> Figma names.
   //    Existing user templates are never overwritten.
-  for (const name of ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results']) {
+  for (const name of INIT_TEMPLATE_NAMES) {
     const srcTemplate = path.join(PKG_ROOT, 'templates', `${name}.template.json`);
     const destTemplate = path.join(cwd, 'templates', `${name}.template.json`);
     if (fs.existsSync(srcTemplate) && !fs.existsSync(destTemplate)) {

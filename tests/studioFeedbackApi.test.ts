@@ -51,6 +51,18 @@ describe('studio feedback API (1219 Task 3)', () => {
     expect(fs.existsSync(path.join(dir, '.atomsystem', 'judgments.json'))).toBe(false);
   });
 
+  it('GET rejects a malformed threshold instead of silently defaulting', async () => {
+    const dir = tempProject();
+    const base = await startStudio(dir);
+    for (const bad of ['abc', '0', '-1', '1.5', '']) {
+      const res = await fetch(`${base}/api/studio/feedback?threshold=${bad}`);
+      expect(res.status, `threshold=${bad}`).toBe(400);
+      expect((await res.json()).success).toBe(false);
+    }
+    const ok = await fetch(`${base}/api/studio/feedback?threshold=2`);
+    expect(ok.status).toBe(200);
+  });
+
   it('POST appends approve/reject judgments and GET aggregates them', async () => {
     const dir = tempProject();
     const base = await startStudio(dir);

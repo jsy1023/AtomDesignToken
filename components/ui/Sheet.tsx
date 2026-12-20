@@ -20,6 +20,12 @@ export interface SheetProps extends DataAttrs {
   'aria-label'?: string;
   /** bottom-action: mobile bottom sheet (default). side-detail: right side panel. */
   variable?: 'bottom-action' | 'side-detail' | (string & {});
+  /** Registered variant (manifest), same names as `variable`; variant wins when both are set. */
+  variant?: 'bottom-action' | 'side-detail';
+  /** Registered type (manifest): bottom-sheet (default), side-drawer
+   * (right panel), floating-sheet (detached rounded panel). Placement
+   * follows the type unless variant/variable already pick a side. */
+  componentType?: 'bottom-sheet' | 'side-drawer' | 'floating-sheet';
   /** Backdrop click closes. Set false when the sheet holds unsaved
    * input that must not dismiss accidentally. Default true. */
   closeOnBackdrop?: boolean;
@@ -36,7 +42,7 @@ export interface SheetProps extends DataAttrs {
  * previously had no component file, so `atomsystem add sheet` failed.
  * Mobile-first: bottom sheet with safe-area padding.
  */
-export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet({ isOpen: isOpenProp, defaultIsOpen = false, onClose, onOpenChange, trigger, title, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, variable = 'bottom-action', closeOnBackdrop = true, closeOnEscape = true, locale, className = '', children, ...rest }, forwardedRef) {
+export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet({ isOpen: isOpenProp, defaultIsOpen = false, onClose, onOpenChange, trigger, title, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, variable, variant, componentType, closeOnBackdrop = true, closeOnEscape = true, locale, className = '', children, ...rest }, forwardedRef) {
   const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
   const titleId = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
@@ -57,7 +63,8 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet
   };
 
 
-  const side = variable === 'side-detail';
+  const effectiveVariant = variant ?? variable;
+  const side = effectiveVariant === 'side-detail' || (effectiveVariant === undefined && componentType === 'side-drawer');
   return (
     <>
       {trigger !== undefined && (
@@ -75,7 +82,7 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet
         aria-describedby={ariaDescribedBy}
         tabIndex={-1} onClick={(e) => e.stopPropagation()}
         style={side ? undefined : { paddingBottom: 'calc(var(--atom-space-4) + env(safe-area-inset-bottom))' }}
-        className={`atom-card atom-sheet-panel ${side ? 'atom-sheet-panel-side' : 'atom-sheet-panel-bottom'} ${className}`.trim()}>
+        className={`atom-card atom-sheet atom-sheet-panel ${side ? 'atom-sheet-panel-side' : 'atom-sheet-panel-bottom'}${effectiveVariant ? ` atom-sheet--${effectiveVariant}` : ''}${componentType ? ` atom-sheet--${componentType}` : ''} ${className}`.trim()}>
         {!side && <div aria-hidden className="atom-sheet-handle" />}
         <div className="atom-sheet-header">
           {title ? <h3 id={titleId} className="atom-sheet-title">{title}</h3> : <span />}

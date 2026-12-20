@@ -73,7 +73,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       ? `<img class="atom-avatar-img" src="${escapeJsxAttr(str('src')!)}" alt="${escapeJsxAttr(str('alt') ?? '')}" />`
       : `<span class="atom-avatar-fallback">${escapeJsxText(str('fallback') ?? text ?? '')}</span>`;
     const presence = str('presence')
-      ? `<span class="atom-avatar-status" data-presence="${escapeJsxAttr(str('presence')!)}" role="img" aria-label="${escapeJsxAttr(str('presence')!)}"></span>`
+      ? `<span class="atom-avatar-status atom-avatar-status-${escapeJsxAttr(str('presence')!)}" data-presence="${escapeJsxAttr(str('presence')!)}" role="img" aria-label="${escapeJsxAttr(str('presence')!)}"></span>`
       : '';
     const href = str('href');
     if (typeof href === 'string') {
@@ -103,9 +103,14 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       ? 'aria-valuemin="0" aria-valuemax="100"'
       : `aria-valuenow="${value}" aria-valuemin="0" aria-valuemax="${max}"${showPct ? ` aria-valuetext="${pct}%"` : ''}`;
     const name = str('aria-label') ?? text;
+    // Fill color lives on atom-progress-<variant> (React Progress emits
+    // it); manifest "default"/unspecified maps to the primary fill.
+    const fill = str('variant') === 'success' || str('variant') === 'warning'
+      ? str('variant')
+      : 'primary';
     const track = [
       `${indent}<div ${attrs.join(' ')} role="progressbar" ${aria}${name ? ` aria-label="${escapeJsxAttr(name)}"` : ''}>`,
-      `${indent}  <span class="atom-progress-bar${props.indeterminate === true ? ' atom-progress-indeterminate' : ''}"${props.indeterminate === true ? '' : ` style="width: ${pct}%"`}></span>`,
+      `${indent}  <span class="atom-progress-bar atom-progress-${fill}${props.indeterminate === true ? ' atom-progress-indeterminate' : ''}"${props.indeterminate === true ? '' : ` style="width: ${pct}%"`}></span>`,
       `${indent}</div>`,
     ];
     if (!showPct) return track;
@@ -124,12 +129,17 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       ? tabs.findIndex((t) => t.label === str('defaultValue') && !t.disabled)
       : -1;
     const openIndex = named >= 0 ? named : firstEnabled;
+    // Inner classes mirror React TabsList/TabsTrigger; without them the
+    // generated tab strip has no pill background or active state.
     return [
       `${indent}<div ${attrs.join(' ')}>`,
-      `${indent}  <div role="tablist">`,
-      ...tabs.map((tab, i) => tab.href
-        ? `${indent}    <a role="tab" aria-selected="${i === openIndex}"${tab.disabled ? ' aria-disabled="true" tabindex="-1"' : ` href="${escapeJsxAttr(tab.href)}"`}>${escapeJsxText(tab.label)}</a>`
-        : `${indent}    <button type="button" role="tab" aria-selected="${i === openIndex}"${tab.disabled ? ' disabled' : ''}>${escapeJsxText(tab.label)}</button>`),
+      `${indent}  <div class="atom-tabs-list" role="tablist">`,
+      ...tabs.map((tab, i) => {
+        const triggerClass = `atom-tabs-trigger ${i === openIndex ? 'atom-tabs-trigger-active' : 'atom-tabs-trigger-inactive'}`;
+        return tab.href
+          ? `${indent}    <a class="${triggerClass}" role="tab" aria-selected="${i === openIndex}"${tab.disabled ? ' aria-disabled="true" tabindex="-1"' : ` href="${escapeJsxAttr(tab.href)}"`}>${escapeJsxText(tab.label)}</a>`
+          : `${indent}    <button class="${triggerClass}" type="button" role="tab" aria-selected="${i === openIndex}"${tab.disabled ? ' disabled' : ''}>${escapeJsxText(tab.label)}</button>`;
+      }),
       `${indent}  </div>`,
       `${indent}</div>`,
     ];
@@ -137,11 +147,35 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
   if (id === 'breadcrumb' || id === 'stepper' || id === 'bottom-nav') {
     const labels = splitLabels(text);
     const current = id === 'stepper' && typeof props.current === 'number' ? props.current : -1;
+    // Inner classes mirror the React components (breadcrumb list/item/
+    // separator/current, stepper step/dot/label, bottom-nav item/label);
+    // bare <li>/<a> markup rendered these surfaces unstyled.
+    const crumbSeparator = (i: number) => i > 0
+      ? `<span class="atom-breadcrumb-separator" aria-hidden="true">${escapeJsxText(str('separator') ?? '/')}</span>`
+      : '';
+    const crumbItem = (label: string, href: string | null, i: number, total: number) => {
+      const isLast = i === total - 1;
+      const inner = isLast || !href
+        ? escapeJsxText(label)
+        : `<a href="${escapeJsxAttr(href)}">${escapeJsxText(label)}</a>`;
+      return `${indent}    <li class="atom-breadcrumb-item${isLast ? ' atom-breadcrumb-current' : ''}"${isLast ? ' aria-current="page"' : ''}>${crumbSeparator(i)}${inner}</li>`;
+    };
+    const stepItem = (label: string, href: string | undefined, disabled: boolean | undefined, i: number) => {
+      const state = current < 0 ? 'upcoming' : i < current ? 'done' : i === current ? 'current' : 'upcoming';
+      const inner = `<span class="atom-stepper-dot" aria-hidden="true">${state === 'done' ? '✓' : i + 1}</span><span class="atom-stepper-label">${escapeJsxText(label)}</span>`;
+      // A disabled step is not a link: no href to follow, aria-disabled
+      // carries the state (anchors have no disabled attribute).
+      const body = href && !disabled
+        ? `<a class="atom-stepper-link" href="${escapeJsxAttr(href)}">${inner}</a>`
+        : href
+          ? `<span class="atom-stepper-link" aria-disabled="true">${inner}</span>`
+          : inner;
+      return `${indent}  <li class="atom-stepper-step${state === 'done' ? ' atom-stepper-done' : state === 'current' ? ' atom-stepper-current' : ''}"${state === 'current' ? ' aria-current="step"' : ''}>${body}</li>`;
+    };
     const item = (l: string, i: number) => {
-      const cur = i === current ? ' aria-current="step"' : '';
-      return id === 'stepper'
-        ? `${indent}  <li${cur}>${escapeJsxText(l)}</li>`
-        : `${indent}  <li><a href="#"${cur}>${escapeJsxText(l)}</a></li>`;
+      if (id === 'stepper') return stepItem(l, undefined, undefined, i);
+      if (id === 'breadcrumb') return crumbItem(l, '#', i, labels.length);
+      return `${indent}  <a class="atom-bottom-nav-item" href="#"><span class="atom-bottom-nav-label">${escapeJsxText(l)}</span></a>`;
     };
     const tag = id === 'stepper' ? 'ol' : 'nav';
     // Landmark names follow the plan locale like the React components
@@ -159,41 +193,37 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     const structured = parsePlanOptions(props.items, 'items', undefined, { allowHref: id !== 'breadcrumb', allowBadge: id === 'bottom-nav' }).options;
     const structuredLines = structured?.map((o, i) => {
       if (id === 'breadcrumb') {
-        const isLast = i === structured.length - 1;
-        return o.label === o.value || isLast
-          ? `${indent}    <li${isLast ? ' aria-current="page"' : ''}>${escapeJsxText(o.value)}</li>`
-          : `${indent}    <li><a href="${escapeJsxAttr(o.label)}">${escapeJsxText(o.value)}</a></li>`;
+        return crumbItem(o.value, o.label === o.value ? null : o.label, i, structured.length);
       }
       const cur = str('active') === o.value ? ' aria-current="page"' : '';
       // The badge count joins the accessible name (locale wording like
       // components/ui/labels.ts badgeCount); the pill itself is hidden
       // from assistive tech so the number is not read twice.
       const badgePill = o.badge
-        ? ` <span class="atom-bottom-nav-badge" aria-hidden="true">${escapeJsxText(o.badge)}</span>`
+        ? `<span class="atom-bottom-nav-badge" aria-hidden="true">${escapeJsxText(o.badge)}</span>`
         : '';
       const badgeName = o.badge
         ? ` aria-label="${escapeJsxAttr(`${o.label}, ${/^\d+$/.test(o.badge)
           ? ({ ko: `새 알림 ${o.badge}개`, en: `${o.badge} new notifications`, ja: `新着${o.badge}件` } as Record<string, string>)[str('locale') ?? 'ko'] ?? `새 알림 ${o.badge}개`
           : o.badge}`)}"`
         : '';
+      const labelHtml = o.badge
+        ? `<span class="atom-bottom-nav-label-row"><span class="atom-bottom-nav-label">${escapeJsxText(o.label)}</span>${badgePill}</span>`
+        : `<span class="atom-bottom-nav-label">${escapeJsxText(o.label)}</span>`;
       // A disabled tab is not a link: no href to follow, aria-disabled
-      // carries the state (anchors have no disabled attribute).
+      // carries the state (anchors have no disabled attribute). Items sit
+      // directly in the nav like React BottomNav: a <ul> wrapper would
+      // become the single flex child and break the item layout.
       return o.disabled
-        ? `${indent}    <li><span data-value="${escapeJsxAttr(o.value)}" aria-disabled="true"${badgeName}>${escapeJsxText(o.label)}${badgePill}</span></li>`
-        : `${indent}    <li><a href="${escapeJsxAttr(o.href ?? '#')}" data-value="${escapeJsxAttr(o.value)}"${cur}${badgeName}>${escapeJsxText(o.label)}${badgePill}</a></li>`;
+        ? `${indent}  <span class="atom-bottom-nav-item" data-value="${escapeJsxAttr(o.value)}" aria-disabled="true"${badgeName}>${labelHtml}</span>`
+        : `${indent}  <a class="atom-bottom-nav-item" href="${escapeJsxAttr(o.href ?? '#')}" data-value="${escapeJsxAttr(o.value)}"${cur}${badgeName}>${labelHtml}</a>`;
     });
-    const stepperLines = structured?.map((o, i) => {
-      const cur = i === current ? ' aria-current="step"' : '';
-      // A disabled step is not a link: no href to follow, aria-disabled
-      // carries the state (anchors have no disabled attribute).
-      if (o.disabled) return `${indent}  <li${cur}><span aria-disabled="true">${escapeJsxText(o.label)}</span></li>`;
-      return o.href
-        ? `${indent}  <li${cur}><a href="${escapeJsxAttr(o.href)}">${escapeJsxText(o.label)}</a></li>`
-        : `${indent}  <li${cur}>${escapeJsxText(o.label)}</li>`;
-    });
+    const stepperLines = structured?.map((o, i) => stepItem(o.label, o.href, o.disabled, i));
     const inner = id === 'stepper'
       ? (stepperLines ?? labels.map(item))
-      : [`${indent}  <ul>`, ...(structuredLines ?? labels.map((l, i) => `  ${item(l, i)}`)), `${indent}  </ul>`];
+      : id === 'breadcrumb'
+        ? [`${indent}  <ol class="atom-breadcrumb-list">`, ...(structuredLines ?? labels.map(item)), `${indent}  </ol>`]
+        : (structuredLines ?? labels.map(item));
     return [`${indent}<${tag} ${attrs.join(' ')} aria-label="${escapeJsxAttr(landmarkLabel)}">`, ...inner, `${indent}</${tag}>`];
   }
   if (id === 'chart') {
@@ -218,17 +248,23 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
         const pad = '  '.repeat(depth);
         const cur = str('selectedId') === n.id ? ' aria-selected="true"' : '';
         const dis = n.disabled ? ' aria-disabled="true"' : '';
+        // Inner classes mirror React Tree (item/node/toggle/label/
+        // children); bare <li> rows rendered unstyled with no indent,
+        // selected highlight, or label ellipsis.
+        const nodeClass = `atom-tree-node${cur ? ' is-selected' : ''}${n.disabled ? ' is-disabled' : ''}`;
         // Linked nodes are real anchors; a disabled link drops its href.
         const label = n.href && !n.disabled
-          ? `<a href="${escapeJsxAttr(n.href)}">${escapeJsxText(n.label)}</a>`
+          ? `<a class="atom-tree-label atom-tree-link" href="${escapeJsxAttr(n.href)}">${escapeJsxText(n.label)}</a>`
           : n.href
-            ? `<span aria-disabled="true">${escapeJsxText(n.label)}</span>`
-            : escapeJsxText(n.label);
-        if (!n.children) return [`${pad}<li role="treeitem"${cur}${dis}>${label}</li>`];
+            ? `<span class="atom-tree-label atom-tree-link" aria-disabled="true">${escapeJsxText(n.label)}</span>`
+            : `<span class="atom-tree-label">${escapeJsxText(n.label)}</span>`;
+        if (!n.children) {
+          return [`${pad}<li class="atom-tree-item" role="treeitem"${cur}${dis}><div class="${nodeClass}"><span class="atom-tree-toggle-spacer" aria-hidden="true"></span>${label}</div></li>`];
+        }
         const expanded = (str('defaultExpandedIds') ?? '').split(',').includes(n.id);
         return [
-          `${pad}<li role="treeitem"${cur}${dis} aria-expanded="${expanded}">${label}`,
-          `${pad}  <ul role="group">`,
+          `${pad}<li class="atom-tree-item" role="treeitem"${cur}${dis} aria-expanded="${expanded}"><div class="${nodeClass}"><span class="atom-tree-toggle${expanded ? ' is-expanded' : ''}" aria-hidden="true">▶</span>${label}</div>`,
+          `${pad}  <ul class="atom-tree-list atom-tree-children" role="group">`,
           ...renderTree(n.children, depth + 2),
           `${pad}  </ul>`,
           `${pad}</li>`,
@@ -238,9 +274,9 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     return [
       `${indent}<ul ${attrs.join(' ')} role="tree"${busy ? ' aria-busy="true"' : ''}>`,
       ...(nodes.length === 0 && busy
-        ? [`${indent}  <li role="status">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`]
+        ? [`${indent}  <li class="atom-tree-loading" role="status">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`]
         : nodes.length === 0 && str('emptyText')
-          ? [`${indent}  <li role="status">${escapeJsxText(str('emptyText')!)}</li>`]
+          ? [`${indent}  <li class="atom-tree-empty" role="status">${escapeJsxText(str('emptyText')!)}</li>`]
           : renderTree(nodes, depth + 1)),
       `${indent}</ul>`,
     ];
@@ -250,16 +286,18 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     const busy = props.loading === true;
     return [
       `${indent}<div ${attrs.join(' ')} role="dialog" aria-label="${escapeJsxAttr(str('placeholder') ?? '명령 검색')}">`,
-      `${indent}  <ul role="listbox"${busy ? ' aria-busy="true"' : ''}>`,
+      // Inner classes mirror React CommandPalette (list/item/loading/
+      // empty); bare <li> rows rendered unstyled.
+      `${indent}  <ul class="atom-command-palette-list" role="listbox"${busy ? ' aria-busy="true"' : ''}>`,
       ...(busy
-        ? [`${indent}    <li role="status">${escapeJsxText(str('loadingText') ?? '명령 불러오는 중…')}</li>`]
+        ? [`${indent}    <li class="atom-command-palette-loading" role="status">${escapeJsxText(str('loadingText') ?? '명령 불러오는 중…')}</li>`]
         : items.map((o) => o.href
           ? (o.disabled
-            ? `${indent}    <li role="option" data-value="${escapeJsxAttr(o.value)}" aria-disabled="true"><a aria-disabled="true">${escapeJsxText(o.label)}</a></li>`
-            : `${indent}    <li role="option" data-value="${escapeJsxAttr(o.value)}"><a href="${escapeJsxAttr(o.href)}">${escapeJsxText(o.label)}</a></li>`)
-          : `${indent}    <li role="option" data-value="${escapeJsxAttr(o.value)}"${o.disabled ? ' aria-disabled="true"' : ''}>${escapeJsxText(o.label)}</li>`)),
+            ? `${indent}    <li role="option" data-value="${escapeJsxAttr(o.value)}" aria-disabled="true"><a class="atom-command-palette-item" aria-disabled="true">${escapeJsxText(o.label)}</a></li>`
+            : `${indent}    <li role="option" data-value="${escapeJsxAttr(o.value)}"><a class="atom-command-palette-item" href="${escapeJsxAttr(o.href)}">${escapeJsxText(o.label)}</a></li>`)
+          : `${indent}    <li role="option" data-value="${escapeJsxAttr(o.value)}"${o.disabled ? ' aria-disabled="true"' : ''}><button type="button" class="atom-command-palette-item"${o.disabled ? ' disabled' : ''}>${escapeJsxText(o.label)}</button></li>`)),
       ...(!busy && items.length === 0 && str('emptyText')
-        ? [`${indent}    <li>${escapeJsxText(str('emptyText')!)}</li>`] : []),
+        ? [`${indent}    <li class="atom-command-palette-empty">${escapeJsxText(str('emptyText')!)}</li>`] : []),
       `${indent}  </ul>`,
       `${indent}</div>`,
     ];

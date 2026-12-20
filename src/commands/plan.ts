@@ -5,7 +5,7 @@ import { formatCompositionReportLines, parseCompositionPlanJson, planComposition
 import { AT_ALIAS_FIX, atAliasStatus, missingInstalledComponents, PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../lib/services/planCodegen';
 import { fixCompositionPlan, formatPlanFixLines } from '../../lib/services/planFix';
 import { diffCompositionPlans, formatPlanDiffLines } from '../../lib/services/planDiff';
-import { args, command } from './context';
+import { args, command, writeOutFile } from './context';
 
 /**
  * `atomsystem plan --check <file> [--json] [--manifest=<path>]`
@@ -86,10 +86,9 @@ export function handlePlan() {
     const result = fixCompositionPlan(parsed.request, manifest as AtomManifest);
     const outArg = args.find((a) => a.startsWith('--out='));
     const outPath = outArg ? path.resolve(cwd, outArg.slice('--out='.length)) : path.resolve(cwd, file);
-    try {
-      fs.writeFileSync(outPath, JSON.stringify(result.fixed, null, 2) + '\n', 'utf-8');
-    } catch {
-      fail('plan-write-failed', `고정된 plan을 쓸 수 없습니다: ${outPath}`);
+    const writeError = writeOutFile(cwd, outPath, JSON.stringify(result.fixed, null, 2) + '\n');
+    if (writeError) {
+      fail('plan-write-failed', `고정된 plan을 쓸 수 없습니다: ${writeError}`);
       return;
     }
     if (json) {

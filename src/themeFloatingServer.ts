@@ -4,6 +4,9 @@ import http from 'http';
 import { exec } from 'child_process';
 import { compileTokensToCss } from './tokenCompiler';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
+import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '../lib/services/atomManifest';
+import { refreshAiInstructions } from '../lib/services/aiInstructions';
+import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
 
 export interface FloatingThemeServerOptions {
   port?: number;
@@ -53,12 +56,77 @@ function resolveColorValue(doc: Record<string, any>, rawValue?: string): string 
   return typeof cur?.$value === 'string' ? cur.$value : rawValue;
 }
 
+function isPlainObject(value: unknown): value is Record<string, any> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Validate the theme section of a parsed tokens document and return its
+ * presets. tokens.json is hand-editable, so a preset that is null, a
+ * string `presets`, or a non-light/dark mode must be rejected naming the
+ * bad field instead of crashing with a raw TypeError or listing string
+ * indexes as themes. A missing theme/presets section is not an error
+ * here; callers report "no presets" for that.
+ */
+export function readThemePresets(doc: unknown): Record<string, any> {
+  if (!isPlainObject(doc)) {
+    throw new Error('tokens/tokens.json must be a JSON object at the top level.');
+  }
+  if (doc.theme === undefined) return {};
+  if (!isPlainObject(doc.theme)) {
+    throw new Error('tokens/tokens.json: theme must be an object.');
+  }
+  if (doc.theme.activeThemeId !== undefined && typeof doc.theme.activeThemeId !== 'string') {
+    throw new Error('tokens/tokens.json: theme.activeThemeId must be a string.');
+  }
+  const presets = doc.theme.presets;
+  if (presets === undefined) return {};
+  if (!isPlainObject(presets)) {
+    throw new Error(
+      'tokens/tokens.json: theme.presets must be an object mapping theme ids to presets.'
+    );
+  }
+  for (const [id, preset] of Object.entries(presets)) {
+    const at = `theme.presets.${id}`;
+    if (!isPlainObject(preset)) {
+      throw new Error(`tokens/tokens.json: ${at} must be an object.`);
+    }
+    for (const field of ['id', 'name', 'description', 'category', 'brandColor', 'borderRadius', 'fontFamily'] as const) {
+      if (preset[field] !== undefined && typeof preset[field] !== 'string') {
+        throw new Error(`tokens/tokens.json: ${at}.${field} must be a string.`);
+      }
+    }
+    if (preset.mode !== undefined && preset.mode !== 'light' && preset.mode !== 'dark') {
+      throw new Error(`tokens/tokens.json: ${at}.mode must be "light" or "dark".`);
+    }
+    if (preset.tokens !== undefined && !isPlainObject(preset.tokens)) {
+      throw new Error(`tokens/tokens.json: ${at}.tokens must be an object.`);
+    }
+    // Token entries feed the CSS compiler directly: a non-string $value
+    // crashed it with a raw "(refOrValue || \"\").trim is not a function",
+    // and a string entry was silently dropped while apply claimed success.
+    for (const [tokenId, entry] of Object.entries(preset.tokens ?? {})) {
+      const entryAt = `${at}.tokens.${tokenId}`;
+      if (!isPlainObject(entry)) {
+        throw new Error(`tokens/tokens.json: ${entryAt} must be an object with a $value string.`);
+      }
+      if (entry.$value !== undefined && typeof entry.$value !== 'string') {
+        throw new Error(`tokens/tokens.json: ${entryAt}.$value must be a string.`);
+      }
+      if (entry.targetVariable !== undefined && typeof entry.targetVariable !== 'string') {
+        throw new Error(`tokens/tokens.json: ${entryAt}.targetVariable must be a string.`);
+      }
+    }
+  }
+  return presets;
+}
+
 function readThemesFromTokens(tokenJsonPath: string): {
   activeThemeId: string;
   themes: ThemeSummary[];
 } {
   const doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
-  const presets: Record<string, any> = doc?.theme?.presets || {};
+  const presets = readThemePresets(doc);
   const activeThemeId: string = doc?.theme?.activeThemeId || Object.keys(presets)[0] || 'ocean-blue';
 
   const themes: ThemeSummary[] = Object.entries(presets).map(([id, preset]) => {
@@ -77,11 +145,14 @@ function readThemesFromTokens(tokenJsonPath: string): {
   return { activeThemeId, themes };
 }
 
-export function applyThemeById(cwd: string, themeId: string): { name: string; mode: string } {
+export function applyThemeById(
+  cwd: string,
+  themeId: string
+): { name: string; mode: string; manifestRefreshed: boolean } {
   const tokenJsonPath = path.join(cwd, 'tokens', 'tokens.json');
   const cssPath = path.join(cwd, 'css', 'atom-ui.css');
   const doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
-  const presets = doc?.theme?.presets || {};
+  const presets = readThemePresets(doc);
   const selectedPreset = presets[themeId];
   if (!selectedPreset) {
     throw new Error(`Theme "${themeId}" not found.`);
@@ -90,12 +161,33 @@ export function applyThemeById(cwd: string, themeId: string): { name: string; mo
   doc.theme = doc.theme || {};
   doc.theme.activeThemeId = themeId;
   doc.updatedAt = new Date().toISOString();
-  fs.writeFileSync(tokenJsonPath, `${JSON.stringify(doc, null, 2)}\n`, 'utf-8');
-
+  // Compile before writing so a compile failure leaves tokens.json and
+  // the CSS bundle in their previous, consistent state.
   const css = compileTokensToCss(doc);
+  fs.writeFileSync(tokenJsonPath, `${JSON.stringify(doc, null, 2)}\n`, 'utf-8');
   writeBundledCssAssets(cwd, css);
 
-  return { name: selectedPreset.name || themeId, mode: selectedPreset.mode || 'light' };
+  // Applying a theme rewrites tokens.json + CSS, which the manifest hashes.
+  // Resync manifest + AI instructions in the same step (as MCP apply_theme
+  // and the studio gateway already do) so init -> theme --set -> check does
+  // not fail on drift this command created. A bare tokens-only project has
+  // no manifest yet; do not invent one here.
+  let manifestRefreshed = false;
+  if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
+    const { registry } = loadProjectRegistry(cwd);
+    const { manifest } = writeAtomManifest(cwd, registry);
+    refreshAiInstructions(
+      manifest,
+      (file) => {
+        const abs = path.join(cwd, file);
+        return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : null;
+      },
+      (file, content) => fs.writeFileSync(path.join(cwd, file), content)
+    );
+    manifestRefreshed = true;
+  }
+
+  return { name: selectedPreset.name || themeId, mode: selectedPreset.mode || 'light', manifestRefreshed };
 }
 
 function getFloatingInjectScript(port: number): string {

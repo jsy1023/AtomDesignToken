@@ -46,7 +46,8 @@ MCP 툴 두 종이 이 로그를 쓴다(쓰기는 프로젝트 루트 안으로 
 
 - `GET /api/studio/feedback?threshold=2` — 누적 판정 목록과 집계
   리포트(`report`, `lines`)를 반환한다. 로그가 없으면 만들지 않고
-  `exists: false`로 정직하게 보고한다.
+  `exists: false`로 정직하게 보고한다. `threshold`가 1 이상의 정수가
+  아니면 기본값으로 조용히 바꾸지 않고 400으로 거부한다.
 - `POST /api/studio/feedback` — `record_judgment`와 같은 필드
   (`subject`, `decision`, `reasons[]`, `components[]`, `tokens[]`,
   `errorCodes[]`, `note`)를 받아 한 건을 추가하고 갱신된 리포트를

@@ -18,6 +18,8 @@ import { nextNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } fro
 export interface ThemeSwitcherProps extends DataAttrs {
   /** Visual presentation type: 'dropdown' | 'pills' | 'compact' | 'floating' */
   variant?: 'dropdown' | 'pills' | 'compact' | 'floating';
+  /** Registered type (manifest): standard is the inline label + control row. */
+  componentType?: 'standard';
   /** Control size */
   size?: 'sm' | 'md' | 'lg';
   /** Custom theme list; defaults to themes from tokens/tokens.json */
@@ -209,6 +211,7 @@ export function applyStudioThemeToRoot(theme: StudioTheme): void {
  */
 export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps>(({
   variant = 'dropdown',
+  componentType,
   size = 'md',
   themes: themesProp,
   value,
@@ -418,7 +421,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
           if (event.key === 'Escape') setFloatingOpen(false);
         }}
         style={{ zIndex: 9999 }}
-        className={`atom-u-fixed atom-u-bottom-5 atom-u-right-5 atom-u-flex atom-u-flex-col atom-u-items-end atom-u-gap-2 ${className}`}
+        className={`atom-theme-switcher${componentType ? ` atom-theme-switcher--${componentType}` : ''} atom-u-fixed atom-u-bottom-5 atom-u-right-5 atom-u-flex atom-u-flex-col atom-u-items-end atom-u-gap-2 ${className}`}
       >
         {floatingOpen && (
           <Card className="atom-u-w-80 atom-u-p-3-5 atom-u-border atom-u-border-border-strong atom-u-bg-bg-primary atom-u-space-y-3">
@@ -656,7 +659,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
         ref={ref}
         data-component="theme-switcher"
         data-variable="pills"
-        className={`atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-gap-2 ${className}`}
+        className={`atom-theme-switcher${componentType ? ` atom-theme-switcher--${componentType}` : ''} atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-gap-2 ${className}`}
       >
         {label && (
           <span className="atom-u-text-xs atom-u-font-medium atom-u-text-text-secondary atom-u-me-1">{label}</span>
@@ -697,7 +700,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
       ref={ref}
       data-component="theme-switcher"
       data-variable={variant}
-      className={`atom-u-inline-flex atom-u-items-center atom-u-gap-2 ${className}`}
+      className={`atom-theme-switcher${componentType ? ` atom-theme-switcher--${componentType}` : ''} atom-u-inline-flex atom-u-items-center atom-u-gap-2 ${className}`}
     >
       {label && (
         <span className="atom-u-text-xs atom-u-font-medium atom-u-text-text-secondary atom-u-whitespace-nowrap">

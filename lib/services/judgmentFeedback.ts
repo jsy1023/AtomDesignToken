@@ -10,6 +10,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 
 export type JudgmentDecision = 'approve' | 'reject';
 
@@ -81,16 +82,19 @@ export function summarizeJudgments(
   const approved = judgments.filter((j) => j.decision === 'approve');
   const rejected = judgments.filter((j) => j.decision === 'reject');
 
-  const rejectionReasons = countBy(rejected.flatMap((j) => j.reasons ?? [])).map(
+  // Evidence counts judgments, not tag mentions: a duplicated tag inside
+  // one judgment must not reach the proposal threshold by itself.
+  const unique = (values?: string[]) => [...new Set(values ?? [])];
+  const rejectionReasons = countBy(rejected.flatMap((j) => unique(j.reasons))).map(
     ({ key, count }) => ({ reason: key, count })
   );
-  const rejectedTokens = countBy(rejected.flatMap((j) => j.tokens ?? [])).map(
+  const rejectedTokens = countBy(rejected.flatMap((j) => unique(j.tokens))).map(
     ({ key, count }) => ({ token: key, count })
   );
 
   const byComponent: JudgmentReport['byComponent'] = {};
   for (const j of judgments) {
-    for (const id of j.components ?? []) {
+    for (const id of unique(j.components)) {
       const entry = (byComponent[id] ??= { approved: 0, rejected: 0 });
       entry[j.decision === 'approve' ? 'approved' : 'rejected'] += 1;
     }
@@ -98,7 +102,7 @@ export function summarizeJudgments(
 
   const errorMap = new Map<string, { approved: number; rejected: number }>();
   for (const j of judgments) {
-    for (const code of j.errorCodes ?? []) {
+    for (const code of unique(j.errorCodes)) {
       const entry = errorMap.get(code) ?? { approved: 0, rejected: 0 };
       entry[j.decision === 'approve' ? 'approved' : 'rejected'] += 1;
       errorMap.set(code, entry);
@@ -174,7 +178,27 @@ export function summarizeJudgments(
   };
 }
 
-/** Validate untrusted JSON (CLI file input) into judgments. */
+const JUDGMENT_KEYS = [
+  'subject',
+  'decision',
+  'reasons',
+  'components',
+  'tokens',
+  'errorCodes',
+  'note',
+  'recordedAt',
+] as const;
+const JUDGMENT_TAG_FIELDS = ['reasons', 'components', 'tokens', 'errorCodes'] as const;
+
+/**
+ * Validate untrusted JSON (CLI file input, studio/MCP payloads, the
+ * project log) into judgments. Unknown keys and mistyped fields are
+ * errors, never silently dropped: a hand-written file with `reason`
+ * instead of `reasons`, a bare-string `reasons`, or non-string tag
+ * entries used to parse cleanly, so repeated rejection signal vanished
+ * and the report claimed no proposals with exit 0. Explicit `undefined`
+ * (studio/MCP payloads) counts as absent.
+ */
 export function parseJudgments(input: unknown): { judgments: Judgment[]; errors: string[] } {
   const errors: string[] = [];
   if (!Array.isArray(input)) {
@@ -182,26 +206,51 @@ export function parseJudgments(input: unknown): { judgments: Judgment[]; errors:
   }
   const judgments: Judgment[] = [];
   input.forEach((raw, i) => {
-    const j = raw as Partial<Judgment> | null;
-    if (!j || typeof j !== 'object' || typeof j.subject !== 'string' || !j.subject) {
-      errors.push(`[${i}] subject(문자열)가 필요합니다`);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      errors.push(`[${i}] 판정은 객체여야 합니다`);
       return;
+    }
+    const j = raw as Record<string, unknown>;
+    const before = errors.length;
+    for (const key of Object.keys(j)) {
+      if (!(JUDGMENT_KEYS as readonly string[]).includes(key)) {
+        const near = nearestName(key, [...JUDGMENT_KEYS]);
+        errors.push(
+          `[${i}] 알 수 없는 필드 "${key}"${near ? ` — "${near}"를 의도했나요?` : ''} (허용: ${JUDGMENT_KEYS.join(', ')})`
+        );
+      }
+    }
+    if (typeof j.subject !== 'string' || !j.subject.trim()) {
+      errors.push(`[${i}] subject(비어 있지 않은 문자열)가 필요합니다`);
     }
     if (j.decision !== 'approve' && j.decision !== 'reject') {
       errors.push(`[${i}] decision은 approve|reject 여야 합니다`);
-      return;
     }
-    const strings = (v: unknown) =>
-      Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined;
+    const tags: Partial<Record<(typeof JUDGMENT_TAG_FIELDS)[number], string[]>> = {};
+    for (const field of JUDGMENT_TAG_FIELDS) {
+      const value = j[field];
+      if (value === undefined) continue;
+      if (!Array.isArray(value) || value.some((x) => typeof x !== 'string' || !x.trim())) {
+        errors.push(`[${i}] ${field}는 비어 있지 않은 문자열 배열이어야 합니다`);
+        continue;
+      }
+      tags[field] = [...new Set(value as string[])];
+    }
+    for (const field of ['note', 'recordedAt'] as const) {
+      if (j[field] !== undefined && typeof j[field] !== 'string') {
+        errors.push(`[${i}] ${field}는 문자열이어야 합니다`);
+      }
+    }
+    if (errors.length > before) return;
     judgments.push({
-      subject: j.subject,
-      decision: j.decision,
-      reasons: strings(j.reasons),
-      components: strings(j.components),
-      tokens: strings(j.tokens),
-      errorCodes: strings(j.errorCodes),
-      note: typeof j.note === 'string' ? j.note : undefined,
-      recordedAt: typeof j.recordedAt === 'string' ? j.recordedAt : undefined,
+      subject: j.subject as string,
+      decision: j.decision as JudgmentDecision,
+      reasons: tags.reasons,
+      components: tags.components,
+      tokens: tags.tokens,
+      errorCodes: tags.errorCodes,
+      note: j.note as string | undefined,
+      recordedAt: j.recordedAt as string | undefined,
     });
   });
   return { judgments, errors };

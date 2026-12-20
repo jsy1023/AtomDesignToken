@@ -4,7 +4,7 @@ export type PaletteCategory = 'color' | 'size' | 'spacing' | 'radius' | 'typogra
 
 export interface SemanticStatusToken {
   id: string; // e.g. '--atom-color-primary'
-  key: 'primary' | 'secondary' | 'success' | 'danger' | 'warning';
+  key: 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info';
   name: string; // e.g. 'Primary (주요/브랜드)'
   description: string;
   paletteId: string; // e.g. '--atom-palette-blue-500'
@@ -57,6 +57,15 @@ export const INITIAL_SEMANTIC_STATUS_TOKENS: SemanticStatusToken[] = [
     paletteId: '--atom-palette-amber-700',
     hoverPaletteId: '--atom-palette-amber-800',
     subtlePaletteId: '--atom-palette-amber-50',
+  },
+  {
+    id: '--atom-color-info',
+    key: 'info',
+    name: 'Info (안내 및 정보)',
+    description: '안내 알림, 정보 버튼·배지, 중립 안내 상태',
+    paletteId: '--atom-palette-blue-600',
+    hoverPaletteId: '--atom-palette-blue-700',
+    subtlePaletteId: '--atom-palette-blue-50',
   },
 ];
 
@@ -928,6 +937,7 @@ export const INITIAL_PALETTE_VARIABLES: PaletteVariable[] = [
   { id: '--atom-color-success', name: 'Success (성공/완료)', category: 'status', value: 'var(--atom-palette-emerald-700)', description: '성공 완료 버튼, 승인 배지, 긍정 지표 색상', family: 'status' },
   { id: '--atom-color-danger', name: 'Danger (위험/오류)', category: 'status', value: 'var(--atom-palette-rose-600)', description: '위험 삭제 버튼, 에러 인풋 보더, 치명적 경고 색상', family: 'status' },
   { id: '--atom-color-warning', name: 'Warning (주의/대기)', category: 'status', value: 'var(--atom-palette-amber-700)', description: '주의 경고 버튼, 대기 배지, 보류 상태 색상', family: 'status' },
+  { id: '--atom-color-info', name: 'Info (안내/정보)', category: 'status', value: 'var(--atom-palette-blue-600)', description: '안내 알림, 정보 버튼·배지, 중립 안내 상태 색상', family: 'status' },
 
   // ==========================================
   // 1. COLOR PALETTES (50 ~ 900 Full Scale)
@@ -1078,6 +1088,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
   // 1. Button
   {
     id: 'button',
+    supportedStatuses: ['default', 'hover', 'active', 'focus', 'disabled', 'loading'],
     name: 'Button (버튼)',
     category: 'Form',
     description: '사용자 인터랙션을 유도하는 핵심 액션 컴포넌트',
@@ -1188,6 +1199,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
   // 2. Badge
   {
     id: 'badge',
+    supportedStatuses: ['default', 'hover', 'active', 'focus', 'disabled', 'loading'],
     name: 'Badge (배지)',
     category: 'Feedback',
     description: '상태값, 카운트, 카테고리를 직관적으로 나타내는 칩 컴포넌트',
@@ -1266,6 +1278,34 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
           paddingY: '--atom-space-1',
         },
       },
+      {
+        id: 'primary',
+        name: '프라이머리 배지 (Primary)',
+        description: '브랜드 색상으로 강조하는 기본 강조 배지',
+        variableRole: 'primary',
+        tokenBindings: {
+          background: '--atom-color-primary-subtle',
+          textColor: '--atom-color-primary',
+          borderColor: '--atom-color-primary-subtle',
+          borderRadius: '--atom-radius-full',
+          paddingX: '--atom-space-2',
+          paddingY: '--atom-space-1',
+        },
+      },
+      {
+        id: 'neutral',
+        name: '뉴트럴 배지 (Neutral)',
+        description: '강조 없이 정보를 표시하는 기본 배지',
+        variableRole: 'secondary',
+        tokenBindings: {
+          background: '--atom-palette-gray-100',
+          textColor: '--atom-palette-gray-700',
+          borderColor: '--atom-palette-gray-200',
+          borderRadius: '--atom-radius-full',
+          paddingX: '--atom-space-2',
+          paddingY: '--atom-space-1',
+        },
+      },
     ],
   },
 
@@ -1322,6 +1362,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
   // 4. Input
   {
     id: 'input',
+    supportedStatuses: ['default', 'hover', 'active', 'focus', 'disabled', 'loading'],
     name: 'Input (입력 필드)',
     category: 'Form',
     description: '텍스트 입력을 수집하는 표준 폼 컨트롤',
@@ -1891,6 +1932,28 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
           borderRadius: '--atom-radius-full',
         },
       },
+      {
+        id: 'warning',
+        name: '주의 진행 바 (Warning)',
+        description: '한도 임박·지연을 알리는 앰버 진행 바',
+        variableRole: 'warning',
+        tokenBindings: {
+          background: '--atom-palette-gray-200',
+          fillColor: '--atom-palette-amber-700',
+          borderRadius: '--atom-radius-full',
+        },
+      },
+      {
+        id: 'primary',
+        name: '프라이머리 진행 바 (Primary)',
+        description: '브랜드 메인 컬러의 기본 진행 바',
+        variableRole: 'primary',
+        tokenBindings: {
+          background: '--atom-palette-gray-200',
+          fillColor: '--atom-color-primary',
+          borderRadius: '--atom-radius-full',
+        },
+      },
     ],
   },
 
@@ -2179,6 +2242,34 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
           padding: '--atom-space-4',
         },
       },
+      {
+        id: 'secondary',
+        name: '보조 지표 차트 (Secondary)',
+        description: '비교 기준선처럼 강조를 낮춘 회색 차트',
+        variableRole: 'secondary',
+        tokenBindings: {
+          strokeColor: '--atom-text-secondary',
+          fillColor: '--atom-text-secondary',
+          gridColor: '--atom-palette-gray-200',
+          hoverColor: '--atom-text-primary',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+        },
+      },
+      {
+        id: 'warning',
+        name: '주의 지표 차트 (Warning)',
+        description: '임계치 접근·주의 구간을 나타내는 앰버 차트',
+        variableRole: 'warning',
+        tokenBindings: {
+          strokeColor: '--atom-color-warning',
+          fillColor: '--atom-palette-amber-700',
+          gridColor: '--atom-palette-gray-200',
+          hoverColor: '--atom-color-warning-hover',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+        },
+      },
     ],
   },
   // 27. Offcanvas (Layout / Overlay)
@@ -2263,6 +2354,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
   // 28. Toast (Feedback)
   {
     id: 'toast',
+    supportedStatuses: ['default', 'hover', 'active', 'focus', 'disabled', 'loading'],
     name: 'Toast (토스트 알림)',
     category: 'Feedback',
     description: '작업 결과 피드백 및 상태 변화를 화면 구석에 일시적으로 알리는 플로팅 토스트 컴포넌트',
@@ -2341,6 +2433,21 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         id: 'action-undo',
         name: '실행 취소 액션 토스트 (Action Undo Toast)',
         description: '삭제나 이동 작업을 되돌릴 수 있는 실행 취소 버튼이 포함된 다크 모던 토스트',
+        tokenBindings: {
+          background: '--atom-palette-gray-900',
+          borderColor: '--atom-palette-gray-800',
+          textColor: '--atom-palette-gray-100',
+          iconColor: '--atom-palette-blue-400',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+          hoverBackground: '--atom-palette-gray-800',
+          activeBackground: '--atom-palette-gray-700',
+        },
+      },
+      {
+        id: 'action',
+        name: '액션 토스트 (Action Toast)',
+        description: '액션 버튼이 포함된 다크 모던 토스트 (action-undo와 같은 표면)',
         tokenBindings: {
           background: '--atom-palette-gray-900',
           borderColor: '--atom-palette-gray-800',
@@ -2560,6 +2667,7 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
   // 33. Alert (Feedback)
   {
     id: 'alert',
+    supportedStatuses: ['default', 'hover', 'active', 'focus', 'disabled', 'loading'],
     name: 'Alert (알림 콜아웃)',
     category: 'Feedback',
     description: '화면 인라인 영역에 정보, 성공, 경고, 위험 메시지를 구조화하여 강조 표시하는 알림 배너',
@@ -2624,6 +2732,20 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
           borderColor: '--atom-palette-rose-200',
           textColor: '--atom-palette-gray-900',
           iconColor: '--atom-color-danger',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+        },
+      },
+      {
+        id: 'neutral',
+        name: '중립 콜아웃 (Neutral)',
+        description: '상태 강조 없이 정보를 전달하는 회색 알림',
+        variableRole: 'secondary',
+        tokenBindings: {
+          background: '--atom-palette-gray-50',
+          borderColor: '--atom-palette-gray-200',
+          textColor: '--atom-palette-gray-900',
+          iconColor: '--atom-text-secondary',
           borderRadius: '--atom-radius-md',
           padding: '--atom-space-4',
         },
@@ -2876,6 +2998,54 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         id: 'default',
         name: '표준 테마 전환 (Default)',
         description: '테마 목록에서 골라 적용하는 기본형',
+        tokenBindings: {
+          background: '--atom-palette-white',
+          borderColor: '--atom-palette-gray-200',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+          textColor: '--atom-palette-gray-900',
+        },
+      },
+      {
+        id: 'dropdown',
+        name: '드롭다운 테마 전환 (Dropdown)',
+        description: '테마 목록을 펼쳐 골라 적용하는 기본형',
+        tokenBindings: {
+          background: '--atom-palette-white',
+          borderColor: '--atom-palette-gray-200',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+          textColor: '--atom-palette-gray-900',
+        },
+      },
+      {
+        id: 'pills',
+        name: '알약 테마 전환 (Pills)',
+        description: '테마를 알약 버튼 묶음으로 나열해 고르는 형태',
+        tokenBindings: {
+          background: '--atom-palette-white',
+          borderColor: '--atom-palette-gray-200',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+          textColor: '--atom-palette-gray-900',
+        },
+      },
+      {
+        id: 'compact',
+        name: '컴팩트 테마 전환 (Compact)',
+        description: '라벨과 선택 컨트롤을 한 줄로 압축한 형태',
+        tokenBindings: {
+          background: '--atom-palette-white',
+          borderColor: '--atom-palette-gray-200',
+          borderRadius: '--atom-radius-md',
+          padding: '--atom-space-4',
+          textColor: '--atom-palette-gray-900',
+        },
+      },
+      {
+        id: 'floating',
+        name: '플로팅 테마 전환 (Floating)',
+        description: '화면 구석에 떠 있는 로컬 전용 테마 편집 형태',
         tokenBindings: {
           background: '--atom-palette-white',
           borderColor: '--atom-palette-gray-200',

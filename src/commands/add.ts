@@ -3,7 +3,7 @@ import path from 'path';
 import { ensureUiBarrelExport } from '../../lib/services/componentScaffold';
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, resolveAddName, supportModuleImports } from '../../lib/services/componentDeps';
-import { PKG_ROOT, copyFileSafe, refreshManifest, suggestSimilar } from './context';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, refreshManifest, suggestSimilar } from './context';
 
 export function installUiComponent(
   cwd: string,
@@ -145,6 +145,43 @@ export function componentSources(keys: string[]): string[] {
   return sources;
 }
 
+
+/** Every destination an add would write for these component keys: the
+ * components, their transitive deps, sibling support modules, and the
+ * barrel. Checked before writing so a directory at a destination is
+ * not reported as "already installed" and a file at components/ui does
+ * not crash mid-install with a raw ENOTDIR stack. */
+export function componentDestinations(keys: string[]): string[] {
+  const dests = new Set<string>([path.join('components', 'ui', 'index.ts')]);
+  const seen = new Set<string>();
+  const visit = (key: string) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    for (const dep of COMPONENT_DEPS[key] || []) visit(dep);
+    const fileName = COMPONENT_MAP[key];
+    if (!fileName) return;
+    dests.add(path.join('components', 'ui', fileName));
+    const src = path.join(PKG_ROOT, 'components', 'ui', fileName);
+    if (fs.existsSync(src)) {
+      for (const support of supportModuleImports(fs.readFileSync(src, 'utf-8'))) {
+        dests.add(path.join('components', 'ui', support));
+      }
+    }
+  };
+  keys.forEach(visit);
+  return [...dests];
+}
+
+function refuseBlockedAdd(cwd: string, normalized: string, dests: string[]): boolean {
+  const blocked = blockedDestinations(cwd, dests);
+  if (blocked.length === 0) return false;
+  console.error(`\n❌ Cannot add "${normalized}"; blocked destination(s):`);
+  blocked.forEach((entry) => console.error(`  - ${entry}`));
+  console.error(`   Move or remove the blocking path(s), then run "npx atomsystem add ${normalized}" again. Nothing was written.\n`);
+  process.exitCode = 2;
+  return true;
+}
+
 export function handleAdd(name?: string, force = false) {
   if (!name) {
     console.error('\n❌ Please specify an item to add. Example: npx atomsystem add button\n');
@@ -167,6 +204,7 @@ export function handleAdd(name?: string, force = false) {
 
   // 1. Check if it's a component
   if (COMPONENT_MAP[normalized]) {
+    if (refuseBlockedAdd(cwd, normalized, [...componentDestinations([normalized]), ...REFRESH_MANIFEST_DESTINATIONS])) return;
     const fileName = COMPONENT_MAP[normalized];
     const installResult = installUiComponent(cwd, normalized, new Set(), force);
     if (installResult) {
@@ -188,6 +226,11 @@ export function handleAdd(name?: string, force = false) {
   // 2. Check if it's a block
   if (BLOCK_MAP[normalized]) {
     const { file, deps } = BLOCK_MAP[normalized];
+    if (refuseBlockedAdd(cwd, normalized, [
+      ...componentDestinations(deps),
+      path.join('components', 'blocks', file),
+      ...REFRESH_MANIFEST_DESTINATIONS,
+    ])) return;
     console.log(`\n📦 Adding block "${normalized}" and its dependent components...\n`);
 
     // Copy dependencies first (Component-First rule)

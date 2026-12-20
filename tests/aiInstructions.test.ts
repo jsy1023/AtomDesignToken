@@ -7,7 +7,10 @@ import {
   AI_DESIGN_RULES,
   AI_INSTRUCTIONS_BEGIN,
   AI_INSTRUCTIONS_END,
+  aiInstructionMarkersMalformed,
   aiInstructionsInSync,
+  aiInstructionsStatus,
+  refreshAiInstructions,
   renderAiInstructions,
   upsertAiInstructions,
 } from '../lib/services/aiInstructions';
@@ -68,6 +71,48 @@ describe('aiInstructions generation from manifest', () => {
     const stale = once.replace(manifest.contentHash, '0'.repeat(64));
     expect(aiInstructionsInSync(stale, manifest)).toBe(false);
     expect(upsertAiInstructions(stale, block)).toBe(once);
+  });
+
+  it('damaged markers are not in sync, explicit upsert repairs, auto-refresh skips', () => {
+    const block = renderAiInstructions(manifest);
+    const stale = block.replace(manifest.contentHash, '0'.repeat(64));
+    // Fresh block present but a stale duplicate remains: AI still reads both.
+    const duplicated = `# mine\n\n${stale}\n\n## notes\nkeep me\n\n${block}\n`;
+    expect(aiInstructionMarkersMalformed(duplicated)).toBe(true);
+    expect(aiInstructionsInSync(duplicated, manifest)).toBe(false);
+    const repaired = upsertAiInstructions(duplicated, block);
+    expect(repaired).toContain('keep me');
+    expect(repaired.split(AI_INSTRUCTIONS_BEGIN)).toHaveLength(2);
+    expect(repaired).not.toContain('0'.repeat(64));
+    expect(aiInstructionsInSync(repaired, manifest)).toBe(true);
+    expect(upsertAiInstructions(repaired, block)).toBe(repaired);
+
+    // END deleted: the generated region runs to EOF, check must fail.
+    const unterminated = `# mine\n\n${stale.replace(AI_INSTRUCTIONS_END, '')}`;
+    expect(aiInstructionMarkersMalformed(unterminated)).toBe(true);
+    expect(aiInstructionsInSync(unterminated, manifest)).toBe(false);
+    const fixed = upsertAiInstructions(unterminated, block);
+    expect(fixed).toContain('# mine');
+    expect(aiInstructionsInSync(fixed, manifest)).toBe(true);
+
+    // Orphan END before the block: marker removed, hand-written kept.
+    const orphanEnd = `${AI_INSTRUCTIONS_END}\n# mine\n\n${block}\n`;
+    expect(aiInstructionsInSync(orphanEnd, manifest)).toBe(false);
+    const cleaned = upsertAiInstructions(orphanEnd, block);
+    expect(cleaned.split(AI_INSTRUCTIONS_END)).toHaveLength(2);
+    expect(cleaned).toContain('# mine');
+    expect(aiInstructionsInSync(cleaned, manifest)).toBe(true);
+
+    // Automatic refresh (studio/theme) must not delete an ambiguous
+    // unterminated region; it reports malformed and leaves the file alone.
+    const files = new Map([['AGENTS.md', unterminated]]);
+    const read = (f: string) => files.get(f) ?? null;
+    expect(aiInstructionsStatus(manifest, read)[0]).toMatchObject({
+      present: true, inSync: false, malformed: true,
+    });
+    const after = refreshAiInstructions(manifest, read, (f, c) => files.set(f, c));
+    expect(after[0]).toMatchObject({ inSync: false, malformed: true, updated: false });
+    expect(files.get('AGENTS.md')).toBe(unterminated);
   });
 
   it('CLI --write/--check round-trips in a fixture project', () => {
