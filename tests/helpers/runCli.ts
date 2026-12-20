@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync, type SpawnSyncOptionsWithStringEncoding, type SpawnSyncReturns } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 
 // Cross-OS test runner (Sprint 1-4): never spawn node_modules/.bin/tsx|tsc
@@ -35,5 +36,9 @@ export function execTsc(args: string[], options: Options = {}): string {
   return execEntry(TSC_ENTRY, args, options);
 }
 export function runEsbuild(args: string[], options: Options = {}): SpawnSyncReturns<string> {
-  return spawnEntry(ESBUILD_ENTRY, args, options);
+  // esbuild's install script replaces bin/esbuild with the native binary
+  // on some installs (CI), leaving a JS shim on others; spawn accordingly.
+  const head = fs.readFileSync(ESBUILD_ENTRY).subarray(0, 2).toString('utf-8');
+  if (head === '#!') return spawnEntry(ESBUILD_ENTRY, args, options);
+  return spawnSync(ESBUILD_ENTRY, args, { encoding: 'utf-8', ...options });
 }
