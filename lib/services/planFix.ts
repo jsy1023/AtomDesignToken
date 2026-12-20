@@ -8,7 +8,13 @@
 // is left untouched and reported by re-validation, never guessed.
 
 import {
-  COMPONENT_SIZES,
+  componentPlanSizes,
+  componentSupportsComponentType,
+  componentSupportsVariable,
+  GENERIC_COMPONENT_TYPES,
+  LAYOUT_TOKEN_KEYS,
+  REQUEST_KEYS,
+  REQUEST_STRING_KEYS,
   resolveComponentAlias,
   resolveTokenAlias,
   validateCompositionRequest,
@@ -123,14 +129,21 @@ export function fixCompositionPlan(
     if (!isRecord(layout)) return;
     for (const [key, value] of Object.entries(layout)) {
       const keyPath = `${path}.${key}`;
-      if (key.endsWith('Token')) {
+      if (LAYOUT_TOKEN_KEYS.includes(key)) {
         layout[key] = fixToken(value, keyPath);
+      } else if (key.endsWith('Token')) {
+        // Codegen cannot emit this key, so it never reached a generated
+        // screen; removing it (reported) keeps the output identical.
+        delete layout[key];
+        fixes.push({ path: keyPath, code: 'layout-key-fixed', message: `removed unsupported layout token key "${key}" (only ${LAYOUT_TOKEN_KEYS.join('/')} reach generated screens)` });
       } else if (key in LAYOUT_ENUMS) {
         layout[key] = fixEnum(value, LAYOUT_ENUMS[key], keyPath, key);
       } else if (typeof value === 'string' && (value.startsWith('--') || value.startsWith('var(--'))) {
-        // gap: "--atom-space-4" -> gapToken: "--atom-space-4" (token ref, safe)
+        // gap: "--atom-space-4" -> gapToken: "--atom-space-4" (token ref, safe).
+        // Only for supported keys: margin -> marginToken would rename into
+        // a key validation now rejects and codegen drops.
         const tokenKey = `${key}Token`;
-        if (!(tokenKey in layout)) {
+        if (LAYOUT_TOKEN_KEYS.includes(tokenKey) && !(tokenKey in layout)) {
           layout[tokenKey] = fixToken(value, `${path}.${tokenKey}`);
           delete layout[key];
           fixes.push({ path: keyPath, code: 'layout-key-fixed', message: `layout "${key}" -> "${tokenKey}"` });
@@ -163,6 +176,11 @@ export function fixCompositionPlan(
       node.component = node.componentId;
       delete node.componentId;
       fixes.push({ path, code: 'component-key-fixed', message: '"componentId" -> "component"' });
+    } else if (node.component !== undefined && node.componentId !== undefined) {
+      // Validation rejects a componentId naming another component; the
+      // explicit "component" wins, so removing the alias is the safe fix.
+      delete node.componentId;
+      fixes.push({ path: `${path}.componentId`, code: 'component-key-fixed', message: 'removed "componentId" ("component" already names the component)' });
     }
     const component = resolveComponent(node.component, path);
     if (component && node.component !== component.id) node.component = component.id;
@@ -173,7 +191,13 @@ export function fixCompositionPlan(
         (node.props as Record<string, unknown>).children = node.text;
         delete node.text;
         fixes.push({ path, code: 'text-fixed', message: 'node "text" -> props.children' });
+      } else {
+        delete node.text;
+        fixes.push({ path: `${path}.text`, code: 'text-fixed', message: 'removed "text" (props.children already sets the label)' });
       }
+    } else if (node.text !== undefined) {
+      delete node.text;
+      fixes.push({ path: `${path}.text`, code: 'text-fixed', message: 'removed invalid "text" (must be a string)' });
     }
 
     if (component && isRecord(node.props)) {
@@ -190,11 +214,64 @@ export function fixCompositionPlan(
       }
       const p = node.props;
       if ('variant' in p) p.variant = fixEnum(p.variant, component.variants, `${path}.props.variant`, 'variant');
-      if ('variable' in p) p.variable = fixEnum(p.variable, component.variants, `${path}.props.variable`, 'variant');
-      if ('componentType' in p) p.componentType = fixEnum(p.componentType, component.types, `${path}.props.componentType`, 'type');
-      if ('type' in p) p.type = fixEnum(p.type, component.types, `${path}.props.type`, 'type');
-      if ('status' in p) p.status = fixEnum(p.status, component.statuses, `${path}.props.status`, 'status');
-      if ('size' in p && COMPONENT_SIZES[component.id]) p.size = fixEnum(p.size, COMPONENT_SIZES[component.id], `${path}.props.size`, 'size');
+      if ('variable' in p && !componentSupportsVariable(component) && !('variant' in p)) {
+        // No variable prop on this component: the design axis is variant,
+        // and the value already names a variant, so renaming is safe.
+        p.variant = fixEnum(p.variable, component.variants, `${path}.props.variable`, 'variant');
+        delete p.variable;
+        fixes.push({ path: `${path}.props.variable`, code: 'prop-fixed', message: 'prop "variable" -> "variant"' });
+      } else if ('variable' in p) {
+        p.variable = fixEnum(p.variable, component.variants, `${path}.props.variable`, 'variant');
+      }
+      // Unsupported/generic componentType carries no design intent (React
+      // codegen dropped it, HTML emitted a dead class), so removing it is
+      // the safe fix; a real type value is enum-fixed as before.
+      for (const key of ['componentType', 'type'] as const) {
+        if (!(key in p)) continue;
+        if (!componentSupportsComponentType(component)
+          || (typeof p[key] === 'string' && GENERIC_COMPONENT_TYPES.has(p[key] as string))) {
+          delete p[key];
+          fixes.push({ path: `${path}.props.${key}`, code: 'prop-fixed', message: `removed unsupported prop "${key}"` });
+        } else {
+          p[key] = fixEnum(p[key], component.types, `${path}.props.${key}`, 'type');
+        }
+      }
+      // `type`/`componentType` and `variable`/`variant` are one design
+      // axis each; validation rejects conflicting values, and the
+      // canonical spelling wins, so removing the alias is the safe fix —
+      // but only where the alias spelling is itself supported. An
+      // unsupported `variable` next to `variant` (e.g. tabs) stays an
+      // error: which value the author meant is a guess (planAxisSupport).
+      const aliasSupported = {
+        type: componentSupportsComponentType(component),
+        variable: componentSupportsVariable(component),
+      };
+      for (const [alias, canonical] of [['type', 'componentType'], ['variable', 'variant']] as const) {
+        if (alias in p && canonical in p && aliasSupported[alias]) {
+          delete p[alias];
+          fixes.push({ path: `${path}.props.${alias}`, code: 'prop-fixed', message: `removed "${alias}" ("${canonical}" already sets the design axis)` });
+        }
+      }
+      // Same safe removal for the other unsupported axes: validation
+      // rejects status/size where the component has no such prop and
+      // tells the author to remove them, so --fix removing them carries
+      // no design intent (React codegen dropped them anyway).
+      if ('status' in p) {
+        if (!component.statuses || component.statuses.length === 0) {
+          delete p.status;
+          fixes.push({ path: `${path}.props.status`, code: 'prop-fixed', message: 'removed unsupported prop "status"' });
+        } else {
+          p.status = fixEnum(p.status, component.statuses, `${path}.props.status`, 'status');
+        }
+      }
+      if ('size' in p) {
+        if (!componentPlanSizes(component)) {
+          delete p.size;
+          fixes.push({ path: `${path}.props.size`, code: 'prop-fixed', message: 'removed unsupported prop "size"' });
+        } else {
+          p.size = fixEnum(p.size, componentPlanSizes(component), `${path}.props.size`, 'size');
+        }
+      }
       for (const [key, value] of Object.entries(p)) {
         if (typeof value === 'string' && (value.startsWith('--') || value.startsWith('var(--'))) {
           p[key] = fixToken(value, `${path}.props.${key}`);
@@ -227,6 +304,37 @@ export function fixCompositionPlan(
 
   if (isRecord(clone)) {
     if (isRecord(clone.root)) {
+      // Top-level keys validation now rejects: rename a uniquely-near typo
+      // (descripton -> description), otherwise remove and report — the
+      // normalized plan dropped them silently before.
+      for (const key of Object.keys(clone)) {
+        if (REQUEST_KEYS.includes(key)) continue;
+        const near = uniqueNearest(key, REQUEST_KEYS);
+        if (near && !(near in clone)) {
+          clone[near] = clone[key];
+          delete clone[key];
+          fixes.push({ path: key, code: 'request-key-fixed', message: `request key "${key}" -> "${near}"` });
+        } else {
+          delete clone[key];
+          fixes.push({ path: key, code: 'request-key-fixed', message: `removed unknown request key "${key}"` });
+        }
+      }
+      for (const key of REQUEST_STRING_KEYS) {
+        const value = clone[key];
+        if (value !== undefined && (typeof value !== 'string' || !value.trim())) {
+          delete clone[key];
+          fixes.push({ path: key, code: 'request-key-fixed', message: `removed invalid "${key}" (must be a non-empty string)` });
+        }
+      }
+      if (typeof clone.title === 'string') {
+        if (clone.name === undefined) {
+          clone.name = clone.title;
+          fixes.push({ path: 'title', code: 'request-key-fixed', message: 'request key "title" -> "name"' });
+        } else {
+          fixes.push({ path: 'title', code: 'request-key-fixed', message: 'removed "title" ("name" already sets the plan name)' });
+        }
+        delete clone.title;
+      }
       fixLayout(clone.layout, 'layout');
       if (Array.isArray(clone.tokenRefs)) {
         clone.tokenRefs = clone.tokenRefs.map((ref, i) => fixToken(ref, `tokenRefs[${i}]`));

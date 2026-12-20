@@ -2,6 +2,11 @@ import React, { ElementType } from 'react';
 
 export interface LayoutProps extends React.HTMLAttributes<HTMLDivElement> {
   as?: ElementType;
+  /** Registered variant (manifest): dense/spacious set shell density. Omit for the default shell. */
+  variant?: 'balanced' | 'dense' | 'spacious';
+  /** Registered type (manifest): stack direction, 3-column grid, or
+   * app shell (header/content/footer rows). Omit for the plain shell. */
+  componentType?: 'stack-vertical' | 'stack-horizontal' | 'grid-3col' | 'app-shell';
   children?: React.ReactNode;
 }
 
@@ -177,8 +182,8 @@ export const Section = React.forwardRef<HTMLElement, SectionProps>(({
 });
 
 const LayoutRoot = React.forwardRef<HTMLElement, LayoutProps>(
-  ({ as: Component = 'div', className = '', children, ...props }, ref) => (
-    <Component ref={ref} className={`atom-layout ${className}`.trim()} {...props}>
+  ({ as: Component = 'div', variant, componentType, className = '', children, ...props }, ref) => (
+    <Component ref={ref} data-type={componentType} className={`atom-layout${variant ? ` atom-layout--${variant}` : ''}${componentType ? ` atom-layout--${componentType}` : ''} ${className}`.trim()} {...props}>
       {children}
     </Component>
   ),

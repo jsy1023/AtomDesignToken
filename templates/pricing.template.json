@@ -13,14 +13,12 @@
                 "component": "breadcrumb",
                 "props": {
                     "children": "홈 / 요금제",
-                    "componentType": "default-type",
                     "variant": "default"
                 }
             },
             {
                 "component": "toggle-group",
                 "props": {
-                    "componentType": "default-type",
                     "variant": "default",
                     "label": "결제 주기",
                     "options": "monthly:월간, yearly:연간",

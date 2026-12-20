@@ -26,6 +26,21 @@ describe('documented font variables exist in shipped token CSS', () => {
     }
   });
 
+  it('typography stage and copy snippets present the whole scale', () => {
+    // Title 3 was in the SSOT scale and propsSpec but missing from the
+    // live stage and both copy snippets, so users never saw the card-title
+    // step and tokens --cleanup reported --atom-font-title-3 truly unused.
+    const scale = [...defined].filter((name) => /^--atom-font-(display|title-\d|body-\d)$/.test(name));
+    expect(scale.length).toBeGreaterThanOrEqual(6);
+    const stage = read('components/docs/ComponentInteractiveStage.tsx');
+    const data = read('lib/data/components.ts');
+    for (const name of scale) {
+      expect(stage, `stage presents ${name}`).toContain(`font: 'var(${name})'`);
+      expect(data, `html snippet presents ${name}`).toContain(`font: var(${name})`);
+      expect(data, `react snippet presents ${name}`).toContain(`font: 'var(${name})'`);
+    }
+  });
+
   it('typography docs name only scale variables that exist', () => {
     for (const rel of ['lib/data/components.ts', 'components/docs/ComponentInteractiveStage.tsx', 'lib/data/libraryGuideData.ts']) {
       const text = read(rel);

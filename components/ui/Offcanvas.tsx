@@ -10,6 +10,8 @@ import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 
 export type OffcanvasPlacement = 'left' | 'right' | 'top' | 'bottom';
 export type OffcanvasSize = 'sm' | 'md' | 'lg' | 'full';
+/** Registered variants (manifest): each implies a placement unless `placement` is set explicitly. */
+export type OffcanvasVariant = 'right-drawer' | 'left-nav' | 'bottom-sheet' | 'settings-panel';
 
 export interface OffcanvasProps extends DataAttrs {
   /** Controlled open state. Omit for uncontrolled mode (see trigger/defaultIsOpen). */
@@ -24,6 +26,8 @@ export interface OffcanvasProps extends DataAttrs {
   /** Accessible name when no title is shown. */
   'aria-label'?: string;
   placement?: OffcanvasPlacement;
+  /** Registered variant (manifest): right-drawer/settings-panel slide from the right, left-nav from the left, bottom-sheet from the bottom. */
+  variant?: OffcanvasVariant;
   size?: OffcanvasSize;
   showCloseButton?: boolean;
   closeOnBackdrop?: boolean;
@@ -51,7 +55,8 @@ export const Offcanvas = React.forwardRef<HTMLDivElement, OffcanvasProps>(functi
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   'aria-describedby': ariaDescribedBy,
-  placement = 'right',
+  placement: placementProp,
+  variant,
   size = 'md',
   showCloseButton = true,
   closeOnBackdrop = true,
@@ -78,6 +83,8 @@ export const Offcanvas = React.forwardRef<HTMLDivElement, OffcanvasProps>(functi
     if (!next) onClose?.();
   };
   const close = () => setOpen(false);
+  const placement: OffcanvasPlacement = placementProp
+    ?? (variant === 'left-nav' ? 'left' : variant === 'bottom-sheet' ? 'bottom' : 'right');
   // Inline previews are not modal: no focus trap, scroll lock, or Escape.
   useDialogFocus(panelRef, isOpen && !inline, close, closeOnEscape);
   // The panel doubles as the focus-trap node, so the forwarded ref
@@ -131,7 +138,7 @@ export const Offcanvas = React.forwardRef<HTMLDivElement, OffcanvasProps>(functi
       <div
         ref={forwardedRef}
         {...pickDataAttrs(rest)}
-        className={`atom-u-w-full atom-u-max-w-md atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden atom-u-flex atom-u-flex-col atom-u-transition-all ${className}`}
+        className={`atom-offcanvas${variant ? ` atom-offcanvas--${variant}` : ''} atom-u-w-full atom-u-max-w-md atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-overflow-hidden atom-u-flex atom-u-flex-col atom-u-transition-all ${className}`}
         style={style}
         data-component="offcanvas"
         data-type={componentType}
@@ -210,7 +217,7 @@ export const Offcanvas = React.forwardRef<HTMLDivElement, OffcanvasProps>(functi
         aria-label={title || ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).dialog)}
         aria-describedby={[ariaDescribedBy, description ? descriptionId : undefined].filter(Boolean).join(' ') || undefined}
         tabIndex={-1}
-        className={`atom-offcanvas-panel atom-u-fixed atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-bg-bg-primary atom-u-border-border-subtle atom-u-overflow-hidden ${placementClasses[placement]} ${sizeClasses[placement][size]} ${className}`}
+        className={`atom-offcanvas atom-offcanvas-panel${variant ? ` atom-offcanvas--${variant}` : ''} atom-u-fixed atom-u-z-50 atom-u-flex atom-u-flex-col atom-u-bg-bg-primary atom-u-border-border-subtle atom-u-overflow-hidden ${placementClasses[placement]} ${sizeClasses[placement][size]} ${className}`}
         style={style}
         data-component="offcanvas"
         data-type={componentType}

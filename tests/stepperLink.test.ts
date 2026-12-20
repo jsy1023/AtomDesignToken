@@ -86,7 +86,8 @@ describe('Stepper step links', () => {
     );
     expect(report.errors).toEqual([]);
     const html = planToHtmlCode(validated!, manifest);
-    expect(html).toContain('<a href="/cart">장바구니</a>');
+    expect(html).toContain('<a class="atom-stepper-link" href="/cart">');
+    expect(html).toContain('<span class="atom-stepper-label">장바구니</span>');
     expect(html).not.toContain('href="/pay"');
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain('완료');

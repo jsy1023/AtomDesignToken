@@ -61,7 +61,8 @@
     "atom.uxPattern.md",
     "tailwind.config.ts",
     "atom.manifest.json",
-    "templates"
+    "templates",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "dev": "next dev",
@@ -78,9 +79,9 @@
     "lint:design": "impeccable detect app components css",
     "lint:components": "node scripts/lint-components.cjs",
     "lint:i18n": "node scripts/lint-i18n.cjs",
-    "refactor": "tsx src/cli.ts refactor",
-    "refactor:check": "tsx src/cli.ts refactor --check",
-    "refactor:fix": "tsx src/cli.ts refactor --fix",
+    "refactor": "tsx src/cli.ts refactor app components css lib",
+    "refactor:check": "tsx src/cli.ts refactor app components css lib --check",
+    "refactor:fix": "tsx src/cli.ts refactor app components css lib --fix",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test e2e/all-pages-clean.spec.ts",

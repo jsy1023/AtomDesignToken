@@ -92,12 +92,12 @@ describe('disabled items/options in components and plans', () => {
       { component: 'command-palette', props: { items: 'new:새 문서, disabled:open:열기' } },
     ]);
     expect(html).toContain('<option value="ja" disabled>일본어</option>');
-    expect(html).toMatch(/<input type="radio" name="lang" value="ja" disabled \/>/);
-    expect(html).toMatch(/<button type="button" aria-pressed="false" data-value="grid" disabled>격자<\/button>/);
-    expect(html).toMatch(/<button type="button" data-value="del" disabled>삭제<\/button>/);
-    expect(html).toMatch(/<li role="option" data-value="open" aria-disabled="true">열기<\/li>/);
+    expect(html).toMatch(/<input class="atom-radio" type="radio" name="lang" value="ja" disabled \/>/);
+    expect(html).toMatch(/<button type="button" class="atom-toggle-group-item" aria-pressed="false" data-value="grid" disabled>격자<\/button>/);
+    expect(html).toMatch(/<button type="button" class="atom-dropdown-item" data-value="del" disabled>삭제<\/button>/);
+    expect(html).toMatch(/<li role="option" data-value="open" aria-disabled="true"><button type="button" class="atom-command-palette-item" disabled>열기<\/button><\/li>/);
     // Bottom-nav disabled item is not a link.
-    expect(html).toMatch(/<li><span data-value="search" aria-disabled="true">검색<\/span><\/li>/);
+    expect(html).toMatch(/<span class="atom-bottom-nav-item" data-value="search" aria-disabled="true"><span class="atom-bottom-nav-label">검색<\/span><\/span>/);
   });
 
   it('breadcrumb rejects the disabled marker instead of silently dropping it', () => {

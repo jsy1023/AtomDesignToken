@@ -50,9 +50,9 @@ describe('disabled tabs in plans', () => {
     const { plan, report } = planOf('disabled:전체 / 진행 중 / disabled:완료');
     expect(report.ok, JSON.stringify(report.errors)).toBe(true);
     const html = planToHtmlCode(plan!, manifest);
-    expect(html).toMatch(/<button type="button" role="tab" aria-selected="false" disabled>전체<\/button>/);
-    expect(html).toMatch(/<button type="button" role="tab" aria-selected="true">진행 중<\/button>/);
-    expect(html).toMatch(/<button type="button" role="tab" aria-selected="false" disabled>완료<\/button>/);
+    expect(html).toMatch(/<button class="atom-tabs-trigger atom-tabs-trigger-inactive" type="button" role="tab" aria-selected="false" disabled>전체<\/button>/);
+    expect(html).toMatch(/<button class="atom-tabs-trigger atom-tabs-trigger-active" type="button" role="tab" aria-selected="true">진행 중<\/button>/);
+    expect(html).toMatch(/<button class="atom-tabs-trigger atom-tabs-trigger-inactive" type="button" role="tab" aria-selected="false" disabled>완료<\/button>/);
   });
 
   it('validation rejects an empty disabled label and an all-disabled tablist', () => {

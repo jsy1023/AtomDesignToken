@@ -10,10 +10,12 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
    * selected: dash instead of check, aria-checked="mixed". Native
    * indeterminate is a DOM property only, set here via ref. */
   indeterminate?: boolean;
+  /** Registered variant (manifest): rounded = fully round box. Omit for the default look. */
+  variant?: 'default' | 'rounded';
 }
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
-  ({ label, description, error, helperText, indeterminate, className = '', id, disabled, checked, onChange, required, readOnly, onClick, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+  ({ label, description, error, helperText, indeterminate, variant, className = '', id, disabled, checked, onChange, required, readOnly, onClick, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     const generatedId = React.useId();
     const checkboxId = id || generatedId;
     const descriptionId = description ? `${checkboxId}-description` : undefined;
@@ -50,7 +52,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             data-component="checkbox"
-            className={["atom-checkbox", className].filter(Boolean).join(" ")}
+            className={["atom-checkbox", variant ? `atom-checkbox--${variant}` : "", className].filter(Boolean).join(" ")}
             {...props}
           />
           <svg

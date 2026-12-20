@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { args, command, targetName, unknownNameError } from './commands/context';
-import { KNOWN_COMMANDS, flagsAreValid, showCommandHelp, showHelp, showVersion } from './commands/help';
+import { KNOWN_COMMANDS, flagsAreValid, helpArgsAreValid, showCommandHelp, showHelp, showVersion } from './commands/help';
 import { handleAdd, handleList } from './commands/add';
 import { handleBundle } from './commands/bundle';
 import { handleCheck, handleDev } from './commands/check';
@@ -25,7 +25,10 @@ const wantsSubcommandHelp =
   command !== '-h' &&
   command !== '--help' &&
   args.slice(1).some((a) => a === '-h' || a === '--help');
-if (wantsSubcommandHelp) {
+if (wantsSubcommandHelp && !helpArgsAreValid()) {
+  // Invalid argument next to --help: error already printed, exit code 2,
+  // nothing ran. Help must not launder it into a silent exit 0.
+} else if (wantsSubcommandHelp) {
   const sub = args[1] && !args[1].startsWith('-') ? ` ${args[1]}` : '';
   if (!showCommandHelp(`${command}${sub}`)) {
     if (KNOWN_COMMANDS.includes(command)) showHelp();

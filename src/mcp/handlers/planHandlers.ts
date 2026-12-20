@@ -4,6 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import { auditTokenUsage } from '../../../lib/services/tokenAudit';
+import { buildTokenCleanupReport, collectTokenCleanupSources } from '../../../lib/services/tokenCleanup';
 import { auditTokenContrast } from '../../../lib/services/tokenContrast';
 import { fixCompositionPlan } from '../../../lib/services/planFix';
 import { PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../../lib/services/planCodegen';
@@ -85,6 +86,9 @@ export const planHandlers: Record<string, ToolHandler> = {
       : { scannedFiles: 0, totalMatches: 0, fixedFiles: 0, matches: [] };
     const contrast = auditTokenContrast(project.tokens);
     const tokenAudit = auditTokenUsage(project.manifest);
+    // Binding-unused alone would invite deleting live source-referenced
+    // tokens; split out source-used/foundation/truly-unused for agents.
+    const cleanup = buildTokenCleanupReport(project.manifest, collectTokenCleanupSources(project.cwd));
     const drift = manifestDrift(project);
     return {
       targetDir: path.relative(project.cwd, scanRoot) || '.',
@@ -101,6 +105,9 @@ export const planHandlers: Record<string, ToolHandler> = {
         totalTokens: tokenAudit.totalTokens,
         usedCount: tokenAudit.usedTokens.length,
         unusedTokens: tokenAudit.unusedTokens,
+        sourceUsedTokens: cleanup.entries.filter((e) => e.classification === 'source-used').map((e) => e.token),
+        foundationTokens: cleanup.entries.filter((e) => e.classification === 'palette-foundation').map((e) => e.token),
+        trulyUnusedTokens: cleanup.trulyUnused,
       },
       manifestDrift: drift,
     };

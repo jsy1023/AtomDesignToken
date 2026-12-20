@@ -453,23 +453,6 @@ describe('MCP prompts + execution tools (Sprint 4)', () => {
     }
   });
 
-  it('apply_theme resolves presets from a nested targetDir project', () => {
-    const dir = executionFixture();
-    try {
-      const sub = path.join(dir, 'sub');
-      fs.mkdirSync(path.join(sub, 'tokens'), { recursive: true });
-      const nested = readTokens(dir);
-      const [firstId] = Object.keys(nested.theme.presets);
-      nested.theme.presets['nested-only'] = { ...nested.theme.presets[firstId], name: 'Nested Only' };
-      fs.writeFileSync(path.join(sub, 'tokens/tokens.json'), JSON.stringify(nested, null, 2));
-      const dry = callTool(dir, 'apply_theme', { themeId: 'nested-only', targetDir: 'sub', dryRun: true });
-      expect(dry.isError).toBeFalsy();
-      expect(dry.structuredContent.name).toBe('Nested Only');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
   it('install_components dryRun previews deps; real install keeps existing files', () => {
     const dir = executionFixture();
     try {

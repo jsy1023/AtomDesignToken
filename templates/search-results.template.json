@@ -25,14 +25,12 @@
                 "component": "tabs",
                 "props": {
                     "children": "전체 / 문서 / 컴포넌트 / 템플릿",
-                    "componentType": "default-type",
                     "variant": "pills"
                 }
             },
             {
                 "component": "select",
                 "props": {
-                    "componentType": "default-type",
                     "variant": "default",
                     "label": "정렬",
                     "placeholder": "정렬 기준",
@@ -139,7 +137,6 @@
             {
                 "component": "pagination",
                 "props": {
-                    "componentType": "default-type",
                     "variant": "default",
                     "totalPages": 5,
                     "currentPage": 1

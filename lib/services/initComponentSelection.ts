@@ -174,6 +174,12 @@ export function parseInitSelectionFlags(args: string[]): ParsedInitSelectionFlag
     const components = value('--components');
     if (components !== undefined) {
       const ids = components.split(',').map((s) => s.trim()).filter(Boolean);
+      // `--components=,,,` passed the empty-value flag check yet named
+      // nothing, so init installed no components and exited 0.
+      if (ids.length === 0) {
+        out.error = 'Flag "--components" needs at least one component id: --components=button,card (npx atomsystem list)';
+        continue;
+      }
       // Same name resolution as `add`/plans: dialog -> modal,
       // sidemenu -> sidebar, BottomNav -> bottom-nav. Genuinely
       // unknown names are still reported, never guessed.
@@ -181,6 +187,12 @@ export function parseInitSelectionFlags(args: string[]): ParsedInitSelectionFlag
       out.components = [...new Set(resolved.filter((id): id is string => Boolean(id)))];
       out.unknown.push(...ids.filter((_, i) => !resolved[i]));
     }
+  }
+  // Both selectors given: resolution silently dropped the preset, so
+  // `init --preset=all --components=button` installed one component
+  // while looking like the full preset was applied.
+  if (!out.error && out.preset && out.components) {
+    out.error = 'Conflicting flags for "init": --preset and --components — use only one selector.';
   }
   return out;
 }

@@ -98,7 +98,7 @@ describe('TabsTrigger links', () => {
     expect(react).toContain('<TabsTrigger value="tab-2">보안</TabsTrigger>');
     const { plan: validatedHtml } = validateCompositionRequest(plan('프로필[/settings/profile] / disabled:결제[/billing]'), manifest);
     const html = planToHtmlCode(validatedHtml!, manifest);
-    expect(html).toContain('<a role="tab" aria-selected="true" href="/settings/profile">프로필</a>');
+    expect(html).toContain('<a class="atom-tabs-trigger atom-tabs-trigger-active" role="tab" aria-selected="true" href="/settings/profile">프로필</a>');
     expect(html).not.toContain('href="/billing"');
     expect(html).toContain('aria-disabled="true"');
   });

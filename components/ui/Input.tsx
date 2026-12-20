@@ -17,6 +17,8 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   error?: string;
   helperText?: string;
   variable?: string;
+  /** Registered variant (manifest): pill-search is the filled pill search field. Wins over `variable` for the variant class. */
+  variant?: 'standard' | 'pill-search';
   status?: ComponentInteractiveStatus;
   componentType?: string;
   leftIcon?: React.ReactNode;
@@ -47,7 +49,7 @@ const COUNTER_TYPES = new Set([
 ]);
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, variable = 'standard', status = 'default', componentType, leftIcon, rightIcon, clearable = false, passwordToggle = false, onClear, locale = 'ko', className = '', id, type = 'text', value, defaultValue, onChange, disabled, required, readOnly, maxLength, style, form, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+  ({ label, error, helperText, variable = 'standard', variant, status = 'default', componentType, leftIcon, rightIcon, clearable = false, passwordToggle = false, onClear, locale = 'ko', className = '', id, type = 'text', value, defaultValue, onChange, disabled, required, readOnly, maxLength, style, form, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     // Unconditional: a conditional useId changes the hook count when the
     // id prop appears/disappears between renders and React unmounts the form.
     const generatedId = React.useId();
@@ -160,7 +162,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               ...(computedPaddingInlineEnd ? { paddingInlineEnd: computedPaddingInlineEnd } : {}),
               ...style,
             }}
-            className={`atom-input ${error ? 'atom-input-error' : ''} atom-input--${variable} ${statusClass} ${className}`}
+            className={`atom-input ${error ? 'atom-input-error' : ''} atom-input--${variant ?? variable}${componentType ? ` atom-input--${componentType}` : ''} ${statusClass} ${className}`}
             {...props}
           />
           {rightIcon && (

@@ -14,7 +14,11 @@ import { buildComponentTokenUsage } from '../../lib/services/componentTokenUsage
 import { EXAMPLE_COMPOSITION_PLAN } from '../../packages/figma-plugin/src/compositionPlan';
 import { aiInstructionsStatus } from '../../lib/services/aiInstructions';
 import { buildComponentPreviewList } from '../../lib/services/studioPreviews';
-import { parseTokenSearchQuery, searchStudioTokens } from '../../lib/services/studioTokenSearch';
+import {
+  parseTokenSearchQuery,
+  searchStudioTokens,
+  TokenSearchQueryError,
+} from '../../lib/services/studioTokenSearch';
 import { buildStudioGatewayStatus } from '../studioGateway';
 import {
   formatJudgmentLines,
@@ -97,7 +101,10 @@ export function handleStudioReadRoutes(
       const result = searchStudioTokens(ssot, manifest, parseTokenSearchQuery(url.searchParams));
       sendJson(res, 200, { success: true, ...result, manifestContentHash: manifest.contentHash });
     } catch (err: unknown) {
-      sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
+      // A malformed filter is the caller's error (400), not a server
+      // fault; it must not fall back to an unfiltered 200 either.
+      const status = err instanceof TokenSearchQueryError ? 400 : 500;
+      sendJson(res, status, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
     }
     return true;
   }
@@ -151,11 +158,17 @@ export function handleStudioReadRoutes(
   // reaches GET reads and plan validation).
   if (url.pathname === '/api/studio/feedback' && req.method === 'GET') {
     try {
-      const rawThreshold = Number(url.searchParams.get('threshold'));
-      const threshold =
-        Number.isFinite(rawThreshold) && rawThreshold > 0
-          ? Math.max(1, Math.floor(rawThreshold))
-          : undefined;
+      // Same silent-fallback trap as the token filters: threshold=abc
+      // or 1.5 used to quietly become the default/floored value.
+      const rawThreshold = url.searchParams.get('threshold');
+      if (rawThreshold !== null && !/^[1-9]\d*$/.test(rawThreshold.trim())) {
+        sendJson(res, 400, {
+          success: false,
+          error: `"threshold" must be an integer of 1 or more, got "${rawThreshold}".`,
+        });
+        return true;
+      }
+      const threshold = rawThreshold === null ? undefined : Number(rawThreshold);
       const log = readJudgmentLog(cwd);
       const report = summarizeJudgments(log.judgments, { threshold });
       sendJson(res, 200, {

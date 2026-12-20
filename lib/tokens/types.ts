@@ -117,6 +117,7 @@ export interface ThemeTokenTree {
     success: SemanticStatusGroupNode;
     danger: SemanticStatusGroupNode;
     warning: SemanticStatusGroupNode;
+    info: SemanticStatusGroupNode;
     surface?: Record<string, TokenLeaf<string>>;
     text?: Record<string, TokenLeaf<string>>;
     border?: Record<string, TokenLeaf<string>>;

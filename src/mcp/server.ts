@@ -98,10 +98,21 @@ export class McpServer {
           if (typeof name !== 'string' || !name) {
             return rpcError(id, JSON_RPC_ERRORS.invalidParams, 'tools/call requires a tool "name".');
           }
-          const args =
-            params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-              ? (params.arguments as Record<string, unknown>)
-              : {};
+          // A non-object "arguments" used to be coerced to {}, silently
+          // dropping the caller's intent (e.g. run_doctor "fix" ran a
+          // read-only check and reported success).
+          if (
+            params.arguments !== undefined &&
+            (typeof params.arguments !== 'object' ||
+              params.arguments === null ||
+              Array.isArray(params.arguments))
+          ) {
+            return rpcResult(
+              id,
+              toolResult({ error: 'tools/call "arguments" must be an object.' }, true),
+            );
+          }
+          const args = (params.arguments ?? {}) as Record<string, unknown>;
           try {
             const { payload, isError } = callMcpTool(this.cwd, name, args);
             return rpcResult(id, toolResult(payload, isError));
@@ -119,10 +130,19 @@ export class McpServer {
           if (typeof name !== 'string' || !name) {
             return rpcError(id, JSON_RPC_ERRORS.invalidParams, 'prompts/get requires a prompt "name".');
           }
-          const promptArgs =
-            params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-              ? (params.arguments as Record<string, unknown>)
-              : {};
+          if (
+            params.arguments !== undefined &&
+            (typeof params.arguments !== 'object' ||
+              params.arguments === null ||
+              Array.isArray(params.arguments))
+          ) {
+            return rpcError(
+              id,
+              JSON_RPC_ERRORS.invalidParams,
+              'prompts/get "arguments" must be an object.',
+            );
+          }
+          const promptArgs = (params.arguments ?? {}) as Record<string, unknown>;
           try {
             // Live SSOT context, re-read per get like every tool call.
             const project = loadMcpProject(this.cwd);

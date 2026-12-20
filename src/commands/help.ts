@@ -2,7 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { INIT_PRESETS } from '../../lib/services/initComponentSelection';
-import { PKG_ROOT, args, command } from './context';
+import { PLAN_CODE_FORMATS } from '../../lib/services/planCodegen';
+import { AI_INSTRUCTION_TARGETS } from '../../lib/services/aiInstructions';
+import { RECIPES } from '../../lib/services/recipes';
+import { PKG_ROOT, args, command, unknownNameError } from './context';
 
 export const CORE_HELP = `
 AtomSystem CLI - Universal Design Token & Agentic UI System
@@ -33,7 +36,7 @@ All commands:
   init [--tailwind|--no-tailwind] [--preset=...] [--components=...] [--mcp] [--force] Initialize AI guidelines, tokens, specs, CSS, chosen components (existing files kept unless --force)
   add <name...> [--force]  Add a component or block directly to your project (existing files kept unless --force)
   list           List all available components and blocks
-  recipe [id] [--apply] [--json] [--force]  Purpose-first recipes (login, admin-list, settings, dashboard, mobile-list, mobile-detail); --apply installs components + template, keeping existing files unless --force
+  recipe [id] [--apply] [--json] [--force]  Purpose-first recipes (${RECIPES.map((r) => r.id).join(', ')}); --apply installs components + template, keeping existing files unless --force
   studio         Launch Local SSOT Web Studio GUI (alias: editor)
   mcp [--cwd=<path>]  Built-in MCP server (stdio JSON-RPC): components/tokens/recipes/plan tools, apply_theme/install_components/run_doctor execution tools (dryRun supported), workflow prompts, manifest/tokens/guidelines resources
   mcp --print-config  Print .mcp.json snippet (Cursor / Claude Code / Antigravity)
@@ -53,13 +56,13 @@ All commands:
   tokens --contrast     WCAG contrast audit; --contrast-options for primary candidates
   tokens --rename=<old>=<new>  Dry-run rename impact report
   tokens --export-figma Export Figma variables as W3C DTCG JSON (--out=<path>)
-  bundle         Component bundle sizes vs budget (--json, --budget=<bytes>)
+  bundle         Component bundle sizes vs budget (--json, --budget=<gzipKB>)
   release --check       Release readiness gates (--json); --migration=<from>..<to> guide
   feedback --report <file>  Judgment feedback proposals (--threshold=<n>, --json)
   sync           Auto-discover components/ui/*.tsx & recompile SSOT + manifest
-  schema         Print AI Component Submission JSON template (--prompt)
+  schema         Print AI Component Submission JSON template (--prompt [request...] prints an AI prompt naming the requested component)
   submit <file>  Register & scaffold an AI component spec (alias: register)
-  refactor       Scan & replace hardcoded colors/spacing with tokens (--fix; --suggest adds nearest-semantic-token Delta-E matches + raw HTML hints)
+  refactor       Scan & replace hardcoded colors/spacing with tokens (dry run previews --fix incl. nearest-semantic-token Delta-E matches + raw HTML hints; --check is the fixed-table CI gate, --check --suggest widens it)
   analyze        Analyze existing project (--import, --json, --prompt)
   skill install  Install AI Agent Skill and guidelines
   theme [id]     Switch theme preset (--list, --set=<id>, --cli)
@@ -89,6 +92,20 @@ export const KNOWN_COMMANDS = [
 ];
 
 /**
+ * Subcommands grouped under one verb. Running an unknown one already
+ * fails (`check bogus` exits 2), but help used to drop it silently:
+ * `help check bogus` printed the parent usage with exit 0, and the
+ * valid `help ci init` / `help skill install` were rejected as excess
+ * arguments because only check/dev were allowed a second word.
+ */
+export const GROUPED_SUBCOMMANDS: Record<string, string[]> = {
+  check: ['manifest', 'instructions', 'tokens', 'bundle', 'release', 'feedback'],
+  dev: ['sync', 'schema', 'submit', 'register', 'refactor', 'analyze', 'skill', 'theme', 'build:tokens', 'compile', 'list'],
+  ci: ['init'],
+  skill: ['install'],
+};
+
+/**
  * Flags each command actually reads. Anything else used to be silently
  * ignored with exit 0: `manifest --chek` wrote atom.manifest.json instead
  * of checking it, `init --no-tailwnd --yes` initialized with the opposite
@@ -116,7 +133,7 @@ export const COMMAND_FLAGS: Record<string, { bool: string[]; eq: string[]; space
   release: { bool: ['--check', '--json'], eq: ['--migration', '--out'], space: [] },
   feedback: { bool: ['--json'], eq: ['--threshold'], space: ['--report'] },
   instructions: { bool: ['--write', '--check'], eq: ['--target', '--manifest'], space: [] },
-  schema: { bool: ['--prompt'], eq: [], space: [] },
+  schema: { bool: ['--prompt'], eq: ['--prompt'], space: [] },
   'build:tokens': { bool: [], eq: [], space: [] },
   compile: { bool: [], eq: [], space: [] },
   refactor: { bool: ['--fix', '--check', '--suggest'], eq: [], space: [] },
@@ -155,7 +172,7 @@ export const COMMAND_POSITIONALS: Record<string, { max: number; usage: string }>
   release: { max: 0, usage: 'npx atomsystem release --check' },
   feedback: { max: 0, usage: 'npx atomsystem feedback --report <judgments.json>' },
   instructions: { max: 0, usage: 'npx atomsystem instructions [--write|--check]' },
-  schema: { max: 0, usage: 'npx atomsystem schema [--prompt]' },
+  schema: { max: Number.MAX_SAFE_INTEGER, usage: 'npx atomsystem schema [--prompt [request...]]' },
   'build:tokens': { max: 0, usage: 'npx atomsystem build:tokens' },
   compile: { max: 0, usage: 'npx atomsystem compile' },
   analyze: { max: 0, usage: 'npx atomsystem analyze [--import]' },
@@ -188,6 +205,24 @@ export function validateCommandPositionals(effectiveCommand: string, rest: strin
     return false;
   };
 
+  // `schema --prompt <request...>` names the component in the printed AI
+  // prompt; without --prompt the words would be silently dropped from the
+  // JSON template, and with --prompt=<request> they are ambiguous.
+  if (effectiveCommand === 'schema' && positionals.length > 0) {
+    if (rest.some((a) => a.startsWith('--prompt='))) {
+      return fail(
+        `Unexpected argument "${positionals[0]}" for "schema" with --prompt=<request>.`,
+        '사용법: npx atomsystem schema [--prompt [request...]]'
+      );
+    }
+    if (!rest.includes('--prompt')) {
+      return fail(
+        `Unexpected argument "${positionals[0]}" for "schema". Did you mean "--prompt ${positionals.join(' ')}"?`,
+        '사용법: npx atomsystem schema [--prompt [request...]]'
+      );
+    }
+    return true;
+  }
   if (effectiveCommand === 'plan') {
     const max = rest.includes('--diff') ? 2 : 1;
     if (positionals.length > max) {
@@ -212,7 +247,7 @@ export function validateCommandPositionals(effectiveCommand: string, rest: strin
       '사용법: npx atomsystem ci init'
     );
   }
-  if (effectiveCommand === 'help' && positionals.length === 2 && !['check', 'dev'].includes(positionals[0])) {
+  if (effectiveCommand === 'help' && positionals.length === 2 && !GROUPED_SUBCOMMANDS[positionals[0]]) {
     return fail(
       `Unexpected argument "${positionals[1]}" for "help ${positionals[0]}".`,
       '사용법: npx atomsystem help [command]'
@@ -241,18 +276,201 @@ export function validateCommandPositionals(effectiveCommand: string, rest: strin
   );
 }
 
+/**
+ * Numeric value flags and the range each handler can actually use.
+ * Without this, `studio --port=abc` crashed listen(NaN) with a raw stack,
+ * `init --port=4000abc` silently used 4000 (parseInt) after writing every
+ * file, `--port=0` bound a random port while printing localhost:0, and
+ * `feedback --threshold=abc` printed an empty report with exit 0
+ * (Math.max(1, NaN) is NaN, so no signal reached the threshold).
+ */
+const NUMERIC_FLAGS: Record<string, { min: number; max?: number; integer: boolean; example: string; describe: string }> = {
+  '--port': { min: 1, max: 65535, integer: true, example: '--port=4000', describe: '1~65535 사이의 정수' },
+  '--threshold': { min: 1, integer: true, example: '--threshold=2', describe: '1 이상의 정수' },
+  '--budget': { min: 0, integer: false, example: '--budget=50', describe: '0보다 큰 숫자(KB)' },
+};
+
+/**
+ * Enum value flags and the values each handler can actually use, keyed by
+ * command so same-named flags cannot collide. Without this, `init
+ * --preset=mobil --yes` printed "Unknown preset" with exit 2 yet still
+ * wrote every init file (the handler never stopped), `plan --check
+ * <file> --format=vuee` silently ignored the bad format (only --code
+ * checked it, after plan validation), and `init --preset` with no value
+ * silently fell through to the default selection. `theme --set=` is the
+ * open-registry sibling: an empty id fell through to launching the
+ * floating server instead of reporting the missing theme.
+ */
+const ENUM_FLAGS: Record<string, Record<string, string[]>> = {
+  init: { '--preset': INIT_PRESETS.map((p) => p.id) },
+  plan: { '--format': [...PLAN_CODE_FORMATS] },
+  instructions: { '--target': [...Object.keys(AI_INSTRUCTION_TARGETS), 'all'] },
+};
+
+/**
+ * Mode flags that select one mutually exclusive behavior per command.
+ * Handlers dispatch by if-chain order, so giving two silently dropped
+ * one — dangerously when the dropped one was the read-only mode:
+ * `plan --check --fix <file>` rewrote the plan, `refactor --check --fix`
+ * fixed files and bypassed the CI gate, `instructions --write --check`
+ * never wrote, and `init --tailwind --no-tailwind` recorded no-tailwind
+ * regardless of order. Aliases of one mode (--import/--write) count once.
+ */
+const CONFLICTING_FLAGS: Record<string, string[][]> = {
+  init: [['--tailwind', '--no-tailwind']],
+  plan: [['--check', '--code', '--figma', '--fix', '--diff']],
+  tokens: [['--audit', '--cleanup', '--contrast', '--contrast-options', '--export-figma', '--rename']],
+  instructions: [['--write', '--check']],
+  mcp: [['--print-config', '--write-config']],
+  theme: [['--list', '--cli', '--set']],
+  refactor: [['--fix', '--check']],
+  analyze: [['--json', '--prompt', '--import', '--write']],
+  release: [['--check', '--migration']],
+  recipe: [['--apply', '--json']],
+};
+const FLAG_ALIASES: Record<string, Record<string, string>> = {
+  analyze: { '--write': '--import' },
+};
+
+/**
+ * Flags only one mode branch of the handler reads. Used without that
+ * mode they were silently ignored with exit 0: `plan --check <file>
+ * --out=fixed.json` wrote no fixed plan, `tokens --audit
+ * --out=report.md` wrote no report, `release --out=guide.md` ran the
+ * readiness check instead of writing a guide, `recipe login --force`
+ * only printed the detail, and `theme --list --port=4011` never bound
+ * that port. `requiresAny` names the modes that read the flag;
+ * `forbids` names modes that never do (the flag is fine in the
+ * command's other modes, including its default).
+ */
+const MODE_ONLY_FLAGS: Record<string, Record<string, { requiresAny?: string[]; forbids?: string[]; forbidPositional?: boolean }>> = {
+  plan: {
+    '--out': { requiresAny: ['--fix'] },
+    '--synced': { requiresAny: ['--figma'] },
+    '--format': { requiresAny: ['--code'] },
+    '--manifest': { forbids: ['--diff'] },
+    '--json': { forbids: ['--code'] },
+  },
+  tokens: {
+    '--out': { requiresAny: ['--cleanup', '--export-figma'] },
+    '--manifest': { requiresAny: ['--audit', '--cleanup', '--rename'] },
+    '--json': { forbids: ['--export-figma'] },
+  },
+  release: {
+    '--out': { requiresAny: ['--migration'] },
+    '--json': { forbids: ['--migration'] },
+  },
+  recipe: {
+    '--force': { requiresAny: ['--apply'] },
+    '--overwrite': { requiresAny: ['--apply'] },
+  },
+  theme: {
+    '--port': { forbids: ['--list', '--cli', '--set'], forbidPositional: true },
+    '--no-open': { forbids: ['--list', '--cli', '--set'], forbidPositional: true },
+    // `theme bogus-id --list` listed themes with exit 0 (id never
+    // checked) and `theme ocean-blue --cli` applied the theme instead
+    // of opening the interactive picker --cli asks for.
+    '--list': { forbidPositional: true },
+    '--cli': { forbidPositional: true },
+  },
+};
+
 /** Returns false (and sets exit 2) when an argument is a flag the command does not read. */
 export function validateCommandFlags(effectiveCommand: string, rest: string[], displayCommand = effectiveCommand): boolean {
   const spec = COMMAND_FLAGS[effectiveCommand];
   if (!spec) return true;
+  for (const group of CONFLICTING_FLAGS[effectiveCommand] ?? []) {
+    const present = group.filter((flag) => rest.some((a) => a === flag || a.startsWith(`${flag}=`)));
+    const modes = new Set(present.map((flag) => FLAG_ALIASES[effectiveCommand]?.[flag] ?? flag));
+    if (modes.size > 1) {
+      console.error(`\n❌ Conflicting flags for "${displayCommand}": ${present.join(' ')} — use only one of ${group.join('|')}.`);
+      console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+      process.exitCode = 2;
+      return false;
+    }
+  }
   const known = [...new Set([...spec.bool, ...spec.eq, ...spec.space])];
+  const enumFlags = ENUM_FLAGS[effectiveCommand] ?? {};
+  const failEnum = (flag: string, raw: string) => {
+    const allowed = enumFlags[flag];
+    const near = nearestName(raw, allowed);
+    console.error(`\n❌ Flag "${flag}" needs one of ${allowed.join('|')}: ${flag}=${raw}${near ? ` Did you mean "${flag}=${near}"?` : ''}`);
+    console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+    process.exitCode = 2;
+    return false;
+  };
+  // Repeated value flags used to be first-wins (`--port=4000 --port=5000`
+  // silently bound 4000; handlers read them with find/indexOf). Bool flags
+  // stay idempotent, but a second value is a contradiction, not a repeat.
+  const seenValueFlags = new Set<string>();
+  const duplicateValueFlag = (flag: string): boolean => {
+    if (!seenValueFlags.has(flag)) { seenValueFlags.add(flag); return false; }
+    console.error(`\n❌ Flag "${flag}" was given more than once for "${displayCommand}" — use only one ${flag}=<value>.`);
+    console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+    process.exitCode = 2;
+    return true;
+  };
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i];
     if (!arg.startsWith('-')) continue;
     if (spec.bool.includes(arg)) continue;
-    if (spec.space.includes(arg)) { i++; continue; }
+    if (spec.space.includes(arg)) {
+      if (duplicateValueFlag(arg)) return false;
+      const raw = rest[i + 1];
+      if (enumFlags[arg]) {
+        if (raw === undefined || raw.startsWith('-') || !enumFlags[arg].includes(raw)) {
+          return failEnum(arg, raw === undefined || raw.startsWith('-') ? '' : raw);
+        }
+      } else if (raw === undefined || raw.startsWith('-') || raw.trim() === '') {
+        // `feedback --report --json` read "--json" as the report path and
+        // `init --components --yes` fell through to the default selection.
+        console.error(`\n❌ Flag "${arg}" needs a value: ${arg} <value>`);
+        console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+        process.exitCode = 2;
+        return false;
+      }
+      i++;
+      continue;
+    }
     const eqName = arg.includes('=') ? arg.slice(0, arg.indexOf('=')) : null;
-    if (eqName && (spec.eq.includes(eqName) || spec.space.includes(eqName))) continue;
+    if (eqName && (spec.eq.includes(eqName) || spec.space.includes(eqName))) {
+      if (duplicateValueFlag(eqName)) return false;
+      const numeric = NUMERIC_FLAGS[eqName];
+      if (numeric) {
+        const raw = arg.slice(arg.indexOf('=') + 1);
+        const value = Number(raw);
+        // Integer handlers parseInt the value, so only plain decimal
+        // digits are safe: Number('0x10') is 16 but parseInt reads 0,
+        // and Number('4e3') is 4000 but parseInt reads 4.
+        const valid = raw.trim() !== '' && Number.isFinite(value)
+          && (!numeric.integer || /^\d+$/.test(raw))
+          && (numeric.min === 0 ? value > 0 : value >= numeric.min)
+          && (numeric.max === undefined || value <= numeric.max);
+        if (!valid) {
+          console.error(`\n❌ Flag "${eqName}" needs ${numeric.describe}: ${arg} (예: ${numeric.example})`);
+          console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+          process.exitCode = 2;
+          return false;
+        }
+      }
+      const raw = arg.slice(arg.indexOf('=') + 1);
+      if (enumFlags[eqName] && !enumFlags[eqName].includes(raw)) {
+        return failEnum(eqName, raw);
+      }
+      if (raw.trim() === '') {
+        // Empty path/list values resolve to the cwd directory itself
+        // (path.resolve(cwd, '') === cwd): `ci init --cwd=` silently
+        // wrote into the current directory, `bundle --manifest=`
+        // reported the directory as an unreadable manifest, and
+        // `theme --set=` launched the floating server.
+        const hint = effectiveCommand === 'theme' && eqName === '--set' ? ' (npx atomsystem theme --list)' : '';
+        console.error(`\n❌ Flag "${eqName}" needs a value: ${eqName}=<value>${hint}`);
+        console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+        process.exitCode = 2;
+        return false;
+      }
+      continue;
+    }
     if (spec.eq.includes(arg)) {
       console.error(`\n❌ Flag "${arg}" needs its value attached: ${arg}=<value> (e.g. ${arg}=${arg === '--port' ? '4000' : '...'})`);
       console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
@@ -265,39 +483,77 @@ export function validateCommandFlags(effectiveCommand: string, rest: string[], d
     process.exitCode = 2;
     return false;
   }
+  const hasFlag = (flag: string) => rest.some((a) => a === flag || a.startsWith(`${flag}=`));
+  for (const [flag, rule] of Object.entries(MODE_ONLY_FLAGS[effectiveCommand] ?? {})) {
+    if (!hasFlag(flag)) continue;
+    const forbidden = (rule.forbids ?? []).filter(hasFlag);
+    const missing = rule.requiresAny && !rule.requiresAny.some(hasFlag);
+    const positional = rule.forbidPositional ? positionalArgs(effectiveCommand, rest)[0] : undefined;
+    if (!missing && forbidden.length === 0 && !positional) continue;
+    const need = rule.requiresAny
+      ? `only works with ${rule.requiresAny.join('|')}`
+      : `does not work with ${[...forbidden, ...(positional ? [`"${positional}"`] : [])].join(' ')}`;
+    console.error(`\n❌ Flag "${flag}" ${need} for "${displayCommand}" — it would be silently ignored.`);
+    console.error(`  ↳ Run "npx atomsystem ${displayCommand} --help" for usage.\n`);
+    process.exitCode = 2;
+    return false;
+  }
   return validateCommandPositionals(effectiveCommand, rest, displayCommand);
 }
 
 /** Resolve check/dev grouping so flags are checked against the real handler. */
-export function flagsAreValid(): boolean {
-  if (command === '-v' || command === '--version') {
-    return validateCommandFlags('version', args.slice(1), command);
+function validateArgs(cmd: string, argv: string[]): boolean {
+  if (cmd === '-v' || cmd === '--version') {
+    return validateCommandFlags('version', argv.slice(1), cmd);
   }
-  if (command === '-h' || command === '--help') {
+  if (cmd === '-h' || cmd === '--help') {
     // Only --all is read; `-h init` used to show full help and drop "init".
-    const extra = args.slice(1).find((a) => a !== '--all');
+    const extra = argv.slice(1).find((a) => a !== '--all');
     if (extra) {
-      console.error(`\n❌ Unexpected argument "${extra}" for "${command}".`);
+      console.error(`\n❌ Unexpected argument "${extra}" for "${cmd}".`);
       console.error('  ↳ 사용법: npx atomsystem help [command] [--all]\n');
       process.exitCode = 2;
       return false;
     }
     return true;
   }
-  if (command === 'check') {
-    const sub = args[1];
-    if (sub && ['manifest', 'instructions', 'tokens', 'bundle', 'release', 'feedback'].includes(sub)) {
-      return validateCommandFlags(sub, args.slice(2), `check ${sub}`);
+  if (cmd === 'check') {
+    const sub = argv[1];
+    if (sub && GROUPED_SUBCOMMANDS.check.includes(sub)) {
+      // `check instructions` implies --check (the handler pushes it), so
+      // `check instructions --write` is the --write/--check conflict, not
+      // a write that silently becomes a check.
+      const rest = argv.slice(2);
+      return validateCommandFlags(sub, sub === 'instructions' ? [...rest, '--check'] : rest, `check ${sub}`);
     }
     if (sub && !sub.startsWith('-')) return true; // handleCheck reports the unknown target
-    return validateCommandFlags('manifest', args.slice(1), 'check');
+    return validateCommandFlags('manifest', argv.slice(1), 'check');
   }
-  if (command === 'dev') {
-    const sub = args[1];
-    if (sub && COMMAND_FLAGS[sub]) return validateCommandFlags(sub, args.slice(2), `dev ${sub}`);
+  if (cmd === 'dev') {
+    const sub = argv[1];
+    if (sub && COMMAND_FLAGS[sub]) return validateCommandFlags(sub, argv.slice(2), `dev ${sub}`);
     return true; // handleDev reports the unknown/missing subcommand
   }
-  return validateCommandFlags(command, args.slice(1));
+  return validateCommandFlags(cmd, argv.slice(1));
+}
+
+export function flagsAreValid(): boolean {
+  return validateArgs(command, args);
+}
+
+/**
+ * `<command> ... --help` used to short-circuit before any validation, so
+ * help laundered invalid arguments into exit 0: `init bogus --help`,
+ * `init --bogus --help`, and `plan --check --fix x.json --help` printed
+ * usage and silently dropped the bad argument, while the same arguments
+ * without --help exit 2. Validate the remaining arguments exactly like
+ * execution would before showing help. Unknown commands keep their
+ * unknown-command error from the dispatch, so they pass here.
+ */
+export function helpArgsAreValid(): boolean {
+  if (!KNOWN_COMMANDS.includes(command)) return true;
+  const argv = [command, ...args.slice(1).filter((a) => a !== '-h' && a !== '--help')];
+  return validateArgs(command, argv);
 }
 
 /**
@@ -307,6 +563,13 @@ export function flagsAreValid(): boolean {
  * `add --help` reported an error instead of showing help.
  */
 export function showCommandHelp(target: string): boolean {
+  const [parent, sub] = target.split(' ');
+  const grouped = sub ? GROUPED_SUBCOMMANDS[parent] : undefined;
+  if (grouped && !grouped.includes(sub)) {
+    unknownNameError(parent === 'check' ? 'check target' : `${parent} command`, sub, grouped,
+      `사용법: npx atomsystem help ${parent} <${grouped.join('|')}>`);
+    return true;
+  }
   const lines = `${CORE_HELP}\n${ADVANCED_HELP}`.split('\n');
   const matches = (prefix: string) =>
     lines.filter((line) => line.startsWith(`  ${prefix}`) && /[\s|]/.test(line[2 + prefix.length] ?? ' '));

@@ -1,10 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { aiInstructionsStatus, refreshAiInstructions, renderAiInstructions, upsertAiInstructions } from './aiInstructions';
+import { AI_INSTRUCTION_TARGETS, aiInstructionsStatus, refreshAiInstructions, renderAiInstructions, upsertAiInstructions } from './aiInstructions';
 import { checkManifestDrift, readAtomManifest, writeAtomManifest } from './atomManifest';
 import { COMPONENT_DEPS, COMPONENT_MAP, siblingComponentImports, supportModuleImports } from './componentDeps';
 import { loadProjectRegistry } from './studioRegistryServer';
 import { auditTokenContrast } from './tokenContrast';
+import { isUnifiedTokensDocument } from '../tokens';
 
 /**
  * `atomsystem doctor [--fix] [--json] [--cwd=<path>]` self-diagnosis.
@@ -64,9 +65,50 @@ const GLOBAL_CSS_CANDIDATES = [
   'src/App.css', 'app/layout.css',
 ];
 
-function readText(cwd: string, rel: string): string | null {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+type PathShape = 'missing' | 'file' | 'directory' | 'other';
+
+function shapeOf(cwd: string, rel: string): PathShape {
   const abs = path.join(cwd, rel);
-  return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : null;
+  try {
+    fs.lstatSync(abs);
+  } catch {
+    return 'missing';
+  }
+  try {
+    const stat = fs.statSync(abs); // follows symlinks; broken links throw
+    return stat.isFile() ? 'file' : stat.isDirectory() ? 'directory' : 'other';
+  } catch {
+    return 'other';
+  }
+}
+
+/**
+ * Why `rel` cannot be read or written as a project file, or null when it
+ * can (missing or a regular file). doctor runs on already-broken
+ * projects: a directory at tokens/tokens.json or a regular file at
+ * tokens/ used to crash even the read-only checks with a raw
+ * EISDIR/ENOTDIR stack, and --fix crashed midway after earlier repairs.
+ * Shape-wrong paths are reported as unfixable, never overwritten.
+ */
+function blockedShape(cwd: string, rel: string): string | null {
+  const parts = rel.split('/');
+  for (let i = 1; i < parts.length; i += 1) {
+    const ancestor = parts.slice(0, i).join('/');
+    const shape = shapeOf(cwd, ancestor);
+    if (shape !== 'missing' && shape !== 'directory') {
+      return `${ancestor}가 디렉터리가 아님`;
+    }
+  }
+  const shape = shapeOf(cwd, rel);
+  return shape === 'missing' || shape === 'file' ? null : `${rel}가 일반 파일이 아님`;
+}
+
+function readText(cwd: string, rel: string): string | null {
+  return shapeOf(cwd, rel) === 'file' ? fs.readFileSync(path.join(cwd, rel), 'utf-8') : null;
 }
 
 function parseJsonc(text: string): unknown {
@@ -81,23 +123,49 @@ function parseJsonc(text: string): unknown {
 
 function checkTokensCss(cwd: string): DoctorCheck {
   const problems: string[] = [];
+  // A shape-wrong SSOT (`[]`, `{"tokens":"x"}`) parses fine but is not a
+  // token document; doctor used to pass it and --fix would not repair it
+  // (copyIfMissing), so every later command failed on a "healthy" project.
+  // Overwriting the user's SSOT is destructive, so it is never fixable.
+  let unfixableCount = 0;
+  const tokensBlocked = blockedShape(cwd, 'tokens/tokens.json');
   const tokensText = readText(cwd, 'tokens/tokens.json');
-  if (tokensText === null) problems.push('tokens/tokens.json 없음');
+  if (tokensBlocked) {
+    problems.push(`${tokensBlocked} (덮어쓰지 않음)`);
+    unfixableCount += 1;
+  } else if (tokensText === null) problems.push('tokens/tokens.json 없음');
   else {
-    try { JSON.parse(tokensText); } catch { problems.push('tokens/tokens.json JSON 파싱 실패'); }
+    try {
+      if (!isUnifiedTokensDocument(JSON.parse(tokensText))) {
+        problems.push('tokens/tokens.json이 토큰 문서 모양이 아님 (덮어쓰지 않음)');
+        unfixableCount += 1;
+      }
+    } catch {
+      problems.push('tokens/tokens.json JSON 파싱 실패 (덮어쓰지 않음)');
+      unfixableCount += 1;
+    }
   }
+  const cssBlocked = blockedShape(cwd, 'css/atom-ui.css');
   const cssText = readText(cwd, 'css/atom-ui.css');
-  if (cssText === null) problems.push('css/atom-ui.css 없음');
-  const globalCss = GLOBAL_CSS_CANDIDATES.filter((rel) => fs.existsSync(path.join(cwd, rel)));
+  if (cssBlocked) {
+    problems.push(`${cssBlocked} (덮어쓰지 않음)`);
+    unfixableCount += 1;
+  } else if (cssText === null) problems.push('css/atom-ui.css 없음');
+  const globalCss = GLOBAL_CSS_CANDIDATES.filter((rel) => shapeOf(cwd, rel) === 'file');
   const linked = globalCss.filter((rel) => (readText(cwd, rel) ?? '').includes('atom-ui.css'));
   if (cssText !== null && globalCss.length > 0 && linked.length === 0) {
     problems.push(`전역 CSS(${globalCss.join(', ')})에 atom-ui.css import 없음`);
   }
   if (problems.length > 0) {
+    // Fixable only when some problem is mechanical (missing file/link);
+    // a malformed SSOT alone must not invite a --fix that changes nothing.
+    const fixable = problems.length > unfixableCount;
     return {
-      id: 'tokens-css', label: '토큰 SSOT · CSS 링크', status: 'fail', fixable: true,
+      id: 'tokens-css', label: '토큰 SSOT · CSS 링크', status: 'fail', fixable,
       detail: problems.join(' · '),
-      hint: 'npx atomsystem doctor --fix (또는 init)',
+      hint: unfixableCount > 0
+        ? '위 경로를 복원하거나 고친 뒤 다시 점검 (자동으로 덮어쓰지 않음)'
+        : 'npx atomsystem doctor --fix (또는 init)',
     };
   }
   if (globalCss.length === 0) {
@@ -114,6 +182,14 @@ function checkTokensCss(cwd: string): DoctorCheck {
 }
 
 function checkTsconfigAlias(cwd: string): DoctorCheck {
+  const blocked = blockedShape(cwd, 'tsconfig.json');
+  if (blocked) {
+    return {
+      id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'fail', fixable: false,
+      detail: `${blocked} (덮어쓰지 않음)`,
+      hint: 'tsconfig.json 경로를 고친 뒤 다시 점검',
+    };
+  }
   const text = readText(cwd, 'tsconfig.json');
   if (text === null) {
     return {
@@ -122,9 +198,9 @@ function checkTsconfigAlias(cwd: string): DoctorCheck {
       hint: 'npx atomsystem doctor --fix',
     };
   }
-  let parsed: { compilerOptions?: { paths?: Record<string, unknown> } };
+  let parsed: unknown;
   try {
-    parsed = parseJsonc(text) as typeof parsed;
+    parsed = parseJsonc(text);
   } catch {
     return {
       id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'fail', fixable: false,
@@ -132,7 +208,20 @@ function checkTsconfigAlias(cwd: string): DoctorCheck {
       hint: 'tsconfig.json 문법 확인',
     };
   }
-  const alias = parsed.compilerOptions?.paths?.['@/*'];
+  // `null` used to crash the check with a raw TypeError, and a non-object
+  // compilerOptions/paths would be spread into index keys by --fix.
+  const compilerOptions = isPlainObject(parsed) ? parsed.compilerOptions : undefined;
+  const paths = isPlainObject(compilerOptions) ? compilerOptions.paths : undefined;
+  if (!isPlainObject(parsed)
+    || (compilerOptions !== undefined && !isPlainObject(compilerOptions))
+    || (paths !== undefined && !isPlainObject(paths))) {
+    return {
+      id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'fail', fixable: false,
+      detail: 'tsconfig.json 모양이 틀림 (루트/compilerOptions/paths는 객체여야 함, 덮어쓰지 않음)',
+      hint: 'tsconfig.json 모양을 고친 뒤 다시 점검',
+    };
+  }
+  const alias = paths?.['@/*'];
   if (Array.isArray(alias) && alias.length > 0) {
     return {
       id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'pass', fixable: false,
@@ -147,28 +236,43 @@ function checkTsconfigAlias(cwd: string): DoctorCheck {
 }
 
 function checkManifestAndInstructions(cwd: string): DoctorCheck {
-  const { registry } = loadProjectRegistry(cwd);
+  const { registry, specErrors } = loadProjectRegistry(cwd);
   const drift = checkManifestDrift(cwd, registry);
   const problems: string[] = [];
+  // An invalid *.atom.json spec registers nothing; regenerating the manifest
+  // cannot fix it, so it is reported as its own unfixable problem.
+  specErrors.forEach((e) => problems.push(`무효한 컴포넌트 스펙 ${e.file}: ${e.errors.join('; ')}`));
   if (!drift.ok) {
     if (!drift.manifestExists) problems.push('atom.manifest.json 없음');
     if (drift.changedPaths.length > 0) problems.push(`변경됨: ${drift.changedPaths.join(', ')}`);
     if (drift.missingPaths.length > 0) problems.push(`누락: ${drift.missingPaths.join(', ')}`);
     drift.templateErrors.forEach((err) => problems.push(`템플릿: ${err}`));
   }
+  // A directory at atom.manifest.json or an instruction file cannot be
+  // regenerated over; --fix used to crash on it after earlier repairs.
+  const shapeProblems = ['atom.manifest.json', ...Object.values(AI_INSTRUCTION_TARGETS)]
+    .map((rel) => blockedShape(cwd, rel))
+    .filter((blocked): blocked is string => blocked !== null);
+  shapeProblems.forEach((blocked) => problems.push(`${blocked} (덮어쓰지 않음)`));
   const manifest = readAtomManifest(cwd);
   if (manifest) {
     const statuses = aiInstructionsStatus(manifest, (file) => readText(cwd, file));
     const present = statuses.filter((s) => s.present);
     const stale = present.filter((s) => !s.inSync);
-    if (present.length === 0) problems.push('AI 지침 파일 없음 (AGENTS.md 등)');
+    if (present.length === 0 && shapeProblems.length === 0) problems.push('AI 지침 파일 없음 (AGENTS.md 등)');
     else if (stale.length > 0) problems.push(`AI 지침 낡음: ${stale.map((s) => s.file).join(', ')}`);
   }
   if (problems.length > 0) {
+    const onlySpecErrors = specErrors.length > 0 && problems.length === specErrors.length;
     return {
-      id: 'manifest-drift', label: 'manifest · AI 지침 drift', status: 'fail', fixable: true,
+      id: 'manifest-drift', label: 'manifest · AI 지침 drift', status: 'fail',
+      fixable: !onlySpecErrors && shapeProblems.length === 0,
       detail: problems.join(' · '),
-      hint: 'npx atomsystem doctor --fix (또는 manifest + instructions --write)',
+      hint: onlySpecErrors
+        ? '위 *.atom.json 스펙을 고친 뒤 npx atomsystem manifest'
+        : shapeProblems.length > 0
+          ? '위 경로를 고친 뒤 다시 점검 (자동으로 덮어쓰지 않음)'
+          : 'npx atomsystem doctor --fix (또는 manifest + instructions --write)',
     };
   }
   return {
@@ -178,6 +282,14 @@ function checkManifestAndInstructions(cwd: string): DoctorCheck {
 }
 
 function checkMcpConfig(cwd: string): DoctorCheck {
+  const blocked = blockedShape(cwd, '.mcp.json');
+  if (blocked) {
+    return {
+      id: 'mcp-config', label: '.mcp.json MCP 설정', status: 'fail', fixable: false,
+      detail: `${blocked} (덮어쓰지 않음)`,
+      hint: '.mcp.json 경로를 고친 뒤 npx atomsystem mcp --write-config',
+    };
+  }
   const text = readText(cwd, '.mcp.json');
   if (text === null) {
     return {
@@ -186,9 +298,9 @@ function checkMcpConfig(cwd: string): DoctorCheck {
       hint: 'npx atomsystem mcp --write-config',
     };
   }
-  let parsed: { mcpServers?: Record<string, { command?: unknown; args?: unknown }> };
+  let parsed: unknown;
   try {
-    parsed = JSON.parse(text) as typeof parsed;
+    parsed = JSON.parse(text);
   } catch {
     return {
       id: 'mcp-config', label: '.mcp.json MCP 설정', status: 'fail', fixable: false,
@@ -196,7 +308,17 @@ function checkMcpConfig(cwd: string): DoctorCheck {
       hint: '.mcp.json 문법 확인 후 npx atomsystem mcp --write-config',
     };
   }
-  const entry = parsed.mcpServers?.atomsystem;
+  // `null` used to crash the check; a non-object mcpServers would be
+  // silently discarded by the merge writer, losing the user's servers.
+  const servers = isPlainObject(parsed) ? parsed.mcpServers : undefined;
+  if (!isPlainObject(parsed) || (servers !== undefined && !isPlainObject(servers))) {
+    return {
+      id: 'mcp-config', label: '.mcp.json MCP 설정', status: 'fail', fixable: false,
+      detail: '.mcp.json 모양이 틀림 (루트/mcpServers는 객체여야 함, 덮어쓰지 않음)',
+      hint: '.mcp.json 모양을 고친 뒤 npx atomsystem mcp --write-config',
+    };
+  }
+  const entry = servers?.atomsystem as { command?: unknown; args?: unknown } | undefined;
   const args = Array.isArray(entry?.args) ? entry.args.map(String) : [];
   if (entry && typeof entry.command === 'string' && args.includes('mcp')) {
     return {
@@ -212,30 +334,47 @@ function checkMcpConfig(cwd: string): DoctorCheck {
 }
 
 /** Installed component ids whose declared/imported deps are not on disk. */
-export function missingComponentDeps(cwd: string): { missing: Record<string, string[]>; installed: string[] } {
+export function missingComponentDeps(cwd: string): { missing: Record<string, string[]>; installed: string[]; blocked: string[] } {
   const uiDir = path.join(cwd, 'components', 'ui');
   const installed: string[] = [];
   const missing: Record<string, string[]> = {};
-  if (!fs.existsSync(uiDir)) return { missing, installed };
+  const blocked: string[] = [];
+  const uiShape = shapeOf(cwd, 'components/ui');
+  if (uiShape === 'missing') return { missing, installed, blocked };
+  if (uiShape !== 'directory') {
+    blocked.push('components/ui가 디렉터리가 아님');
+    return { missing, installed, blocked };
+  }
   const fileToId = new Map(Object.entries(COMPONENT_MAP).map(([id, file]) => [file, id]));
   for (const file of fs.readdirSync(uiDir).sort()) {
     const id = fileToId.get(file);
     if (!id) continue;
+    if (shapeOf(cwd, `components/ui/${file}`) !== 'file') {
+      blocked.push(`components/ui/${file}가 일반 파일이 아님`);
+      continue;
+    }
     installed.push(id);
     const source = fs.readFileSync(path.join(uiDir, file), 'utf-8');
     const needed = new Set([...(COMPONENT_DEPS[id] ?? []), ...siblingComponentImports(source)]);
-    const absent = [...needed].filter((dep) => !fs.existsSync(path.join(uiDir, COMPONENT_MAP[dep])));
+    const absent = [...needed].filter((dep) => shapeOf(cwd, `components/ui/${COMPONENT_MAP[dep]}`) === 'missing');
     const absentSupport = supportModuleImports(source)
-      .filter((mod) => !fs.existsSync(path.join(uiDir, mod)))
+      .filter((mod) => shapeOf(cwd, `components/ui/${mod}`) === 'missing')
       .map((mod) => mod.replace(/\.ts$/, ''));
     const all = [...absent, ...absentSupport].sort();
     if (all.length > 0) missing[id] = all;
   }
-  return { missing, installed };
+  return { missing, installed, blocked };
 }
 
 function checkComponentDeps(cwd: string): DoctorCheck {
-  const { missing, installed } = missingComponentDeps(cwd);
+  const { missing, installed, blocked } = missingComponentDeps(cwd);
+  if (blocked.length > 0) {
+    return {
+      id: 'component-deps', label: '컴포넌트 의존성', status: 'fail', fixable: false,
+      detail: `${blocked.join(' · ')} (덮어쓰지 않음)`,
+      hint: '위 경로를 고친 뒤 다시 점검',
+    };
+  }
   const entries = Object.entries(missing);
   if (entries.length > 0) {
     return {
@@ -253,12 +392,15 @@ function checkComponentDeps(cwd: string): DoctorCheck {
 }
 
 function checkContrast(cwd: string): DoctorCheck {
+  const blocked = blockedShape(cwd, 'tokens/tokens.json');
   const text = readText(cwd, 'tokens/tokens.json');
   if (text === null) {
     return {
       id: 'contrast', label: 'WCAG AA 대비', status: 'fail', fixable: false,
-      detail: 'tokens/tokens.json이 없어 대비를 계산할 수 없음',
-      hint: 'npx atomsystem doctor --fix 후 다시 점검',
+      detail: blocked
+        ? `${blocked} — 대비를 계산할 수 없음`
+        : 'tokens/tokens.json이 없어 대비를 계산할 수 없음',
+      hint: blocked ? 'tokens/tokens.json 경로를 고친 뒤 다시 점검' : 'npx atomsystem doctor --fix 후 다시 점검',
     };
   }
   let tokens: unknown;
@@ -269,6 +411,13 @@ function checkContrast(cwd: string): DoctorCheck {
       id: 'contrast', label: 'WCAG AA 대비', status: 'fail', fixable: false,
       detail: 'tokens/tokens.json JSON 파싱 실패',
       hint: 'tokens/tokens.json 문법 확인',
+    };
+  }
+  if (!isUnifiedTokensDocument(tokens)) {
+    return {
+      id: 'contrast', label: 'WCAG AA 대비', status: 'fail', fixable: false,
+      detail: 'tokens/tokens.json이 토큰 문서 모양이 아니라 대비를 계산할 수 없음',
+      hint: 'tokens/tokens.json을 복원하거나 고친 뒤 다시 점검',
     };
   }
   const pairs = auditTokenContrast(tokens);
@@ -313,8 +462,12 @@ function summarize(cwd: string, checks: DoctorCheck[], fixed: string[]): DoctorR
   return { cwd, ok: summary.fail === 0, checks, summary, fixed };
 }
 
-function copyIfMissing(src: string, dest: string): boolean {
-  if (fs.existsSync(dest) || !fs.existsSync(src)) return false;
+function copyIfMissing(cwd: string, src: string, rel: string): boolean {
+  // Shape-wrong destinations (directory at the file path, regular file
+  // at an ancestor) are reported by the checks; copying must neither
+  // crash on them nor claim the repair.
+  if (blockedShape(cwd, rel) !== null || shapeOf(cwd, rel) !== 'missing' || !fs.existsSync(src)) return false;
+  const dest = path.join(cwd, rel);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.copyFileSync(src, dest);
   return true;
@@ -332,24 +485,50 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
   const needs = (id: DoctorCheck['id']) => checks.some((c) => c.id === id && c.status !== 'pass' && c.fixable);
 
   if (needs('tokens-css')) {
-    if (copyIfMissing(path.join(fixers.pkgRoot, 'tokens', 'tokens.json'), path.join(cwd, 'tokens', 'tokens.json'))) {
+    if (copyIfMissing(cwd, path.join(fixers.pkgRoot, 'tokens', 'tokens.json'), 'tokens/tokens.json')) {
       fixed.push('tokens/tokens.json 복사');
     }
-    if (copyIfMissing(path.join(fixers.pkgRoot, 'css', 'atom-ui.css'), path.join(cwd, 'css', 'atom-ui.css'))) {
+    if (copyIfMissing(cwd, path.join(fixers.pkgRoot, 'css', 'atom-ui.css'), 'css/atom-ui.css')) {
       fixed.push('css/atom-ui.css 복사');
     }
     const link = fixers.linkCss(cwd);
     link.updatedFiles.forEach((f) => fixed.push(`${f}에 atom-ui.css 링크`));
   }
 
-  if (needs('tsconfig-alias')) {
+  if (needs('tsconfig-alias') && blockedShape(cwd, 'tsconfig.json') === null) {
     const tsconfigPath = path.join(cwd, 'tsconfig.json');
     const existing = readText(cwd, 'tsconfig.json');
     try {
-      const parsed = (existing ? parseJsonc(existing) : {}) as {
-        compilerOptions?: { paths?: Record<string, string[]> };
+      const raw: unknown = existing ? parseJsonc(existing) : {};
+      // Never spread a shape-wrong tsconfig into index keys; the check
+      // already reports it as unfixable, this guards stale check lists.
+      if (!isPlainObject(raw)
+        || (raw.compilerOptions !== undefined && !isPlainObject(raw.compilerOptions))
+        || (isPlainObject(raw.compilerOptions)
+          && raw.compilerOptions.paths !== undefined
+          && !isPlainObject(raw.compilerOptions.paths))) {
+        throw new Error('tsconfig.json shape is not mergeable');
+      }
+      const parsed = raw as {
+        compilerOptions?: { paths?: Record<string, string[]> } & Record<string, unknown>;
       };
-      parsed.compilerOptions = parsed.compilerOptions ?? {};
+      // A brand-new tsconfig needs more than the alias: installed
+      // components and plan --code output are .tsx, so a paths-only
+      // file fails tsc with "--jsx is not set" right after doctor
+      // reported the fix. Existing files only gain the alias.
+      parsed.compilerOptions = parsed.compilerOptions ?? (existing ? {} : {
+        target: 'ES2022',
+        lib: ['DOM', 'DOM.Iterable', 'ES2022'],
+        module: 'ESNext',
+        moduleResolution: 'bundler',
+        jsx: 'react-jsx',
+        strict: true,
+        esModuleInterop: true,
+        skipLibCheck: true,
+        forceConsistentCasingInFileNames: true,
+        isolatedModules: true,
+        noEmit: true,
+      });
       parsed.compilerOptions.paths = { ...(parsed.compilerOptions.paths ?? {}), '@/*': ['./*'] };
       fs.writeFileSync(tsconfigPath, `${JSON.stringify(parsed, null, 2)}\n`);
       fixed.push(existing ? 'tsconfig.json에 "@/*" alias 추가' : 'tsconfig.json 생성 ("@/*" alias 포함)');
@@ -375,7 +554,7 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
       for (const dep of deps) {
         if (COMPONENT_MAP[dep]) continue;
         const mod = `${dep}.ts`;
-        if (copyIfMissing(path.join(fixers.pkgRoot, 'components', 'ui', mod), path.join(cwd, 'components', 'ui', mod))) {
+        if (copyIfMissing(cwd, path.join(fixers.pkgRoot, 'components', 'ui', mod), `components/ui/${mod}`)) {
           fixed.push(`지원 모듈 복사: components/ui/${mod}`);
         }
       }
@@ -391,19 +570,24 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
     }
   }
 
-  if (needs('manifest-drift') || fixed.length > 0) {
+  if ((needs('manifest-drift') || fixed.length > 0) && blockedShape(cwd, 'atom.manifest.json') === null) {
     // Any repair above (SSOT/CSS copy, component install) changes hashed
-    // files, so regenerate the manifest + instruction blocks last.
+    // files, so regenerate the manifest + instruction blocks last. A
+    // shape-wrong manifest/instruction path is reported by the check;
+    // writing over it would crash after the earlier repairs.
     const { registry } = loadProjectRegistry(cwd);
     const { manifest } = writeAtomManifest(cwd, registry);
     fixed.push('atom.manifest.json 재생성');
     const statuses = refreshAiInstructions(
       manifest,
       (file) => readText(cwd, file),
-      (file, content) => fs.writeFileSync(path.join(cwd, file), content),
+      (file, content) => {
+        if (blockedShape(cwd, file) === null) fs.writeFileSync(path.join(cwd, file), content);
+      },
     );
-    statuses.filter((s) => s.updated).forEach((s) => fixed.push(`${s.file} AI 지침 블록 재생성`));
-    if (!statuses.some((s) => s.present)) {
+    statuses.filter((s) => s.updated && blockedShape(cwd, s.file) === null)
+      .forEach((s) => fixed.push(`${s.file} AI 지침 블록 재생성`));
+    if (!statuses.some((s) => s.present) && shapeOf(cwd, 'AGENTS.md') === 'missing') {
       fs.writeFileSync(path.join(cwd, 'AGENTS.md'), upsertAiInstructions('', renderAiInstructions(manifest)));
       fixed.push('AGENTS.md 생성 (AI 지침 블록)');
     }

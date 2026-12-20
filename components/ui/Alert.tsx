@@ -34,9 +34,9 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 
 const TONE_TOKEN_MAP: Record<string, { color: string; bgVar: string; borderVar: string }> = {
   info: {
-    color: 'var(--accent-primary, var(--atom-color-primary, var(--accent-primary)))',
-    bgVar: 'var(--atom-color-primary-subtle, rgba(49, 130, 246, 0.08))',
-    borderVar: 'var(--accent-primary, var(--atom-color-primary, var(--accent-primary)))',
+    color: 'var(--atom-color-info, var(--atom-info))',
+    bgVar: 'var(--atom-color-info-subtle, var(--atom-info-light))',
+    borderVar: 'var(--atom-color-info, var(--atom-info))',
   },
   success: {
     color: 'var(--atom-color-success, #047857)',

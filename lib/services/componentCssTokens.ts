@@ -9,8 +9,12 @@
 //
 // - var(--atom-*) references written directly in the component source
 // - var(--atom-*) references in CSS rules for the atom-* classes the
-//   component source names statically (dynamic variant classes such as
-//   `atom-btn-${variant}` are already covered by variant tokenBindings)
+//   component source names statically
+// - dynamic variant classes (`atom-btn-${variant}`): every CSS class
+//   sharing that prefix is a class the component can render, so its
+//   tokens are attributed too. Variant tokenBindings alone missed
+//   hover-only tokens (e.g. --atom-color-info-hover), which made the
+//   token audit report them unused and blinded tokenValueHash.
 //
 // Only registered token ids are attributed; component-local variables
 // (e.g. --atom-btn-py) are not tokens and stay out.
@@ -73,6 +77,24 @@ export function componentSourceTokenRefs(
     if (!classRefs) continue;
     for (const ref of classRefs) {
       if (knownTokenIds.has(ref)) refs.add(ref);
+    }
+  }
+  // Dynamic class prefixes: `atom-btn-${variant}`, `atom-card--${type}`.
+  // The trailing dash is part of the prefix, so atom-btn- never matches
+  // atom-button--* and atom-badge- never leaks into Button.
+  const prefixes = new Set<string>();
+  for (const match of sourceText.matchAll(/(atom-[a-z0-9]+(?:-[a-z0-9]+)*-+)\$\{/g)) {
+    prefixes.add(match[1]);
+  }
+  if (prefixes.size > 0) {
+    for (const [cls, classRefs] of classTokenRefs) {
+      for (const prefix of prefixes) {
+        if (!cls.startsWith(prefix)) continue;
+        for (const ref of classRefs) {
+          if (knownTokenIds.has(ref)) refs.add(ref);
+        }
+        break;
+      }
     }
   }
   return [...refs];

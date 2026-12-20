@@ -43,7 +43,9 @@ describe('toast action-undo variant naming', () => {
         name: 'Toast undo',
         root: {
           component: 'toast',
-          props: { variant: 'action-undo', componentType: 'default-type', children: '삭제했어요' },
+          // No componentType: generic placeholders (default-type) are
+          // rejected by plan validation since the axis-support fix.
+          props: { variant: 'action-undo', children: '삭제했어요' },
         },
       },
       manifest,

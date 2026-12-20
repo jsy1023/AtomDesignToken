@@ -2,8 +2,8 @@ import path from 'path';
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { RECIPES, formatRecipeDetailLines, formatRecipeListLines, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../lib/services/recipes';
-import { componentSources, installUiComponent, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, args, copyFileSafe, refreshManifest } from './context';
+import { componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, copyFileSafe, refreshManifest } from './context';
 
 /** Purpose-first entry: recipe list/detail/apply over existing templates. */
 export function handleRecipe() {
@@ -44,10 +44,27 @@ export function handleRecipe() {
     process.exitCode = 2;
     return;
   }
+  const templatePath = recipeTemplatePath(recipe);
+  // Same destination-shape check as add/init: a directory at the
+  // template or a component counted as "kept your file" while the
+  // recipe claimed success, and a file at an ancestor crashed raw
+  // after earlier components were already installed. The manifest and
+  // instruction files refreshManifest rewrites are checked too.
+  const blocked = blockedDestinations(cwd, [
+    ...componentDestinations(components),
+    templatePath,
+    ...REFRESH_MANIFEST_DESTINATIONS,
+  ]);
+  if (blocked.length > 0) {
+    console.error(`\n❌ Cannot apply recipe "${recipe.id}"; blocked destination(s):`);
+    blocked.forEach((entry) => console.error(`  - ${entry}`));
+    console.error(`   Move or remove the blocking path(s), then run "npx atomsystem recipe ${recipe.id} --apply" again. Nothing was written.\n`);
+    process.exitCode = 2;
+    return;
+  }
   console.log(`\n🍳 레시피 적용: ${recipe.title} (${recipe.id}) — 컴포넌트 ${components.length}개\n`);
   const visited = new Set<string>();
   for (const id of components) installUiComponent(cwd, id, visited, force);
-  const templatePath = recipeTemplatePath(recipe);
   copyFileSafe(path.join(PKG_ROOT, templatePath), path.join(cwd, templatePath), `Template (${templatePath})`, { keepExisting: !force });
   warnMissingExternalPackages(cwd, componentSources(components));
   refreshManifest(cwd);

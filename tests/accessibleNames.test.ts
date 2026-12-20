@@ -42,7 +42,7 @@ describe('accessible names for text-less controls', () => {
     const { plan, report } = validateCompositionRequest(template, manifest);
     expect(report.ok).toBe(true);
     const code = planToReactCode(plan!, manifest);
-    expect(code).toContain('<Switch label="알림 받기" />');
+    expect(code).toMatch(/<Switch[^>]*label="알림 받기" \/>/);
   });
   // Select/Combobox had no label or aria-label prop at all: the trigger/input
   // was announced by its selected value or placeholder only, so two selects

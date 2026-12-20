@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { auditTokenUsage } from '../lib/services/tokenAudit';
+import { auditTokenUsage, formatTokenAuditLines } from '../lib/services/tokenAudit';
 import type { AtomManifest } from '../lib/services/atomManifest';
 import { runCli } from './helpers/runCli';
 
@@ -26,5 +26,18 @@ describe('token usage audit', () => {
     const audit = JSON.parse(run.stdout);
     expect(audit.totalTokens).toBe(manifest.tokens.ids.length);
     expect(Array.isArray(audit.unusedTokens)).toBe(true);
+    // Binding-unused is not deletable-unused: tokens referenced directly
+    // in source (breakpoint media vars) must be split out so an agent
+    // reading --audit does not delete live tokens.
+    expect(audit.unusedTokens).toContain('--atom-breakpoint-sm');
+    expect(audit.sourceUsedTokens).toContain('--atom-breakpoint-sm');
+    expect(audit.trulyUnusedTokens).not.toContain('--atom-breakpoint-sm');
+    expect(audit.trulyUnusedTokens).toEqual([]);
   }, 60_000);
+
+  it('text audit labels counts as manifest-binding based and points at --cleanup', () => {
+    const lines = formatTokenAuditLines(auditTokenUsage(manifest)).join('\n');
+    expect(lines).toContain('manifest 바인딩 기준');
+    expect(lines).toContain('tokens --cleanup');
+  });
 });

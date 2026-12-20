@@ -7,6 +7,7 @@ import { resolveTokenAlias, tokenSuffixCandidates } from '../../packages/figma-p
 import { didYouMean } from '../../packages/figma-plugin/src/nameSuggestion';
 import { parsePlanOptions } from '../../packages/figma-plugin/src/planOptions';
 import { componentSourceTokenRefs, parseCssClassTokenRefs } from './componentCssTokens';
+import { COMPONENT_MAP } from './componentDeps';
 
 /**
  * atom.manifest.json — the small, deterministic contract that links the
@@ -33,6 +34,11 @@ export interface ManifestComponent {
   variants: string[];
   types: string[];
   statuses: string[];
+  /** Plan design axes the component really implements. Built-ins follow
+   *  the axis tables; submit-registered components (not in COMPONENT_MAP)
+   *  are scaffolded with every axis, so plan validation/codegen must not
+   *  reject or drop their variable/componentType/size. */
+  planAxes?: { variant: boolean; variable: boolean; componentType: boolean; status: boolean; sizes: string[] };
   /** Registered child slots; 'default' accepts plan/template children. */
   slots: string[];
   /** variableId -> propertyKey -> token id (e.g. --atom-color-primary) */
@@ -154,8 +160,8 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // `type` is the design type); without it a plan could not mark the
   // login button as the form's submit button.
   // disabled/loading/isIconOnly are the real Button props: without them
-  // a plan could not disable or spin its submit button (statuses are
-  // empty for button, so status="loading" is rejected too).
+  // a plan could not disable or spin its submit button (the status axis
+  // covers the visual state, these cover the actual behavior).
   // `form` associates a control/button outside the <form> element
   // (modal footer, sticky submit bar) with its form by id, like the
   // native form attribute; without it the value never submits.
@@ -762,6 +768,12 @@ export function buildAtomManifest(
         variants,
         types,
         statuses: comp.supportedStatuses || [],
+        // Built-ins omit planAxes: the axis tables in compositionPlan /
+        // reactSupport already describe them, and recording all 43 would
+        // bloat the manifest past its snapshot budget for no new fact.
+        planAxes: COMPONENT_MAP[comp.id]
+          ? undefined
+          : { variant: true, variable: true, componentType: true, status: true, sizes: ['sm', 'md', 'lg'] },
         slots: COMPONENT_SLOTS[comp.id] ?? [],
         tokenBindings,
         tokenRefs: [...tokenRefs].sort(),

@@ -111,6 +111,7 @@
   --atom-font-title-3: var(--atom-font-weight-semibold) var(--atom-typography-base)/1.4 var(--atom-font-sans);
   --atom-font-body-1: var(--atom-font-weight-regular) var(--atom-typography-sm)/1.5 var(--atom-font-sans);
   --atom-font-body-2: var(--atom-font-weight-medium) var(--atom-typography-xs)/1.5 var(--atom-font-sans);
+  --atom-font-mono-scale: var(--atom-font-weight-medium) 11px/1.6 var(--atom-font-mono);
   --atom-container-sm: 640px;
   --atom-container-md: 768px;
   --atom-container-lg: 1024px;
@@ -151,6 +152,9 @@
   --atom-color-warning: var(--atom-palette-amber-700);
   --atom-color-warning-hover: var(--atom-palette-amber-800);
   --atom-color-warning-subtle: var(--atom-palette-amber-50);
+  --atom-color-info: var(--atom-palette-blue-600);
+  --atom-color-info-hover: var(--atom-palette-blue-700);
+  --atom-color-info-subtle: var(--atom-palette-blue-50);
   --atom-bg-primary: var(--atom-palette-white);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-100);
@@ -176,9 +180,21 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info: var(--atom-color-info);
+  --atom-info-hover: var(--atom-color-info-hover);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --atom-status-info: var(--atom-color-info);
+  --bg-primary: var(--atom-bg-primary);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
+  --text-primary: var(--atom-text-primary);
+  --text-secondary: var(--atom-text-secondary);
+  --text-muted: var(--atom-text-muted);
+  --border-subtle: var(--atom-border-subtle);
+  --border-strong: var(--atom-border-strong);
   --atom-btn-py: 0.55rem;
   --atom-btn-px: 1rem;
   --atom-btn-py-sm: 4px;
@@ -191,10 +207,24 @@
   --font-sans: var(--atom-font-sans);
   --font-mono: var(--atom-font-mono);
   --radius: var(--atom-radius-md);
+  --radius-none: var(--atom-radius-none);
+  --radius-xs: var(--atom-radius-xs);
   --radius-sm: var(--atom-radius-sm);
   --radius-md: var(--atom-radius-md);
   --radius-lg: var(--atom-radius-lg);
+  --radius-xl: var(--atom-radius-xl);
+  --radius-2xl: var(--atom-radius-2xl);
   --radius-full: var(--atom-radius-full);
+  --space-1: var(--atom-space-1);
+  --space-2: var(--atom-space-2);
+  --space-3: var(--atom-space-3);
+  --space-4: var(--atom-space-4);
+  --space-5: var(--atom-space-5);
+  --space-6: var(--atom-space-6);
+  --space-8: var(--atom-space-8);
+  --space-10: var(--atom-space-10);
+  --space-12: var(--atom-space-12);
+  --space-16: var(--atom-space-16);
 
   /* Active Theme Preset (ocean-blue) */
   --atom-color-primary: var(--atom-palette-blue-600);
@@ -250,6 +280,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -308,6 +340,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -365,6 +399,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -422,6 +458,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -479,6 +517,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -536,6 +576,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -593,6 +635,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -650,6 +694,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -707,6 +753,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -764,6 +812,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -821,6 +871,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -878,6 +930,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -935,6 +989,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -992,6 +1048,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1049,6 +1107,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1106,6 +1166,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1163,6 +1225,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1220,6 +1284,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1277,6 +1343,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1334,6 +1402,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1391,6 +1461,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1448,6 +1520,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1505,6 +1579,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1562,6 +1638,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1619,6 +1697,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1676,6 +1756,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1733,6 +1815,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1790,6 +1874,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1847,6 +1933,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1904,6 +1992,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1961,6 +2051,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2018,6 +2110,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2075,6 +2169,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2132,6 +2228,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2189,6 +2287,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2246,6 +2346,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2303,6 +2405,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2360,6 +2464,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2417,6 +2523,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2474,6 +2582,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2531,6 +2641,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2588,6 +2700,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2645,6 +2759,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2702,6 +2818,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2759,6 +2877,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2816,6 +2936,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2873,6 +2995,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2930,6 +3054,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2987,6 +3113,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3044,6 +3172,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3101,6 +3231,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3158,6 +3290,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3215,6 +3349,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3272,6 +3408,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3329,6 +3467,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3386,6 +3526,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3443,6 +3585,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3500,6 +3644,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3557,6 +3703,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3614,6 +3762,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -3671,6 +3821,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3728,6 +3880,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3785,6 +3939,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -3842,6 +3998,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3899,6 +4057,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3956,6 +4116,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4013,6 +4175,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4070,6 +4234,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4127,6 +4293,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4184,6 +4352,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4241,6 +4411,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4298,6 +4470,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4355,6 +4529,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4412,6 +4588,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4469,6 +4647,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4526,6 +4706,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4583,6 +4765,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -4640,6 +4824,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -4697,6 +4883,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4754,6 +4942,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4811,6 +5001,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4868,6 +5060,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -4925,6 +5119,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -5043,6 +5239,26 @@
   --atom-badge-sharp-neutral-borderRadius: var(--atom-radius-sm);
   --atom-badge-sharp-neutral-paddingX: var(--atom-space-2);
   --atom-badge-sharp-neutral-paddingY: var(--atom-space-1);
+}
+
+[data-component="badge"][data-variable="primary"],
+.atom-badge--primary {
+  --atom-badge-primary-background: var(--atom-color-primary-subtle);
+  --atom-badge-primary-textColor: var(--atom-color-primary);
+  --atom-badge-primary-borderColor: var(--atom-color-primary-subtle);
+  --atom-badge-primary-borderRadius: var(--atom-radius-full);
+  --atom-badge-primary-paddingX: var(--atom-space-2);
+  --atom-badge-primary-paddingY: var(--atom-space-1);
+}
+
+[data-component="badge"][data-variable="neutral"],
+.atom-badge--neutral {
+  --atom-badge-neutral-background: var(--atom-bg-secondary);
+  --atom-badge-neutral-textColor: var(--atom-text-secondary);
+  --atom-badge-neutral-borderColor: var(--atom-border-subtle);
+  --atom-badge-neutral-borderRadius: var(--atom-radius-full);
+  --atom-badge-neutral-paddingX: var(--atom-space-2);
+  --atom-badge-neutral-paddingY: var(--atom-space-1);
 }
 
 [data-component="card"][data-variable="elevated"],
@@ -5313,6 +5529,20 @@
   --atom-progress-success-borderRadius: var(--atom-radius-full);
 }
 
+[data-component="progress"][data-variable="warning"],
+.atom-progress--warning {
+  --atom-progress-warning-background: var(--atom-palette-gray-200);
+  --atom-progress-warning-fillColor: var(--atom-palette-amber-700);
+  --atom-progress-warning-borderRadius: var(--atom-radius-full);
+}
+
+[data-component="progress"][data-variable="primary"],
+.atom-progress--primary {
+  --atom-progress-primary-background: var(--atom-palette-gray-200);
+  --atom-progress-primary-fillColor: var(--atom-color-primary);
+  --atom-progress-primary-borderRadius: var(--atom-radius-full);
+}
+
 [data-component="skeleton"][data-variable="default"],
 .atom-skeleton--default {
   --atom-skeleton-default-background: var(--atom-palette-gray-200);
@@ -5433,6 +5663,26 @@
   --atom-chart-bar-metric-padding: var(--atom-space-4);
 }
 
+[data-component="chart"][data-variable="secondary"],
+.atom-chart--secondary {
+  --atom-chart-secondary-strokeColor: var(--atom-text-secondary);
+  --atom-chart-secondary-fillColor: var(--atom-text-secondary);
+  --atom-chart-secondary-gridColor: var(--atom-palette-gray-200);
+  --atom-chart-secondary-hoverColor: var(--atom-text-primary);
+  --atom-chart-secondary-borderRadius: var(--atom-radius-md);
+  --atom-chart-secondary-padding: var(--atom-space-4);
+}
+
+[data-component="chart"][data-variable="warning"],
+.atom-chart--warning {
+  --atom-chart-warning-strokeColor: var(--atom-color-warning);
+  --atom-chart-warning-fillColor: var(--atom-palette-amber-700);
+  --atom-chart-warning-gridColor: var(--atom-palette-gray-200);
+  --atom-chart-warning-hoverColor: var(--atom-color-warning-hover);
+  --atom-chart-warning-borderRadius: var(--atom-radius-md);
+  --atom-chart-warning-padding: var(--atom-space-4);
+}
+
 [data-component="offcanvas"][data-variable="right-drawer"],
 .atom-offcanvas--right-drawer {
   --atom-offcanvas-right-drawer-background: var(--atom-bg-primary);
@@ -5539,6 +5789,18 @@
   --atom-toast-action-undo-padding: var(--atom-space-4);
   --atom-toast-action-undo-hoverBackground: var(--atom-palette-gray-800);
   --atom-toast-action-undo-activeBackground: var(--atom-palette-gray-700);
+}
+
+[data-component="toast"][data-variable="action"],
+.atom-toast--action {
+  --atom-toast-action-background: var(--atom-palette-gray-900);
+  --atom-toast-action-borderColor: var(--atom-palette-gray-800);
+  --atom-toast-action-textColor: var(--atom-palette-gray-100);
+  --atom-toast-action-iconColor: var(--atom-palette-blue-400);
+  --atom-toast-action-borderRadius: var(--atom-radius-md);
+  --atom-toast-action-padding: var(--atom-space-4);
+  --atom-toast-action-hoverBackground: var(--atom-palette-gray-800);
+  --atom-toast-action-activeBackground: var(--atom-palette-gray-700);
 }
 
 [data-component="container"][data-variable="standard"],
@@ -5683,6 +5945,16 @@
   --atom-alert-destructive-padding: var(--atom-space-4);
 }
 
+[data-component="alert"][data-variable="neutral"],
+.atom-alert--neutral {
+  --atom-alert-neutral-background: var(--atom-bg-secondary);
+  --atom-alert-neutral-borderColor: var(--atom-border-subtle);
+  --atom-alert-neutral-textColor: var(--atom-text-primary);
+  --atom-alert-neutral-iconColor: var(--atom-text-secondary);
+  --atom-alert-neutral-borderRadius: var(--atom-radius-md);
+  --atom-alert-neutral-padding: var(--atom-space-4);
+}
+
 [data-component="sheet"][data-variable="bottom-action"],
 .atom-sheet--bottom-action {
   --atom-sheet-bottom-action-background: var(--atom-bg-primary);
@@ -5710,6 +5982,42 @@
   --atom-theme-switcher-default-borderColor: var(--atom-border-subtle);
   --atom-theme-switcher-default-borderRadius: var(--atom-radius-md);
   --atom-theme-switcher-default-padding: var(--atom-space-4);
+}
+
+[data-component="theme-switcher"][data-variable="dropdown"],
+.atom-theme-switcher--dropdown {
+  --atom-theme-switcher-dropdown-background: var(--atom-bg-primary);
+  --atom-theme-switcher-dropdown-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-dropdown-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-dropdown-padding: var(--atom-space-4);
+  --atom-theme-switcher-dropdown-textColor: var(--atom-text-primary);
+}
+
+[data-component="theme-switcher"][data-variable="pills"],
+.atom-theme-switcher--pills {
+  --atom-theme-switcher-pills-background: var(--atom-bg-primary);
+  --atom-theme-switcher-pills-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-pills-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-pills-padding: var(--atom-space-4);
+  --atom-theme-switcher-pills-textColor: var(--atom-text-primary);
+}
+
+[data-component="theme-switcher"][data-variable="compact"],
+.atom-theme-switcher--compact {
+  --atom-theme-switcher-compact-background: var(--atom-bg-primary);
+  --atom-theme-switcher-compact-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-compact-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-compact-padding: var(--atom-space-4);
+  --atom-theme-switcher-compact-textColor: var(--atom-text-primary);
+}
+
+[data-component="theme-switcher"][data-variable="floating"],
+.atom-theme-switcher--floating {
+  --atom-theme-switcher-floating-background: var(--atom-bg-primary);
+  --atom-theme-switcher-floating-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-floating-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-floating-padding: var(--atom-space-4);
+  --atom-theme-switcher-floating-textColor: var(--atom-text-primary);
 }
 
 [data-component="bottom-nav"][data-variable="pills"],
@@ -5814,7 +6122,14 @@
 .atom-container-lg { max-width: var(--atom-container-lg); }
 .atom-container-xl { max-width: var(--atom-container-xl); }
 .atom-container-2xl { max-width: var(--atom-container-2xl); }
-.atom-container-full { max-width: 100%; }
+.atom-container-full { max-width: var(--atom-container-full); }
+/* Registered variants: the atom-container--<variant> class only sets scoped
+   token vars in the shipped bundle; consume them so variant="surface"
+   paints the bordered panel in a consumer project. Inline padding still
+   yields to the gutter utility when gutters are on. */
+.atom-container--standard { background: var(--atom-container-standard-background, var(--atom-bg-primary)); border: 1px solid var(--atom-container-standard-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-container-standard-borderRadius, var(--atom-radius-lg)); padding-block: var(--atom-container-standard-paddingY, var(--atom-space-4)); padding-inline: var(--atom-container-standard-paddingX, var(--atom-space-6)); color: var(--atom-container-standard-textColor, var(--atom-text-primary)); }
+.atom-container--surface { background: var(--atom-container-surface-background, var(--atom-bg-secondary)); border: 1px solid var(--atom-container-surface-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-container-surface-borderRadius, var(--atom-radius-xl)); padding-block: var(--atom-container-surface-paddingY, var(--atom-space-6)); padding-inline: var(--atom-container-surface-paddingX, var(--atom-space-8)); color: var(--atom-container-surface-textColor, var(--atom-text-primary)); }
+.atom-container--compact { background: var(--atom-container-compact-background, var(--atom-bg-primary)); border: 1px solid var(--atom-container-compact-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-container-compact-borderRadius, var(--atom-radius-md)); padding-block: var(--atom-container-compact-paddingY, var(--atom-space-4)); padding-inline: var(--atom-container-compact-paddingX, var(--atom-space-4)); color: var(--atom-container-compact-textColor, var(--atom-text-primary)); }
 
 .atom-layout-shell {
   min-height: 100vh;
@@ -5860,7 +6175,7 @@
   color: var(--atom-text-primary);
 }
 .atom-h2, .atom-title-2 {
-  font-size: 1.25rem;
+  font-size: var(--atom-typography-xl);
   font-weight: var(--atom-font-weight-semibold);
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -5880,27 +6195,36 @@
   color: var(--atom-text-primary);
 }
 .atom-h5 {
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   font-weight: var(--atom-font-weight-semibold);
   line-height: 1.45;
   color: var(--atom-text-primary);
 }
 .atom-h6 {
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   font-weight: var(--atom-font-weight-semibold);
   line-height: 1.5;
   color: var(--atom-text-secondary);
 }
 .atom-body-1 {
-  font-size: 1rem;
+  font-size: var(--atom-typography-base);
   line-height: 1.5;
   color: var(--atom-text-primary);
 }
 .atom-body-2 {
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   line-height: 1.45;
   color: var(--atom-text-secondary);
 }
+
+
+/* Registered types (manifest): boxed/fluid cap the width (the doubled
+   selector beats the size utility the React component also emits),
+   bordered frames a panel, centered centers the box. */
+.atom-container--boxed, .atom-container--boxed.atom-u-w-full { max-width: var(--atom-container-lg); }
+.atom-container--fluid, .atom-container--fluid.atom-u-w-full { max-width: var(--atom-container-full); }
+.atom-container--bordered { border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-xl, var(--atom-radius-lg)); padding-block: var(--atom-space-6); }
+.atom-container--centered { margin-inline-start: auto; margin-inline-end: auto; text-align: center; }
 
 /* Buttons */
 .atom-btn {
@@ -5909,7 +6233,7 @@
   justify-content: center;
   gap: 0.45rem;
   font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   font-weight: var(--atom-font-weight-medium);
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -5922,7 +6246,7 @@
     border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 160ms ease;
+    color 160ms var(--atom-ease-standard);
   text-decoration: none;
   user-select: none;
 }
@@ -6032,18 +6356,18 @@
   }
 }
 .atom-btn-info {
-  background-color: var(--atom-palette-blue-500, var(--atom-color-primary));
+  background-color: var(--atom-color-info, var(--atom-info));
   color: var(--atom-text-on-primary);
-  border-color: var(--atom-palette-blue-500, var(--atom-color-primary));
+  border-color: var(--atom-color-info, var(--atom-info));
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-btn-info:hover:not(:disabled) {
-    background-color: var(--atom-palette-blue-600, var(--atom-color-primary-hover));
+    background-color: var(--atom-color-info-hover, var(--atom-info-hover));
   }
 }
 
 .atom-btn-icon {
-  padding: 0.5rem;
+  padding: var(--atom-space-2);
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--atom-radius-md);
@@ -6051,21 +6375,21 @@
 .atom-btn-icon.atom-btn-sm {
   width: 1.75rem;
   height: 1.75rem;
-  padding: 0.25rem;
+  padding: var(--atom-space-1);
 }
 .atom-btn-icon.atom-btn-lg {
   width: 2.75rem;
   height: 2.75rem;
-  padding: 0.75rem;
+  padding: var(--atom-space-3);
 }
 
 .atom-btn-sm {
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   padding: var(--atom-btn-py-sm, 4px) var(--atom-btn-px-sm, 10px);
   border-radius: var(--atom-radius-sm);
 }
 .atom-btn-lg {
-  font-size: 1rem;
+  font-size: var(--atom-typography-base);
   padding: var(--atom-btn-py-lg, 12px) var(--atom-btn-px-lg, 24px);
   border-radius: var(--atom-radius-lg);
 }
@@ -6125,8 +6449,8 @@
 }
 .atom-btn[data-type="outline"].atom-btn-info,
 .atom-btn--type-outline.atom-btn-info {
-  color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
-  border-color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
+  color: var(--atom-color-info, var(--atom-info)) !important;
+  border-color: var(--atom-color-info, var(--atom-info)) !important;
 }
 
 .atom-btn[data-type="ghost"],
@@ -6191,8 +6515,8 @@
 }
 .atom-btn[data-type="soft"].atom-btn-info,
 .atom-btn--type-soft.atom-btn-info {
-  background-color: color-mix(in srgb, var(--atom-palette-blue-500, var(--atom-color-primary)) 12%, transparent) !important;
-  color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
+  background-color: color-mix(in srgb, var(--atom-color-info, var(--atom-info)) 12%, transparent) !important;
+  color: var(--atom-color-info, var(--atom-info)) !important;
 }
 
 .atom-btn[data-type="ghost"].atom-btn-destructive,
@@ -6209,7 +6533,7 @@
 }
 .atom-btn[data-type="ghost"].atom-btn-info,
 .atom-btn--type-ghost.atom-btn-info {
-  color: var(--atom-palette-blue-500, var(--atom-color-primary)) !important;
+  color: var(--atom-color-info, var(--atom-info)) !important;
 }
 
 .atom-btn[data-type="elevated"],
@@ -6354,9 +6678,9 @@
 .atom-button--info,
 .atom-btn[data-variable="info"],
 [data-component="button"][data-variable="info"] {
-  background-color: var(--atom-color-info, var(--accent-primary));
+  background-color: var(--atom-color-info, var(--atom-info));
   color: var(--atom-text-on-primary);
-  border-color: var(--atom-color-info, var(--accent-primary));
+  border-color: var(--atom-color-info, var(--atom-info));
 }
 
 /* Inputs */
@@ -6365,17 +6689,41 @@
   width: 100%;
   min-height: 2.375rem;
   font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   line-height: 1.4;
-  padding: 0.5rem 0.875rem;
+  padding: var(--atom-space-2) var(--atom-space-3-5);
   border-radius: var(--atom-radius-md);
   border: 1px solid var(--atom-border-subtle);
   background-color: var(--atom-bg-surface);
   color: var(--atom-text-primary);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   outline: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition: border-color 160ms var(--atom-ease-standard), box-shadow 160ms var(--atom-ease-standard), background-color 160ms var(--atom-ease-standard);
 }
+/* Registered variant: consume the scoped pill-search token vars so
+   variant="pill-search" is the filled pill field, not a plain input.
+   Variant/type rules live outside the hover media query so touch-only
+   devices get them too; only the hover rule stays inside. */
+.atom-input.atom-input--pill-search { background: var(--atom-input-pill-search-background, var(--atom-bg-secondary)); border-color: var(--atom-input-pill-search-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-input-pill-search-borderRadius, var(--atom-radius-full)); padding-inline: var(--atom-input-pill-search-paddingX, var(--atom-space-4)); color: var(--atom-input-pill-search-textColor, var(--atom-text-primary)); }
+.atom-input.atom-input--pill-search:focus { border-color: var(--atom-input-pill-search-focusBorderColor, var(--atom-color-primary)); }
+/* Registered variants: consume the scoped token vars so
+   variant="primary"/"subtle-surface" restyle the trigger surface. */
+.atom-token-select-trigger.atom-token-select--primary, .atom-token-select--primary .atom-input { background: var(--atom-token-select-primary-background, var(--atom-bg-primary)); border-color: var(--atom-token-select-primary-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-token-select-primary-borderRadius, var(--atom-radius-sm)); padding-inline: var(--atom-token-select-primary-paddingX, var(--atom-space-3)); color: var(--atom-token-select-primary-textColor, var(--atom-text-primary)); }
+.atom-token-select-trigger.atom-token-select--primary:focus-visible, .atom-token-select--primary .atom-input:focus { border-color: var(--atom-token-select-primary-focusBorderColor, var(--atom-color-primary)); }
+/* Registered types (manifest): outlined is the explicit bordered surface,
+   filled drops the border for a muted fill, underlined keeps only the
+   bottom rule. Single-class specificity and placed before :focus/error
+   so focus ring and error border still win. */
+.atom-input--outlined { background-color: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
+.atom-input--filled { background-color: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
+.atom-input--underlined { background-color: transparent; border-color: transparent; border-bottom-color: var(--atom-border-strong); border-radius: 0; padding-inline: var(--atom-space-1); }
+.atom-token-select-trigger.atom-token-select--subtle-surface, .atom-token-select--subtle-surface .atom-input { background: var(--atom-token-select-subtle-surface-background, var(--atom-bg-primary)); border-color: var(--atom-token-select-subtle-surface-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-token-select-subtle-surface-borderRadius, var(--atom-radius-sm)); padding-inline: var(--atom-token-select-subtle-surface-paddingX, var(--atom-space-3)); color: var(--atom-token-select-subtle-surface-textColor, var(--atom-text-primary)); }
+.atom-token-select-trigger.atom-token-select--subtle-surface:focus-visible, .atom-token-select--subtle-surface .atom-input:focus { border-color: var(--atom-token-select-subtle-surface-focusBorderColor, var(--atom-color-primary)); }
+/* Registered types (manifest): outlined/filled/subtle trigger paint for
+   generated HTML, where no variant utility classes are emitted. */
+.atom-token-select-trigger.atom-token-select--outlined, .atom-token-select--outlined .atom-input { background: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
+.atom-token-select-trigger.atom-token-select--filled, .atom-token-select--filled .atom-input { background: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
+.atom-token-select-trigger.atom-token-select--subtle, .atom-token-select--subtle .atom-input { background: transparent; border-color: transparent; }
 @media (hover: hover) and (pointer: fine) {
   .atom-input:hover:not(:disabled):not(:focus) {
     border-color: var(--atom-border-strong);
@@ -6385,10 +6733,11 @@
   border-color: var(--atom-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-primary) 16%, transparent);
 }
-.atom-input-error {
+.atom-input--underlined:focus { border-color: transparent; border-bottom-color: var(--atom-primary); box-shadow: none; }
+.atom-input-error, .atom-input--error {
   border-color: var(--atom-destructive);
 }
-.atom-input-error:focus {
+.atom-input-error:focus, .atom-input--error:focus {
   border-color: var(--atom-destructive);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
 }
@@ -6464,15 +6813,15 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  padding: var(--atom-space-2) var(--atom-space-3);
   border-radius: var(--atom-radius-md);
   border: 1px solid var(--atom-border-strong);
   background-color: var(--atom-bg-surface);
   color: var(--atom-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   cursor: pointer;
   outline: none;
-  transition: all var(--atom-duration-fast) ease;
+  transition: all var(--atom-duration-fast) var(--atom-ease-standard);
 }
 .atom-select-trigger:focus {
   border-color: var(--atom-primary);
@@ -6481,7 +6830,7 @@
 .atom-select-arrow {
   font-size: 0.65rem;
   color: var(--atom-text-muted);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s var(--atom-ease-standard);
 }
 .atom-select-menu {
   position: absolute;
@@ -6490,7 +6839,7 @@
   inset-inline-end: 0;
   z-index: 50;
   margin: 0;
-  padding: 0.25rem;
+  padding: var(--atom-space-1);
   list-style: none;
   background-color: var(--atom-bg-surface);
   border: 1px solid var(--atom-border-subtle);
@@ -6498,12 +6847,12 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .atom-select-option {
-  padding: 0.5rem 0.75rem;
+  padding: var(--atom-space-2) var(--atom-space-3);
   border-radius: var(--atom-radius-sm);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   color: var(--atom-text-primary);
   cursor: pointer;
-  transition: background-color var(--atom-duration-instant) ease;
+  transition: background-color var(--atom-duration-instant) var(--atom-ease-standard);
 }
 .atom-select-option-active {
   background-color: var(--atom-bg-secondary);
@@ -6521,6 +6870,16 @@
   color: var(--atom-text-muted);
   cursor: not-allowed;
 }
+/* Text fields set color/background from tokens, which overrides the UA
+   disabled graying — without this a disabled Input/Textarea/NativeSelect
+   rendered identical to an enabled one (Select/DatePicker already dim). */
+.atom-input:disabled,
+.atom-textarea:disabled,
+.atom-native-select:disabled {
+  background-color: var(--atom-bg-muted);
+  color: var(--atom-text-muted);
+  cursor: not-allowed;
+}
 /* readOnly is not disabled: full-strength colors, only the cursor says
    the value cannot change. */
 .atom-select-trigger[aria-readonly="true"],
@@ -6535,13 +6894,13 @@
 .atom-radio-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--atom-space-2);
 }
 .atom-radio-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  gap: var(--atom-space-2);
+  font-size: var(--atom-typography-sm);
   color: var(--atom-text-primary);
   cursor: pointer;
   user-select: none;
@@ -6555,7 +6914,7 @@
   background-color: var(--atom-bg-surface);
   cursor: pointer;
   outline: none;
-  transition: all var(--atom-duration-fast) ease;
+  transition: all var(--atom-duration-fast) var(--atom-ease-standard);
   position: relative;
 }
 .atom-radio:checked {
@@ -6629,16 +6988,16 @@
 }
 .atom-textarea {
   width: 100%;
-  padding: 0.65rem 0.75rem;
+  padding: 0.65rem var(--atom-space-3);
   border-radius: var(--atom-radius-md);
   border: 1px solid var(--atom-border-strong);
   background-color: var(--atom-bg-surface);
   color: var(--atom-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   line-height: 1.5;
   outline: none;
   resize: vertical;
-  transition: border-color var(--atom-duration-fast) ease, box-shadow var(--atom-duration-fast) ease;
+  transition: border-color var(--atom-duration-fast) var(--atom-ease-standard), box-shadow var(--atom-duration-fast) var(--atom-ease-standard);
 }
 .atom-textarea:focus {
   border-color: var(--atom-primary);
@@ -6652,12 +7011,12 @@
 }
 .atom-textarea-counter {
   align-self: flex-end;
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   color: var(--atom-text-muted);
 }
 .atom-input-counter {
   align-self: flex-end;
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   color: var(--atom-text-muted);
 }
 
@@ -6667,23 +7026,43 @@
 .atom-switch:focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-color-primary) 30%, transparent); }
 .atom-switch:disabled { opacity: 0.4; cursor: not-allowed; }
 .atom-switch-checked { background: var(--atom-color-primary); }
+/* Registered variants: the atom-switch--<variant> class only sets scoped
+   token vars in the shipped bundle; consume them so variant="emerald"
+   actually turns the on-state emerald in a consumer project. */
+.atom-switch--brand.atom-switch-checked { background: var(--atom-switch-brand-activeBackground, var(--atom-color-primary)); }
+.atom-switch--emerald.atom-switch-checked { background: var(--atom-switch-emerald-activeBackground, var(--atom-color-success)); }
+.atom-switch--brand .atom-switch-thumb { background: var(--atom-switch-brand-thumbColor, var(--atom-text-inverse)); }
+.atom-switch--emerald .atom-switch-thumb { background: var(--atom-switch-emerald-thumbColor, var(--atom-text-inverse)); }
 .atom-switch-unchecked { border-color: var(--atom-border-subtle); }
 .atom-switch-thumb { pointer-events: none; display: inline-block; height: 1rem; width: 1rem; border-radius: var(--atom-radius-full); background: var(--atom-text-inverse); box-shadow: var(--atom-shadow-sm); transition: transform 0.2s ease-in-out; }
 .atom-switch-thumb-checked { transform: translateX(1rem); }
 .atom-switch-thumb-unchecked { transform: translateX(0); }
 /* RTL: the thumb rests at the inline start (right), so checked slides left. */
 [dir="rtl"] .atom-switch-thumb-checked { transform: translateX(-1rem); }
-.atom-switch-row { display: inline-flex; align-items: center; gap: 0.625rem; user-select: none; }
+/* Static-HTML switch (plan --code): the track is a native checkbox, so
+   strip its own box and let :checked fill the track and slide the
+   sibling thumb — toggling works without JS. */
+.atom-switch-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
+.atom-switch[type="checkbox"] { appearance: none; margin: 0; }
+.atom-switch:checked { background: var(--atom-color-primary); border-color: transparent; }
+.atom-switch-wrap .atom-switch-thumb { position: absolute; inset-inline-start: 2px; top: 50%; transform: translateY(-50%); }
+.atom-switch:checked + .atom-switch-thumb { transform: translate(1rem, -50%); }
+[dir="rtl"] .atom-switch:checked + .atom-switch-thumb { transform: translate(-1rem, -50%); }
+.atom-switch:disabled + .atom-switch-thumb { opacity: 0.4; }
+.atom-switch-row { display: inline-flex; align-items: center; gap: var(--atom-space-2-5); user-select: none; }
 .atom-switch-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-switch-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
-.atom-checkbox-row { display: flex; align-items: flex-start; gap: 0.625rem; user-select: none; }
+.atom-checkbox-row { display: flex; align-items: flex-start; gap: var(--atom-space-2-5); user-select: none; }
 .atom-checkbox-wrap { position: relative; display: flex; align-items: center; justify-content: center; margin-top: 0.125rem; }
 .atom-checkbox { appearance: none; width: 1rem; height: 1rem; border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-strong); background: var(--atom-bg-primary); transition: background-color var(--atom-duration-fast), border-color var(--atom-duration-fast), box-shadow var(--atom-duration-fast); cursor: pointer; }
 .atom-checkbox:checked, .atom-checkbox:indeterminate, .atom-checkbox[aria-checked="mixed"] { background: var(--atom-color-primary); border-color: var(--atom-color-primary); }
+/* Registered variant: rounded consumes its scoped token vars. */
+.atom-checkbox--rounded { border-radius: var(--atom-checkbox-rounded-borderRadius, var(--atom-radius-full)); }
+.atom-checkbox--rounded:checked, .atom-checkbox--rounded:indeterminate, .atom-checkbox--rounded[aria-checked="mixed"] { background: var(--atom-checkbox-rounded-checkedBackground, var(--atom-color-primary)); border-color: var(--atom-checkbox-rounded-checkedBackground, var(--atom-color-primary)); }
 .atom-checkbox:focus { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--atom-color-primary) 30%, transparent); }
 .atom-checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
-.atom-checkbox-check { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; color: var(--atom-text-on-primary); opacity: 0; transition: opacity var(--atom-duration-fast); }
-.atom-checkbox:checked + .atom-checkbox-check, .atom-checkbox:indeterminate + .atom-checkbox-check { opacity: 1; }
+.atom-checkbox-check { pointer-events: none; position: absolute; display: flex; align-items: center; justify-content: center; width: 0.625rem; height: 0.625rem; font-size: 0.625rem; line-height: 1; color: var(--atom-text-on-primary); opacity: 0; transition: opacity var(--atom-duration-fast); }
+.atom-checkbox:checked + .atom-checkbox-check, .atom-checkbox:indeterminate + .atom-checkbox-check, .atom-checkbox[aria-checked="mixed"] + .atom-checkbox-check { opacity: 1; }
 .atom-checkbox-text { display: flex; flex-direction: column; gap: 0.125rem; line-height: 1; }
 .atom-checkbox-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-checkbox-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
@@ -6727,6 +7106,7 @@
   -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-primary), 0 0 0 3px color-mix(in srgb, var(--atom-primary) 16%, transparent);
 }
 .atom-input-error:-webkit-autofill:focus,
+.atom-input--error:-webkit-autofill:focus,
 .atom-field-invalid:-webkit-autofill:focus {
   -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-surface), 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
 }
@@ -6742,7 +7122,7 @@
   content: "";
   position: absolute;
 }
-.atom-checkbox::after { inset: -0.25rem; }
+.atom-checkbox::after { inset: calc(var(--atom-space-1) * -1); }
 .atom-radio::after { inset: -0.1875rem; }
 .atom-switch::after { inset: -0.125rem 0; }
 
@@ -6751,7 +7131,7 @@
   background-color: var(--atom-bg-surface);
   border: 1px solid color-mix(in srgb, var(--atom-border-subtle) 85%, transparent);
   border-radius: var(--atom-radius-xl, var(--atom-radius-lg));
-  padding: 1.25rem;
+  padding: var(--atom-space-5);
   transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .atom-card--elevated {
@@ -6761,6 +7141,124 @@
   background-color: var(--atom-bg-secondary);
   border-color: transparent;
   box-shadow: none;
+}
+/* Registered types (manifest): outlined drops the surface fill,
+   accent-border marks the leading edge. After the variable rules so a
+   set type wins the paint. */
+.atom-card--outlined { background-color: transparent; border-color: var(--atom-border-strong, var(--atom-border-subtle)); box-shadow: none; }
+.atom-card--accent-border { border-inline-start: var(--atom-space-1) solid var(--atom-color-primary); }
+/* Variable defaults: scoped vars ship in tokens.css; these rules consume
+   them so consumer projects match the studio preview without the studio
+   engine's injected CSS. Double-class specificity mirrors the studio
+   selectors and beats later utility classes in the bundle. */
+.atom-card.atom-card--surface-muted {
+  background-color: var(--atom-card-surface-muted-background);
+  border-color: var(--atom-card-surface-muted-borderColor);
+  border-radius: var(--atom-card-surface-muted-borderRadius);
+  padding: var(--atom-card-surface-muted-padding);
+}
+.atom-card.atom-card--accent-brand {
+  background-color: var(--atom-card-accent-brand-background);
+  border-color: var(--atom-card-accent-brand-borderColor);
+  border-radius: var(--atom-card-accent-brand-borderRadius);
+  padding: var(--atom-card-accent-brand-padding);
+}
+.atom-navbar.atom-navbar--floating {
+  background-color: var(--atom-navbar-floating-background);
+  border-color: var(--atom-navbar-floating-borderColor);
+  border-radius: var(--atom-navbar-floating-borderRadius);
+  color: var(--atom-navbar-floating-textColor);
+}
+/* Sidebar size widths: plan HTML codegen emits atom-sidebar--sm/md/lg
+   with no inline width unless the plan sets one, so the shipped CSS
+   must carry the same widths the React component computes. */
+.atom-sidebar.atom-sidebar--sm { width: 208px; }
+.atom-sidebar.atom-sidebar--md { width: 260px; }
+.atom-sidebar.atom-sidebar--lg { width: 320px; }
+.atom-sidebar.atom-sidebar--default {
+  background-color: var(--atom-sidebar-default-background);
+  border-color: var(--atom-sidebar-default-borderColor);
+  color: var(--atom-sidebar-default-textColor);
+}
+.atom-sidebar.atom-sidebar--default [aria-current="page"] {
+  background-color: var(--atom-sidebar-default-activeBackground);
+  color: var(--atom-sidebar-default-activeText);
+}
+.atom-sidebar.atom-sidebar--pills {
+  background-color: var(--atom-sidebar-pills-background);
+  border-color: var(--atom-sidebar-pills-borderColor);
+  color: var(--atom-sidebar-pills-textColor);
+}
+.atom-sidebar.atom-sidebar--pills [aria-current="page"] {
+  background-color: var(--atom-sidebar-pills-activeBackground);
+  color: var(--atom-sidebar-pills-activeText);
+}
+.atom-sidebar.atom-sidebar--bordered {
+  background-color: var(--atom-sidebar-bordered-background);
+  border-color: var(--atom-sidebar-bordered-borderColor);
+  color: var(--atom-sidebar-bordered-textColor);
+}
+.atom-sidebar.atom-sidebar--bordered [aria-current="page"] {
+  background-color: var(--atom-sidebar-bordered-activeBackground);
+  color: var(--atom-sidebar-bordered-activeText);
+}
+.atom-sidebar.atom-sidebar--floating {
+  background-color: var(--atom-sidebar-floating-background);
+  border-color: var(--atom-sidebar-floating-borderColor);
+  color: var(--atom-sidebar-floating-textColor);
+}
+.atom-sidebar.atom-sidebar--floating [aria-current="page"] {
+  background-color: var(--atom-sidebar-floating-activeBackground);
+  color: var(--atom-sidebar-floating-activeText);
+}
+/* Dark sidebar types (manifest-registered dark-side/dark-sidebar): no
+   scoped vars ship for these, and Sidebar drops its background utility
+   when componentType is set, so without these rules a dark sidebar was
+   transparent with inherited text. Palette bindings mirror the tree
+   dark-sidebar variable; semantic vars are re-pointed so menu items
+   (which read the text/bg/border semantic vars) stay readable. */
+.atom-sidebar.atom-sidebar--type-dark-side,
+.atom-sidebar.atom-sidebar--type-dark-sidebar {
+  background-color: var(--atom-palette-gray-900, var(--atom-text-primary));
+  border-color: var(--atom-palette-gray-800, var(--atom-border-strong));
+  color: var(--atom-palette-gray-200, var(--atom-bg-secondary));
+  --bg-primary: var(--atom-palette-gray-900, var(--atom-text-primary));
+  --bg-secondary: var(--atom-palette-gray-800, var(--atom-border-strong));
+  --text-primary: var(--atom-palette-gray-200, var(--atom-bg-secondary));
+  --text-secondary: color-mix(in srgb, var(--atom-palette-gray-200, var(--atom-bg-secondary)) 75%, transparent);
+  --border-subtle: var(--atom-palette-gray-800, var(--atom-border-strong));
+}
+.atom-sidebar.atom-sidebar--type-dark-side [aria-current="page"],
+.atom-sidebar.atom-sidebar--type-dark-sidebar [aria-current="page"] {
+  background-color: var(--atom-palette-blue-600, var(--atom-color-primary-hover));
+  color: var(--atom-text-on-primary);
+}
+/* Status defaults: Button/Input/Badge/Alert/Toast emit atom-status--*
+   classes for their status prop; without these rules the classes only
+   styled inside the studio engine's injected CSS, so a consumer project
+   saw no visual change. Mirrors the studio declarations without its
+   global :disabled selector or hover shadow. */
+.atom-status--hover {
+  filter: brightness(0.95);
+  cursor: pointer;
+}
+.atom-status--active {
+  transform: scale(0.97);
+  filter: brightness(0.9);
+}
+.atom-status--focus {
+  outline: 2px solid var(--accent-primary, var(--atom-color-primary));
+  outline-offset: 2px;
+}
+.atom-status--disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+.atom-status--loading {
+  opacity: 0.85 !important;
+  cursor: wait !important;
+  pointer-events: none !important;
 }
 .atom-card-interactive {
   cursor: pointer;
@@ -6820,11 +7318,59 @@ a.atom-card[aria-disabled="true"] {
   color: var(--atom-color-warning, #b45309);
   border-color: color-mix(in srgb, var(--atom-color-warning, #b45309) 20%, transparent);
 }
+/* Variable defaults: Badge emits an atom-badge--variable class; without these
+   rules the variable spelling only styled inside the studio engine's
+   injected CSS and rendered neutral in consumer projects. Placed after
+   the variant rules so an explicit variable wins over variant, matching
+   activeVariable precedence; studio rules (.atom-badge.atom-badge--x)
+   have higher specificity and still override. */
+.atom-badge--primary, .atom-badge--active {
+  background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent);
+  color: var(--atom-color-primary, var(--atom-primary));
+  border-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 20%, transparent);
+}
+.atom-badge--secondary, .atom-badge--neutral {
+  background-color: var(--atom-bg-secondary);
+  color: var(--atom-text-secondary);
+  border-color: var(--atom-border-subtle);
+}
+.atom-badge--success {
+  background-color: color-mix(in srgb, var(--atom-color-success, #047857) 12%, transparent);
+  color: var(--atom-color-success, #047857);
+  border-color: color-mix(in srgb, var(--atom-color-success, #047857) 20%, transparent);
+}
+.atom-badge--warning {
+  background-color: color-mix(in srgb, var(--atom-color-warning, #b45309) 12%, transparent);
+  color: var(--atom-color-warning, #b45309);
+  border-color: color-mix(in srgb, var(--atom-color-warning, #b45309) 20%, transparent);
+}
+.atom-badge--destructive, .atom-badge--danger {
+  background-color: color-mix(in srgb, var(--atom-color-danger, #e11d48) 12%, transparent);
+  color: var(--atom-color-danger, #e11d48);
+  border-color: color-mix(in srgb, var(--atom-color-danger, #e11d48) 20%, transparent);
+}
+.atom-badge--sharp-neutral {
+  background-color: var(--atom-bg-secondary);
+  color: var(--atom-text-secondary);
+  border-color: var(--atom-border-subtle);
+  border-radius: var(--atom-radius-sm);
+}
+/* Registered type (manifest): solid fills the badge with its variable
+   color instead of the 12% tint; text uses the on-primary token so the
+   settled AA fill colors keep readable labels. */
+.atom-badge--solid { border-color: transparent; }
+.atom-badge--solid.atom-badge--primary, .atom-badge--solid.atom-badge--active { background-color: var(--atom-color-primary, var(--atom-primary)); color: var(--atom-text-on-primary); }
+.atom-badge--solid.atom-badge--success { background-color: var(--atom-color-success); color: var(--atom-text-on-primary); }
+.atom-badge--solid.atom-badge--warning { background-color: var(--atom-color-warning); color: var(--atom-text-on-primary); }
+.atom-badge--solid.atom-badge--destructive, .atom-badge--solid.atom-badge--danger { background-color: var(--atom-color-danger); color: var(--atom-text-on-primary); }
+.atom-badge--solid.atom-badge--neutral, .atom-badge--solid.atom-badge--secondary, .atom-badge--solid.atom-badge--sharp-neutral { background-color: var(--atom-text-primary); color: var(--atom-bg-primary); }
 a.atom-badge {
   text-decoration: none;
   cursor: pointer;
 }
-a.atom-badge:focus-visible {
+.atom-badge[role="button"] { cursor: pointer; }
+a.atom-badge:focus-visible,
+.atom-badge[role="button"]:focus-visible {
   outline: 2px solid var(--atom-color-primary);
   outline-offset: 2px;
 }
@@ -6840,7 +7386,7 @@ a.atom-badge[aria-disabled="true"] {
   justify-content: center;
   width: 1rem;
   height: 1rem;
-  margin-right: -0.25rem;
+  margin-right: calc(var(--atom-space-1) * -1);
   padding: 0;
   border: none;
   border-radius: var(--atom-radius-full);
@@ -6870,7 +7416,7 @@ a.atom-badge[aria-disabled="true"] {
 /* Calendar */
 .atom-calendar {
   display: inline-block;
-  padding: 1rem;
+  padding: var(--atom-space-4);
   background-color: var(--atom-bg-surface);
   border: 1px solid var(--atom-border-subtle);
   border-radius: var(--atom-radius-lg);
@@ -6880,10 +7426,10 @@ a.atom-badge[aria-disabled="true"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--atom-space-3);
 }
 .atom-calendar-title {
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   font-weight: var(--atom-font-weight-bold);
   color: var(--atom-text-primary);
 }
@@ -6898,7 +7444,7 @@ a.atom-badge[aria-disabled="true"] {
   background: transparent;
   color: var(--atom-text-secondary);
   cursor: pointer;
-  transition: all var(--atom-duration-fast) ease;
+  transition: all var(--atom-duration-fast) var(--atom-ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-calendar-nav-btn:hover:not(:disabled) {
@@ -6913,14 +7459,14 @@ a.atom-badge[aria-disabled="true"] {
 .atom-calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 2.25rem);
-  gap: 0.25rem;
+  gap: var(--atom-space-1);
   text-align: center;
 }
 .atom-calendar-weekday {
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   font-weight: var(--atom-font-weight-semibold);
   color: var(--atom-text-muted);
-  padding: 0.25rem 0;
+  padding: var(--atom-space-1) 0;
 }
 .atom-calendar-day {
   display: inline-flex;
@@ -6935,7 +7481,7 @@ a.atom-badge[aria-disabled="true"] {
   font-weight: var(--atom-font-weight-medium);
   color: var(--atom-text-primary);
   cursor: pointer;
-  transition: all var(--atom-duration-fast) ease;
+  transition: all var(--atom-duration-fast) var(--atom-ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-calendar-day:hover:not(:disabled) {
@@ -6980,15 +7526,15 @@ a.atom-badge[aria-disabled="true"] {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 1rem;
+  padding: var(--atom-space-4);
   background: transparent;
   border: none;
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   font-weight: var(--atom-font-weight-semibold);
   color: var(--atom-text-primary);
   cursor: pointer;
   text-align: start;
-  transition: background-color var(--atom-duration-fast) ease;
+  transition: background-color var(--atom-duration-fast) var(--atom-ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-accordion-trigger:hover {
@@ -7012,12 +7558,12 @@ a.atom-badge[aria-disabled="true"] {
   display: none;
 }
 .atom-accordion-icon {
-  font-size: 0.75rem;
-  transition: transform 0.2s ease;
+  font-size: var(--atom-typography-xs);
+  transition: transform 0.2s var(--atom-ease-standard);
 }
 .atom-accordion-content {
-  padding: 0 1rem 1rem 1rem;
-  font-size: 0.875rem;
+  padding: 0 var(--atom-space-4) var(--atom-space-4) var(--atom-space-4);
+  font-size: var(--atom-typography-sm);
   color: var(--atom-text-secondary);
   line-height: 1.5;
 }
@@ -7031,18 +7577,37 @@ a.atom-badge[aria-disabled="true"] {
   position: absolute;
   z-index: 60;
   padding: 0.35rem 0.65rem;
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   font-weight: var(--atom-font-weight-medium);
   line-height: 1.3;
   color: var(--atom-bg-primary);
   background-color: var(--atom-text-primary);
   border-radius: var(--atom-radius-sm);
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - var(--atom-space-8)));
+  overflow-wrap: break-word;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   pointer-events: none;
 }
+/* Registered variants: light/default consume their scoped token vars. */
+.atom-tooltip--light .atom-tooltip-bubble {
+  background-color: var(--atom-tooltip-light-background, var(--atom-bg-primary));
+  color: var(--atom-tooltip-light-textColor, var(--atom-text-primary));
+  border: 1px solid var(--atom-border-subtle);
+  border-radius: var(--atom-tooltip-light-borderRadius, var(--atom-radius-sm));
+}
+.atom-tooltip--default .atom-tooltip-bubble {
+  background-color: var(--atom-tooltip-default-background, var(--atom-text-primary));
+  color: var(--atom-tooltip-default-textColor, var(--atom-text-on-primary));
+  border-radius: var(--atom-tooltip-default-borderRadius, var(--atom-radius-sm));
+}
 .atom-tooltip-top {
   bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.atom-tooltip-bottom {
+  top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
 }
@@ -7055,37 +7620,40 @@ a.atom-badge[aria-disabled="true"] {
   z-index: 100;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--atom-space-2);
   max-width: 24rem;
 }
 .atom-toast {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--atom-space-3);
+  padding: var(--atom-space-3) 1rem;
   border-radius: var(--atom-radius-lg);
   background-color: var(--atom-bg-surface);
   border: 1px solid var(--atom-border-subtle);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   color: var(--atom-text-primary);
 }
 .atom-toast-success {
-  border-color: rgba(16, 185, 129, 0.35);
+  border-color: color-mix(in srgb, var(--atom-color-success) 35%, transparent);
 }
 .atom-toast-error {
-  border-color: rgba(244, 63, 94, 0.35);
+  border-color: color-mix(in srgb, var(--atom-color-danger) 35%, transparent);
 }
 .atom-toast-info {
-  border-color: rgba(49, 130, 246, 0.35);
+  border-color: color-mix(in srgb, var(--atom-color-info) 35%, transparent);
 }
+.atom-toast-title { font-weight: var(--atom-font-weight-semibold); font-size: var(--atom-typography-sm); line-height: 1.25; color: inherit; }
+.atom-toast-description { font-size: var(--atom-typography-xs); line-height: 1.625; opacity: 0.85; color: inherit; }
+.atom-toast-title + .atom-toast-description { margin-top: var(--atom-space-1); }
 
 /* Pagination */
 .atom-pagination {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--atom-space-1);
 }
 .atom-pagination-btn {
   display: inline-flex;
@@ -7093,15 +7661,15 @@ a.atom-badge[aria-disabled="true"] {
   justify-content: center;
   min-width: 2rem;
   height: 2rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--atom-space-2);
   border-radius: var(--atom-radius-md);
   border: 1px solid var(--atom-border-subtle);
   background-color: var(--atom-bg-surface);
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   font-weight: var(--atom-font-weight-semibold);
   color: var(--atom-text-secondary);
   cursor: pointer;
-  transition: all var(--atom-duration-fast) ease;
+  transition: all var(--atom-duration-fast) var(--atom-ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-pagination-btn:hover:not(:disabled):not([aria-disabled="true"]) {
@@ -7113,6 +7681,13 @@ a.atom-badge[aria-disabled="true"] {
   background-color: var(--atom-primary) !important;
   color: var(--atom-text-on-primary) !important;
   border-color: var(--atom-primary) !important;
+}
+/* Registered variant: rounded consumes its scoped token vars. */
+.atom-pagination--rounded .atom-pagination-btn { border-radius: var(--atom-pagination-rounded-borderRadius, var(--atom-radius-full)); }
+.atom-pagination--rounded .atom-pagination-active {
+  background-color: var(--atom-pagination-rounded-activeBackground, var(--atom-color-primary)) !important;
+  color: var(--atom-pagination-rounded-activeText, var(--atom-text-on-primary)) !important;
+  border-color: var(--atom-pagination-rounded-activeBackground, var(--atom-color-primary)) !important;
 }
 .atom-pagination-btn:disabled,
 .atom-pagination-btn[aria-disabled="true"] {
@@ -7128,7 +7703,7 @@ a.atom-pagination-btn {
   justify-content: center;
   min-width: 2rem;
   height: 2rem;
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   font-weight: var(--atom-font-weight-semibold);
   color: var(--atom-text-secondary);
 }
@@ -7141,20 +7716,22 @@ a.atom-pagination-btn {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  overflow: hidden;
+  /* No overflow:hidden here: it clipped the corner status dot to a
+     crescent. The image/fallback carry the circular clip themselves. */
   background-color: var(--atom-bg-secondary);
   color: var(--atom-text-primary);
   font-weight: var(--atom-font-weight-bold);
   flex-shrink: 0;
   user-select: none;
 }
-.atom-avatar-sm { width: 2rem; height: 2rem; font-size: 0.75rem; }
-.atom-avatar-md { width: 2.5rem; height: 2.5rem; font-size: 0.875rem; }
-.atom-avatar-lg { width: 3.5rem; height: 3.5rem; font-size: 1.25rem; }
+.atom-avatar-sm { width: 2rem; height: 2rem; font-size: var(--atom-typography-xs); }
+.atom-avatar-md { width: 2.5rem; height: 2.5rem; font-size: var(--atom-typography-sm); }
+.atom-avatar-lg { width: 3.5rem; height: 3.5rem; font-size: var(--atom-typography-xl); }
 .atom-avatar-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: 50%;
 }
 .atom-avatar-fallback {
   display: flex;
@@ -7162,6 +7739,7 @@ a.atom-pagination-btn {
   justify-content: center;
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   background-color: var(--atom-primary-light);
   color: var(--atom-primary);
 }
@@ -7177,11 +7755,20 @@ a.atom-pagination-btn {
 .atom-avatar-status-online { background-color: var(--atom-color-success); }
 .atom-avatar-status-offline { background-color: var(--atom-text-muted); }
 .atom-avatar-status-busy { background-color: var(--atom-color-danger); }
+/* Registered variants: consume the scoped token vars so
+   variant="rounded-square" actually squares the avatar (root, image and
+   fallback all carry the circular clip). */
+.atom-avatar.atom-avatar--circle { border-radius: var(--atom-avatar-circle-borderRadius, var(--atom-radius-full)); }
+.atom-avatar.atom-avatar--rounded-square { border-radius: var(--atom-avatar-rounded-square-borderRadius, var(--atom-radius-lg)); background-color: var(--atom-avatar-rounded-square-background, var(--atom-bg-secondary)); color: var(--atom-avatar-rounded-square-textColor, var(--atom-text-primary)); }
+.atom-avatar--rounded-square .atom-avatar-img, .atom-avatar--rounded-square .atom-avatar-fallback { border-radius: var(--atom-avatar-rounded-square-borderRadius, var(--atom-radius-lg)); }
+.atom-avatar--rounded-square .atom-avatar-fallback { background-color: var(--atom-avatar-rounded-square-background, var(--atom-primary-light)); color: var(--atom-avatar-rounded-square-textColor, var(--atom-primary)); }
 a.atom-avatar {
   text-decoration: none;
   cursor: pointer;
 }
-a.atom-avatar:focus-visible {
+.atom-avatar[role="button"] { cursor: pointer; }
+a.atom-avatar:focus-visible,
+.atom-avatar[role="button"]:focus-visible {
   outline: 2px solid var(--atom-color-primary);
   outline-offset: 2px;
 }
@@ -7215,9 +7802,10 @@ a.atom-avatar[aria-disabled="true"] {
   white-space: nowrap;
 }
 .atom-progress-bar {
+  display: block;
   height: 100%;
   border-radius: var(--atom-radius-full);
-  transition: width 0.3s ease;
+  transition: width 0.3s var(--atom-ease-standard);
 }
 .atom-progress-primary { background-color: var(--atom-primary); }
 .atom-progress-success { background-color: var(--atom-color-success); }
@@ -7238,6 +7826,9 @@ a.atom-avatar[aria-disabled="true"] {
 /* Skeleton */
 .atom-skeleton { background: var(--atom-bg-secondary); border-radius: var(--atom-radius-md); animation: atom-pulse 1.5s ease-in-out infinite; }
 .atom-skeleton-circle { border-radius: var(--atom-radius-full); }
+/* Registered variants: consume the scoped token vars. */
+.atom-skeleton.atom-skeleton--default { background: var(--atom-skeleton-default-background, var(--atom-bg-secondary)); border-radius: var(--atom-skeleton-default-borderRadius, var(--atom-radius-sm)); }
+.atom-skeleton.atom-skeleton--circle { background: var(--atom-skeleton-circle-background, var(--atom-bg-secondary)); border-radius: var(--atom-skeleton-circle-borderRadius, var(--atom-radius-full)); }
 @keyframes atom-pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .atom-skeleton { animation: none; } }
 
@@ -7251,7 +7842,7 @@ a.atom-avatar[aria-disabled="true"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--atom-space-2);
   list-style: none;
   padding: 0;
   margin: 0;
@@ -7259,12 +7850,12 @@ a.atom-avatar[aria-disabled="true"] {
 .atom-breadcrumb-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--atom-space-2);
 }
 .atom-breadcrumb-item a {
   color: var(--atom-text-secondary);
   text-decoration: none;
-  transition: color var(--atom-duration-fast) ease;
+  transition: color var(--atom-duration-fast) var(--atom-ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-breadcrumb-item a:hover {
@@ -7290,20 +7881,20 @@ a.atom-avatar[aria-disabled="true"] {
 .atom-separator-horizontal {
   width: 100%;
   height: 1px;
-  margin: 1rem 0;
+  margin: var(--atom-space-4) 0;
 }
 .atom-separator-vertical {
   width: 1px;
   height: 100%;
-  margin: 0 0.5rem;
+  margin: 0 var(--atom-space-2);
 }
 .atom-separator-with-label {
   display: flex;
   align-items: center;
   text-align: center;
   color: var(--atom-text-muted);
-  font-size: 0.75rem;
-  margin: 1rem 0;
+  font-size: var(--atom-typography-xs);
+  margin: var(--atom-space-4) 0;
 }
 .atom-separator-with-label::before,
 .atom-separator-with-label::after {
@@ -7312,7 +7903,7 @@ a.atom-avatar[aria-disabled="true"] {
   border-bottom: 1px solid var(--atom-border-subtle);
 }
 .atom-separator-with-label span {
-  padding: 0 0.75rem;
+  padding: 0 var(--atom-space-3);
 }
 
 
@@ -7336,9 +7927,9 @@ a.atom-avatar[aria-disabled="true"] {
 .atom-tree-node {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--atom-space-1-5);
   width: 100%;
-  padding: 0.35rem 0.5rem;
+  padding: 0.35rem var(--atom-space-2);
   border-radius: var(--atom-radius-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -7346,7 +7937,7 @@ a.atom-avatar[aria-disabled="true"] {
   font-size: inherit;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--atom-duration-fast) ease, color var(--atom-duration-fast) ease;
+  transition: background-color var(--atom-duration-fast) var(--atom-ease-standard), color var(--atom-duration-fast) var(--atom-ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-tree-node:hover {
@@ -7378,9 +7969,9 @@ a.atom-avatar[aria-disabled="true"] {
   background: transparent;
   color: var(--atom-text-muted);
   cursor: pointer;
-  font-size: 0.75rem;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color var(--atom-duration-fast) ease;
-  shrink: 0;
+  font-size: var(--atom-typography-xs);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color var(--atom-duration-fast) var(--atom-ease-standard);
+  flex-shrink: 0;
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-tree-toggle:hover {
@@ -7393,7 +7984,7 @@ a.atom-avatar[aria-disabled="true"] {
 .atom-tree-toggle-spacer {
   width: 1.5rem;
   height: 1.5rem;
-  shrink: 0;
+  flex-shrink: 0;
 }
 .atom-tree-icon {
   display: inline-flex;
@@ -7402,7 +7993,7 @@ a.atom-avatar[aria-disabled="true"] {
   width: 1rem;
   height: 1rem;
   color: var(--atom-text-muted);
-  shrink: 0;
+  flex-shrink: 0;
 }
 .atom-tree-label {
   flex: 1;
@@ -7418,11 +8009,31 @@ a.atom-avatar[aria-disabled="true"] {
 a.atom-tree-link:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 2px; }
 .atom-tree-link[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .atom-tree-children {
-  padding-inline-start: 1.25rem;
+  padding-inline-start: var(--atom-space-5);
   border-inline-start: 1px dashed var(--atom-border-subtle);
-  margin-inline-start: 0.5rem;
+  margin-inline-start: var(--atom-space-2);
 }
+/* Registered variants: consume the scoped token vars so
+   variant="dark-sidebar" actually darkens the tree in a consumer project. */
+.atom-tree.atom-tree--explorer { background: var(--atom-tree-explorer-background, var(--atom-bg-primary)); color: var(--atom-tree-explorer-textColor, var(--atom-text-primary)); border: 1px solid var(--atom-tree-explorer-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-tree-explorer-borderRadius, var(--atom-radius-md)); padding: var(--atom-tree-explorer-padding, var(--atom-space-2)); }
+.atom-tree--explorer .atom-tree-node.is-selected { background-color: var(--atom-tree-explorer-activeBackground, var(--atom-primary-light)); color: var(--atom-tree-explorer-activeText, var(--atom-primary)); }
+.atom-tree.atom-tree--dark-sidebar { background: var(--atom-tree-dark-sidebar-background, var(--atom-palette-gray-900, var(--atom-text-primary))); color: var(--atom-tree-dark-sidebar-textColor, var(--atom-palette-gray-200, var(--atom-bg-secondary))); border: 1px solid var(--atom-tree-dark-sidebar-borderColor, var(--atom-palette-gray-800, var(--atom-border-strong))); border-radius: var(--atom-tree-dark-sidebar-borderRadius, var(--atom-radius-md)); padding: var(--atom-tree-dark-sidebar-padding, var(--atom-space-3)); }
+.atom-tree--dark-sidebar .atom-tree-node { color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .atom-tree--dark-sidebar .atom-tree-node:hover { background-color: var(--atom-tree-dark-sidebar-borderColor, var(--atom-palette-gray-800, var(--atom-border-strong))); }
+}
+.atom-tree--dark-sidebar .atom-tree-node.is-selected { background-color: var(--atom-tree-dark-sidebar-activeBackground, var(--atom-palette-blue-600, var(--atom-color-primary-hover))); color: var(--atom-tree-dark-sidebar-activeText, var(--atom-text-on-primary)); }
+.atom-tree--dark-sidebar .atom-tree-children { border-inline-start-color: var(--atom-tree-dark-sidebar-borderColor, var(--atom-palette-gray-800, var(--atom-border-strong))); }
+/* Registered type (manifest): directory is the file-tree presentation —
+   monospace labels and solid indent guides instead of dashed ones. */
+.atom-tree--directory { font-family: var(--atom-font-mono); }
+.atom-tree--directory .atom-tree-children { border-inline-start-style: solid; }
 
+
+/* Registered type (manifest): standard theme switcher is the inline
+   label + control row; generated HTML has no utility classes, so the
+   row layout lives here. */
+.atom-theme-switcher--standard { display: inline-flex; align-items: center; gap: var(--atom-space-2); }
 
 /* ==========================================================================
    ATOM-CHART: Vector Data Chart
@@ -7434,13 +8045,22 @@ a.atom-tree-link:focus-visible { outline: 2px solid var(--atom-color-primary); o
   background-color: var(--atom-bg-primary, #ffffff);
   border: 1px solid var(--atom-border-subtle, #e2e8f0);
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--atom-ease-standard);
 }
 .atom-chart svg {
   width: 100%;
   height: auto;
   display: block;
 }
+/* Registered variants: consume the scoped token vars (stroke/fill/grid
+   colors ride the SVG through the component; frame vars apply here). */
+.atom-chart.atom-chart--primary { border-radius: var(--atom-chart-primary-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-primary-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-primary-strokeColor, var(--atom-color-primary)); --atom-chart-variant-fill: var(--atom-chart-primary-fillColor, var(--atom-color-primary)); --atom-chart-variant-grid: var(--atom-chart-primary-gridColor, var(--atom-border-subtle)); }
+.atom-chart.atom-chart--area-volume { border-radius: var(--atom-chart-area-volume-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-area-volume-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-area-volume-strokeColor, var(--atom-color-primary)); --atom-chart-variant-fill: var(--atom-chart-area-volume-fillColor, var(--atom-color-primary)); --atom-chart-variant-grid: var(--atom-chart-area-volume-gridColor, var(--atom-border-subtle)); }
+.atom-chart.atom-chart--success { border-radius: var(--atom-chart-success-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-success-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-success-strokeColor, var(--atom-color-success)); --atom-chart-variant-fill: var(--atom-chart-success-fillColor, var(--atom-color-success)); --atom-chart-variant-grid: var(--atom-chart-success-gridColor, var(--atom-border-subtle)); }
+.atom-chart.atom-chart--danger { border-radius: var(--atom-chart-danger-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-danger-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-danger-strokeColor, var(--atom-color-danger)); --atom-chart-variant-fill: var(--atom-chart-danger-fillColor, var(--atom-color-danger)); --atom-chart-variant-grid: var(--atom-chart-danger-gridColor, var(--atom-border-subtle)); }
+.atom-chart.atom-chart--bar-metric { border-radius: var(--atom-chart-bar-metric-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-bar-metric-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-bar-metric-strokeColor, var(--atom-color-primary)); --atom-chart-variant-fill: var(--atom-chart-bar-metric-fillColor, var(--atom-color-primary)); --atom-chart-variant-grid: var(--atom-chart-bar-metric-gridColor, var(--atom-border-subtle)); }
+.atom-chart.atom-chart--secondary { border-radius: var(--atom-chart-secondary-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-secondary-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-secondary-strokeColor, var(--atom-text-secondary)); --atom-chart-variant-fill: var(--atom-chart-secondary-fillColor, var(--atom-text-secondary)); --atom-chart-variant-grid: var(--atom-chart-secondary-gridColor, var(--atom-border-subtle)); }
+.atom-chart.atom-chart--warning { border-radius: var(--atom-chart-warning-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-warning-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-warning-strokeColor, var(--atom-color-warning)); --atom-chart-variant-fill: var(--atom-chart-warning-fillColor, var(--atom-color-warning)); --atom-chart-variant-grid: var(--atom-chart-warning-gridColor, var(--atom-border-subtle)); }
 
 
 /* Migrated from Tailwind utilities (token-bound, no Tailwind required) */
@@ -7475,6 +8095,13 @@ a.atom-tree-link:focus-visible { outline: 2px solid var(--atom-color-primary); o
 .atom-tabs-list { display: inline-flex; align-items: center; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: var(--atom-space-1); border-radius: var(--atom-radius-md); background: var(--atom-bg-secondary); font-size: var(--atom-typography-sm); border: 1px solid var(--atom-border-subtle); }
 .atom-tabs-trigger { flex-shrink: 0; white-space: nowrap; padding: var(--atom-space-1) var(--atom-space-3); border-radius: var(--atom-radius-sm); font-weight: var(--atom-font-weight-medium); font-size: var(--atom-typography-sm); transition: color var(--atom-duration-fast), background-color var(--atom-duration-fast); border: none; background: transparent; cursor: pointer; }
 .atom-tabs-trigger-active { background: var(--atom-bg-primary); color: var(--atom-text-primary); border: 1px solid var(--atom-border-subtle); font-weight: var(--atom-font-weight-semibold); }
+/* Registered variants: underlined/pills consume their scoped token vars.
+   Only apply when the variant class is present, so the default tab look
+   is unchanged. */
+.atom-tabs--pills .atom-tabs-trigger { border-radius: var(--atom-tabs-pills-borderRadius, var(--atom-radius-full)); color: var(--atom-tabs-pills-inactiveText, var(--atom-text-secondary)); }
+.atom-tabs--pills .atom-tabs-trigger-active { background: var(--atom-tabs-pills-activeIndicator, var(--atom-color-primary)); color: var(--atom-tabs-pills-activeText, var(--atom-text-on-primary)); border-color: transparent; }
+.atom-tabs--underlined .atom-tabs-trigger { border-radius: var(--atom-tabs-underlined-borderRadius, var(--atom-radius-none)); color: var(--atom-tabs-underlined-inactiveText, var(--atom-text-secondary)); }
+.atom-tabs--underlined .atom-tabs-trigger-active { background: transparent; color: var(--atom-tabs-underlined-activeText, var(--atom-color-primary)); border: none; border-bottom: 2px solid var(--atom-tabs-underlined-activeIndicator, var(--atom-color-primary)); }
 .atom-tabs-trigger-inactive { color: var(--atom-text-secondary); }
 @media (hover: hover) and (pointer: fine) {
   .atom-tabs-trigger-inactive:hover { color: var(--atom-text-primary); }
@@ -7495,26 +8122,61 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-sheet-overlay-side { justify-content: flex-end; }
 .atom-sheet-overlay-bottom { align-items: flex-end; justify-content: center; }
 .atom-sheet-panel { width: 100%; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); display: flex; flex-direction: column; gap: var(--atom-space-3); padding: var(--atom-space-4); }
-.atom-sheet-panel-side { max-width: 24rem; height: 100%; border-radius: var(--atom-radius-lg) 0 0 var(--atom-radius-lg); padding-top: calc(var(--atom-space-4) + env(safe-area-inset-top)); padding-right: calc(var(--atom-space-4) + env(safe-area-inset-right)); padding-bottom: calc(var(--atom-space-4) + env(safe-area-inset-bottom)); }
-.atom-sheet-panel-bottom { max-width: 32rem; max-height: 90dvh; border-radius: var(--atom-radius-2xl, 1rem) var(--atom-radius-2xl, 1rem) 0 0; }
+@keyframes atom-sheet-in-side { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes atom-sheet-in-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.atom-sheet-panel-side { animation: atom-sheet-in-side var(--atom-duration-moderate) var(--atom-ease-enter); max-width: 24rem; height: 100%; border-radius: var(--atom-radius-lg) 0 0 var(--atom-radius-lg); padding-top: calc(var(--atom-space-4) + env(safe-area-inset-top)); padding-right: calc(var(--atom-space-4) + env(safe-area-inset-right)); padding-bottom: calc(var(--atom-space-4) + env(safe-area-inset-bottom)); }
+.atom-sheet-panel-bottom { animation: atom-sheet-in-bottom var(--atom-duration-moderate) var(--atom-ease-enter); max-width: 32rem; max-height: 90dvh; border-radius: var(--atom-radius-2xl, 1rem) var(--atom-radius-2xl, 1rem) 0 0; }
 .atom-offcanvas-panel { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.atom-offcanvas-title { font-size: var(--atom-typography-sm); font-weight: var(--atom-font-weight-bold); color: var(--atom-text-primary); letter-spacing: -0.025em; }
+.atom-offcanvas-description { font-size: var(--atom-typography-xs); color: var(--atom-text-secondary); line-height: 1.625; margin-top: var(--atom-space-1); }
 .atom-sheet-handle { margin: 0 auto; height: var(--atom-space-1); width: 2.5rem; border-radius: var(--atom-radius-full); background: var(--atom-border-strong); }
 .atom-sheet-header { display: flex; align-items: center; justify-content: space-between; }
 .atom-sheet-title { font-size: var(--atom-typography-lg); font-weight: var(--atom-font-weight-bold); color: var(--atom-text-primary); }
+/* Registered variants: consume the scoped token vars so
+   variant="side-detail"/"bottom-action" restyle the panel surface. */
+.atom-sheet-panel.atom-sheet--bottom-action, .atom-sheet.atom-sheet--bottom-action { background: var(--atom-sheet-bottom-action-background, var(--atom-bg-primary)); color: var(--atom-sheet-bottom-action-textColor, var(--atom-text-primary)); border-color: var(--atom-sheet-bottom-action-borderColor, var(--atom-border-subtle)); padding: var(--atom-sheet-bottom-action-padding, var(--atom-space-4)); }
+.atom-sheet--bottom-action .atom-sheet-header { background: var(--atom-sheet-bottom-action-headerBackground, transparent); border-radius: var(--atom-sheet-bottom-action-borderRadius, var(--atom-radius-lg)); }
+.atom-sheet-panel.atom-sheet--side-detail, .atom-sheet.atom-sheet--side-detail { background: var(--atom-sheet-side-detail-background, var(--atom-bg-primary)); color: var(--atom-sheet-side-detail-textColor, var(--atom-text-primary)); border-color: var(--atom-sheet-side-detail-borderColor, var(--atom-border-subtle)); padding: var(--atom-sheet-side-detail-padding, var(--atom-space-4)); }
+.atom-sheet--side-detail .atom-sheet-header { background: var(--atom-sheet-side-detail-headerBackground, transparent); border-radius: var(--atom-sheet-side-detail-borderRadius, var(--atom-radius-lg)); }
+/* Registered types (manifest): floating-sheet detaches the panel from
+   the viewport edge; bottom-sheet/side-drawer keep the placement rules. */
+.atom-sheet-panel.atom-sheet--floating-sheet, .atom-sheet.atom-sheet--floating-sheet { margin: var(--atom-space-4); border-radius: var(--atom-radius-2xl, 1rem); max-width: 32rem; }
+/* Registered variants: consume the scoped token vars so
+   variant="left-nav"/"bottom-sheet" restyle the drawer surface. */
+.atom-offcanvas.atom-offcanvas--right-drawer { background: var(--atom-offcanvas-right-drawer-background, var(--atom-bg-primary)); color: var(--atom-offcanvas-right-drawer-textColor, var(--atom-text-primary)); border-color: var(--atom-offcanvas-right-drawer-borderColor, var(--atom-border-subtle)); }
+.atom-offcanvas--right-drawer .atom-offcanvas-title { color: var(--atom-offcanvas-right-drawer-textColor, var(--atom-text-primary)); }
+.atom-offcanvas.atom-offcanvas--left-nav { background: var(--atom-offcanvas-left-nav-background, var(--atom-bg-primary)); color: var(--atom-offcanvas-left-nav-textColor, var(--atom-text-primary)); border-color: var(--atom-offcanvas-left-nav-borderColor, var(--atom-border-subtle)); }
+.atom-offcanvas--left-nav .atom-offcanvas-title { color: var(--atom-offcanvas-left-nav-textColor, var(--atom-text-primary)); }
+.atom-offcanvas.atom-offcanvas--bottom-sheet { background: var(--atom-offcanvas-bottom-sheet-background, var(--atom-bg-primary)); color: var(--atom-offcanvas-bottom-sheet-textColor, var(--atom-text-primary)); border-color: var(--atom-offcanvas-bottom-sheet-borderColor, var(--atom-border-subtle)); }
+.atom-offcanvas--bottom-sheet .atom-offcanvas-title { color: var(--atom-offcanvas-bottom-sheet-textColor, var(--atom-text-primary)); }
+.atom-offcanvas.atom-offcanvas--settings-panel { background: var(--atom-offcanvas-settings-panel-background, var(--atom-bg-primary)); color: var(--atom-offcanvas-settings-panel-textColor, var(--atom-text-primary)); border-color: var(--atom-offcanvas-settings-panel-borderColor, var(--atom-border-subtle)); }
+.atom-offcanvas--settings-panel .atom-offcanvas-title { color: var(--atom-offcanvas-settings-panel-textColor, var(--atom-text-primary)); }
 .atom-icon-4 { width: 1rem; height: 1rem; flex-shrink: 0; }
 .atom-icon-3-5 { width: 0.875rem; height: 0.875rem; }
 .atom-alert-layout { width: 100%; border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); padding: var(--atom-space-4); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--atom-space-3); transition: all var(--atom-duration-fast); }
-.atom-alert-main { display: flex; align-items: flex-start; gap: 0.625rem; min-width: 0; flex: 1; }
+.atom-alert-main { display: flex; align-items: flex-start; gap: var(--atom-space-2-5); min-width: 0; flex: 1; }
 .atom-alert-icon { margin-top: 0.125rem; flex-shrink: 0; }
 .atom-alert-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--atom-space-1); }
 .atom-alert-title { font-weight: var(--atom-font-weight-bold); font-size: var(--atom-typography-sm); line-height: 1.375; color: inherit; }
 .atom-alert-body { font-size: var(--atom-typography-xs); line-height: 1.625; opacity: 0.9; color: inherit; }
-.atom-alert-action { padding-top: 0.375rem; }
+.atom-alert-action { padding-top: var(--atom-space-1-5); }
 .atom-alert-close { height: 1.5rem; width: 1.5rem; padding: 0; flex-shrink: 0; color: inherit; opacity: 0.7; }
 @media (hover: hover) and (pointer: fine) {
   .atom-alert-close:hover { opacity: 1; }
 }
 .atom-layout { min-height: 100vh; min-height: 100dvh; background: var(--atom-bg-primary); color: var(--atom-text-primary); display: flex; flex-direction: column; font-family: var(--atom-font-sans); transition: background-color var(--atom-duration-fast), color var(--atom-duration-fast); }
+/* Registered variants: consume the scoped density token vars so
+   variant="dense"/"spacious" change the shell in a consumer project. */
+.atom-layout.atom-layout--balanced { background: var(--atom-layout-balanced-background, var(--atom-bg-secondary)); color: var(--atom-layout-balanced-textColor, var(--atom-text-primary)); gap: var(--atom-layout-balanced-gap, var(--atom-space-4)); padding: var(--atom-layout-balanced-padding, var(--atom-space-4)); }
+.atom-layout.atom-layout--dense { background: var(--atom-layout-dense-background, var(--atom-bg-primary)); color: var(--atom-layout-dense-textColor, var(--atom-text-primary)); gap: var(--atom-layout-dense-gap, var(--atom-space-2)); padding: var(--atom-layout-dense-padding, var(--atom-space-3)); }
+.atom-layout.atom-layout--spacious { background: var(--atom-layout-spacious-background, var(--atom-bg-secondary)); color: var(--atom-layout-spacious-textColor, var(--atom-text-primary)); gap: var(--atom-layout-spacious-gap, var(--atom-space-6)); padding: var(--atom-layout-spacious-padding, var(--atom-space-6)); }
+/* Registered types (manifest): stack direction, 3-column grid
+   (1 column on small screens), app-shell rows. */
+.atom-layout.atom-layout--stack-vertical { flex-direction: column; gap: var(--atom-layout-gap, var(--atom-space-4)); }
+.atom-layout.atom-layout--stack-horizontal { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--atom-layout-gap, var(--atom-space-4)); }
+.atom-layout.atom-layout--grid-3col { display: grid; grid-template-columns: 1fr; gap: var(--atom-layout-gap, var(--atom-space-4)); }
+@media (min-width: 768px) { .atom-layout.atom-layout--grid-3col { grid-template-columns: repeat(3, 1fr); } }
+.atom-layout.atom-layout--app-shell { display: grid; grid-template-rows: auto 1fr auto; }
 .atom-layout-header { border-bottom: 1px solid var(--atom-border-subtle); transition: background-color var(--atom-duration-fast); }
 .atom-layout-header-sticky { position: sticky; top: 0; z-index: 40; background: var(--atom-bg-primary); }
 .atom-layout-sidebar { flex-shrink: 0; border-inline-end: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); transition: background-color var(--atom-duration-fast); }
@@ -7542,7 +8204,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-section-lg { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); }
 @media (min-width: 640px) { .atom-section-sm { padding-top: var(--atom-space-6); padding-bottom: var(--atom-space-6); } .atom-section-md { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); } .atom-section-lg { padding-top: var(--atom-space-16); padding-bottom: var(--atom-space-16); } }
 .atom-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: calc(var(--atom-space-4) + env(safe-area-inset-top)) calc(var(--atom-space-4) + env(safe-area-inset-right)) calc(var(--atom-space-4) + env(safe-area-inset-bottom)) calc(var(--atom-space-4) + env(safe-area-inset-left)); background: var(--atom-overlay-backdrop, rgb(0 0 0 / 0.5)); }
-.atom-modal-panel { width: 100%; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; padding: var(--atom-space-6); background: var(--atom-bg-surface); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-lg); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); position: relative; animation: atom-modal-in var(--atom-duration-fast) ease-out; }
+.atom-modal-panel { width: 100%; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; padding: var(--atom-space-6); background: var(--atom-bg-surface); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-lg); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); position: relative; animation: atom-modal-in var(--atom-duration-fast) var(--atom-ease-enter); }
 @keyframes atom-modal-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 .atom-modal-sm { max-width: 24rem; } .atom-modal-md { max-width: 32rem; } .atom-modal-lg { max-width: 42rem; } .atom-modal-xl { max-width: 56rem; } .atom-modal-2xl { max-width: 64rem; }
 .atom-modal-header { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--atom-space-4); border-bottom: 1px solid var(--atom-border-subtle); }
@@ -7696,7 +8358,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-u-top-0 { top:0; }
 .atom-u-tracking-tight { letter-spacing:-0.025em; }
 .atom-u-transform { transform:translateZ(0); }
-.atom-u-transition { transition-property:all;transition-timing-function:ease; }
+.atom-u-transition { transition-property:all;transition-timing-function:var(--atom-ease-standard); }
 .atom-u-transition-all { transition-property:all; }
 .atom-u-transition-colors { transition-property:color,background-color,border-color; }
 .atom-u-translate-x-1-2 { transform:translateX(-50%); }
@@ -7717,7 +8379,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 @keyframes atom-slide-right { from { transform: translateX(0.5rem); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
 /* Atom utility layer (token-bound, replaces Tailwind utilities) */
-.atom-u-animate-in { animation-duration:var(--atom-duration-fast); }
+.atom-u-animate-in { animation-duration:var(--atom-duration-fast); animation-timing-function:var(--atom-ease-enter); }
 .atom-u-bg-accent-primary { background:var(--accent-primary); }
 .atom-u-bg-accent-primary-10 { background:color-mix(in srgb, var(--accent-primary) 10%, transparent); }
 .atom-u-bg-bg-secondary-60 { background:color-mix(in srgb, var(--bg-secondary) 60%, transparent); }
@@ -7815,7 +8477,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-u-bg-transparent { background:transparent; }
 .atom-u-border-0 { border-width:0; }
 .atom-u-bottom-0 { bottom:0; }
-.atom-u-bottom-5 { bottom:1.25rem; }
+.atom-u-bottom-5 { bottom:var(--atom-space-5); }
 .atom-u-duration-250 { transition-duration:var(--atom-duration-normal); }
 .atom-u-fixed { position:fixed; }
 .atom-u-gap-0-5 { gap:0.125rem; }
@@ -7846,7 +8508,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-u-p-3-5 { padding:var(--atom-space-3-5); }
 .atom-u-pb-2 { padding-bottom:var(--atom-space-2); }
 .atom-u-px-1-5 { padding-left:var(--atom-space-1-5);padding-right:var(--atom-space-1-5); }
-.atom-u-right-5 { right:1.25rem; }
+.atom-u-right-5 { right:var(--atom-space-5); }
 .atom-u-shadow-2xl { box-shadow:var(--atom-shadow-xl); }
 .atom-u-slide-in-from-bottom { animation-name:atom-slide-bottom; }
 .atom-u-slide-in-from-left { animation-name:atom-slide-left; }
@@ -7890,7 +8552,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-u-outline-none { outline:none; }
 .atom-u-overflow-x-auto { overflow-x:auto; overscroll-behavior:contain; }
 .atom-u-py-0-2 { padding-top:0.05rem;padding-bottom:0.05rem; }
-.atom-u-right-2 { right:0.5rem; }
+.atom-u-right-2 { right:var(--atom-space-2); }
 .atom-u-ring-1 { box-shadow:0 0 0 1px var(--atom-ring-color,transparent); }
 .atom-u-ring-accent-primary { --atom-ring-color:var(--accent-primary); }
 .atom-u-rounded-xs { border-radius:var(--atom-radius-xs); }
@@ -7932,7 +8594,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 a.atom-stepper-link:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 2px; }
 .atom-stepper-link[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .atom-rating { display: inline-flex; gap: var(--atom-space-1); }
-.atom-rating-star { border: none; background: transparent; padding: 0; font-size: 1.25rem; line-height: 1; color: var(--atom-border-strong); cursor: pointer; }
+.atom-rating-star { border: none; background: transparent; padding: 0; font-size: var(--atom-typography-xl); line-height: 1; color: var(--atom-border-strong); cursor: pointer; }
 .atom-rating-filled { color: var(--atom-color-warning); }
 .atom-toggle-group { display: inline-flex; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: var(--atom-space-1); gap: var(--atom-space-1); border-radius: var(--atom-radius-md); background: var(--atom-bg-secondary); border: 1px solid var(--atom-border-subtle); }
 .atom-toggle-group-item { flex-shrink: 0; white-space: nowrap; border: none; background: transparent; padding: var(--atom-space-1) var(--atom-space-3); border-radius: var(--atom-radius-sm); font-size: var(--atom-typography-sm); color: var(--atom-text-secondary); cursor: pointer; }
@@ -7941,6 +8603,7 @@ a.atom-stepper-link:focus-visible { outline: 2px solid var(--atom-color-primary)
 .atom-combobox-input { width: 100%; padding: var(--atom-space-2) var(--atom-space-3); border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); }
 .atom-combobox-input-clearable { padding-inline-end: calc(var(--atom-space-3) + 1.5rem); }
 .atom-combobox-input:focus { outline: none; border-color: var(--atom-color-primary); }
+.atom-combobox-input:disabled { background-color: var(--atom-bg-muted); color: var(--atom-text-muted); cursor: not-allowed; }
 .atom-combobox-menu { position: absolute; top: calc(100% + 4px); inset-inline-start: 0; inset-inline-end: 0; z-index: 50; max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: var(--atom-space-1); list-style: none; background: var(--atom-bg-surface, var(--atom-bg-primary)); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-md); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
 .atom-combobox-option { display: block; width: 100%; text-align: start; padding: var(--atom-space-2) var(--atom-space-3); border: none; background: transparent; border-radius: var(--atom-radius-sm); color: var(--atom-text-primary); font-size: var(--atom-typography-sm); cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
@@ -7961,16 +8624,16 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 .atom-command-palette-empty, .atom-command-palette-loading { padding: var(--atom-space-4); text-align: center; color: var(--atom-text-secondary); font-size: var(--atom-typography-sm); }
 
 /* Card structure + design hierarchy */
-.atom-card{padding:1.5rem;letter-spacing:-0.01em}
-.atom-card-header{display:flex;flex-direction:column;gap:.375rem;padding-bottom:1.125rem}
+.atom-card{padding:var(--atom-space-6);letter-spacing:-0.01em}
+.atom-card-header{display:flex;flex-direction:column;gap:var(--atom-space-1-5);padding-bottom:1.125rem}
 .atom-card-title{font-size:1.0625rem;font-weight: var(--atom-font-weight-semibold);line-height:1.4;letter-spacing:-0.02em;color:var(--atom-text-primary);margin:0}
-.atom-card-description{font-size:.875rem;line-height:1.5;color:var(--atom-text-secondary);margin:0}
+.atom-card-description{font-size:var(--atom-typography-sm);line-height:1.5;color:var(--atom-text-secondary);margin:0}
 .atom-card-content{font-size:.9375rem;line-height:1.6;color:var(--atom-text-primary)}
-.atom-card-footer{display:flex;align-items:center;gap:.5rem;border-top:1px solid var(--atom-border-subtle);margin-top:1.25rem;padding-top:1.125rem}
+.atom-card-footer{display:flex;align-items:center;gap:var(--atom-space-2);border-top:1px solid var(--atom-border-subtle);margin-top:var(--atom-space-5);padding-top:1.125rem}
 
 /* Bare-component completion (flat) */
 .atom-rating-wrap { display: inline-flex; align-items: center; gap: var(--atom-space-2); }
-.atom-rating-sm .atom-rating-star { font-size: 1rem; } .atom-rating-lg .atom-rating-star { font-size: 1.75rem; }
+.atom-rating-sm .atom-rating-star { font-size: var(--atom-typography-base); } .atom-rating-lg .atom-rating-star { font-size: 1.75rem; }
 .atom-rating-star:disabled { cursor: default; } .atom-rating-label { font-size: var(--atom-typography-sm); color: var(--atom-text-secondary); }
 .atom-rating-star:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 2px; border-radius: var(--atom-radius-sm); }
 .atom-date-picker-error { border-color: var(--atom-color-danger); }
@@ -8000,6 +8663,7 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 .atom-u-max-w-container-lg { max-width:var(--atom-container-lg); }
 .atom-u-max-w-container-xl { max-width:var(--atom-container-xl); }
 .atom-u-max-w-container-2xl { max-width:var(--atom-container-2xl); }
+.atom-u-max-w-container-full { max-width:var(--atom-container-full); }
 .atom-u-max-w-full { max-width:100%; }
 .atom-u-px-1 { padding-left:var(--atom-space-1);padding-right:var(--atom-space-1); }
 .atom-u-px-gutter { padding-left:var(--atom-layout-gutter);padding-right:var(--atom-layout-gutter); }
@@ -8075,7 +8739,7 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 @media (hover: hover) and (pointer: fine) {
   .atom-u-hover-underline:hover { text-decoration-line:underline; }
 }
-.atom-u-left-2-5 { left:0.625rem; }
+.atom-u-left-2-5 { left:var(--atom-space-2-5); }
 .atom-u-line-clamp-1 { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
 .atom-u-line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .atom-u-mb-2-5 { margin-bottom:var(--atom-space-2-5); }
@@ -8085,7 +8749,7 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 .atom-u-mb-0-5 { margin-bottom:0.125rem; }
 .atom-u-text-color-destructive { color:var(--atom-color-destructive); }
 .atom-u-h-56 { height:14rem; }
-.atom-u-top-2 { top:0.5rem; }
+.atom-u-top-2 { top:var(--atom-space-2); }
 @media (min-width: 640px){ .atom-u-sm-grid-cols-4 { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 .atom-u-divide-x-subtle > * + * { border-left:1px solid var(--border-subtle); }
 
@@ -8110,19 +8774,19 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 
 /* Logical-direction utilities: same scale as the physical ml/pl/border-l
    utilities, but they follow dir, so components using them mirror in RTL. */
-.atom-u-ms-1 { margin-inline-start:0.25rem; }
-.atom-u-ms-2 { margin-inline-start:0.5rem; }
-.atom-u-ms-4 { margin-inline-start:1rem; }
-.atom-u-me-1 { margin-inline-end:-0.25rem; }
-.atom-u-ps-1 { padding-inline-start:0.25rem; }
-.atom-u-ps-6 { padding-inline-start:1.5rem; }
-.atom-u-pe-1 { padding-inline-end:0.25rem; }
+.atom-u-ms-1 { margin-inline-start:var(--atom-space-1); }
+.atom-u-ms-2 { margin-inline-start:var(--atom-space-2); }
+.atom-u-ms-4 { margin-inline-start:var(--atom-space-4); }
+.atom-u-me-1 { margin-inline-end:calc(var(--atom-space-1) * -1); }
+.atom-u-ps-1 { padding-inline-start:var(--atom-space-1); }
+.atom-u-ps-6 { padding-inline-start:var(--atom-space-6); }
+.atom-u-pe-1 { padding-inline-end:var(--atom-space-1); }
 .atom-u-border-s { border-inline-start-width:1px;border-inline-start-style:solid; }
 .atom-u-border-s-2 { border-inline-start-width:2px;border-inline-start-style:solid; }
 .atom-u-border-e { border-inline-end-width:1px;border-inline-end-style:solid; }
 .atom-u-start-0 { inset-inline-start:0; }
 .atom-u-end-0 { inset-inline-end:0; }
-.atom-u-end-2 { inset-inline-end:0.5rem; }
+.atom-u-end-2 { inset-inline-end:var(--atom-space-2); }
 .atom-u-text-start { text-align:start; }
 
 /* Touch interaction: rapidly tapping a control (Pagination, Rating,
@@ -8649,6 +9313,18 @@ html:has(.atom-bottom-nav) {
   background-color: var(--atom-progress-success-background, var(--atom-palette-gray-200));
   border-radius: var(--atom-progress-success-borderRadius, var(--atom-radius-full));
 }
+.atom-progress.atom-progress--warning,
+.atom-progress[data-variable="warning"],
+[data-component="progress"][data-variable="warning"] {
+  background-color: var(--atom-progress-warning-background, var(--atom-palette-gray-200));
+  border-radius: var(--atom-progress-warning-borderRadius, var(--atom-radius-full));
+}
+.atom-progress.atom-progress--primary,
+.atom-progress[data-variable="primary"],
+[data-component="progress"][data-variable="primary"] {
+  background-color: var(--atom-progress-primary-background, var(--atom-palette-gray-200));
+  border-radius: var(--atom-progress-primary-borderRadius, var(--atom-radius-full));
+}
 
 /* Component: skeleton */
 .atom-skeleton.atom-skeleton--default,
@@ -8750,6 +9426,18 @@ html:has(.atom-bottom-nav) {
 [data-component="chart"][data-variable="bar-metric"] {
   border-radius: var(--atom-chart-bar-metric-borderRadius, var(--atom-radius-md));
   padding: var(--atom-chart-bar-metric-padding, var(--atom-space-4));
+}
+.atom-chart.atom-chart--secondary,
+.atom-chart[data-variable="secondary"],
+[data-component="chart"][data-variable="secondary"] {
+  border-radius: var(--atom-chart-secondary-borderRadius, var(--atom-radius-md));
+  padding: var(--atom-chart-secondary-padding, var(--atom-space-4));
+}
+.atom-chart.atom-chart--warning,
+.atom-chart[data-variable="warning"],
+[data-component="chart"][data-variable="warning"] {
+  border-radius: var(--atom-chart-warning-borderRadius, var(--atom-radius-md));
+  padding: var(--atom-chart-warning-padding, var(--atom-space-4));
 }
 
 /* Component: offcanvas */
@@ -8908,6 +9596,23 @@ html:has(.atom-bottom-nav) {
   background-color: var(--atom-toast-action-undo-hoverBackground, var(--atom-palette-gray-800));
 }
 }
+.atom-toast.atom-toast--action,
+.atom-toast[data-variable="action"],
+[data-component="toast"][data-variable="action"] {
+  background-color: var(--atom-toast-action-background, var(--atom-palette-gray-900));
+  color: var(--atom-toast-action-textColor, var(--atom-palette-gray-100));
+  border-color: var(--atom-toast-action-borderColor, var(--atom-palette-gray-800));
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--atom-toast-action-borderRadius, var(--atom-radius-md));
+  padding: var(--atom-toast-action-padding, var(--atom-space-4));
+}
+@media (hover: hover) and (pointer: fine) {
+.atom-toast[data-variable="action"]:hover:not(:disabled),
+[data-component="toast"][data-variable="action"]:hover:not(:disabled) {
+  background-color: var(--atom-toast-action-hoverBackground, var(--atom-palette-gray-800));
+}
+}
 
 /* Component: container */
 .atom-container.atom-container--standard,
@@ -9038,6 +9743,50 @@ html:has(.atom-bottom-nav) {
   border-width: 1px;
   border-radius: var(--atom-theme-switcher-default-borderRadius, var(--atom-radius-md));
   padding: var(--atom-theme-switcher-default-padding, var(--atom-space-4));
+}
+.atom-theme-switcher.atom-theme-switcher--dropdown,
+.atom-theme-switcher[data-variable="dropdown"],
+[data-component="theme-switcher"][data-variable="dropdown"] {
+  background-color: var(--atom-theme-switcher-dropdown-background, var(--atom-bg-primary));
+  color: var(--atom-theme-switcher-dropdown-textColor, var(--atom-palette-gray-900));
+  border-color: var(--atom-theme-switcher-dropdown-borderColor, var(--atom-palette-gray-200));
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--atom-theme-switcher-dropdown-borderRadius, var(--atom-radius-md));
+  padding: var(--atom-theme-switcher-dropdown-padding, var(--atom-space-4));
+}
+.atom-theme-switcher.atom-theme-switcher--pills,
+.atom-theme-switcher[data-variable="pills"],
+[data-component="theme-switcher"][data-variable="pills"] {
+  background-color: var(--atom-theme-switcher-pills-background, var(--atom-bg-primary));
+  color: var(--atom-theme-switcher-pills-textColor, var(--atom-palette-gray-900));
+  border-color: var(--atom-theme-switcher-pills-borderColor, var(--atom-palette-gray-200));
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--atom-theme-switcher-pills-borderRadius, var(--atom-radius-md));
+  padding: var(--atom-theme-switcher-pills-padding, var(--atom-space-4));
+}
+.atom-theme-switcher.atom-theme-switcher--compact,
+.atom-theme-switcher[data-variable="compact"],
+[data-component="theme-switcher"][data-variable="compact"] {
+  background-color: var(--atom-theme-switcher-compact-background, var(--atom-bg-primary));
+  color: var(--atom-theme-switcher-compact-textColor, var(--atom-palette-gray-900));
+  border-color: var(--atom-theme-switcher-compact-borderColor, var(--atom-palette-gray-200));
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--atom-theme-switcher-compact-borderRadius, var(--atom-radius-md));
+  padding: var(--atom-theme-switcher-compact-padding, var(--atom-space-4));
+}
+.atom-theme-switcher.atom-theme-switcher--floating,
+.atom-theme-switcher[data-variable="floating"],
+[data-component="theme-switcher"][data-variable="floating"] {
+  background-color: var(--atom-theme-switcher-floating-background, var(--atom-bg-primary));
+  color: var(--atom-theme-switcher-floating-textColor, var(--atom-palette-gray-900));
+  border-color: var(--atom-theme-switcher-floating-borderColor, var(--atom-palette-gray-200));
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--atom-theme-switcher-floating-borderRadius, var(--atom-radius-md));
+  padding: var(--atom-theme-switcher-floating-padding, var(--atom-space-4));
 }
 
 /* Component: bottom-nav */

@@ -40,11 +40,11 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 export const Badge = React.forwardRef<HTMLSpanElement | HTMLAnchorElement, BadgeProps>(
-  ({ variant = 'neutral', variable, status = 'default', componentType, href, target, rel, download, disabled = false, onRemove, removeLabel, locale, className = '', children, onClick, tabIndex, ...props }, ref) => {
+  ({ variant = 'neutral', variable, status = 'default', componentType, href, target, rel, download, disabled = false, onRemove, removeLabel, locale, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
     const activeVariable = variable || variant;
     const inert = disabled || status === 'disabled';
     const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
-    const badgeClassName = `atom-badge atom-badge-${variant} atom-badge--${activeVariable} ${statusClass} ${className}`;
+    const badgeClassName = `atom-badge atom-badge-${variant} atom-badge--${activeVariable}${componentType ? ` atom-badge--${componentType}` : ''} ${statusClass} ${className}`;
     const removeButton = onRemove ? (
       <button
         type="button"
@@ -95,6 +95,11 @@ export const Badge = React.forwardRef<HTMLSpanElement | HTMLAnchorElement, Badge
         </span>
       );
     }
+    // An onClick badge without href is a button for keyboard/AT users,
+    // not a mouse-only span (same contract as Card/NavbarBrand). The
+    // nested remove button keeps its own keys: only keydowns on the
+    // badge itself activate it.
+    const activatable = !!onClick && !inert;
     return (
       <span
         ref={ref as React.Ref<HTMLSpanElement>}
@@ -103,9 +108,22 @@ export const Badge = React.forwardRef<HTMLSpanElement | HTMLAnchorElement, Badge
         data-status={status}
         data-type={componentType}
         className={badgeClassName}
-        tabIndex={tabIndex}
+        role={role ?? (activatable ? 'button' : undefined)}
+        tabIndex={tabIndex ?? (activatable ? 0 : undefined)}
         aria-disabled={disabled || undefined}
         onClick={disabled ? undefined : onClick}
+        onKeyDown={
+          activatable
+            ? (e) => {
+                onKeyDown?.(e);
+                if (e.defaultPrevented || e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }
+              }
+            : onKeyDown
+        }
         {...props}
       >
         {children}

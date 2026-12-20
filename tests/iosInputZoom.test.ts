@@ -44,6 +44,9 @@ describe('iOS focus zoom prevention', () => {
 
   it('keeps the desktop 14px design size outside the touch block', () => {
     const forms = read('css/base/forms.css');
-    expect(forms).toMatch(/\.atom-input \{[^}]*font-size: 0\.875rem/);
+    // Wired to the typography-sm token (14px) instead of a raw rem literal,
+    // so studio type-size edits reach the field; the design size stays 14px.
+    expect(forms).toMatch(/\.atom-input \{[^}]*font-size: var\(--atom-typography-sm\)/);
+    expect(read('css/tokens.css')).toMatch(/--atom-typography-sm:\s*14px/);
   });
 });

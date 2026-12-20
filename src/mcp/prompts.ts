@@ -4,6 +4,7 @@
 // so it never hardcodes registry sizes that drift as the system grows.
 
 import type { McpPromptDefinition } from './protocol';
+import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 
 export interface McpPromptContext {
   componentCount: number;
@@ -69,6 +70,24 @@ export function getMcpPrompt(
   args: Record<string, unknown>,
   ctx: McpPromptContext,
 ): { description: string; messages: McpPromptMessage[] } {
+  // Same contract as tool arguments: an unknown/mistyped argument used to
+  // be dropped silently, so a typo'd "recipeid" produced a generic prompt
+  // instead of the requested recipe workflow.
+  const definition = MCP_PROMPTS.find((p) => p.name === name);
+  if (definition) {
+    const known = (definition.arguments ?? []).map((a) => a.name);
+    for (const key of Object.keys(args)) {
+      if (!known.includes(key)) {
+        const near = nearestName(key, known);
+        throw new McpPromptError(
+          `Unknown argument "${key}" for prompt "${name}".${near ? ` Did you mean "${near}"?` : ''} Known arguments: ${known.join(', ')}.`,
+        );
+      }
+      if (args[key] !== undefined && typeof args[key] !== 'string') {
+        throw new McpPromptError(`"${key}" must be a string for prompt "${name}".`);
+      }
+    }
+  }
   switch (name) {
     case 'build_screen_from_recipe': {
       const recipeId = clean(args.recipeId);

@@ -31,10 +31,14 @@ export function mergeMcpConfig(existingText: string | null, cwd?: string): strin
     }
     existing = parsed as Record<string, unknown>;
   }
-  const servers =
-    existing.mcpServers && typeof existing.mcpServers === 'object' && !Array.isArray(existing.mcpServers)
-      ? { ...(existing.mcpServers as Record<string, unknown>) }
-      : {};
+  if (existing.mcpServers !== undefined
+    && (typeof existing.mcpServers !== 'object' || existing.mcpServers === null || Array.isArray(existing.mcpServers))) {
+    // Replacing it with {} would silently discard the user's servers.
+    throw new McpToolError('Existing .mcp.json mcpServers is not a JSON object; refusing to overwrite it.');
+  }
+  const servers = existing.mcpServers
+    ? { ...(existing.mcpServers as Record<string, unknown>) }
+    : {};
   servers.atomsystem = (mcpConfigSnippet(cwd).mcpServers as Record<string, unknown>).atomsystem;
   return `${JSON.stringify({ ...existing, mcpServers: servers }, null, 2)}\n`;
 }

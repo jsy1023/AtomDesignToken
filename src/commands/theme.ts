@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import inquirer from 'inquirer';
-import { applyThemeById, startFloatingThemeServer } from '../themeFloatingServer';
+import { applyThemeById, readThemePresets, startFloatingThemeServer } from '../themeFloatingServer';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { args } from './context';
 
@@ -25,7 +25,14 @@ export async function handleTheme(targetArg?: string) {
     return;
   }
 
-  const presets: Record<string, any> = doc?.theme?.presets || {};
+  let presets: Record<string, any>;
+  try {
+    presets = readThemePresets(doc);
+  } catch (err: any) {
+    console.error(`\n❌ ${err.message}\n`);
+    process.exitCode = 2;
+    return;
+  }
   const presetEntries = Object.entries(presets);
   if (presetEntries.length === 0) {
     console.error('\n❌ No theme presets found in tokens/tokens.json (theme.presets).\n');
@@ -53,11 +60,20 @@ export async function handleTheme(targetArg?: string) {
       const applied = applyThemeById(cwd, directId);
       console.log(`\n🎨 Theme applied: ${applied.name} (${directId}, ${applied.mode})`);
       console.log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
-      console.log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}\n`);
+      console.log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
+      if (applied.manifestRefreshed) console.log('   ✓ Resynced atom.manifest.json + AI instructions');
+      console.log('');
     } catch (err: any) {
-      const near = nearestName(directId, presetEntries.map(([id]) => id));
-      console.error(`\n❌ ${err.message}${near ? ` Did you mean "${near}"?` : ''}`);
-      console.error(`  ↳ Available themes: ${presetEntries.map(([id]) => id).join(' | ')} (npx atomsystem theme --list)\n`);
+      // The did-you-mean + theme list only helps when the id itself is
+      // unknown; appending it to a malformed-file or compile error for an
+      // id that exists sends the user chasing a typo that is not there.
+      if (presets[directId] === undefined) {
+        const near = nearestName(directId, presetEntries.map(([id]) => id));
+        console.error(`\n❌ ${err.message}${near ? ` Did you mean "${near}"?` : ''}`);
+        console.error(`  ↳ Available themes: ${presetEntries.map(([id]) => id).join(' | ')} (npx atomsystem theme --list)\n`);
+      } else {
+        console.error(`\n❌ ${err.message}\n`);
+      }
       process.exitCode = 2;
     }
     return;
@@ -94,7 +110,9 @@ export async function handleTheme(targetArg?: string) {
     const applied = applyThemeById(cwd, answer.themeId);
     console.log(`\n🎨 Theme applied: ${applied.name} (${answer.themeId}, ${applied.mode})`);
     console.log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
-    console.log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}\n`);
+    console.log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
+    if (applied.manifestRefreshed) console.log('   ✓ Resynced atom.manifest.json + AI instructions');
+    console.log('');
   } catch (err: any) {
     console.error(`\n❌ ${err.message}\n`);
   }

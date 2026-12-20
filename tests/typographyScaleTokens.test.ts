@@ -22,10 +22,15 @@ describe('typography scale composite tokens', () => {
     expect(css).toContain('--atom-font-body-2: var(--atom-font-weight-medium) var(--atom-typography-xs)/1.5 var(--atom-font-sans);');
   });
 
-  it('keeps --atom-font-mono as the font family (scale mono shares the name)', () => {
+  it('keeps --atom-font-mono as the font family and emits scale mono separately', () => {
     const monoLines = css.split('\n').filter((l) => l.trim().startsWith('--atom-font-mono:'));
     expect(monoLines).toHaveLength(1);
     expect(monoLines[0]).toContain('JetBrains Mono');
+    // scale.mono used to share --atom-font-mono, so its shorthand was
+    // dropped and `font: var(--atom-font-mono)` was invalid (family only).
+    expect(css).toContain(
+      '--atom-font-mono-scale: var(--atom-font-weight-medium) 11px/1.6 var(--atom-font-mono);',
+    );
   });
 
   it('ships the scale variables in css/tokens.css and css/atom-ui.css', () => {

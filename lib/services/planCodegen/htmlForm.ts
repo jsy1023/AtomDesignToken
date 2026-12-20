@@ -13,6 +13,16 @@ import { splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
   const { node, depth, ctx, indent, id, props, text, childNodes, attrs, str, label, helperText, error, fieldId, messageId, describedBy, controlAttrs, wrapField, options } = c;
+  // attrs[0] is the class attribute. Several React controls put the
+  // shipped class on a wrapper (atom-slider flex row, atom-select /
+  // atom-combobox relative box, atom-date-picker column) and style the
+  // control itself with a second class; static markup must carry that
+  // control class on the native element or it renders unstyled.
+  const withClass = (cls: string): string[] => {
+    const out = [...attrs];
+    out[0] = out[0].replace(/"$/, ` ${cls}"`);
+    return out;
+  };
   // Form controls: real native elements so the markup works without JS.
   if (id === 'input' || id === 'date-picker' || id === 'token-select') {
     const type = id === 'date-picker' ? 'date' : (str('inputType') ?? 'text');
@@ -44,7 +54,13 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     ];
     // The saved value of an edit form is the native value attribute.
     const valueAttr = str('defaultValue') ? [`value="${escapeJsxAttr(str('defaultValue')!)}"`] : [];
-    return wrapField([`${indent}<input ${[...attrs, `type="${escapeJsxAttr(type)}"`, ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`]);
+    // atom-date-picker is the React column wrapper (the input carries
+    // atom-date-picker-input) and atom-token-select has no shipped
+    // rule, so both native inputs need their control class.
+    const controlClass = id === 'date-picker' ? withClass('atom-date-picker-input')
+      : id === 'token-select' ? withClass('atom-input')
+      : attrs;
+    return wrapField([`${indent}<input ${[...controlClass, `type="${escapeJsxAttr(type)}"`, ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`]);
   }
   if (id === 'textarea') {
     const extra = [
@@ -70,7 +86,10 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     const opts = options();
     const busy = props.loading === true;
     const lines = [
-      `${indent}<select ${[...attrs, ...controlAttrs(), ...(busy ? ['aria-busy="true"'] : []), ...(props.clearable === true ? ['data-clearable="true"'] : []), ...(str('autoComplete') ? [`autocomplete="${escapeJsxAttr(str('autoComplete')!)}"`] : [])].join(' ')}>`,
+      // atom-select/atom-combobox are the React relative wrappers; the
+      // native <select> fallback needs atom-native-select for its
+      // border, padding, and surface.
+      `${indent}<select ${[...withClass('atom-native-select'), ...controlAttrs(), ...(busy ? ['aria-busy="true"'] : []), ...(props.clearable === true ? ['data-clearable="true"'] : []), ...(str('autoComplete') ? [`autocomplete="${escapeJsxAttr(str('autoComplete')!)}"`] : [])].join(' ')}>`,
       ...(str('placeholder') ? [`${indent}  <option value="">${escapeJsxText(str('placeholder')!)}</option>`] : []),
       // Async states must survive into static markup: a loading select
       // says so (disabled placeholder option), an empty one shows its
@@ -86,14 +105,27 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     return wrapField(lines);
   }
   if (id === 'checkbox' || id === 'switch') {
-    const role = id === 'switch' ? ' role="switch"' : '';
+    const checked = props.defaultChecked === true ? ' checked' : '';
+    if (id === 'switch') {
+      // React Switch is a track button with a thumb span; a bare
+      // native checkbox showed its own box with no thumb and no
+      // checked fill. Mirror track+thumb: forms.css strips the native
+      // box and the :checked sibling rules move the thumb, so the
+      // static switch still toggles visually without JS.
+      const state = props.defaultChecked === true ? 'checked' : 'unchecked';
+      const lines = [
+        `${indent}<span class="atom-switch-wrap"><input ${[...withClass(`atom-switch-${state}`), 'type="checkbox"', ...controlAttrs()].join(' ')} role="switch"${checked} /><span class="atom-switch-thumb atom-switch-thumb-${state}" aria-hidden="true"></span></span>`,
+      ];
+      return wrapField(lines);
+    }
     // Static HTML cannot set the indeterminate DOM property; carry the
     // mixed state as aria-checked plus a data hook for behavior wiring.
-    const mixed = id === 'checkbox' && props.indeterminate === true
+    const mixed = props.indeterminate === true
       ? ' aria-checked="mixed" data-indeterminate="true"' : '';
-    const checked = props.defaultChecked === true ? ' checked' : '';
     const lines = [
-      `${indent}<input ${[...attrs, 'type="checkbox"', ...controlAttrs()].join(' ')}${role}${mixed}${checked} />`,
+      // Mirror React Checkbox (wrap + input + check): without the
+      // check element a checked box was a plain filled square.
+      `${indent}<span class="atom-checkbox-wrap"><input ${[...attrs, 'type="checkbox"', ...controlAttrs()].join(' ')}${mixed}${checked} /><span class="atom-checkbox-check" aria-hidden="true">✓</span></span>`,
     ];
     // Checkbox/switch label sits beside the control; wrapField's label
     // element already associates via for/id.
@@ -105,16 +137,35 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
       .map((k) => `${k}="${props[k] as number}"`);
     const valueAttr = typeof props.defaultValue === 'number' ? [`value="${props.defaultValue}"`] : [];
     const sliderValue = props.showValue === true
-      ? [`${indent}<output class="atom-slider-value">${typeof props.defaultValue === 'number' ? props.defaultValue : (typeof props.min === 'number' ? props.min : 0)}</output>`]
+      ? [`${indent}  <output class="atom-slider-value">${typeof props.defaultValue === 'number' ? props.defaultValue : (typeof props.min === 'number' ? props.min : 0)}</output>`]
       : [];
-    return wrapField([`${indent}<input ${[...attrs, 'type="range"', ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`, ...sliderValue]);
+    // atom-slider is the React flex row; the range input itself is
+    // atom-slider-input (track/thumb styling), and the value output
+    // only gets its margin as a child of the row.
+    const inputAttrs = [...attrs];
+    inputAttrs[0] = inputAttrs[0].replace('atom-slider', 'atom-slider-input');
+    return wrapField([
+      `${indent}<div class="atom-slider">`,
+      `${indent}  <input ${[...inputAttrs, 'type="range"', ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`,
+      ...sliderValue,
+      `${indent}</div>`,
+    ]);
   }
   if (id === 'radio') {
     const name = str('name') ?? 'atom-radio';
+    // Inner classes mirror React RadioGroup (group/label/text/title);
+    // bare label/input rendered native dots in a row, and the fieldset
+    // root must not carry atom-radio — that is the circle input style.
+    const rootAttrs = [...attrs];
+    rootAttrs[0] = rootAttrs[0].replace('atom-radio', 'atom-radio-group');
+    const groupDisabled = props.disabled === true;
     const lines = [
-      `${indent}<fieldset ${attrs.join(' ')}${props.required === true ? ' aria-required="true"' : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
-      ...(label ? [`${indent}  <legend>${escapeJsxText(label)}</legend>`] : []),
-      ...options().map((o, i) => `${indent}  <label><input type="radio" name="${escapeJsxAttr(name)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(o.value)}"${o.disabled || props.disabled === true ? ' disabled' : ''}${str('defaultValue') === o.value ? ' checked' : ''}${props.autoFocus === true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''} /> ${escapeJsxText(o.label)}</label>`),
+      `${indent}<fieldset ${rootAttrs.join(' ')}${props.required === true ? ' aria-required="true"' : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
+      ...(label ? [`${indent}  <legend class="atom-field-label">${escapeJsxText(label)}</legend>`] : []),
+      ...options().map((o, i) => {
+        const optionDisabled = groupDisabled || o.disabled;
+        return `${indent}  <label class="atom-radio-label${optionDisabled ? ' atom-radio-label-disabled' : ''}"><input class="atom-radio" type="radio" name="${escapeJsxAttr(name)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(o.value)}"${optionDisabled ? ' disabled' : ''}${str('defaultValue') === o.value ? ' checked' : ''}${props.autoFocus === true && !groupDisabled && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''} /><span class="atom-radio-text"><span class="atom-radio-title">${escapeJsxText(o.label)}</span></span></label>`;
+      }),
       `${indent}</fieldset>`,
     ];
     return lines;
@@ -128,7 +179,9 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     const lines = [
       `${indent}<div ${attrs.join(' ')} role="group"${label ? ` aria-label="${escapeJsxAttr(label)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
       ...groupHiddenInput,
-      ...options().map((o, i) => `${indent}  <button type="button" aria-pressed="${str('defaultValue') === o.value ? 'true' : 'false'}" data-value="${escapeJsxAttr(o.value)}"${o.disabled || props.disabled === true ? ' disabled' : ''}${props.autoFocus === true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''}>${escapeJsxText(o.label)}</button>`),
+      // Inner classes mirror React ToggleGroup (item/active); bare
+      // buttons rendered as plain browser buttons inside the segment bar.
+      ...options().map((o, i) => `${indent}  <button type="button" class="atom-toggle-group-item${str('defaultValue') === o.value ? ' atom-toggle-group-active' : ''}" aria-pressed="${str('defaultValue') === o.value ? 'true' : 'false'}" data-value="${escapeJsxAttr(o.value)}"${props.disabled === true || o.disabled ? ' disabled' : ''}${props.autoFocus === true && props.disabled !== true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''}>${escapeJsxText(o.label)}</button>`),
       `${indent}</div>`,
     ];
     return lines;
@@ -138,8 +191,10 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     const lines = [
       `${indent}<div ${attrs.join(' ')} role="radiogroup"${label ? ` aria-label="${escapeJsxAttr(label)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
       ...groupHiddenInput,
+      // Inner classes mirror React Rating (star/filled); bare buttons
+      // rendered as plain text stars with no filled state.
       ...Array.from({ length: max }, (_, i) =>
-        `${indent}  <button type="button" role="radio" aria-checked="${props.defaultValue === i + 1 ? 'true' : 'false'}" aria-label="${i + 1} / ${max}"${props.disabled === true ? ' disabled' : ''}${props.autoFocus === true && i === (typeof props.defaultValue === 'number' && props.defaultValue > 0 ? props.defaultValue - 1 : 0) ? ' autofocus' : ''}>★</button>`),
+        `${indent}  <button type="button" class="atom-rating-star${typeof props.defaultValue === 'number' && i < props.defaultValue ? ' atom-rating-filled' : ''}" role="radio" aria-checked="${props.defaultValue === i + 1 ? 'true' : 'false'}" aria-label="${i + 1} / ${max}"${props.disabled === true ? ' disabled' : ''}${props.autoFocus === true && props.disabled !== true && i === (typeof props.defaultValue === 'number' && props.defaultValue > 0 ? props.defaultValue - 1 : 0) ? ' autofocus' : ''}>★</button>`),
       `${indent}</div>`,
     ];
     return lines;

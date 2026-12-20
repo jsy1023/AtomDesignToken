@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { measureBundle, formatBundleLines } from '../lib/services/bundleSize';
 import { runCli } from './helpers/runCli';
@@ -22,6 +24,21 @@ describe('bundle size report', () => {
     const report = JSON.parse(r.stdout);
     expect(report.entries.length).toBeGreaterThanOrEqual(36);
     expect(report.totalGzipBytes).toBeGreaterThan(0);
+  });
+  it('CLI refuses a vacuous 0-component budget pass in a consumer project', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-bundle-'));
+    try {
+      // Manifest copied alone: every sourcePath is missing, nothing installed.
+      fs.copyFileSync(path.join(REPO, 'atom.manifest.json'), path.join(dir, 'atom.manifest.json'));
+      const r = runCli([path.join(REPO, 'src/cli.ts'), 'bundle', '--budget=30'], { cwd: dir, encoding: 'utf-8', timeout: 60_000 });
+      expect(r.status).toBe(2);
+      expect(r.stderr).toContain('측정할 컴포넌트 파일이 없습니다');
+      const bad = runCli([path.join(REPO, 'src/cli.ts'), 'bundle', '--budget=abc'], { cwd: dir, encoding: 'utf-8', timeout: 60_000 });
+      expect(bad.status).toBe(2);
+      expect(bad.stdout).not.toContain('컴포넌트 번들 크기');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
   it('CLI budget failure exits 1', () => {
     const r = runCli(['src/cli.ts', 'bundle', '--budget=1'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });

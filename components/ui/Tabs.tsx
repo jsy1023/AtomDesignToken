@@ -8,6 +8,8 @@ export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** Registered variant (manifest): underlined = underline indicator, pills = filled pill. Omit for the default look. */
+  variant?: 'underlined' | 'pills';
   children?: React.ReactNode;
 }
 
@@ -33,7 +35,7 @@ function panelId(baseId: string | undefined, value: string | undefined): string 
 }
 
 export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
-  ({ value, defaultValue, onValueChange, className = '', id, children, ...props }, ref) => {
+  ({ value, defaultValue, onValueChange, variant, className = '', id, children, ...props }, ref) => {
     const [internal, setInternal] = React.useState(defaultValue);
     const generatedId = React.useId().replace(/:/g, '');
     const current = value !== undefined ? value : internal;
@@ -41,7 +43,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
     const baseId = id ?? `atom-tabs-${generatedId}`;
     return (
       <TabsContext.Provider value={{ value: current, select, baseId }}>
-        <div ref={ref} id={id} className={className} {...props}>{children}</div>
+        <div ref={ref} id={id} className={[variant ? `atom-tabs atom-tabs--${variant}` : '', className].filter(Boolean).join(' ')} {...props}>{children}</div>
       </TabsContext.Provider>
     );
   }

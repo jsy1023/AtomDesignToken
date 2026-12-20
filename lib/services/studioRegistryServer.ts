@@ -153,14 +153,70 @@ function readExistingBaseDocument(cwd: string): UnifiedTokensDocument {
 }
 
 /**
+ * SSOT files that exist with content but cannot be read back: unparseable
+ * JSON (merge-conflict markers, a truncated edit) or JSON that is not a
+ * unified tokens document. Reads fall back to the baseline registry so
+ * studio/doctor can still report, but writes must refuse — saving would
+ * overwrite the broken-but-recoverable file with defaults and silently
+ * destroy the user's custom tokens/theme. A malformed legacy registry
+ * only counts while no valid SSOT exists (after that it is ignored).
+ * Absent or empty files are fine: they bootstrap as before.
+ */
+export function findMalformedSsotFiles(cwd: string): string[] {
+  const readNonEmpty = (relPath: string): string | null => {
+    try {
+      const raw = fs.readFileSync(path.join(cwd, relPath), 'utf-8');
+      return raw.trim() ? raw : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const ssotRaw = readNonEmpty(TOKENS_SSOT_REL_PATH);
+  if (ssotRaw !== null) {
+    try {
+      if (isUnifiedTokensDocument(JSON.parse(ssotRaw))) return [];
+    } catch {
+      // fall through to malformed
+    }
+    return ['tokens/tokens.json'];
+  }
+
+  const legacyRaw = readNonEmpty(LEGACY_REGISTRY_REL_PATH);
+  if (legacyRaw !== null) {
+    try {
+      JSON.parse(legacyRaw);
+      return [];
+    } catch {
+      return ['tokens/studio.registry.json'];
+    }
+  }
+  return [];
+}
+
+export function malformedSsotMessage(malformedFiles: string[]): string {
+  return (
+    `SSOT file is malformed and will not be overwritten with defaults: ${malformedFiles.join(', ')}. ` +
+    'Fix the JSON (or move the file aside to start over), then retry.'
+  );
+}
+
+/**
  * Loads the project's single SSOT `tokens/tokens.json` (falling back safely to legacy
  * `tokens/studio.registry.json` or baseline defaults if absent) and discovers any
  * `*.atom.json` or unmanaged `*.tsx` files in `components/ui/`.
  */
+/** A `components/ui/*.atom.json` spec that could not be registered, with why. */
+export interface AtomSpecError {
+  file: string;
+  errors: string[];
+}
+
 export function loadProjectRegistry(cwd: string): {
   registry: StudioRegistry;
   discoveredFiles: string[];
   existsOnDisk: boolean;
+  specErrors: AtomSpecError[];
 } {
   const ssotPath = path.join(cwd, TOKENS_SSOT_REL_PATH);
   const legacyPath = path.join(cwd, LEGACY_REGISTRY_REL_PATH);
@@ -216,8 +272,12 @@ export function loadProjectRegistry(cwd: string): {
 
   const uiDir = path.join(cwd, 'components', 'ui');
   const discoveredFiles: string[] = [];
+  const specErrors: AtomSpecError[] = [];
 
-  if (fs.existsSync(uiDir)) {
+  // A regular file at components/ui is a broken project shape (doctor
+  // reports it as unfixable); scanning it crashed every registry load
+  // with a raw ENOTDIR stack instead of discovering nothing.
+  if (fs.existsSync(uiDir) && fs.statSync(uiDir).isDirectory()) {
     const entries = fs.readdirSync(uiDir, { withFileTypes: true });
 
     // 1. Merge any declarative *.atom.json component specs in components/ui/
@@ -237,9 +297,16 @@ export function loadProjectRegistry(cwd: string): {
             registry.components.push(def);
           }
           discoveredFiles.push(`components/ui/${entry.name}`);
+        } else {
+          // Never drop a spec silently: the component would vanish from the
+          // registry/manifest while every command still reports success.
+          specErrors.push({ file: `components/ui/${entry.name}`, errors: validation.errors });
         }
-      } catch {
-        // Skip invalid *.atom.json gracefully
+      } catch (err) {
+        specErrors.push({
+          file: `components/ui/${entry.name}`,
+          errors: [`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`],
+        });
       }
     }
 
@@ -305,7 +372,7 @@ export function loadProjectRegistry(cwd: string): {
     }
   }
 
-  return { registry, discoveredFiles, existsOnDisk };
+  return { registry, discoveredFiles, existsOnDisk, specErrors };
 }
 
 function stripDelimitedCustomStyles(cssText: string): string {
@@ -330,6 +397,39 @@ export function saveProjectRegistry(
   registry: StudioRegistry,
   options?: { tokensJson?: string; cssString?: string }
 ): { filesWritten: string[]; registry: StudioRegistry; templateErrors: string[] } {
+  // Shape guard: a caller-supplied registry (POST /api/studio/save) that is
+  // `{}`/`[]`/wrong-typed used to normalize to zero components + defaults
+  // and overwrite the SSOT behind a success response, and a shape-wrong
+  // tokensJson string was written verbatim. Refuse before any write.
+  const isRecord = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (!isRecord(registry)) {
+    throw new Error('Invalid registry: expected an object with components/statusTokens/paletteVariables arrays. tokens/tokens.json was not changed.');
+  }
+  for (const field of ['components', 'statusTokens', 'paletteVariables'] as const) {
+    const value = registry[field];
+    if (!Array.isArray(value) || value.some((entry) => !isRecord(entry))) {
+      throw new Error(`Invalid registry: "${field}" must be an array of objects. tokens/tokens.json was not changed.`);
+    }
+  }
+  if (registry.themes !== undefined && !Array.isArray(registry.themes)) {
+    throw new Error('Invalid registry: "themes" must be an array when present. tokens/tokens.json was not changed.');
+  }
+  if (options?.tokensJson && options.tokensJson.trim()) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(options.tokensJson);
+    } catch {
+      throw new Error('Invalid tokensJson: not valid JSON. tokens/tokens.json was not changed.');
+    }
+    if (!isUnifiedTokensDocument(parsed)) {
+      throw new Error('Invalid tokensJson: expected the unified tokens shape (palette.color/spacing/radius, theme.semantic/presets, components). tokens/tokens.json was not changed.');
+    }
+  }
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length > 0) {
+    throw new Error(malformedSsotMessage(malformedFiles));
+  }
   const baseDocument = readExistingBaseDocument(cwd);
   const resolvedBrand = registry.brand || baseDocument.brand;
   const normalizedRegistry: StudioRegistry = {
@@ -490,6 +590,13 @@ export function submitComponentSpec(
   const validation = validateSubmissionSpec(rawSpec);
   if (!validation.valid) {
     return { success: false, errors: validation.errors };
+  }
+
+  // Refuse before scaffolding anything: with a malformed SSOT the registry
+  // save below would fail after the component file was already written.
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length > 0) {
+    return { success: false, errors: [malformedSsotMessage(malformedFiles)] };
   }
 
   const spec = validation.spec;

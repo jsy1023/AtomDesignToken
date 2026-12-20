@@ -101,8 +101,8 @@ describe('Tree node links', () => {
     );
     expect(report.errors).toEqual([]);
     const html = planToHtmlCode(validated!, manifest);
-    expect(html).toContain('<a href="/src">src</a>');
-    expect(html).toContain('<a href="/src/lib">lib</a>');
+    expect(html).toContain('<a class="atom-tree-label atom-tree-link" href="/src">src</a>');
+    expect(html).toContain('<a class="atom-tree-label atom-tree-link" href="/src/lib">lib</a>');
     expect(html).not.toContain('href="/secret"');
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain('README');

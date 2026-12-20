@@ -24,7 +24,7 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
       variant,
       componentType,
       size = 'md',
-      width = '260px',
+      width,
       collapsedWidth = '72px',
       className = '',
       style,
@@ -33,7 +33,10 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
     },
     ref
   ) => {
-    const currentWidth = collapsed ? collapsedWidth : width;
+    // size picks the expanded width (md keeps the historical 260px);
+    // an explicit width prop wins over size, collapsed wins over both.
+    const sizeWidth = size === 'sm' ? '208px' : size === 'lg' ? '320px' : '260px';
+    const currentWidth = collapsed ? collapsedWidth : width ?? sizeWidth;
     const activeVar = variant || variable;
     const typeClass = componentType ? `atom-sidebar--type-${componentType}` : '';
 
@@ -45,7 +48,7 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
         data-type={componentType}
         data-collapsed={collapsed}
         style={{ width: currentWidth, ...style }}
-        className={`atom-sidebar atom-sidebar--${activeVar} ${typeClass} atom-u-shrink-0 ${
+        className={`atom-sidebar atom-sidebar--${activeVar} atom-sidebar--${size} ${typeClass} atom-u-shrink-0 ${
           componentType ? '' : 'atom-u-bg-bg-secondary-40'
         } atom-u-border-e atom-u-border-border-subtle atom-u-flex atom-u-flex-col atom-u-h-full atom-u-transition-width atom-u-duration-200 atom-u-select-none ${className}`}
         {...props}

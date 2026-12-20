@@ -30,7 +30,13 @@ function renderHtmlNode(
     `data-atom-component="${escapeJsxAttr(id)}"`,
   ];
   const style = htmlLayoutStyle(node);
-  if (style) attrs.push(`style="${escapeJsxAttr(style)}"`);
+  // Sidebar width merges into this same style attribute below; a second
+  // style attribute would be invalid HTML and browsers drop it.
+  let styleAttrIndex = -1;
+  if (style) {
+    styleAttrIndex = attrs.length;
+    attrs.push(`style="${escapeJsxAttr(style)}"`);
+  }
   // Descriptive aria references survive into static markup: a Calendar
   // pointing at the booking-rules text beside it, a Tree named by the
   // heading above it. Form controls merge the external describedby with
@@ -109,9 +115,13 @@ function renderHtmlNode(
     const collapsedWidth = typeof props.collapsedWidth === 'string' ? props.collapsedWidth : null;
     const current = props.collapsed === true ? collapsedWidth ?? width : width ?? collapsedWidth;
     if (current) {
-      const styleIdx = attrs.findIndex((a) => a.startsWith('style="'));
-      if (styleIdx >= 0) attrs[styleIdx] = attrs[styleIdx].replace(/"$/, `; width:${escapeJsxAttr(current)}"`);
-      else attrs.push(`style="width:${escapeJsxAttr(current)}"`);
+      if (styleAttrIndex >= 0) {
+        attrs[styleAttrIndex] = attrs[styleAttrIndex].replace(
+          /"$/, `; width:${escapeJsxAttr(current)}"`,
+        );
+      } else {
+        attrs.push(`style="width:${escapeJsxAttr(current)}"`);
+      }
     }
     if (collapsedWidth && props.collapsed !== true) {
       attrs.push(`data-collapsed-width="${escapeJsxAttr(collapsedWidth)}"`);
@@ -266,10 +276,17 @@ function renderHtmlNode(
     lines.push(`${indent}  <p class="atom-${id}-title">${escapeJsxText(str('title')!)}</p>`);
   }
   if ((id === 'alert' || id === 'toast' || id === 'offcanvas') && str('description')) {
-    lines.push(`${indent}  <p class="atom-${id}-description">${escapeJsxText(str('description')!)}</p>`);
+    // Alert's shipped description class is atom-alert-body (React
+    // Alert); toast/offcanvas use their -description classes.
+    const descClass = id === 'alert' ? 'atom-alert-body' : `atom-${id}-description`;
+    lines.push(`${indent}  <p class="${descClass}">${escapeJsxText(str('description')!)}</p>`);
   }
   if (id === 'tooltip' && str('content')) {
-    lines.push(`${indent}  <span role="tooltip">${escapeJsxText(str('content')!)}</span>`);
+    // Mirror React Tooltip: bubble class + position class (default top)
+    // inside the atom-tooltip-wrapper root, or the content renders as
+    // bare inline text with no bubble styling or placement.
+    const position = str('position') === 'bottom' ? 'bottom' : 'top';
+    lines.push(`${indent}  <span class="atom-tooltip-bubble atom-tooltip-${position}" role="tooltip">${escapeJsxText(str('content')!)}</span>`);
   }
   if (badgeRemovableLink && text) {
     const target = str('target');

@@ -111,6 +111,7 @@
   --atom-font-title-3: var(--atom-font-weight-semibold) var(--atom-typography-base)/1.4 var(--atom-font-sans);
   --atom-font-body-1: var(--atom-font-weight-regular) var(--atom-typography-sm)/1.5 var(--atom-font-sans);
   --atom-font-body-2: var(--atom-font-weight-medium) var(--atom-typography-xs)/1.5 var(--atom-font-sans);
+  --atom-font-mono-scale: var(--atom-font-weight-medium) 11px/1.6 var(--atom-font-mono);
   --atom-container-sm: 640px;
   --atom-container-md: 768px;
   --atom-container-lg: 1024px;
@@ -151,6 +152,9 @@
   --atom-color-warning: var(--atom-palette-amber-700);
   --atom-color-warning-hover: var(--atom-palette-amber-800);
   --atom-color-warning-subtle: var(--atom-palette-amber-50);
+  --atom-color-info: var(--atom-palette-blue-600);
+  --atom-color-info-hover: var(--atom-palette-blue-700);
+  --atom-color-info-subtle: var(--atom-palette-blue-50);
   --atom-bg-primary: var(--atom-palette-white);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-100);
@@ -176,9 +180,21 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info: var(--atom-color-info);
+  --atom-info-hover: var(--atom-color-info-hover);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --atom-status-info: var(--atom-color-info);
+  --bg-primary: var(--atom-bg-primary);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
+  --text-primary: var(--atom-text-primary);
+  --text-secondary: var(--atom-text-secondary);
+  --text-muted: var(--atom-text-muted);
+  --border-subtle: var(--atom-border-subtle);
+  --border-strong: var(--atom-border-strong);
   --atom-btn-py: 0.55rem;
   --atom-btn-px: 1rem;
   --atom-btn-py-sm: 4px;
@@ -191,10 +207,24 @@
   --font-sans: var(--atom-font-sans);
   --font-mono: var(--atom-font-mono);
   --radius: var(--atom-radius-md);
+  --radius-none: var(--atom-radius-none);
+  --radius-xs: var(--atom-radius-xs);
   --radius-sm: var(--atom-radius-sm);
   --radius-md: var(--atom-radius-md);
   --radius-lg: var(--atom-radius-lg);
+  --radius-xl: var(--atom-radius-xl);
+  --radius-2xl: var(--atom-radius-2xl);
   --radius-full: var(--atom-radius-full);
+  --space-1: var(--atom-space-1);
+  --space-2: var(--atom-space-2);
+  --space-3: var(--atom-space-3);
+  --space-4: var(--atom-space-4);
+  --space-5: var(--atom-space-5);
+  --space-6: var(--atom-space-6);
+  --space-8: var(--atom-space-8);
+  --space-10: var(--atom-space-10);
+  --space-12: var(--atom-space-12);
+  --space-16: var(--atom-space-16);
 
   /* Active Theme Preset (ocean-blue) */
   --atom-color-primary: var(--atom-palette-blue-600);
@@ -250,6 +280,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -308,6 +340,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -365,6 +399,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -422,6 +458,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -479,6 +517,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -536,6 +576,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -593,6 +635,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -650,6 +694,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -707,6 +753,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -764,6 +812,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -821,6 +871,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -878,6 +930,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -935,6 +989,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -992,6 +1048,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1049,6 +1107,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1106,6 +1166,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1163,6 +1225,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1220,6 +1284,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1277,6 +1343,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1334,6 +1402,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1391,6 +1461,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1448,6 +1520,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1505,6 +1579,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1562,6 +1638,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1619,6 +1697,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -1676,6 +1756,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1733,6 +1815,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1790,6 +1874,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1847,6 +1933,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1904,6 +1992,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -1961,6 +2051,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2018,6 +2110,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2075,6 +2169,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2132,6 +2228,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2189,6 +2287,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2246,6 +2346,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2303,6 +2405,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2360,6 +2464,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2417,6 +2523,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -2474,6 +2582,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2531,6 +2641,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2588,6 +2700,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2645,6 +2759,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2702,6 +2818,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2759,6 +2877,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2816,6 +2936,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2873,6 +2995,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2930,6 +3054,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -2987,6 +3113,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3044,6 +3172,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3101,6 +3231,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3158,6 +3290,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3215,6 +3349,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3272,6 +3408,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3329,6 +3467,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3386,6 +3526,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3443,6 +3585,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3500,6 +3644,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3557,6 +3703,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3614,6 +3762,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -3671,6 +3821,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3728,6 +3880,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3785,6 +3939,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -3842,6 +3998,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3899,6 +4057,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -3956,6 +4116,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4013,6 +4175,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4070,6 +4234,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4127,6 +4293,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4184,6 +4352,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4241,6 +4411,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4298,6 +4470,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4355,6 +4529,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4412,6 +4588,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4469,6 +4647,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4526,6 +4706,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4583,6 +4765,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -4640,6 +4824,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -4697,6 +4883,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4754,6 +4942,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4811,6 +5001,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -4868,6 +5060,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: dark;
 }
 
@@ -4925,6 +5119,8 @@
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
+  --bg-tertiary: var(--atom-bg-muted);
+  --bg-card: var(--atom-bg-surface);
   color-scheme: light;
 }
 
@@ -5043,6 +5239,26 @@
   --atom-badge-sharp-neutral-borderRadius: var(--atom-radius-sm);
   --atom-badge-sharp-neutral-paddingX: var(--atom-space-2);
   --atom-badge-sharp-neutral-paddingY: var(--atom-space-1);
+}
+
+[data-component="badge"][data-variable="primary"],
+.atom-badge--primary {
+  --atom-badge-primary-background: var(--atom-color-primary-subtle);
+  --atom-badge-primary-textColor: var(--atom-color-primary);
+  --atom-badge-primary-borderColor: var(--atom-color-primary-subtle);
+  --atom-badge-primary-borderRadius: var(--atom-radius-full);
+  --atom-badge-primary-paddingX: var(--atom-space-2);
+  --atom-badge-primary-paddingY: var(--atom-space-1);
+}
+
+[data-component="badge"][data-variable="neutral"],
+.atom-badge--neutral {
+  --atom-badge-neutral-background: var(--atom-bg-secondary);
+  --atom-badge-neutral-textColor: var(--atom-text-secondary);
+  --atom-badge-neutral-borderColor: var(--atom-border-subtle);
+  --atom-badge-neutral-borderRadius: var(--atom-radius-full);
+  --atom-badge-neutral-paddingX: var(--atom-space-2);
+  --atom-badge-neutral-paddingY: var(--atom-space-1);
 }
 
 [data-component="card"][data-variable="elevated"],
@@ -5313,6 +5529,20 @@
   --atom-progress-success-borderRadius: var(--atom-radius-full);
 }
 
+[data-component="progress"][data-variable="warning"],
+.atom-progress--warning {
+  --atom-progress-warning-background: var(--atom-palette-gray-200);
+  --atom-progress-warning-fillColor: var(--atom-palette-amber-700);
+  --atom-progress-warning-borderRadius: var(--atom-radius-full);
+}
+
+[data-component="progress"][data-variable="primary"],
+.atom-progress--primary {
+  --atom-progress-primary-background: var(--atom-palette-gray-200);
+  --atom-progress-primary-fillColor: var(--atom-color-primary);
+  --atom-progress-primary-borderRadius: var(--atom-radius-full);
+}
+
 [data-component="skeleton"][data-variable="default"],
 .atom-skeleton--default {
   --atom-skeleton-default-background: var(--atom-palette-gray-200);
@@ -5433,6 +5663,26 @@
   --atom-chart-bar-metric-padding: var(--atom-space-4);
 }
 
+[data-component="chart"][data-variable="secondary"],
+.atom-chart--secondary {
+  --atom-chart-secondary-strokeColor: var(--atom-text-secondary);
+  --atom-chart-secondary-fillColor: var(--atom-text-secondary);
+  --atom-chart-secondary-gridColor: var(--atom-palette-gray-200);
+  --atom-chart-secondary-hoverColor: var(--atom-text-primary);
+  --atom-chart-secondary-borderRadius: var(--atom-radius-md);
+  --atom-chart-secondary-padding: var(--atom-space-4);
+}
+
+[data-component="chart"][data-variable="warning"],
+.atom-chart--warning {
+  --atom-chart-warning-strokeColor: var(--atom-color-warning);
+  --atom-chart-warning-fillColor: var(--atom-palette-amber-700);
+  --atom-chart-warning-gridColor: var(--atom-palette-gray-200);
+  --atom-chart-warning-hoverColor: var(--atom-color-warning-hover);
+  --atom-chart-warning-borderRadius: var(--atom-radius-md);
+  --atom-chart-warning-padding: var(--atom-space-4);
+}
+
 [data-component="offcanvas"][data-variable="right-drawer"],
 .atom-offcanvas--right-drawer {
   --atom-offcanvas-right-drawer-background: var(--atom-bg-primary);
@@ -5539,6 +5789,18 @@
   --atom-toast-action-undo-padding: var(--atom-space-4);
   --atom-toast-action-undo-hoverBackground: var(--atom-palette-gray-800);
   --atom-toast-action-undo-activeBackground: var(--atom-palette-gray-700);
+}
+
+[data-component="toast"][data-variable="action"],
+.atom-toast--action {
+  --atom-toast-action-background: var(--atom-palette-gray-900);
+  --atom-toast-action-borderColor: var(--atom-palette-gray-800);
+  --atom-toast-action-textColor: var(--atom-palette-gray-100);
+  --atom-toast-action-iconColor: var(--atom-palette-blue-400);
+  --atom-toast-action-borderRadius: var(--atom-radius-md);
+  --atom-toast-action-padding: var(--atom-space-4);
+  --atom-toast-action-hoverBackground: var(--atom-palette-gray-800);
+  --atom-toast-action-activeBackground: var(--atom-palette-gray-700);
 }
 
 [data-component="container"][data-variable="standard"],
@@ -5683,6 +5945,16 @@
   --atom-alert-destructive-padding: var(--atom-space-4);
 }
 
+[data-component="alert"][data-variable="neutral"],
+.atom-alert--neutral {
+  --atom-alert-neutral-background: var(--atom-bg-secondary);
+  --atom-alert-neutral-borderColor: var(--atom-border-subtle);
+  --atom-alert-neutral-textColor: var(--atom-text-primary);
+  --atom-alert-neutral-iconColor: var(--atom-text-secondary);
+  --atom-alert-neutral-borderRadius: var(--atom-radius-md);
+  --atom-alert-neutral-padding: var(--atom-space-4);
+}
+
 [data-component="sheet"][data-variable="bottom-action"],
 .atom-sheet--bottom-action {
   --atom-sheet-bottom-action-background: var(--atom-bg-primary);
@@ -5710,6 +5982,42 @@
   --atom-theme-switcher-default-borderColor: var(--atom-border-subtle);
   --atom-theme-switcher-default-borderRadius: var(--atom-radius-md);
   --atom-theme-switcher-default-padding: var(--atom-space-4);
+}
+
+[data-component="theme-switcher"][data-variable="dropdown"],
+.atom-theme-switcher--dropdown {
+  --atom-theme-switcher-dropdown-background: var(--atom-bg-primary);
+  --atom-theme-switcher-dropdown-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-dropdown-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-dropdown-padding: var(--atom-space-4);
+  --atom-theme-switcher-dropdown-textColor: var(--atom-text-primary);
+}
+
+[data-component="theme-switcher"][data-variable="pills"],
+.atom-theme-switcher--pills {
+  --atom-theme-switcher-pills-background: var(--atom-bg-primary);
+  --atom-theme-switcher-pills-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-pills-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-pills-padding: var(--atom-space-4);
+  --atom-theme-switcher-pills-textColor: var(--atom-text-primary);
+}
+
+[data-component="theme-switcher"][data-variable="compact"],
+.atom-theme-switcher--compact {
+  --atom-theme-switcher-compact-background: var(--atom-bg-primary);
+  --atom-theme-switcher-compact-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-compact-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-compact-padding: var(--atom-space-4);
+  --atom-theme-switcher-compact-textColor: var(--atom-text-primary);
+}
+
+[data-component="theme-switcher"][data-variable="floating"],
+.atom-theme-switcher--floating {
+  --atom-theme-switcher-floating-background: var(--atom-bg-primary);
+  --atom-theme-switcher-floating-borderColor: var(--atom-border-subtle);
+  --atom-theme-switcher-floating-borderRadius: var(--atom-radius-md);
+  --atom-theme-switcher-floating-padding: var(--atom-space-4);
+  --atom-theme-switcher-floating-textColor: var(--atom-text-primary);
 }
 
 [data-component="bottom-nav"][data-variable="pills"],

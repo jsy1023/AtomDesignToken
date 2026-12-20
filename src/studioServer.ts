@@ -4,6 +4,7 @@ import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { compileTokensToCss } from './tokenCompiler';
+import { isUnifiedTokensDocument } from '../lib/tokens';
 import { analyzeProject, importAnalyzedProject, tokenizeComponentSource } from './projectAnalyzer';
 import { StudioRegistry } from '../lib/data/studioData';
 import {
@@ -36,6 +37,7 @@ import {
 import { applyCorsHeaders, readRequestBody, sendJson } from './studio/security';
 import { getStudioHtml } from './studio/studioHtml';
 import { handleStudioReadRoutes } from './studio/readRoutes';
+import { validateAnalyzePayload, validateImportPayload, validateTokenizePayload } from './studio/payloadShape';
 
 function readProjectFile(cwd: string, file: string): string | null {
   try { return fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { return null; }
@@ -270,7 +272,9 @@ export function startLocalTokenStudio(
       try {
         const raw = await readRequestBody(req);
         const body = JSON.parse(raw || '{}') as { ids?: unknown };
-        const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === 'string') : [];
+        const ids = (Array.isArray(body.ids) ? body.ids : []) as string[];
+        const unknown = ids.filter((x) => typeof x !== 'string' || !COMPONENT_MAP[x]);
+        if (ids.length === 0 || unknown.length > 0) { sendJson(res, 400, { success: false, error: `Invalid ids: ${unknown.length ? unknown.join(', ') : '(empty)'} — ids must be a non-empty array of registered component ids.` }); return; }
         const preview = previewSelection(ids);
         const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
         const uiDir = path.join(cwd, 'components', 'ui');
@@ -315,6 +319,7 @@ export function startLocalTokenStudio(
           filesWritten: saved.filesWritten,
           registry: saved.registry,
           templateErrors: saved.templateErrors,
+          specErrors: loaded.specErrors,
           instructions: refreshInstructionsFor(cwd),
         });
       } catch (err: unknown) {
@@ -328,12 +333,9 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/analyze' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const body = raw.trim()
-          ? (JSON.parse(raw) as {
-              targetPath?: string;
-              files?: Array<{ name: string; content: string }>;
-            })
-          : {};
+        const body = raw.trim() ? JSON.parse(raw) : {};
+        const shapeError = validateAnalyzePayload(body);
+        if (shapeError) { sendJson(res, 400, { success: false, error: shapeError }); return; }
         const report = analyzeProject(cwd, {
           targetPath: typeof body.targetPath === 'string' ? body.targetPath : undefined,
           files: Array.isArray(body.files) ? body.files : undefined,
@@ -349,10 +351,9 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/tokenize' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}') as {
-          content?: string;
-          customReplacements?: Record<string, string>;
-        };
+        const body = JSON.parse(raw || '{}');
+        const shapeError = validateTokenizePayload(body);
+        if (shapeError) { sendJson(res, 400, { success: false, error: shapeError }); return; }
         if (typeof body.content !== 'string') {
           sendJson(res, 400, { success: false, error: 'Missing content string.' });
           return;
@@ -369,17 +370,9 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/import' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}') as {
-          themeName?: string;
-          brandColor?: string;
-          specs?: unknown[];
-          targetPath?: string;
-          registerToStudio?: boolean;
-          applyToSourceFiles?: boolean;
-          targetFiles?: string[];
-          customReplacements?: Record<string, string>;
-          sourceSnippets?: Array<{ name: string; content: string }>;
-        };
+        const body = JSON.parse(raw || '{}');
+        const shapeError = validateImportPayload(body);
+        if (shapeError) { sendJson(res, 400, { success: false, errors: [shapeError] }); return; }
         const result = importAnalyzedProject(cwd, {
           themeName: body.themeName,
           brandColor: body.brandColor,
@@ -405,13 +398,19 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/tokens' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const newTokens = JSON.parse(raw);
+        const newTokens: unknown = JSON.parse(raw);
+        // Validate + compile BEFORE writing: a shape-wrong body used to
+        // wipe tokens/tokens.json behind a success response, and a compile
+        // failure left the broken document on disk behind a 400.
+        if (!isUnifiedTokensDocument(newTokens)) {
+          sendJson(res, 400, { success: false, error: 'Invalid tokens document: expected the unified tokens shape (palette.color/spacing/radius, theme.semantic/presets, components). tokens/tokens.json was not changed.' });
+          return;
+        }
+        const compiledCss = compileTokensToCss(newTokens);
 
         const tokensDir = path.dirname(tokenJsonPath);
         if (!fs.existsSync(tokensDir)) fs.mkdirSync(tokensDir, { recursive: true });
         fs.writeFileSync(tokenJsonPath, JSON.stringify(newTokens, null, 2), 'utf-8');
-
-        const compiledCss = compileTokensToCss(newTokens);
         writeBundledCssAssets(cwd, compiledCss);
         const { registry } = loadProjectRegistry(cwd);
         const manifestResult = writeAtomManifest(cwd, registry);

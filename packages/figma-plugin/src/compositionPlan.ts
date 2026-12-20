@@ -127,6 +127,41 @@ export const COMPONENT_SIZES: Record<string, string[]> = {
   'toggle-group': ['sm', 'md'],
   'token-select': ['sm', 'md', 'lg'],
 };
+// Same story for `variable`: only these components take a React
+// `variable` prop (components/ui). Everywhere else the design axis is
+// `variant`; accepting `variable` there validated against the variant
+// list, then React codegen silently dropped it while HTML emitted the
+// class, so the two codegens disagreed.
+export const COMPONENTS_WITH_VARIABLE = new Set([
+  'alert', 'badge', 'button', 'card', 'input', 'navbar', 'sheet', 'sidebar',
+]);
+// Same story for `componentType`/`type`: only these components take a React
+// `componentType` prop. The manifest registers types for all 43, but 28
+// carry only the generic placeholders below (chart/offcanvas/toast too, and
+// sidebar lists default-type beside its real dark types), so accepting them
+// validated, then React codegen dropped the prop while HTML emitted a dead
+// atom-<id>--default-type class with no shipped CSS rule.
+export const COMPONENTS_WITH_COMPONENT_TYPE = new Set([
+  'alert', 'badge', 'button', 'card', 'chart', 'container', 'input',
+  'layout', 'offcanvas', 'sheet', 'sidebar', 'theme-switcher', 'toast',
+  'token-select', 'tree',
+]);
+export const GENERIC_COMPONENT_TYPES = new Set(['default-type', 'outlined-type']);
+// The tables above describe the built-in components. A component
+// registered with `atomsystem submit` is scaffolded with real
+// variant/variable/componentType/status/size props, so the manifest
+// records its axes in `planAxes` and these helpers prefer that record;
+// older manifests without it fall back to the built-in tables.
+export function componentSupportsVariable(component: ManifestComponentLike): boolean {
+  return component.planAxes?.variable ?? COMPONENTS_WITH_VARIABLE.has(component.id);
+}
+export function componentSupportsComponentType(component: ManifestComponentLike): boolean {
+  return component.planAxes?.componentType ?? COMPONENTS_WITH_COMPONENT_TYPE.has(component.id);
+}
+export function componentPlanSizes(component: ManifestComponentLike): string[] | undefined {
+  const sizes = component.planAxes?.sizes ?? COMPONENT_SIZES[component.id];
+  return sizes && sizes.length > 0 ? sizes : undefined;
+}
 const KNOWN_INPUT_TYPES = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'month', 'week', 'file'];
 const KNOWN_BUTTON_TYPES = ['button', 'submit', 'reset'];
 const KNOWN_LINK_TARGETS = ['_self', '_blank', '_parent', '_top'];
@@ -154,11 +189,19 @@ const KNOWN_SEMANTIC_ELEMENTS = ['div', 'section', 'main', 'article', 'aside', '
 // scope, but free text like "not a lang!" must not reach generated code.
 const LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const NODE_KEYS = ['component', 'componentId', 'props', 'layout', 'tokenRefs', 'children', 'slots', 'text'];
+/** Top-level keys of a template-shaped request; anything else is dropped
+ * by normalization, so validation rejects it instead of ignoring it. */
+export const REQUEST_KEYS = ['$schema', 'id', 'name', 'title', 'description', 'layout', 'tokenRefs', 'root'];
+export const REQUEST_STRING_KEYS = ['$schema', 'id', 'name', 'title', 'description'];
 const LAYOUT_ENUMS: Record<string, string[]> = {
   direction: ['vertical', 'horizontal'],
   align: ['start', 'center', 'end', 'stretch'],
   justify: ['start', 'center', 'end', 'space-between'],
 };
+/** The only layout token keys codegen (React/HTML/Vue) can emit. Any
+ * other *Token key (marginToken, widthToken, a gapsToken typo) used to
+ * validate and then be silently dropped from every generated screen. */
+export const LAYOUT_TOKEN_KEYS = ['gapToken', 'paddingToken', 'backgroundToken', 'radiusToken'];
 export interface FigmaAutoLayoutAlignment {
   primaryAxisAlignItems: 'MIN' | 'CENTER' | 'MAX' | 'SPACE_BETWEEN';
   counterAxisAlignItems: 'MIN' | 'CENTER' | 'MAX';
@@ -378,9 +421,16 @@ export function validateCompositionRequest(
     const out: Record<string, string> = {};
     for (const [key, value] of Object.entries(layout)) {
       const keyPath = `${path}.${key}`;
-      if (key.endsWith('Token')) {
+      if (LAYOUT_TOKEN_KEYS.includes(key)) {
         const ref = resolveToken(value, keyPath);
         if (ref) out[key] = ref;
+      } else if (key.endsWith('Token')) {
+        errors.push({
+          path: keyPath,
+          code: 'unknown-layout-key',
+          message: `unknown layout token key "${key}"; generated screens can only carry ${LAYOUT_TOKEN_KEYS.join('/')}, so "${key}" would be silently dropped`,
+          suggestion: didYouMean(key, LAYOUT_TOKEN_KEYS) ?? `remove "${key}"`,
+        });
       } else if (key in LAYOUT_ENUMS) {
         const resolved = resolveEnum(value, LAYOUT_ENUMS[key], keyPath, key, 'layout');
         if (resolved) out[key] = resolved;
@@ -391,9 +441,11 @@ export function validateCompositionRequest(
           code: label || typeof value === 'number' ? 'raw-value' : 'unknown-layout-key',
           message:
             label || typeof value === 'number'
-              ? `raw layout value ${JSON.stringify(value)} is not allowed; use a token reference (e.g. "${key}Token": "--atom-space-4")`
-              : `unknown layout key "${key}"; use direction/align/justify or a *Token reference`,
-          suggestion: `"${key}Token": "--atom-space-4"`,
+              ? `raw layout value ${JSON.stringify(value)} is not allowed; use a token reference (e.g. "gapToken": "--atom-space-4")`
+              : `unknown layout key "${key}"; use direction/align/justify or ${LAYOUT_TOKEN_KEYS.join('/')}`,
+          suggestion: LAYOUT_TOKEN_KEYS.includes(`${key}Token`)
+            ? `"${key}Token": "--atom-space-4"`
+            : `remove "${key}"`,
         });
       }
     }
@@ -435,23 +487,57 @@ export function validateCompositionRequest(
         errors.push({ path: keyPath, code: 'invalid-prop-value', message: `prop "${key}" must be a string, number or boolean` });
         continue;
       }
-      if (key === 'variant' || key === 'variable') {
+      if (key === 'variant') {
+        const resolved = resolveEnum(value, component.variants, keyPath, 'variant', component.id);
+        if (resolved !== null) out[key] = resolved;
+        continue;
+      }
+      if (key === 'variable') {
+        if (!componentSupportsVariable(component)) {
+          errors.push({
+            path: keyPath,
+            code: 'unknown-variable',
+            message: `${component.id} has no variable prop; use "variant" for its design axis instead of it being silently dropped`,
+            suggestion: typeof value === 'string' ? `"variant": ${JSON.stringify(value)}` : undefined,
+          });
+          continue;
+        }
         const resolved = resolveEnum(value, component.variants, keyPath, 'variant', component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
       }
       if (key === 'componentType' || key === 'type') {
+        if (!componentSupportsComponentType(component)
+          || (typeof value === 'string' && GENERIC_COMPONENT_TYPES.has(value))) {
+          errors.push({
+            path: keyPath,
+            code: 'unknown-type',
+            message: `${component.id} has no usable componentType; remove "${key}" instead of it being silently dropped`,
+          });
+          continue;
+        }
         const resolved = resolveEnum(value, component.types, keyPath, 'type', component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
       }
       if (key === 'status') {
+        // An empty statuses list means the component has no status axis;
+        // resolveEnum would pass any string unchecked and codegen would
+        // then drop it (React) or emit a stray class (HTML).
+        if (!component.statuses || component.statuses.length === 0) {
+          errors.push({
+            path: keyPath,
+            code: 'unknown-status',
+            message: `${component.id} has no status prop; remove "status" instead of it being silently dropped`,
+          });
+          continue;
+        }
         const resolved = resolveEnum(value, component.statuses, keyPath, 'status', component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
       }
       if (key === 'size') {
-        const sizes = COMPONENT_SIZES[component.id];
+        const sizes = componentPlanSizes(component);
         if (!sizes) {
           errors.push({
             path: keyPath,
@@ -1361,6 +1447,32 @@ export function validateCompositionRequest(
         });
       }
     }
+    // `type`/`componentType` and `variant`/`variable` are two spellings of
+    // one design axis. Naming different values in both validated, then
+    // React codegen dropped one spelling while HTML emitted both classes
+    // (CSS order decided), so the generated screens disagreed. Reject the
+    // conflict; a matching alias is normalized to the canonical spelling.
+    for (const [alias, canonical, code] of [
+      ['type', 'componentType', 'conflicting-type'],
+      ['variable', 'variant', 'conflicting-variant'],
+    ] as const) {
+      if (out[alias] === undefined || out[canonical] === undefined) continue;
+      if (out[alias] !== out[canonical]) {
+        errors.push({
+          path: `${path}.${alias}`,
+          code,
+          message: `"${alias}" (${JSON.stringify(out[alias])}) and "${canonical}" (${JSON.stringify(out[canonical])}) name different values for the same design axis; keep only "${canonical}"`,
+          suggestion: `remove "${alias}"`,
+        });
+      } else {
+        delete out[alias];
+        mappings.push({
+          path: `${path}.${alias}`,
+          code: 'axis-alias',
+          message: `"${alias}" duplicates "${canonical}" (${JSON.stringify(out[canonical])}); normalized to "${canonical}" only`,
+        });
+      }
+    }
     return Object.keys(out).length > 0 ? out : undefined;
   };
 
@@ -1391,6 +1503,39 @@ export function validateCompositionRequest(
     }
     const component = resolveComponent(node.component ?? node.componentId, path);
     if (!component) return null;
+    // componentId is only an alias for component: naming a different
+    // component there must not be silently ignored (component wins today).
+    if (node.component !== undefined && node.componentId !== undefined) {
+      const alias = resolveComponent(node.componentId, `${path}.componentId`);
+      if (alias && alias.id !== component.id) {
+        errors.push({
+          path: `${path}.componentId`,
+          code: 'conflicting-component-id',
+          message: `"component" is "${component.id}" but "componentId" names "${alias.id}"; keep only one`,
+          suggestion: `remove "componentId", or set "component": "${alias.id}"`,
+        });
+      }
+    }
+    // text is an alias for props.children: a non-string value, or text
+    // next to an explicit props.children, was silently dropped before.
+    if (node.text !== undefined && typeof node.text !== 'string') {
+      errors.push({
+        path: `${path}.text`,
+        code: 'invalid-text',
+        message: 'node "text" must be a string (it maps to props.children)',
+        suggestion: '"text": "라벨"',
+      });
+    } else if (
+      typeof node.text === 'string' && isRecord(node.props) &&
+      node.props.children !== undefined
+    ) {
+      errors.push({
+        path: `${path}.text`,
+        code: 'conflicting-text',
+        message: 'node "text" and props.children both set the label; keep only one',
+        suggestion: 'remove "text", or remove props.children',
+      });
+    }
     usedComponentCounts.set(component.id, (usedComponentCounts.get(component.id) ?? 0) + 1);
 
     const propsInput = isRecord(node.props) ? { ...node.props } : node.props;
@@ -1500,6 +1645,44 @@ export function validateCompositionRequest(
     }
   }
 
+  if (hasRoot) {
+    for (const key of Object.keys(req)) {
+      if (!REQUEST_KEYS.includes(key)) {
+        errors.push({
+          path: key,
+          code: 'unknown-request-key',
+          message: `unknown request key "${key}"; a plan request is ${REQUEST_KEYS.join('/')} only`,
+          suggestion: didYouMean(key, REQUEST_KEYS) ?? 'remove it, or move node data under "root"',
+        });
+      }
+    }
+    for (const key of REQUEST_STRING_KEYS) {
+      const value = req[key];
+      if (value !== undefined && (typeof value !== 'string' || !value.trim())) {
+        errors.push({
+          path: key,
+          code: `invalid-${key}`,
+          message: `"${key}" must be a non-empty string`,
+          suggestion: `"${key}": "..."`,
+        });
+      }
+    }
+    // "title" is the informal alias authors write for the plan name; it
+    // used to be dropped silently, so map it (reported) instead.
+    if (typeof req.title === 'string' && req.title.trim()) {
+      if (req.name !== undefined) {
+        errors.push({
+          path: 'title',
+          code: 'invalid-title',
+          message: '"title" and "name" both set the plan name; keep only "name"',
+          suggestion: 'remove "title"',
+        });
+      } else {
+        mappings.push({ path: 'title', code: 'title-mapped', message: 'request "title" mapped to plan name' });
+      }
+    }
+  }
+
   const report: CompositionReport = {
     ok: errors.length === 0 && Boolean(root),
     errors,
@@ -1515,7 +1698,8 @@ export function validateCompositionRequest(
 
   const plan: CompositionPlan = {
     id: typeof req.id === 'string' && req.id ? req.id : 'composition',
-    name: typeof req.name === 'string' && req.name ? req.name : 'Composition',
+    name: typeof req.name === 'string' && req.name ? req.name
+      : typeof req.title === 'string' && req.title.trim() ? req.title : 'Composition',
     root,
   };
   if (typeof req.description === 'string' && req.description) plan.description = req.description;

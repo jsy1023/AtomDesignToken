@@ -4,6 +4,9 @@ import { safeLinkRel } from './linkAttrs';
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
   variable?: string;
+  /** Registered type (manifest): outlined/elevated/flat/accent-border.
+   * Omit for the default elevated surface; wins over `variable` paint. */
+  componentType?: 'outlined' | 'elevated' | 'flat' | 'accent-border';
   /** Navigation card (product/article → detail): renders an <a> with card
    * styling instead of a div, so middle-click, open-in-new-tab and
    * copy-link work and assistive tech announces a link, not a button.
@@ -21,9 +24,9 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardProps>(
-  ({ interactive = false, variable = 'elevated', href, target, rel, download, disabled = false, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
+  ({ interactive = false, variable = 'elevated', componentType, href, target, rel, download, disabled = false, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
     const isInteractive = interactive || href !== undefined;
-    const cardClassName = `atom-card ${isInteractive && !disabled ? 'atom-card-interactive' : ''} atom-card--${variable} ${className}`;
+    const cardClassName = `atom-card ${isInteractive && !disabled ? 'atom-card-interactive' : ''} atom-card--${variable}${componentType ? ` atom-card--${componentType}` : ''} ${className}`;
     if (href !== undefined) {
       return (
         <a
@@ -34,6 +37,7 @@ export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardPro
           download={disabled ? undefined : download}
           data-component="card"
           data-variable={variable}
+          data-type={componentType}
           className={cardClassName}
           role={role}
           tabIndex={disabled ? -1 : tabIndex}
@@ -57,6 +61,7 @@ export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardPro
         ref={ref as React.Ref<HTMLDivElement>}
         data-component="card"
         data-variable={variable}
+        data-type={componentType}
         className={cardClassName}
         role={role ?? (activatable ? 'button' : undefined)}
         tabIndex={tabIndex ?? (activatable ? 0 : undefined)}

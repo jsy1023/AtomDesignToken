@@ -19,7 +19,7 @@ Cursor・Claude Code・Antigravity などのAIコーディングツールは高�
 **AtomSystem はトークンからテンプレートまで全階層の統一性を強制します：**
 1. **Single Source of Truth (`tokens/tokens.json`)**: W3C DTCG 準拠のトークンをゼロランタイムの `css/atom-ui.css` へコンパイル。
 2. **Zero-Hardcoding Refactor エンジン**: 既存コード内のハードコードされた色・余白・角丸をセマンティックトークンへ一括変換（`npx atomsystem refactor --fix`）。
-3. **AI エージェント連携 (`init` / `skill install`)**: `AGENTS.md`・`CLAUDE.md`・`.cursorrules`・`SKILL.md`・`atom.uxPattern.md` を自動配置し、AIが設計ルールを遵守します。
+3. **AI エージェント連携 (`init` / `skill install`)**: `AGENTS.md`・`CLAUDE.md`・`.cursorrules`・`GEMINI.md`・`SKILL.md`・`atom.uxPattern.md` を自動配置し、AIが設計ルールを遵守します。
 4. **コードベースのローカル Studio & Docs**: `.stories.tsx` 不要で実際の `.tsx` コンポーネントをライブ描画し、**Docs タブ**でトークン・コンポーネント・UXルールを一元管理します。
 
 ---
@@ -72,11 +72,12 @@ npx atomsystem add realtime-chart
 | コマンド | 説明 |
 | :--- | :--- |
 | `npx atomsystem init` | AIルール、4段階仕様書、W3Cトークン、CSS初期化 & オンボーディング起動 |
-| `npx atomsystem refactor` | ハードコーディングの検出レポート（`--fix` で自動置換。`--suggest`/`--fix` は任意の HEX を CIE Lab Delta-E で最も近いセマンティックトークンに提案 — `--fix` は近いマッチだけ置換 — し、生の `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>` に `@/components/ui` 移行ヒントを表示） |
+| `npx atomsystem refactor` | ハードコーディングの検出レポート（`--fix` で自動置換。dry run は `--fix` が変える全てをプレビューし、任意の HEX を CIE Lab Delta-E で最も近いセマンティックトークンに提案 — `--fix` は近いマッチだけ置換 — し、生の `<button>`/`<input>`/`<select>`/`<textarea>`/`<table>` に `@/components/ui` 移行ヒントを表示） |
 | `npx atomsystem studio` | ローカル Studio・コードプレビュー・Docs 起動（`http://localhost:4000`） |
 | `npx atomsystem skill install` | Cursor / Claude Code / Antigravity 用 Agent Skill インストール |
 | `npx atomsystem build:tokens` | `tokens/tokens.json` を `css/atom-ui.css` へコンパイル |
 | `npx atomsystem add <name> [--force]` | 検証済みコンポーネントやブロックをプロジェクトへ追加（既存ファイルは `--force` なしでは保持） |
+| `npx atomsystem recipe [id] [--apply] [--json]` | 目的別スターターレシピ（login, admin-list, settings, dashboard, mobile-list, mobile-detail, ai-chat, onboarding-wizard, pricing, search-results）; `--apply` は必要なコンポーネントとテンプレートをインストールし、既存ファイルは `--force` なしでは保持 |
 | `npx atomsystem list` | 利用可能なコンポーネント・ブロック一覧を表示 |
 | `npx atomsystem manifest` | `atom.manifest.json` 契約を生成（`--check` で studio/プロジェクトの drift と `templates/*.template.json` 参照を検証） |
 | `npx atomsystem mcp` | AI エージェント向け内蔵 MCP サーバー（stdio JSON-RPC、依存なし）: リアルタイム SSOT ツール — プロジェクト状態・コンポーネント・トークン・レシピ・plan 検証/修正/コード生成・監査 — 実行ツール `apply_theme`/`install_components`/`run_doctor`（すべて `dryRun` 対応、書き込みはプロジェクトルート内に限定）、判定フィードバックツール `record_judgment`/`get_feedback_report`（プロジェクトローカル `.atomsystem/judgments.json` ログ）、ワークフロープロンプト `build_screen_from_recipe`/`audit_and_fix_hardcoding`/`switch_project_theme`（`prompts/list`、`prompts/get`）、manifest/tokens/guidelines リソース。`--print-config` は `.mcp.json` スニペット出力、`--write-config` は作成/マージ、`init --mcp` は初期化時に接続 |

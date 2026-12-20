@@ -40,7 +40,9 @@ describe('minimum 24px pointer targets (WCAG 2.5.8)', () => {
     const css = block(forms, '/* Minimum pointer target');
     // 16px box + 4px each side, 18px radio + 3px, 20px switch + 2px vertical.
     expect(css).toContain('.atom-checkbox::after');
-    expect(css).toContain('inset: -0.25rem');
+    // -4px via the space-1 token (4px) instead of a raw -0.25rem literal.
+    expect(css).toContain('inset: calc(var(--atom-space-1) * -1)');
+    expect(read('css/tokens.css')).toMatch(/--atom-space-1:\s*4px/);
     expect(css).toContain('.atom-radio::after');
     expect(css).toContain('inset: -0.1875rem');
     expect(css).toContain('.atom-switch::after');

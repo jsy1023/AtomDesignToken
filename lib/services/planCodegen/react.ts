@@ -13,65 +13,44 @@ import type { AtomManifest } from '../atomManifest';
 import { LAYOUT_STYLE, componentName, escapeJsxAttr, escapeJsxText, planIdForComment } from './shared';
 import { AT_ALIAS_FIX, missingInstalledComponents, type AtAliasStatus } from './alias';
 
-const SUPPORTS_COMPONENT_TYPE = new Set(['Alert', 'Badge', 'Button', 'Chart', 'Input', 'Offcanvas', 'Sidebar', 'Toast']);
-const SUPPORTS_VARIANT = new Set(['Alert', 'Badge', 'BottomNav', 'Button', 'Chart', 'Nav', 'Progress', 'Sidebar', 'ThemeSwitcher', 'Toast', 'TokenSelect']);
-const SUPPORTS_VARIABLE = new Set(['Alert', 'Badge', 'Button', 'Card', 'Input', 'Navbar', 'Sheet', 'Sidebar']);
-// Plan props are generic (every manifest component lists variant/type/size/
-// status), but the real prop surfaces are not: emitting size/status/type
-// blindly produced JSX that does not compile for most components
-// (e.g. <Accordion size="md" />, <Button type="solid" />). Only emit a
-// plan prop when the component actually accepts it with that value.
-const SUPPORTS_SIZE: Record<string, string[]> = {
-  Avatar: ['sm', 'md', 'lg'], Button: ['sm', 'md', 'lg'],
-  Container: ['sm', 'md', 'lg', 'xl', '2xl', 'full'], Modal: ['sm', 'md', 'lg', 'xl', '2xl'],
-  Nav: ['sm', 'md', 'lg'], Offcanvas: ['sm', 'md', 'lg', 'full'],
-  Rating: ['sm', 'md', 'lg'], Sidebar: ['sm', 'md', 'lg'],
-  ThemeSwitcher: ['sm', 'md', 'lg'], ToggleGroup: ['sm', 'md'],
-  TokenSelect: ['sm', 'md', 'lg'],
-};
-const SUPPORTS_STATUS = new Set(['Alert', 'Badge', 'Button', 'Input', 'Toast']);
-const INTERACTIVE_STATUSES = new Set(['default', 'hover', 'active', 'focus', 'disabled', 'loading']);
-// Manifest variant names that are not valid values of the real variant prop.
-const VARIANT_VALUES: Record<string, string[]> = {
-  Chart: ['primary', 'secondary', 'success', 'danger', 'warning'],
-  Progress: ['primary', 'success'],
-  ThemeSwitcher: ['dropdown', 'pills', 'compact', 'floating'],
-  Toast: ['info', 'success', 'warning', 'danger', 'action-undo'],
-  TokenSelect: ['outlined', 'filled', 'subtle'],
-};
-const GENERIC_TYPES = new Set(['default-type', 'outlined-type']);
-const NO_STYLE = new Set([
-  'Accordion', 'Avatar', 'BottomNav', 'Breadcrumb', 'Calendar', 'Combobox',
-  'CommandPalette', 'DatePicker', 'DropdownMenu', 'Modal', 'Pagination',
-  'Progress', 'RadioGroup', 'Rating', 'Select', 'Separator', 'Sheet',
-  'Skeleton', 'Slider', 'Stepper', 'Switch', 'ToggleGroup', 'TokenSelect',
-  'Tooltip', 'Tree',
-]);
-const NO_CHILDREN = new Set([
-  'Accordion', 'Avatar', 'BottomNav', 'Breadcrumb', 'Calendar', 'Chart', 'Checkbox',
-  'Combobox', 'CommandPalette', 'DatePicker', 'DropdownMenu', 'Input',
-  'Pagination', 'Progress', 'RadioGroup', 'Rating', 'Select', 'Separator',
-  'Skeleton', 'Slider', 'Stepper', 'Switch', 'Textarea', 'ToggleGroup',
-  'ThemeSwitcher', 'TokenSelect', 'Tree',
-]);
-// File name is not always the exported component name.
-const EXPORT_NAME: Record<string, string> = { Radio: 'RadioGroup' };
+import {
+  SUPPORTS_COMPONENT_TYPE,
+  SUPPORTS_VARIANT,
+  SUPPORTS_VARIABLE,
+  SUPPORTS_SIZE,
+  SUPPORTS_STATUS,
+  INTERACTIVE_STATUSES,
+  VARIANT_VALUES,
+  GENERIC_TYPES,
+  NO_STYLE,
+  NO_CHILDREN,
+  EXPORT_NAME,
+} from './reactSupport';
 
 function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Map<string, string>): string[] {
   const fileName = componentName(node.component, manifest);
   const name = EXPORT_NAME[fileName] ?? fileName;
+  // Submit-registered components are scaffolded with every design axis;
+  // the manifest records that in planAxes, and it wins over the built-in
+  // name tables below (which would silently drop their axes).
+  const planAxes = manifest.components.find((c) => c.id === node.component)?.planAxes;
+  const supportsComponentType = planAxes ? planAxes.componentType : SUPPORTS_COMPONENT_TYPE.has(name);
+  const supportsVariable = planAxes ? planAxes.variable : SUPPORTS_VARIABLE.has(name);
+  const supportsVariant = planAxes ? planAxes.variant : SUPPORTS_VARIANT.has(name);
+  const supportsStatus = planAxes ? planAxes.status : SUPPORTS_STATUS.has(name);
+  const supportedSizes = planAxes ? planAxes.sizes : SUPPORTS_SIZE[name];
   used.set(name, fileName);
   const indent = '  '.repeat(depth);
   const attrs: string[] = [];
   const text = typeof node.props?.children === 'string' ? node.props.children : null;
   for (const [key, value] of Object.entries(node.props ?? {})) {
     if (key === 'children') continue;
-    if (key === 'componentType' && !SUPPORTS_COMPONENT_TYPE.has(name)) continue;
+    if (key === 'componentType' && !supportsComponentType) continue;
     if (key === 'type') {
       // Plan "type" is the design type; it maps to componentType where the
       // component has one, and is dropped otherwise (never emit type=,
       // which collides with the HTML type attribute on Button/Input).
-      if (SUPPORTS_COMPONENT_TYPE.has(name) && !GENERIC_TYPES.has(String(value))
+      if (supportsComponentType && !GENERIC_TYPES.has(String(value))
         && node.props?.componentType === undefined) {
         attrs.push(`componentType="${escapeJsxAttr(String(value))}"`);
       }
@@ -237,11 +216,11 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       if (name === 'Badge' && value === true) attrs.push('onRemove={() => { /* TODO: remove this chip */ }}');
       continue;
     }
-    if (key === 'size' && !SUPPORTS_SIZE[name]?.includes(String(value))) continue;
-    if (key === 'status' && !(SUPPORTS_STATUS.has(name) && INTERACTIVE_STATUSES.has(String(value)))) continue;
-    if (key === 'variable' && !SUPPORTS_VARIABLE.has(name)) continue;
-    if (key === 'variant' && !SUPPORTS_VARIANT.has(name)) {
-      if (SUPPORTS_VARIABLE.has(name) && node.props?.variable === undefined) {
+    if (key === 'size' && !supportedSizes?.includes(String(value))) continue;
+    if (key === 'status' && !(supportsStatus && INTERACTIVE_STATUSES.has(String(value)))) continue;
+    if (key === 'variable' && !supportsVariable) continue;
+    if (key === 'variant' && !supportsVariant) {
+      if (supportsVariable && node.props?.variable === undefined) {
         attrs.push(`variable="${escapeJsxAttr(String(value))}"`);
       }
       continue;

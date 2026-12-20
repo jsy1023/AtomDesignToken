@@ -24,6 +24,7 @@ describe('planCodegen module split (1219 Task 5)', () => {
       'lib/services/planCodegen.ts',
       'lib/services/planCodegen/shared.ts',
       'lib/services/planCodegen/react.ts',
+      'lib/services/planCodegen/reactSupport.ts',
       'lib/services/planCodegen/alias.ts',
       'lib/services/planCodegen/html.ts',
       'lib/services/planCodegen/htmlShared.ts',

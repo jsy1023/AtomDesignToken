@@ -176,6 +176,10 @@ export function ComponentCoreStage({
                 <code className="text-xs font-mono text-(--text-secondary)">--atom-font-title-2</code>
               </div>
               <div className="pb-3 border-b border-(--border-subtle) flex items-baseline justify-between">
+                <span className="text-(--text-primary)" style={{ font: 'var(--atom-font-title-3)' }}>Title 3 (16px)</span>
+                <code className="text-xs font-mono text-(--text-secondary)">--atom-font-title-3</code>
+              </div>
+              <div className="pb-3 border-b border-(--border-subtle) flex items-baseline justify-between">
                 <span className="text-(--text-primary)" style={{ font: 'var(--atom-font-body-1)' }}>Body-1 Standard Copy (14px / 1.5)</span>
                 <code className="text-xs font-mono text-(--text-secondary)">--atom-font-body-1</code>
               </div>

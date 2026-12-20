@@ -32,7 +32,7 @@ export function auditTokenContrast(tokens: any): ContrastPair[] {
     const ratio=contrastRatio(fg,bg); out.push({foreground:f,background:b,fg,bg,ratio,aa:ratio>=4.5,aaa:ratio>=7}); }
   const onPrimary=get('text.onPrimary') ?? '#ffffff'; // atom-ignore: white contrast endpoint when the token is absent
   // Filled buttons/badges put onPrimary text on every semantic fill, not just primary.
-  for (const bg of ['primary','success','danger','warning']) {
+  for (const bg of ['primary','success','danger','warning','info']) {
     const hex=get(bg); if (!hex) continue;
     const ratio=contrastRatio(onPrimary,hex);
     out.push({foreground:'text.onPrimary',background:bg,fg:onPrimary,bg:hex,ratio,aa:ratio>=4.5,aaa:ratio>=7});

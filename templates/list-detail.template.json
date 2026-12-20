@@ -14,7 +14,6 @@
                 "component": "breadcrumb",
                 "props": {
                     "children": "목록 / 상세",
-                    "componentType": "default-type",
                     "variant": "default"
                 }
             },
@@ -33,7 +32,6 @@
                 "component": "tabs",
                 "props": {
                     "children": "전체 / 진행 중 / 완료",
-                    "componentType": "default-type",
                     "variant": "pills"
                 }
             },
@@ -44,7 +42,6 @@
                         "component": "avatar",
                         "props": {
                             "children": "습",
-                            "componentType": "outlined-type",
                             "variant": "circle"
                         }
                     },
@@ -59,7 +56,6 @@
                     {
                         "component": "progress",
                         "props": {
-                            "componentType": "default-type",
                             "variant": "success"
                         },
                         "tokenRefs": [
@@ -99,7 +95,6 @@
                     {
                         "component": "separator",
                         "props": {
-                            "componentType": "default-type",
                             "variant": "horizontal"
                         }
                     },
@@ -107,7 +102,6 @@
                         "component": "rating",
                         "props": {
                             "children": "평점",
-                            "componentType": "default-type",
                             "variant": "default"
                         }
                     },
@@ -115,7 +109,6 @@
                         "component": "stepper",
                         "props": {
                             "children": "접수 / 진행 / 완료",
-                            "componentType": "default-type",
                             "variant": "default"
                         }
                     },
@@ -155,7 +148,6 @@
                 "component": "pagination",
                 "props": {
                     "children": "1 2 3",
-                    "componentType": "default-type",
                     "variant": "default"
                 }
             }

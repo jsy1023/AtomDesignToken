@@ -40,6 +40,8 @@ export interface SwitchProps extends DataAttrs {
   onFocus?: () => void;
   /** Fires when focus leaves the whole control — validate on blur here. */
   onBlur?: () => void;
+  /** Registered variant (manifest): brand = primary fill, emerald = emerald fill when on. Omit for the default look. */
+  variant?: 'brand' | 'emerald';
 }
 
 // Ref forwards to the switch button (focus-first-error contract).
@@ -63,6 +65,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
   autoFocus,
   onFocus,
   onBlur,
+  variant,
   ...rest
 }, ref) {
   // Uncontrolled switches own their state. `checked` used to be required,
@@ -117,7 +120,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
       autoFocus={autoFocus && !disabled}
       {...fieldFocusHandlers(onFocus, onBlur)}
       onClick={toggle}
-      className={`atom-switch ${isChecked ? 'atom-switch-checked' : 'atom-switch-unchecked'} ${className}`}
+      className={`atom-switch${variant ? ` atom-switch--${variant}` : ''} ${isChecked ? 'atom-switch-checked' : 'atom-switch-unchecked'} ${className}`}
     >
       <span
         className={`atom-switch-thumb ${isChecked ? 'atom-switch-thumb-checked' : 'atom-switch-thumb-unchecked'}`}

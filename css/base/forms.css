@@ -4,17 +4,41 @@
   width: 100%;
   min-height: 2.375rem;
   font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   line-height: 1.4;
-  padding: 0.5rem 0.875rem;
+  padding: var(--atom-space-2) var(--atom-space-3-5);
   border-radius: var(--atom-radius-md);
   border: 1px solid var(--atom-border-subtle);
   background-color: var(--atom-bg-surface);
   color: var(--atom-text-primary);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   outline: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition: border-color 160ms var(--atom-ease-standard), box-shadow 160ms var(--atom-ease-standard), background-color 160ms var(--atom-ease-standard);
 }
+/* Registered variant: consume the scoped pill-search token vars so
+   variant="pill-search" is the filled pill field, not a plain input.
+   Variant/type rules live outside the hover media query so touch-only
+   devices get them too; only the hover rule stays inside. */
+.atom-input.atom-input--pill-search { background: var(--atom-input-pill-search-background, var(--atom-bg-secondary)); border-color: var(--atom-input-pill-search-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-input-pill-search-borderRadius, var(--atom-radius-full)); padding-inline: var(--atom-input-pill-search-paddingX, var(--atom-space-4)); color: var(--atom-input-pill-search-textColor, var(--atom-text-primary)); }
+.atom-input.atom-input--pill-search:focus { border-color: var(--atom-input-pill-search-focusBorderColor, var(--atom-color-primary)); }
+/* Registered variants: consume the scoped token vars so
+   variant="primary"/"subtle-surface" restyle the trigger surface. */
+.atom-token-select-trigger.atom-token-select--primary, .atom-token-select--primary .atom-input { background: var(--atom-token-select-primary-background, var(--atom-bg-primary)); border-color: var(--atom-token-select-primary-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-token-select-primary-borderRadius, var(--atom-radius-sm)); padding-inline: var(--atom-token-select-primary-paddingX, var(--atom-space-3)); color: var(--atom-token-select-primary-textColor, var(--atom-text-primary)); }
+.atom-token-select-trigger.atom-token-select--primary:focus-visible, .atom-token-select--primary .atom-input:focus { border-color: var(--atom-token-select-primary-focusBorderColor, var(--atom-color-primary)); }
+/* Registered types (manifest): outlined is the explicit bordered surface,
+   filled drops the border for a muted fill, underlined keeps only the
+   bottom rule. Single-class specificity and placed before :focus/error
+   so focus ring and error border still win. */
+.atom-input--outlined { background-color: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
+.atom-input--filled { background-color: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
+.atom-input--underlined { background-color: transparent; border-color: transparent; border-bottom-color: var(--atom-border-strong); border-radius: 0; padding-inline: var(--atom-space-1); }
+.atom-token-select-trigger.atom-token-select--subtle-surface, .atom-token-select--subtle-surface .atom-input { background: var(--atom-token-select-subtle-surface-background, var(--atom-bg-primary)); border-color: var(--atom-token-select-subtle-surface-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-token-select-subtle-surface-borderRadius, var(--atom-radius-sm)); padding-inline: var(--atom-token-select-subtle-surface-paddingX, var(--atom-space-3)); color: var(--atom-token-select-subtle-surface-textColor, var(--atom-text-primary)); }
+.atom-token-select-trigger.atom-token-select--subtle-surface:focus-visible, .atom-token-select--subtle-surface .atom-input:focus { border-color: var(--atom-token-select-subtle-surface-focusBorderColor, var(--atom-color-primary)); }
+/* Registered types (manifest): outlined/filled/subtle trigger paint for
+   generated HTML, where no variant utility classes are emitted. */
+.atom-token-select-trigger.atom-token-select--outlined, .atom-token-select--outlined .atom-input { background: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
+.atom-token-select-trigger.atom-token-select--filled, .atom-token-select--filled .atom-input { background: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
+.atom-token-select-trigger.atom-token-select--subtle, .atom-token-select--subtle .atom-input { background: transparent; border-color: transparent; }
 @media (hover: hover) and (pointer: fine) {
   .atom-input:hover:not(:disabled):not(:focus) {
     border-color: var(--atom-border-strong);
@@ -24,10 +48,11 @@
   border-color: var(--atom-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-primary) 16%, transparent);
 }
-.atom-input-error {
+.atom-input--underlined:focus { border-color: transparent; border-bottom-color: var(--atom-primary); box-shadow: none; }
+.atom-input-error, .atom-input--error {
   border-color: var(--atom-destructive);
 }
-.atom-input-error:focus {
+.atom-input-error:focus, .atom-input--error:focus {
   border-color: var(--atom-destructive);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
 }
@@ -103,15 +128,15 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  padding: var(--atom-space-2) var(--atom-space-3);
   border-radius: var(--atom-radius-md);
   border: 1px solid var(--atom-border-strong);
   background-color: var(--atom-bg-surface);
   color: var(--atom-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   cursor: pointer;
   outline: none;
-  transition: all var(--atom-duration-fast) ease;
+  transition: all var(--atom-duration-fast) var(--atom-ease-standard);
 }
 .atom-select-trigger:focus {
   border-color: var(--atom-primary);
@@ -120,7 +145,7 @@
 .atom-select-arrow {
   font-size: 0.65rem;
   color: var(--atom-text-muted);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s var(--atom-ease-standard);
 }
 .atom-select-menu {
   position: absolute;
@@ -129,7 +154,7 @@
   inset-inline-end: 0;
   z-index: 50;
   margin: 0;
-  padding: 0.25rem;
+  padding: var(--atom-space-1);
   list-style: none;
   background-color: var(--atom-bg-surface);
   border: 1px solid var(--atom-border-subtle);
@@ -137,12 +162,12 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .atom-select-option {
-  padding: 0.5rem 0.75rem;
+  padding: var(--atom-space-2) var(--atom-space-3);
   border-radius: var(--atom-radius-sm);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   color: var(--atom-text-primary);
   cursor: pointer;
-  transition: background-color var(--atom-duration-instant) ease;
+  transition: background-color var(--atom-duration-instant) var(--atom-ease-standard);
 }
 .atom-select-option-active {
   background-color: var(--atom-bg-secondary);
@@ -160,6 +185,16 @@
   color: var(--atom-text-muted);
   cursor: not-allowed;
 }
+/* Text fields set color/background from tokens, which overrides the UA
+   disabled graying — without this a disabled Input/Textarea/NativeSelect
+   rendered identical to an enabled one (Select/DatePicker already dim). */
+.atom-input:disabled,
+.atom-textarea:disabled,
+.atom-native-select:disabled {
+  background-color: var(--atom-bg-muted);
+  color: var(--atom-text-muted);
+  cursor: not-allowed;
+}
 /* readOnly is not disabled: full-strength colors, only the cursor says
    the value cannot change. */
 .atom-select-trigger[aria-readonly="true"],
@@ -174,13 +209,13 @@
 .atom-radio-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--atom-space-2);
 }
 .atom-radio-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  gap: var(--atom-space-2);
+  font-size: var(--atom-typography-sm);
   color: var(--atom-text-primary);
   cursor: pointer;
   user-select: none;
@@ -194,7 +229,7 @@
   background-color: var(--atom-bg-surface);
   cursor: pointer;
   outline: none;
-  transition: all var(--atom-duration-fast) ease;
+  transition: all var(--atom-duration-fast) var(--atom-ease-standard);
   position: relative;
 }
 .atom-radio:checked {
@@ -268,16 +303,16 @@
 }
 .atom-textarea {
   width: 100%;
-  padding: 0.65rem 0.75rem;
+  padding: 0.65rem var(--atom-space-3);
   border-radius: var(--atom-radius-md);
   border: 1px solid var(--atom-border-strong);
   background-color: var(--atom-bg-surface);
   color: var(--atom-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--atom-typography-sm);
   line-height: 1.5;
   outline: none;
   resize: vertical;
-  transition: border-color var(--atom-duration-fast) ease, box-shadow var(--atom-duration-fast) ease;
+  transition: border-color var(--atom-duration-fast) var(--atom-ease-standard), box-shadow var(--atom-duration-fast) var(--atom-ease-standard);
 }
 .atom-textarea:focus {
   border-color: var(--atom-primary);
@@ -291,12 +326,12 @@
 }
 .atom-textarea-counter {
   align-self: flex-end;
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   color: var(--atom-text-muted);
 }
 .atom-input-counter {
   align-self: flex-end;
-  font-size: 0.75rem;
+  font-size: var(--atom-typography-xs);
   color: var(--atom-text-muted);
 }
 
@@ -306,23 +341,43 @@
 .atom-switch:focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--atom-color-primary) 30%, transparent); }
 .atom-switch:disabled { opacity: 0.4; cursor: not-allowed; }
 .atom-switch-checked { background: var(--atom-color-primary); }
+/* Registered variants: the atom-switch--<variant> class only sets scoped
+   token vars in the shipped bundle; consume them so variant="emerald"
+   actually turns the on-state emerald in a consumer project. */
+.atom-switch--brand.atom-switch-checked { background: var(--atom-switch-brand-activeBackground, var(--atom-color-primary)); }
+.atom-switch--emerald.atom-switch-checked { background: var(--atom-switch-emerald-activeBackground, var(--atom-color-success)); }
+.atom-switch--brand .atom-switch-thumb { background: var(--atom-switch-brand-thumbColor, var(--atom-text-inverse)); }
+.atom-switch--emerald .atom-switch-thumb { background: var(--atom-switch-emerald-thumbColor, var(--atom-text-inverse)); }
 .atom-switch-unchecked { border-color: var(--atom-border-subtle); }
 .atom-switch-thumb { pointer-events: none; display: inline-block; height: 1rem; width: 1rem; border-radius: var(--atom-radius-full); background: var(--atom-text-inverse); box-shadow: var(--atom-shadow-sm); transition: transform 0.2s ease-in-out; }
 .atom-switch-thumb-checked { transform: translateX(1rem); }
 .atom-switch-thumb-unchecked { transform: translateX(0); }
 /* RTL: the thumb rests at the inline start (right), so checked slides left. */
 [dir="rtl"] .atom-switch-thumb-checked { transform: translateX(-1rem); }
-.atom-switch-row { display: inline-flex; align-items: center; gap: 0.625rem; user-select: none; }
+/* Static-HTML switch (plan --code): the track is a native checkbox, so
+   strip its own box and let :checked fill the track and slide the
+   sibling thumb — toggling works without JS. */
+.atom-switch-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
+.atom-switch[type="checkbox"] { appearance: none; margin: 0; }
+.atom-switch:checked { background: var(--atom-color-primary); border-color: transparent; }
+.atom-switch-wrap .atom-switch-thumb { position: absolute; inset-inline-start: 2px; top: 50%; transform: translateY(-50%); }
+.atom-switch:checked + .atom-switch-thumb { transform: translate(1rem, -50%); }
+[dir="rtl"] .atom-switch:checked + .atom-switch-thumb { transform: translate(-1rem, -50%); }
+.atom-switch:disabled + .atom-switch-thumb { opacity: 0.4; }
+.atom-switch-row { display: inline-flex; align-items: center; gap: var(--atom-space-2-5); user-select: none; }
 .atom-switch-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-switch-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
-.atom-checkbox-row { display: flex; align-items: flex-start; gap: 0.625rem; user-select: none; }
+.atom-checkbox-row { display: flex; align-items: flex-start; gap: var(--atom-space-2-5); user-select: none; }
 .atom-checkbox-wrap { position: relative; display: flex; align-items: center; justify-content: center; margin-top: 0.125rem; }
 .atom-checkbox { appearance: none; width: 1rem; height: 1rem; border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-strong); background: var(--atom-bg-primary); transition: background-color var(--atom-duration-fast), border-color var(--atom-duration-fast), box-shadow var(--atom-duration-fast); cursor: pointer; }
 .atom-checkbox:checked, .atom-checkbox:indeterminate, .atom-checkbox[aria-checked="mixed"] { background: var(--atom-color-primary); border-color: var(--atom-color-primary); }
+/* Registered variant: rounded consumes its scoped token vars. */
+.atom-checkbox--rounded { border-radius: var(--atom-checkbox-rounded-borderRadius, var(--atom-radius-full)); }
+.atom-checkbox--rounded:checked, .atom-checkbox--rounded:indeterminate, .atom-checkbox--rounded[aria-checked="mixed"] { background: var(--atom-checkbox-rounded-checkedBackground, var(--atom-color-primary)); border-color: var(--atom-checkbox-rounded-checkedBackground, var(--atom-color-primary)); }
 .atom-checkbox:focus { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--atom-color-primary) 30%, transparent); }
 .atom-checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
-.atom-checkbox-check { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; color: var(--atom-text-on-primary); opacity: 0; transition: opacity var(--atom-duration-fast); }
-.atom-checkbox:checked + .atom-checkbox-check, .atom-checkbox:indeterminate + .atom-checkbox-check { opacity: 1; }
+.atom-checkbox-check { pointer-events: none; position: absolute; display: flex; align-items: center; justify-content: center; width: 0.625rem; height: 0.625rem; font-size: 0.625rem; line-height: 1; color: var(--atom-text-on-primary); opacity: 0; transition: opacity var(--atom-duration-fast); }
+.atom-checkbox:checked + .atom-checkbox-check, .atom-checkbox:indeterminate + .atom-checkbox-check, .atom-checkbox[aria-checked="mixed"] + .atom-checkbox-check { opacity: 1; }
 .atom-checkbox-text { display: flex; flex-direction: column; gap: 0.125rem; line-height: 1; }
 .atom-checkbox-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-checkbox-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
@@ -366,6 +421,7 @@
   -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-primary), 0 0 0 3px color-mix(in srgb, var(--atom-primary) 16%, transparent);
 }
 .atom-input-error:-webkit-autofill:focus,
+.atom-input--error:-webkit-autofill:focus,
 .atom-field-invalid:-webkit-autofill:focus {
   -webkit-box-shadow: inset 0 0 0 1000px var(--atom-bg-surface), 0 0 0 3px color-mix(in srgb, var(--atom-destructive) 16%, transparent);
 }
@@ -381,6 +437,6 @@
   content: "";
   position: absolute;
 }
-.atom-checkbox::after { inset: -0.25rem; }
+.atom-checkbox::after { inset: calc(var(--atom-space-1) * -1); }
 .atom-radio::after { inset: -0.1875rem; }
 .atom-switch::after { inset: -0.125rem 0; }

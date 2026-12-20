@@ -40,13 +40,38 @@ describe('studio token search core', () => {
     expect(page.tokens[0].path).not.toBe(first.tokens[0].path);
   });
 
-  it('parses query params defensively', () => {
-    const q = parseTokenSearchQuery(new URLSearchParams('q=space&tier=theme&used=true&limit=abc&offset=-2'));
-    expect(q.q).toBe('space');
-    expect(q.tier).toBe('theme');
-    expect(q.used).toBe(true);
-    expect(q.limit).toBeUndefined();
-    expect(searchStudioTokens(ssot, manifest, q).limit).toBe(50);
+  it('rejects malformed query params instead of silently dropping them', () => {
+    // Each of these used to return an unfiltered/default 200 result:
+    // the caller's filter never applied and nothing said so.
+    for (const bad of [
+      'limit=abc',
+      'limit=1.9',
+      'offset=-2',
+      'offset=1.5',
+      'used=maybe',
+      'bogus=1',
+      'limit=5&limit=6',
+    ]) {
+      expect(() => parseTokenSearchQuery(new URLSearchParams(bad)), bad).toThrow();
+    }
+    const q = parseTokenSearchQuery(new URLSearchParams('q=space&tier=theme&used=true&limit=5'));
+    expect(q).toMatchObject({ q: 'space', tier: 'theme', used: true, limit: 5 });
+  });
+
+  it('resolves filter values case-insensitively and rejects unknown ones', () => {
+    const byTier = searchStudioTokens(ssot, manifest, { tier: 'Theme', limit: 5 });
+    expect(byTier.total).toBeGreaterThan(0);
+    expect(byTier.tokens.every((t) => t.tier === 'theme')).toBe(true);
+    const byFamily = searchStudioTokens(ssot, manifest, { family: 'Blue', limit: 5 });
+    expect(byFamily.total).toBeGreaterThan(0);
+    // A typo'd filter is an error, not an empty success.
+    expect(() => searchStudioTokens(ssot, manifest, { tier: 'them' })).toThrow(/Unknown tier/);
+    expect(() => searchStudioTokens(ssot, manifest, { family: 'blu' })).toThrow(/Unknown family/);
+    expect(() => searchStudioTokens(ssot, manifest, { type: 'colour' })).toThrow(/Unknown type/);
+    expect(() => searchStudioTokens(ssot, manifest, { tier: '' })).toThrow(/non-empty/);
+    expect(() => searchStudioTokens(ssot, manifest, { limit: 0 })).toThrow(/"limit"/);
+    expect(() => searchStudioTokens(ssot, manifest, { limit: 501 })).toThrow(/"limit"/);
+    expect(() => searchStudioTokens(ssot, manifest, { offset: -1 })).toThrow(/"offset"/);
   });
 });
 
@@ -72,6 +97,16 @@ describe('GET /api/studio/tokens', () => {
     expect(data.total).toBeGreaterThan(0);
     expect(data.tokens.every((t: { tier: string }) => t.tier === 'theme')).toBe(true);
     expect(data.manifestContentHash).toMatch(/^[a-f0-9]{64}$/);
+
+    // Malformed filters are 400, never an unfiltered 200.
+    for (const bad of ['tier=them', 'used=maybe', 'limit=abc', 'bogus=1']) {
+      const badRes = await fetch(`${base}/api/studio/tokens?${bad}`);
+      expect(badRes.status, bad).toBe(400);
+      expect((await badRes.json()).success).toBe(false);
+    }
+    const caseRes = await fetch(`${base}/api/studio/tokens?tier=Theme&limit=5`);
+    expect(caseRes.status).toBe(200);
+    expect((await caseRes.json()).total).toBeGreaterThan(0);
 
     const home = await (await fetch(`${base}/`)).text();
     expect(home).toContain('token-search-q');

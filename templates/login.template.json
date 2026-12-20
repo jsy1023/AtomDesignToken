@@ -51,7 +51,6 @@
                         "component": "checkbox",
                         "props": {
                             "children": "로그인 상태 유지",
-                            "componentType": "default-type",
                             "variant": "default"
                         }
                     },
@@ -81,7 +80,6 @@
                     {
                         "component": "separator",
                         "props": {
-                            "componentType": "default-type",
                             "variant": "horizontal"
                         }
                     },

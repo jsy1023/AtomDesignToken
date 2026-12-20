@@ -153,19 +153,18 @@ export function themePresets(
   project: McpProject,
   root: string = project.cwd,
 ): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
-  // A nested targetDir is its own project: read its tokens, not the
-  // server-startup project's, so presets registered only there resolve.
-  let rawTokens: unknown = project.tokens;
+  // A nested targetDir project carries its own presets; reading the MCP
+  // server's startup project would reject its themes as unknown (or
+  // describe the wrong project in dry-run/previous-theme metadata).
+  let source: unknown = project.tokens;
   if (path.resolve(root) !== path.resolve(project.cwd)) {
     try {
-      rawTokens = JSON.parse(
-        fs.readFileSync(path.join(root, project.manifest.ssot.tokens), 'utf-8'),
-      );
+      source = JSON.parse(fs.readFileSync(path.join(root, 'tokens', 'tokens.json'), 'utf-8'));
     } catch {
-      rawTokens = null;
+      source = null;
     }
   }
-  const tokens = rawTokens as
+  const tokens = source as
     | { theme?: { activeThemeId?: unknown; presets?: Record<string, { name?: unknown; mode?: unknown }> } }
     | null;
   const presets = Object.entries(tokens?.theme?.presets ?? {}).map(([id, preset]) => ({
