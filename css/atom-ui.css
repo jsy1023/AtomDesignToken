@@ -6700,22 +6700,23 @@
   outline: none;
   transition: border-color 160ms var(--atom-ease-standard), box-shadow 160ms var(--atom-ease-standard), background-color 160ms var(--atom-ease-standard);
 }
-@media (hover: hover) and (pointer: fine) {
 /* Registered variant: consume the scoped pill-search token vars so
-   variant="pill-search" is the filled pill field, not a plain input. */
+   variant="pill-search" is the filled pill field, not a plain input.
+   Variant/type rules live outside the hover media query so touch-only
+   devices get them too; only the hover rule stays inside. */
 .atom-input.atom-input--pill-search { background: var(--atom-input-pill-search-background, var(--atom-bg-secondary)); border-color: var(--atom-input-pill-search-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-input-pill-search-borderRadius, var(--atom-radius-full)); padding-inline: var(--atom-input-pill-search-paddingX, var(--atom-space-4)); color: var(--atom-input-pill-search-textColor, var(--atom-text-primary)); }
 .atom-input.atom-input--pill-search:focus { border-color: var(--atom-input-pill-search-focusBorderColor, var(--atom-color-primary)); }
 /* Registered variants: consume the scoped token vars so
    variant="primary"/"subtle-surface" restyle the trigger surface. */
 .atom-token-select-trigger.atom-token-select--primary, .atom-token-select--primary .atom-input { background: var(--atom-token-select-primary-background, var(--atom-bg-primary)); border-color: var(--atom-token-select-primary-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-token-select-primary-borderRadius, var(--atom-radius-sm)); padding-inline: var(--atom-token-select-primary-paddingX, var(--atom-space-3)); color: var(--atom-token-select-primary-textColor, var(--atom-text-primary)); }
-.atom-token-select-trigger.atom-token-select--primary:focus-visible, .atom-token-select--primary /* Registered types (manifest): outlined is the explicit bordered surface,
+.atom-token-select-trigger.atom-token-select--primary:focus-visible, .atom-token-select--primary .atom-input:focus { border-color: var(--atom-token-select-primary-focusBorderColor, var(--atom-color-primary)); }
+/* Registered types (manifest): outlined is the explicit bordered surface,
    filled drops the border for a muted fill, underlined keeps only the
    bottom rule. Single-class specificity and placed before :focus/error
    so focus ring and error border still win. */
 .atom-input--outlined { background-color: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
 .atom-input--filled { background-color: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
 .atom-input--underlined { background-color: transparent; border-color: transparent; border-bottom-color: var(--atom-border-strong); border-radius: 0; padding-inline: var(--atom-space-1); }
-.atom-input:focus { border-color: var(--atom-token-select-primary-focusBorderColor, var(--atom-color-primary)); }
 .atom-token-select-trigger.atom-token-select--subtle-surface, .atom-token-select--subtle-surface .atom-input { background: var(--atom-token-select-subtle-surface-background, var(--atom-bg-primary)); border-color: var(--atom-token-select-subtle-surface-borderColor, var(--atom-border-subtle)); border-radius: var(--atom-token-select-subtle-surface-borderRadius, var(--atom-radius-sm)); padding-inline: var(--atom-token-select-subtle-surface-paddingX, var(--atom-space-3)); color: var(--atom-token-select-subtle-surface-textColor, var(--atom-text-primary)); }
 .atom-token-select-trigger.atom-token-select--subtle-surface:focus-visible, .atom-token-select--subtle-surface .atom-input:focus { border-color: var(--atom-token-select-subtle-surface-focusBorderColor, var(--atom-color-primary)); }
 /* Registered types (manifest): outlined/filled/subtle trigger paint for
@@ -6723,6 +6724,7 @@
 .atom-token-select-trigger.atom-token-select--outlined, .atom-token-select--outlined .atom-input { background: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
 .atom-token-select-trigger.atom-token-select--filled, .atom-token-select--filled .atom-input { background: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
 .atom-token-select-trigger.atom-token-select--subtle, .atom-token-select--subtle .atom-input { background: transparent; border-color: transparent; }
+@media (hover: hover) and (pointer: fine) {
   .atom-input:hover:not(:disabled):not(:focus) {
     border-color: var(--atom-border-strong);
   }

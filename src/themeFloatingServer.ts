@@ -5,7 +5,7 @@ import { exec } from 'child_process';
 import { compileTokensToCss } from './tokenCompiler';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '../lib/services/atomManifest';
-import { refreshAiInstructions } from '../lib/services/aiInstructions';
+import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../lib/services/aiInstructions';
 import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
 
 export interface FloatingThemeServerOptions {
@@ -156,6 +156,19 @@ export function applyThemeById(
   const selectedPreset = presets[themeId];
   if (!selectedPreset) {
     throw new Error(`Theme "${themeId}" not found.`);
+  }
+
+  // Preflight every destination the resync below will write, before the
+  // theme itself changes: a directory at atom.manifest.json (or an
+  // instruction file) must refuse here, not after tokens.json + CSS
+  // already changed and the manifest is left stale.
+  if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
+    for (const rel of [ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS)]) {
+      const abs = path.join(cwd, rel);
+      if (fs.existsSync(abs) && !fs.statSync(abs).isFile()) {
+        throw new Error(`${rel} exists but is not a regular file; theme was not applied.`);
+      }
+    }
   }
 
   doc.theme = doc.theme || {};

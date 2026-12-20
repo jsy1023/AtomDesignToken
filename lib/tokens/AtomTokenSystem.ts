@@ -10,21 +10,25 @@ import type {
   UnifiedTokensDocument,
 } from './types';
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
 export function isUnifiedTokensDocument(val: unknown): val is UnifiedTokensDocument {
-  if (!val || typeof val !== 'object') return false;
+  if (!isPlainObject(val)) return false;
   const candidate = val as Partial<UnifiedTokensDocument>;
+  // Nested shapes matter, not just key presence: a document whose
+  // palette.color is a string would otherwise be converted into a
+  // registry and a later sync/save would rewrite the malformed source
+  // with baseline-like state instead of refusing the write.
   return Boolean(
-    candidate.palette &&
-      typeof candidate.palette === 'object' &&
-      'color' in candidate.palette &&
-      'spacing' in candidate.palette &&
-      'radius' in candidate.palette &&
-      candidate.theme &&
-      typeof candidate.theme === 'object' &&
-      'semantic' in candidate.theme &&
-      'presets' in candidate.theme &&
-      candidate.components &&
-      typeof candidate.components === 'object'
+    isPlainObject(candidate.palette) &&
+      isPlainObject(candidate.palette.color) &&
+      isPlainObject(candidate.palette.spacing) &&
+      isPlainObject(candidate.palette.radius) &&
+      isPlainObject(candidate.theme) &&
+      isPlainObject(candidate.theme.semantic) &&
+      isPlainObject(candidate.theme.presets) &&
+      isPlainObject(candidate.components)
   );
 }
 

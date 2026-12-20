@@ -149,8 +149,22 @@ export interface ThemePresetInfo {
   mode: string;
 }
 
-export function themePresets(project: McpProject): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
-  const tokens = project.tokens as
+export function themePresets(
+  project: McpProject,
+  root: string = project.cwd,
+): { activeThemeId: string | null; presets: ThemePresetInfo[] } {
+  // A nested targetDir project carries its own presets; reading the MCP
+  // server's startup project would reject its themes as unknown (or
+  // describe the wrong project in dry-run/previous-theme metadata).
+  let source: unknown = project.tokens;
+  if (path.resolve(root) !== path.resolve(project.cwd)) {
+    try {
+      source = JSON.parse(fs.readFileSync(path.join(root, 'tokens', 'tokens.json'), 'utf-8'));
+    } catch {
+      source = null;
+    }
+  }
+  const tokens = source as
     | { theme?: { activeThemeId?: unknown; presets?: Record<string, { name?: unknown; mode?: unknown }> } }
     | null;
   const presets = Object.entries(tokens?.theme?.presets ?? {}).map(([id, preset]) => ({
