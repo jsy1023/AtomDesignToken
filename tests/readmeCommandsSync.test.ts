@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const COMMANDS = [
   'init', 'add', 'recipe', 'list', 'studio', 'refactor', 'build:tokens',
-  'manifest', 'plan', 'tokens', 'bundle', 'instructions', 'mcp', 'doctor', 'ci',
+  'manifest', 'plan', 'tokens', 'bundle', 'instructions', 'mcp', 'doctor', 'ci', 'check',
 ];
 const READMES = ['README.md', 'README.ko.md', 'README.ja.md'];
 // Sprint 4 surface: MCP execution tools + workflow prompts and the
@@ -12,7 +12,7 @@ const READMES = ['README.md', 'README.ko.md', 'README.ja.md'];
 const SPRINT4_TERMS = [
   'apply_theme', 'install_components', 'run_doctor', 'dryRun',
   'record_judgment', 'get_feedback_report',
-  'build_screen_from_recipe', 'audit_and_fix_hardcoding', 'switch_project_theme',
+  'build_screen_from_recipe', 'build_homepage', 'audit_and_fix_hardcoding', 'switch_project_theme',
   'prompts/list', 'prompts/get', 'refactor --suggest', 'Delta-E',
 ];
 

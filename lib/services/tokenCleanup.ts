@@ -79,14 +79,28 @@ export function extractTokenReferences(text: string): string[] {
  */
 export function collectTokenCleanupSources(root: string): Array<{ path: string; text: string }> {
   const sources: Array<{ path: string; text: string }> = [];
+  // Dirent type checks are false for symlinks: a shared source tree linked
+  // into components/ was silently skipped, so tokens used only there were
+  // reported truly-unused (removal candidates), and a broken *.css link
+  // crashed the read. Resolve with statSync, visit each real directory
+  // once (cycle/duplicate-link safe), and skip unreadable entries.
+  const visited = new Set<string>();
   const walk = (dir: string) => {
+    let real: string;
+    try { real = fs.realpathSync(dir); } catch { return; }
+    if (visited.has(real)) return;
+    visited.add(real);
     let entries: fs.Dirent[] = [];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const entry of entries) {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (/\.(css|ts|tsx)$/.test(entry.name)) {
-        sources.push({ path: path.relative(root, full), text: fs.readFileSync(full, 'utf-8') });
+      let stat: fs.Stats;
+      try { stat = fs.statSync(full); } catch { continue; }
+      if (stat.isDirectory()) walk(full);
+      else if (stat.isFile() && /\.(css|ts|tsx)$/.test(entry.name)) {
+        try {
+          sources.push({ path: path.relative(root, full), text: fs.readFileSync(full, 'utf-8') });
+        } catch { /* unreadable entry: skip, never crash the report */ }
       }
     }
   };

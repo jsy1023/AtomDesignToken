@@ -150,6 +150,7 @@ export function handleRefactor() {
   let grandScanned = 0;
   let grandMatches = 0;
   let grandFixed = 0;
+  const grandErrors: string[] = [];
 
   scanDirs.forEach((dirName) => {
     const fullDir = path.resolve(cwd, dirName);
@@ -164,6 +165,7 @@ export function handleRefactor() {
     grandScanned += report.scannedFiles;
     grandMatches += report.totalMatches;
     grandFixed += report.fixedFiles;
+    grandErrors.push(...report.errors);
 
     if (report.matches.length > 0) {
       console.log(`📁 In [${dirName}]: Found ${report.matches.length} hardcoding pattern(s)`);
@@ -184,7 +186,15 @@ export function handleRefactor() {
   console.log(`📊 Refactor Summary:`);
   console.log(`  - Files Scanned: ${grandScanned}`);
   console.log(`  - Hardcoding Patterns Found: ${grandMatches}`);
-  if (grandScanned === 0) {
+  if (grandErrors.length > 0) {
+    // Unscanned entries (broken symlink, cycle, unreadable file) mean
+    // this run cannot vouch for the whole tree: --check must not pass
+    // and --fix must not claim full success.
+    console.error(`\n❌ ${grandErrors.length} entr${grandErrors.length === 1 ? 'y' : 'ies'} could not be scanned:`);
+    grandErrors.forEach((entry) => console.error(`  - ${entry}`));
+    console.error('   Fix or remove the blocking path(s), then run refactor again.\n');
+    process.exitCode = 2;
+  } else if (grandScanned === 0) {
     // Scanning nothing must not pass (or claim a fix): the directories
     // exist but hold no scannable source, e.g. only init's atom-ui.css.
     console.error('\n❌ Scanned 0 files, so there is nothing this run can vouch for. Run from the project root, or name the directories that hold your screens: npx atomsystem refactor <dir>...\n');
@@ -249,7 +259,14 @@ export function handleSync() {
     return;
   }
   const loaded = loadProjectRegistry(cwd);
-  const saved = saveProjectRegistry(cwd, loaded.registry);
+  let saved;
+  try {
+    saved = saveProjectRegistry(cwd, loaded.registry);
+  } catch (err: unknown) {
+    console.error(`\n❌ ${err instanceof Error ? err.message : String(err)}\n`);
+    process.exitCode = 2;
+    return;
+  }
   console.log(`\n🔄 Synchronized AtomSystem SSOT Registry!`);
   console.log(`  - Components Managed : ${saved.registry.components.length}`);
   console.log(`  - Scanned UI Files   : ${loaded.discoveredFiles.length}`);
@@ -313,6 +330,9 @@ export function handleAnalyze() {
 
   console.log('\n🔍 AtomSystem Project Analyzer\n');
   console.log(`  Scanned Files       : ${report.scannedFiles}`);
+  for (const scanError of report.scanErrors) {
+    console.error(`  ⚠ 스캔하지 못한 항목: ${scanError}`);
+  }
   console.log(
     `  Suggested Brand Hex : ${report.brandColorDetected ? report.suggestedBrandColor : '(감지 안 됨 — 기본값은 import에 쓰지 않음)'}`
   );
@@ -358,13 +378,20 @@ export function handleAnalyze() {
       process.exitCode = 2;
       return;
     }
-    const res = importAnalyzedProject(cwd, {
-      themeName: 'Imported Project Theme',
-      // Candidates without a detected brand color import specs only; the
-      // fallback color must not become the active theme.
-      brandColor: report.brandColorDetected ? report.suggestedBrandColor : undefined,
-      specs: report.candidates.map((c) => c.spec),
-    });
+    let res;
+    try {
+      res = importAnalyzedProject(cwd, {
+        themeName: 'Imported Project Theme',
+        // Candidates without a detected brand color import specs only; the
+        // fallback color must not become the active theme.
+        brandColor: report.brandColorDetected ? report.suggestedBrandColor : undefined,
+        specs: report.candidates.map((c) => c.spec),
+      });
+    } catch (err: unknown) {
+      console.error(`\n❌ ${err instanceof Error ? err.message : String(err)}\n`);
+      process.exitCode = 2;
+      return;
+    }
     console.log('\n✅ Studio SSOT 반영 완료:');
     res.filesWritten.forEach((f) => console.log(`  ✓ ${f}`));
     if (res.errors.length > 0) {
@@ -390,24 +417,44 @@ export function handlePostinstall() {
     const srcToken = path.join(PKG_ROOT, 'tokens', 'tokens.json');
     const srcCss = path.join(PKG_ROOT, 'css', 'atom-ui.css');
 
-    let copiedAny = false;
-    if (!fs.existsSync(targetTokenPath) && fs.existsSync(srcToken)) {
-      fs.mkdirSync(path.dirname(targetTokenPath), { recursive: true });
-      fs.copyFileSync(srcToken, targetTokenPath);
-      copiedAny = true;
-    }
-    if (!fs.existsSync(targetCssPath) && fs.existsSync(srcCss)) {
-      fs.mkdirSync(path.dirname(targetCssPath), { recursive: true });
-      fs.copyFileSync(srcCss, targetCssPath);
-      copiedAny = true;
-    }
-
-    const linkResult = ensureLocalCssLinked(targetCwd);
-    if (copiedAny || linkResult.updatedFiles.length > 0) {
-      console.log('\n🎨 AtomSystem postinstall:');
-      if (copiedAny) {
-        console.log('  ✓ Provisioned local tokens/tokens.json & css/atom-ui.css');
+    // Each destination is independent: a wrong-shaped tokens/ (a regular
+    // file) must not silently block css provisioning or linking, and a
+    // skipped file is named with its reason, never claimed as provisioned.
+    // Postinstall still never fails npm install.
+    const provisioned: string[] = [];
+    const skipped: string[] = [];
+    const provision = (relDir: string, relFile: string, src: string, dest: string) => {
+      try {
+        const dirPath = path.join(targetCwd, relDir);
+        if (fs.existsSync(dirPath) && !fs.statSync(dirPath).isDirectory()) {
+          skipped.push(`${relDir} exists but is not a directory`);
+          return;
+        }
+        if (fs.existsSync(dest)) {
+          if (!fs.statSync(dest).isFile()) {
+            skipped.push(`${relFile} exists but is not a regular file`);
+          }
+          return;
+        }
+        if (!fs.existsSync(src)) return;
+        fs.mkdirSync(dirPath, { recursive: true });
+        fs.copyFileSync(src, dest);
+        provisioned.push(relFile);
+      } catch (err) {
+        skipped.push(`${relFile} could not be provisioned (${err instanceof Error ? err.message : String(err)})`);
       }
+    };
+    provision('tokens', 'tokens/tokens.json', srcToken, targetTokenPath);
+    provision('css', 'css/atom-ui.css', srcCss, targetCssPath);
+
+    // Only link when the local CSS actually exists as a regular file;
+    // linking to a blocked/absent css/atom-ui.css would break the build.
+    const cssReady = fs.existsSync(targetCssPath) && fs.statSync(targetCssPath).isFile();
+    const linkResult = cssReady ? ensureLocalCssLinked(targetCwd) : { updatedFiles: [] as string[] };
+    if (provisioned.length > 0 || skipped.length > 0 || linkResult.updatedFiles.length > 0) {
+      console.log('\n🎨 AtomSystem postinstall:');
+      provisioned.forEach((f) => console.log(`  ✓ Provisioned local ${f}`));
+      skipped.forEach((s) => console.log(`  ⚠ Skipped: ${s}`));
       linkResult.updatedFiles.forEach((f) => {
         console.log(`  ✓ Auto-linked local css/atom-ui.css in ${f}`);
       });

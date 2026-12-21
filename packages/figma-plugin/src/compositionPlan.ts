@@ -34,6 +34,7 @@ import { didYouMean } from './nameSuggestion';
 import {
   isPlanDateString,
   parsePlanChartData,
+  parsePlanFooterColumns,
   parsePlanOptions,
   parsePlanTabLabels,
   parsePlanTable,
@@ -42,6 +43,7 @@ import {
   PLAN_TABS_EXAMPLE,
   PLAN_TABLE_COLUMNS_EXAMPLE,
   PLAN_TABLE_ROWS_EXAMPLE,
+  PLAN_FOOTER_COLUMNS_EXAMPLE,
 } from './planOptions';
 
 export { nearestName } from './nameSuggestion';
@@ -126,6 +128,10 @@ export const COMPONENT_SIZES: Record<string, string[]> = {
   'theme-switcher': ['sm', 'md', 'lg'],
   'toggle-group': ['sm', 'md'],
   'token-select': ['sm', 'md', 'lg'],
+  // Typography sizes are visual scale names, not sm/md/lg: Heading maps
+  // onto the display/heading classes, Text onto lead/body/small/caption.
+  heading: ['display-lg', 'display-md', 'display-sm', 'h1', 'h2', 'h3', 'h4'],
+  text: ['lead', 'body', 'small', 'caption'],
 };
 // Same story for `variable`: only these components take a React
 // `variable` prop (components/ui). Everywhere else the design axis is
@@ -136,7 +142,7 @@ export const COMPONENTS_WITH_VARIABLE = new Set([
   'alert', 'badge', 'button', 'card', 'input', 'navbar', 'sheet', 'sidebar',
 ]);
 // Same story for `componentType`/`type`: only these components take a React
-// `componentType` prop. The manifest registers types for all 43, but 28
+// `componentType` prop. The manifest registers types for all 47, but 32
 // carry only the generic placeholders below (chart/offcanvas/toast too, and
 // sidebar lists default-type beside its real dark types), so accepting them
 // validated, then React codegen dropped the prop while HTML emitted a dead
@@ -181,6 +187,20 @@ const KNOWN_AUTO_CORRECT = ['on', 'off'];
 const KNOWN_TOOLTIP_POSITIONS = ['top', 'bottom'];
 const KNOWN_OFFCANVAS_PLACEMENTS = ['left', 'right', 'top', 'bottom'];
 const KNOWN_LIVE = ['polite', 'assertive', 'off'];
+const KNOWN_ARIA_RELEVANT = ['text', 'additions', 'removals', 'all', 'additions removals', 'additions text', 'removals additions', 'removals text', 'text additions', 'text removals'];
+const KNOWN_HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4'];
+const KNOWN_TEXT_ELEMENTS = ['p', 'span'];
+const KNOWN_MEASURES = ['narrow', 'base', 'wide', 'none'];
+const KNOWN_TEXT_TONES = ['primary', 'secondary', 'muted', 'inverse'];
+const KNOWN_TEXT_ALIGNS = ['start', 'center', 'end'];
+const KNOWN_MEDIA_ASPECTS = ['16/9', '4/3', '1/1', '21/9', 'auto'];
+const KNOWN_SECTION_SURFACES = ['primary', 'secondary', 'subtle', 'inverse'];
+const KNOWN_SECTION_SPACINGS = ['none', 'sm', 'md', 'lg'];
+const KNOWN_SPLIT_RATIOS = ['50-50', '40-60', '60-40', '45-55'];
+const KNOWN_SPLIT_ALIGNS = ['start', 'center', 'end', 'stretch'];
+const KNOWN_SPLIT_GAPS = ['1', '2', '3', '4', '6', '8', '12'];
+const KNOWN_STACK_DIRECTIONS = ['vertical', 'horizontal'];
+const KNOWN_STACK_JUSTIFIES = ['start', 'center', 'end', 'between', 'around'];
 // Semantic wrapper elements for Container/Layout `as`: sectioning and
 // landmark tags only — interactive/void/script tags would break the
 // wrapper contract and must never reach HTML codegen as a tag name.
@@ -455,7 +475,8 @@ export function validateCompositionRequest(
   const validateProps = (
     props: unknown,
     component: ManifestComponentLike,
-    path: string
+    path: string,
+    hasChildNodes = false
   ): Record<string, string | number | boolean> | undefined => {
     if (props === undefined) return undefined;
     if (!isRecord(props)) {
@@ -466,6 +487,31 @@ export function validateCompositionRequest(
     const out: Record<string, string | number | boolean> = {};
     for (const [key, value] of Object.entries(props)) {
       const keyPath = `${path}.${key}`;
+      // data-* hooks (data-testid, analytics) are forwarded by every
+      // React component (DataAttrs / native spread), so a plan may set
+      // them on any component. Names stay lowercase-hyphenated like
+      // real data attributes; data-atom-component is the HTML
+      // emitter's own marker and cannot be overridden.
+      if (key.startsWith('data-')) {
+        if (!/^data-[a-z][a-z0-9-]*$/.test(key) || key === 'data-atom-component') {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `"${key}" is not a usable data attribute name (lowercase data-*; data-atom-component is reserved)`,
+            suggestion: '"data-testid": "save-button"',
+          });
+        } else if (typeof value === 'string' ? !value : typeof value !== 'number' && typeof value !== 'boolean') {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a non-empty string, number or boolean`,
+            suggestion: `"${key}": "value"`,
+          });
+        } else {
+          out[key] = value as string | number | boolean;
+        }
+        continue;
+      }
       if (!allowed.has(key)) {
         errors.push({
           path: keyPath,
@@ -555,7 +601,9 @@ export function validateCompositionRequest(
         // ("제목:내용, …"), DropdownMenu/BottomNav/CommandPalette
         // ("edit:수정, …") and Breadcrumb ("홈:/, 프로필" label:href).
         const example = key !== 'items'
-          ? PLAN_OPTIONS_EXAMPLE
+          ? component.id === 'token-select'
+            ? '--atom-color-primary:Primary, --atom-spacing-4:Spacing 4'
+            : PLAN_OPTIONS_EXAMPLE
           : component.id === 'breadcrumb'
             ? '홈:/, 설정:/settings, 프로필'
             : component.id === 'accordion'
@@ -573,13 +621,14 @@ export function validateCompositionRequest(
         });
         if (parsed.error) {
           errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
-        } else if (component.id === 'breadcrumb' && parsed.options?.some((o) => o.disabled)) {
-          // Breadcrumb items have no disabled state; accepting the marker
-          // would silently drop it in the generated screen.
+        } else if ((component.id === 'breadcrumb' || component.id === 'token-select') && parsed.options?.some((o) => o.disabled)) {
+          // Breadcrumb items and TokenOption have no disabled state;
+          // accepting the marker would silently drop it in the
+          // generated screen.
           errors.push({
             path: keyPath,
             code: `invalid-${key}`,
-            message: 'breadcrumb items cannot be disabled; remove the "disabled:" prefix',
+            message: `${component.id} ${key} cannot be disabled; remove the "disabled:" prefix`,
             suggestion: `"${key}": "${example}"`,
           });
         } else {
@@ -599,6 +648,32 @@ export function validateCompositionRequest(
         }
         continue;
       }
+      if (key === 'columns' && component.id === 'footer') {
+        // Link groups "제품:기능=/features,가격=/pricing; 회사:소개=/about"
+        // — without this the generated footer never carried its columns.
+        const parsed = parsePlanFooterColumns(value);
+        if (parsed.error) {
+          errors.push({ path: keyPath, code: 'invalid-prop-value', message: parsed.error, suggestion: `"columns": "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` });
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if ((key === 'brand' || key === 'description' || key === 'copyright') && component.id === 'footer') {
+        // Brand block / legal line text: a number or boolean would emit
+        // JSX that does not typecheck, an empty string renders nothing.
+        if (typeof value !== 'string' || !value.trim()) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a non-empty string`,
+            suggestion: key === 'brand' ? '"brand": "AtomSystem"' : key === 'copyright' ? '"copyright": "© 2026 AtomSystem"' : '"description": "토큰에서 컴포넌트까지"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
       if ((key === 'columns' || key === 'rows') && component.id === 'table') {
         // Parsed together after the loop: whether a row is ragged
         // depends on the columns, which may come after rows in the plan.
@@ -613,11 +688,15 @@ export function validateCompositionRequest(
         || key === 'readOnly' || key === 'required' || key === 'disabled'
         || key === 'autoFocus' || key === 'loading'
         || key === 'hidden' || key === 'inert'
+        || key === 'aria-hidden' || key === 'aria-atomic'
+        || ((key === 'aria-expanded' || key === 'aria-pressed') && component.id === 'button')
         || key === 'closeOnBackdrop' || key === 'closeOnEscape' || key === 'showCloseButton'
         || ((key === 'interactive' && component.id === 'card')
           || ((key === 'gutters' || key === 'center') && component.id === 'container')
           || (key === 'fluid' && component.id === 'nav')
           || ((key === 'sticky' || key === 'bordered') && component.id === 'navbar')
+          || (key === 'wrap' && component.id === 'stack')
+          || (key === 'bordered' && (component.id === 'media' || component.id === 'section'))
           || (key === 'collapsed' && component.id === 'sidebar')
           || (key === 'isIconOnly' && component.id === 'button')
           || ((key === 'showGrid' || key === 'showPoints' || key === 'showLabels' || key === 'showTooltip') && component.id === 'chart')
@@ -635,6 +714,22 @@ export function validateCompositionRequest(
             code: 'invalid-prop-value',
             message: `prop "${key}" must be true or false`,
             suggestion: `"${key}": true`,
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'tabIndex') {
+        // Only -1 (programmatic focus target) and 0 (scrollable
+        // region in natural tab order); positive values hijack the
+        // tab order and strings emit JSX that does not typecheck.
+        if (value !== -1 && value !== 0) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "tabIndex" must be -1 or 0',
+            suggestion: '"tabIndex": 0',
           });
         } else {
           out[key] = value;
@@ -686,6 +781,48 @@ export function validateCompositionRequest(
         }
         continue;
       }
+      if (key === 'aria-controls' && component.id === 'button') {
+        // The id of the panel this trigger opens; a number or empty
+        // string points at nothing and emits JSX that does not typecheck.
+        if (typeof value !== 'string' || !value.trim()) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "aria-controls" must be the id of the controlled panel',
+            suggestion: '"aria-controls": "filter-panel"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'aria-haspopup' && component.id === 'button') {
+        if (!['true', 'false', 'menu', 'listbox', 'tree', 'grid', 'dialog'].includes(value as string)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "aria-haspopup" must be menu, listbox, tree, grid, dialog, true, or false',
+            suggestion: '"aria-haspopup": "dialog"',
+          });
+        } else {
+          out[key] = value as string;
+        }
+        continue;
+      }
+      if (key === 'aria-current' && ['button', 'badge', 'card', 'avatar'].includes(component.id)) {
+        if (typeof value !== 'boolean'
+          && !['page', 'step', 'location', 'date', 'time'].includes(value as string)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "aria-current" must be page, step, location, date, time, true, or false',
+            suggestion: '"aria-current": "page"',
+          });
+        } else {
+          out[key] = value as string | boolean;
+        }
+        continue;
+      }
       if (key === 'lang') {
         if (typeof value !== 'string' || !LANG_PATTERN.test(value)) {
           errors.push({
@@ -705,8 +842,21 @@ export function validateCompositionRequest(
         || (key === 'position' && component.id === 'tooltip')
         || (key === 'placement' && component.id === 'offcanvas')
         || (key === 'live' && (component.id === 'alert' || component.id === 'toast'))
+        || key === 'aria-live' || key === 'aria-relevant'
         || (key === 'orientation' && (component.id === 'separator' || component.id === 'nav'))
-        || (key === 'as' && (component.id === 'container' || component.id === 'layout'))) {
+        || (key === 'as' && (component.id === 'container' || component.id === 'layout'
+          || component.id === 'heading' || component.id === 'text' || component.id === 'eyebrow'))
+        || (key === 'measure' && (component.id === 'heading' || component.id === 'text' || component.id === 'eyebrow'))
+        || (key === 'tone' && (component.id === 'heading' || component.id === 'text' || component.id === 'eyebrow'))
+        || (key === 'align' && (component.id === 'heading' || component.id === 'text' || component.id === 'eyebrow'))
+        || (key === 'aspect' && component.id === 'media')
+        || (key === 'surface' && component.id === 'section')
+        || (key === 'spacing' && component.id === 'section')
+        || (key === 'ratio' && component.id === 'split')
+        || (key === 'gap' && (component.id === 'split' || component.id === 'grid' || component.id === 'stack'))
+        || (key === 'align' && (component.id === 'split' || component.id === 'stack'))
+        || (key === 'direction' && component.id === 'stack')
+        || (key === 'justify' && component.id === 'stack')) {
         const known = key === 'chartType'
           ? KNOWN_CHART_TYPES
           : key === 'presence'
@@ -727,13 +877,39 @@ export function validateCompositionRequest(
                           ? KNOWN_TOOLTIP_POSITIONS
                           : key === 'placement'
                             ? KNOWN_OFFCANVAS_PLACEMENTS
-                            : key === 'live'
+                            : key === 'live' || key === 'aria-live'
                               ? KNOWN_LIVE
+                              : key === 'aria-relevant'
+                                ? KNOWN_ARIA_RELEVANT
                 : key === 'orientation'
                   ? KNOWN_ORIENTATIONS
-                  : key === 'as'
-                    ? KNOWN_SEMANTIC_ELEMENTS
-                    : KNOWN_ACCORDION_MODES;
+                  : key === 'measure'
+                    ? KNOWN_MEASURES
+                    : key === 'tone'
+                      ? KNOWN_TEXT_TONES
+                      : key === 'align'
+                        ? (component.id === 'split' || component.id === 'stack' ? KNOWN_SPLIT_ALIGNS : KNOWN_TEXT_ALIGNS)
+                        : key === 'aspect'
+                          ? KNOWN_MEDIA_ASPECTS
+                          : key === 'surface'
+                            ? KNOWN_SECTION_SURFACES
+                            : key === 'spacing'
+                              ? KNOWN_SECTION_SPACINGS
+                              : key === 'ratio'
+                                ? KNOWN_SPLIT_RATIOS
+                                : key === 'direction'
+                                  ? KNOWN_STACK_DIRECTIONS
+                                  : key === 'justify'
+                                    ? KNOWN_STACK_JUSTIFIES
+                                    : key === 'gap'
+                                      ? KNOWN_SPLIT_GAPS
+                                      : key === 'as'
+                          ? (component.id === 'heading'
+                            ? KNOWN_HEADING_LEVELS
+                            : component.id === 'text' || component.id === 'eyebrow'
+                              ? KNOWN_TEXT_ELEMENTS
+                              : KNOWN_SEMANTIC_ELEMENTS)
+                          : KNOWN_ACCORDION_MODES;
         const resolved = resolveEnum(value, known, keyPath, key, component.id);
         if (resolved !== null) out[key] = resolved;
         continue;
@@ -963,6 +1139,22 @@ export function validateCompositionRequest(
         }
         continue;
       }
+      if (key === 'cols' && component.id === 'grid') {
+        // Grid cols is the registered column-count union, not any
+        // number: cols=5 has no atom-grid-cols class and does not
+        // typecheck against GridProps.
+        if (typeof value !== 'number' || ![1, 2, 3, 4, 6, 12].includes(value)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: 'prop "cols" must be one of 1, 2, 3, 4, 6, 12',
+            suggestion: '"cols": 3',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
       if (key === 'totalPages' || key === 'currentPage' || key === 'current'
         || key === 'value'
         || (key === 'defaultValue' && (component.id === 'slider' || component.id === 'rating'))
@@ -1036,6 +1228,41 @@ export function validateCompositionRequest(
         if (resolved !== null) out[key] = resolved;
         continue;
       }
+      if ((key === 'src' || key === 'alt' || key === 'caption') && component.id === 'media') {
+        // Image source / accessible name / caption text: a number or
+        // boolean would emit JSX that does not typecheck, and an empty
+        // src renders a broken-image frame. Empty alt is the explicit
+        // decorative spelling and stays valid.
+        if (typeof value !== 'string' || (key !== 'alt' && !value.trim())) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: key === 'alt'
+              ? 'prop "alt" must be the image alternative text ("" for decorative)'
+              : `prop "${key}" must be a non-empty string`,
+            suggestion: key === 'src' ? '"src": "/shots/dashboard.png"' : key === 'alt' ? '"alt": "대시보드 화면"' : '"caption": "실시간 대시보드"',
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'aria-details' || key === 'aria-errormessage'
+        || key === 'aria-roledescription' || key === 'aria-keyshortcuts') {
+        // Reference/shortcut strings: a number or empty string would emit
+        // JSX that does not typecheck or an aria attribute naming nothing.
+        if (typeof value !== 'string' || !value.trim()) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a non-empty string`,
+            suggestion: key === 'aria-keyshortcuts' ? '"aria-keyshortcuts": "Alt+K"' : `"${key}": "details-1"`,
+          });
+        } else {
+          out[key] = value;
+        }
+        continue;
+      }
       if (typeof value === 'string') {
         if (value.startsWith('--')) {
           const ref = resolveToken(value, keyPath);
@@ -1105,6 +1332,40 @@ export function validateCompositionRequest(
         message: 'prop "label" only renders on a horizontal separator',
         suggestion: '"orientation": "horizontal"',
       });
+    }
+    // Media coherence: an image without alt makes screen readers read
+    // the file name, so src requires an explicit alt ("" = decorative).
+    // alt without src would silently drop in codegen; caption may
+    // describe custom-media child nodes instead of an image. src plus
+    // child nodes would silently drop the children (React Media renders
+    // the img instead), so that combination is rejected.
+    if (component.id === 'media') {
+      if (out.src !== undefined && out.alt === undefined) {
+        errors.push({
+          path: `${path}.alt`,
+          code: 'invalid-prop-value',
+          message: 'prop "alt" is required with "src" (use "" for a decorative image)',
+          suggestion: '"alt": "대시보드 화면"',
+        });
+      }
+      if (out.src !== undefined && hasChildNodes) {
+        errors.push({
+          path: `${path}.src`,
+          code: 'invalid-prop-value',
+          message: 'prop "src" replaces media child nodes; use one or the other',
+          suggestion: 'remove "src" to render the child nodes in the frame',
+        });
+      }
+      for (const key of ['alt', 'caption'] as const) {
+        if (out.src === undefined && out[key] !== undefined && !(key === 'caption' && hasChildNodes)) {
+          errors.push({
+            path: `${path}.${key}`,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" needs "src" to describe`,
+            suggestion: '"src": "/shots/dashboard.png"',
+          });
+        }
+      }
     }
     // Table coherence: columns "이름, 상태" and rows "홍길동, 활성; …"
     // are only meaningful together — a row with more/fewer cells than
@@ -1387,7 +1648,7 @@ export function validateCompositionRequest(
     // disabled one) selects nothing, and an out-of-range numeric
     // default is clamped — either way the generated screen differs
     // from the plan. Combobox is exempt: its value is free text.
-    if (['select', 'radio', 'toggle-group'].includes(component.id)
+    if (['select', 'radio', 'toggle-group', 'token-select'].includes(component.id)
       && typeof out.defaultValue === 'string' && typeof out.options === 'string') {
       const parsed = parsePlanOptions(out.options, 'options');
       const match = parsed.options?.find((o) => o.value === out.defaultValue);
@@ -1558,7 +1819,11 @@ export function validateCompositionRequest(
     depth: number
   ): CompositionNode => {
     const out: CompositionNode = { component: component.id };
-    const props = validateProps(propsInput, component, `${path}.props`);
+    const props = validateProps(
+      propsInput, component, `${path}.props`,
+      (Array.isArray(node.children) && node.children.length > 0) ||
+        (isRecord(node.slots) && Object.values(node.slots).some((v) => Array.isArray(v) && v.length > 0)),
+    );
     if (props) out.props = props;
     const layout = validateLayout(node.layout, `${path}.layout`);
     if (layout) out.layout = layout;

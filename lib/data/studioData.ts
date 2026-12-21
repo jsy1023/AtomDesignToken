@@ -3075,6 +3075,183 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
       },
     ],
   },
+  // 44. Heading (Layout) — Typography.tsx
+  {
+    id: 'heading',
+    name: 'Heading (헤딩)',
+    category: 'Layout',
+    description: '시맨틱 레벨(as h1~h4)과 시각 크기(size display/h1~h4)를 분리한 홈페이지 헤딩',
+    properties: [
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 헤딩 (Default)',
+        description: '디스플레이/헤딩 스케일 토큰을 쓰는 기본형',
+        tokenBindings: { textColor: '--atom-palette-gray-900' },
+      },
+    ],
+  },
+
+  // 45. Text (Layout) — Typography.tsx
+  {
+    id: 'text',
+    name: 'Text (본문 텍스트)',
+    category: 'Layout',
+    description: 'lead/body/small/caption 크기와 measure 가독 폭을 가진 본문 텍스트',
+    properties: [
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 본문 (Default)',
+        description: '타이포그래피 스케일과 measure 토큰을 쓰는 기본형',
+        tokenBindings: { textColor: '--atom-palette-gray-900' },
+      },
+    ],
+  },
+
+  // 46. Eyebrow (Layout) — Typography.tsx
+  {
+    id: 'eyebrow',
+    name: 'Eyebrow (아이브로우 라벨)',
+    category: 'Layout',
+    description: '헤딩 위에 붙는 작은 대문자·자간 라벨',
+    properties: [
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-700' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 아이브로우 (Default)',
+        description: '작은 대문자 자간 라벨 기본형',
+        tokenBindings: { textColor: '--atom-palette-gray-700' },
+      },
+    ],
+  },
+
+  // 47. Media (Layout) — Media.tsx
+  {
+    id: 'media',
+    name: 'Media (미디어 프레임)',
+    category: 'Layout',
+    description: 'aspect 비율 프레임과 캡션(figure/figcaption)을 가진 홈페이지 미디어',
+    properties: [
+      { key: 'borderColor', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-gray-100' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 미디어 (Default)',
+        description: 'aspect 프레임과 시맨틱 보더 토큰을 쓰는 기본형',
+        tokenBindings: { borderColor: '--atom-palette-gray-200', background: '--atom-palette-gray-100' },
+      },
+    ],
+  },
+
+  // 48. Footer (Layout) — Footer.tsx
+  {
+    id: 'footer',
+    name: 'Footer (사이트 푸터)',
+    category: 'Layout',
+    description: '브랜드 블록·링크 컬럼·법적 고지를 가진 홈페이지 푸터 (모바일 1열 → 데스크톱 다열)',
+    properties: [
+      { key: 'borderColor', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 푸터 (Default)',
+        description: '시맨틱 보더와 텍스트 토큰을 쓰는 기본형',
+        tokenBindings: { borderColor: '--atom-palette-gray-200', textColor: '--atom-palette-gray-900' },
+      },
+    ],
+  },
+
+  // 49. Section (Layout) — Layout.tsx
+  {
+    id: 'section',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Section (홈페이지 섹션)',
+    category: 'Layout',
+    description: 'surface 밴드·보더·섹션 리듬 간격을 가진 홈페이지 섹션',
+    properties: [
+      { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-gray-50' },
+      { key: 'borderColor', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 섹션 (Default)',
+        description: '시맨틱 surface와 섹션 간격 토큰을 쓰는 기본형',
+        tokenBindings: { background: '--atom-palette-gray-50', borderColor: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 50. Split (Layout) — Layout.tsx
+  {
+    id: 'split',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Split (비대칭 분할)',
+    category: 'Layout',
+    description: '모바일 1열 스택에서 데스크톱 비대칭 2열로 전환되는 분할 레이아웃',
+    properties: [
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 분할 (Default)',
+        description: '간격 토큰과 비율 그리드를 쓰는 기본형',
+        tokenBindings: { gap: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 51. Grid (Layout) — Layout.tsx
+  {
+    id: 'grid',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Grid (반응형 그리드)',
+    category: 'Layout',
+    description: '모바일에서 열이 줄고 데스크톱에서 cols 열로 펼쳐지는 반응형 그리드 레이아웃',
+    properties: [
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 그리드 (Default)',
+        description: '간격 토큰과 반응형 열 수를 쓰는 기본형',
+        tokenBindings: { gap: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 52. Stack (Layout) — Layout.tsx
+  {
+    id: 'stack',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Stack (스택 레이아웃)',
+    category: 'Layout',
+    description: '방향·간격·정렬·줄바꿈을 토큰 단계로 표현하는 flex 스택 레이아웃',
+    properties: [
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 스택 (Default)',
+        description: '간격 토큰과 flex 방향·정렬을 쓰는 기본형',
+        tokenBindings: { gap: '--atom-palette-gray-200' },
+      },
+    ],
+  },
 ];
 
 export interface StudioRegistry {

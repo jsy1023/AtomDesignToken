@@ -5,13 +5,14 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { compileTokensToCss } from './tokenCompiler';
 import { isUnifiedTokensDocument } from '../lib/tokens';
-import { analyzeProject, importAnalyzedProject, tokenizeComponentSource } from './projectAnalyzer';
 import { StudioRegistry } from '../lib/data/studioData';
 import {
   loadProjectRegistry,
+  REGISTRY_SAVE_DESTINATIONS,
   saveProjectRegistry,
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
+import { blockedDestinations } from '../lib/services/destinationShape';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import {
   ATOM_MANIFEST_REL_PATH,
@@ -37,7 +38,7 @@ import {
 import { applyCorsHeaders, readRequestBody, sendJson } from './studio/security';
 import { getStudioHtml } from './studio/studioHtml';
 import { handleStudioReadRoutes } from './studio/readRoutes';
-import { validateAnalyzePayload, validateImportPayload, validateTokenizePayload } from './studio/payloadShape';
+import { handleStudioAnalyzeRoutes } from './studio/analyzeRoutes';
 
 function readProjectFile(cwd: string, file: string): string | null {
   try { return fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { return null; }
@@ -278,8 +279,12 @@ export function startLocalTokenStudio(
         const preview = previewSelection(ids);
         const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
         const uiDir = path.join(cwd, 'components', 'ui');
-        fs.mkdirSync(uiDir, { recursive: true });
-        const installed: string[] = [];
+        // Plan every write first and check destination shapes before the
+        // first one lands: a directory at a component/support/barrel path
+        // (or at the manifest the save rewrites afterwards) used to die
+        // with a raw EISDIR/ENOTDIR after earlier components were already
+        // installed, leaving a partial install behind a failure response.
+        const plan: { id: string; fileName: string; code: string; supportFiles: string[] }[] = [];
         for (const id of preview.installOrder) {
           const fileName = COMPONENT_MAP[id];
           const src = path.join(pkgRoot, 'components', 'ui', fileName);
@@ -288,10 +293,25 @@ export function startLocalTokenStudio(
           if (path.resolve(cwd) !== path.resolve(pkgRoot)) {
             code = code.replace(/from\s+['"]\.\.\/\.\.\/lib\/[^'"]+['"]/g, "from 'atomsystem'");
           }
+          const supportFiles = supportModuleImports(code).filter((supportFile) =>
+            fs.existsSync(path.join(pkgRoot, 'components', 'ui', supportFile)));
+          plan.push({ id, fileName, code, supportFiles });
+        }
+        const blocked = blockedDestinations(cwd, [
+          ...plan.flatMap(({ fileName, supportFiles }) => [
+            `components/ui/${fileName}`,
+            ...supportFiles.map((supportFile) => `components/ui/${supportFile}`),
+          ]),
+          'components/ui/index.ts',
+          ...REGISTRY_SAVE_DESTINATIONS,
+        ]);
+        if (blocked.length > 0) { sendJson(res, 400, { success: false, error: `Cannot install: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.` }); return; }
+        fs.mkdirSync(uiDir, { recursive: true });
+        const installed: string[] = [];
+        for (const { id, fileName, code, supportFiles } of plan) {
           fs.writeFileSync(path.join(uiDir, fileName), code, 'utf-8');
-          for (const supportFile of supportModuleImports(code)) {
-            const supportSrc = path.join(pkgRoot, 'components', 'ui', supportFile);
-            if (fs.existsSync(supportSrc)) fs.copyFileSync(supportSrc, path.join(uiDir, supportFile));
+          for (const supportFile of supportFiles) {
+            fs.copyFileSync(path.join(pkgRoot, 'components', 'ui', supportFile), path.join(uiDir, supportFile));
           }
           ensureUiBarrelExport(uiDir, fileName.replace(/\.tsx$/i, ''));
           installed.push(id);
@@ -329,69 +349,7 @@ export function startLocalTokenStudio(
       return;
     }
 
-    // 4.5. Analyze existing project code & import selected tokens/components into SSOT
-    if (url.pathname === '/api/studio/analyze' && req.method === 'POST') {
-      try {
-        const raw = await readRequestBody(req);
-        const body = raw.trim() ? JSON.parse(raw) : {};
-        const shapeError = validateAnalyzePayload(body);
-        if (shapeError) { sendJson(res, 400, { success: false, error: shapeError }); return; }
-        const report = analyzeProject(cwd, {
-          targetPath: typeof body.targetPath === 'string' ? body.targetPath : undefined,
-          files: Array.isArray(body.files) ? body.files : undefined,
-        });
-        sendJson(res, 200, { success: true, report });
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Analyze failed';
-        sendJson(res, 400, { success: false, error: msg });
-      }
-      return;
-    }
-
-    if (url.pathname === '/api/studio/tokenize' && req.method === 'POST') {
-      try {
-        const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}');
-        const shapeError = validateTokenizePayload(body);
-        if (shapeError) { sendJson(res, 400, { success: false, error: shapeError }); return; }
-        if (typeof body.content !== 'string') {
-          sendJson(res, 400, { success: false, error: 'Missing content string.' });
-          return;
-        }
-        const result = tokenizeComponentSource(body.content, body.customReplacements);
-        sendJson(res, 200, { success: true, ...result });
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Tokenize failed';
-        sendJson(res, 400, { success: false, error: msg });
-      }
-      return;
-    }
-
-    if (url.pathname === '/api/studio/import' && req.method === 'POST') {
-      try {
-        const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}');
-        const shapeError = validateImportPayload(body);
-        if (shapeError) { sendJson(res, 400, { success: false, errors: [shapeError] }); return; }
-        const result = importAnalyzedProject(cwd, {
-          themeName: body.themeName,
-          brandColor: body.brandColor,
-          specs: Array.isArray(body.specs) ? (body.specs as any) : [],
-          targetPath: typeof body.targetPath === 'string' ? body.targetPath : undefined,
-          registerToStudio: body.registerToStudio !== false,
-          applyToSourceFiles: Boolean(body.applyToSourceFiles),
-          targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles : undefined,
-          customReplacements:
-            body.customReplacements && typeof body.customReplacements === 'object'
-              ? body.customReplacements
-              : undefined,
-          sourceSnippets: Array.isArray(body.sourceSnippets) ? body.sourceSnippets : undefined,
-        });
-        sendJson(res, result.success ? 200 : 400, result);
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Import failed';
-        sendJson(res, 400, { success: false, errors: [msg] });
-      }
+    if (await handleStudioAnalyzeRoutes(req, res, url, cwd)) {
       return;
     }
 
@@ -407,6 +365,21 @@ export function startLocalTokenStudio(
           return;
         }
         const compiledCss = compileTokensToCss(newTokens);
+
+        // Check every destination shape before the first write:
+        // tokens.json used to land first, so a directory at
+        // css/atom-ui.css / css/tokens.css / atom.manifest.json died
+        // with a raw EISDIR after the SSOT had already changed.
+        const blocked = blockedDestinations(cwd, [
+          manifestPaths.tokensRelPath,
+          'css/tokens.css',
+          manifestPaths.cssRelPath,
+          ATOM_MANIFEST_REL_PATH,
+        ]);
+        if (blocked.length > 0) {
+          sendJson(res, 400, { success: false, error: `Cannot save tokens: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.` });
+          return;
+        }
 
         const tokensDir = path.dirname(tokenJsonPath);
         if (!fs.existsSync(tokensDir)) fs.mkdirSync(tokensDir, { recursive: true });

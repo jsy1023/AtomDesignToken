@@ -10,14 +10,19 @@ export interface SnapshotBudget {
 }
 
 export const SNAPSHOT_BUDGETS: SnapshotBudget[] = [
-  // 170,174B after 1219 Task 6-4 attributed CSS/source token refs into
-  // component tokenRefs (158,325B before) — reviewed growth, not duplication.
-  { path: 'atom.manifest.json', maxBytes: 185_000 },
-  { path: 'AGENTS.md', maxBytes: 40_000 },
-  { path: 'CLAUDE.md', maxBytes: 32_000 },
-  { path: '.cursorrules', maxBytes: 32_000 },
+  // 234,483B after 1220 Task 4 embedded the landing-editorial template plan
+  // (13 templates; 224,185B at landing-devtool); 255,403B after stack became
+  // the 52nd registered component — reviewed growth, not duplication.
+  { path: 'atom.manifest.json', maxBytes: 265_000 },
+  // Instruction files list every template; 13 templates after 1220 Task 4
+  // (CLAUDE.md 32,124B) — reviewed growth, not duplication.
+  { path: 'AGENTS.md', maxBytes: 42_000 },
+  { path: 'CLAUDE.md', maxBytes: 34_000 },
+  { path: '.cursorrules', maxBytes: 34_000 },
   { path: 'GEMINI.md', maxBytes: 40_000 },
-  { path: 'docs/template-gallery.md', maxBytes: 68_000 },
+  // 114,104B after 1220 Task 4 added the landing-editorial template
+  // (13 templates; 101,600B at landing-devtool) — reviewed growth, not duplication.
+  { path: 'docs/template-gallery.md', maxBytes: 125_000 },
   { path: 'docs/component-registry.md', maxBytes: 16_000 },
 ];
 

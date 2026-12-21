@@ -3,6 +3,7 @@ node_modules
 *storybook.log
 
 # Test & Playwright Artifacts
+/.tmp-*/
 /test-results/
 /playwright-report/
 

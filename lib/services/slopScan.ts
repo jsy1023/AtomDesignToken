@@ -1,0 +1,60 @@
+// Filesystem walker for the Anti-AI-Slop audit: feeds project source
+// files into the pure rule core (slopAudit.ts). Installed
+// components/ui sources and generated token CSS are exempt — they are
+// the design system itself, not screens built with it (same exemption
+// the refactor/analyze scans apply). Node-only; keep out of browser
+// bundles.
+import fs from 'fs';
+import path from 'path';
+import { auditSlopSource, type SlopFinding } from './slopAudit';
+
+const SCAN_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.mjs', '.css', '.html', '.vue']);
+const IGNORE_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 'coverage', '.gemini']);
+const IGNORE_FILES = new Set(['atom-ui.css', 'tokens.css']);
+
+export interface SlopScanResult {
+  scannedFiles: number;
+  findings: SlopFinding[];
+  errors: number;
+  warnings: number;
+}
+
+function isInstalledUiSource(relPath: string): boolean {
+  const parts = relPath.split(path.sep);
+  return parts.some((part, i) => part === 'components' && parts[i + 1] === 'ui');
+}
+
+function collectFiles(root: string, target: string, out: string[]): void {
+  const stat = fs.statSync(target);
+  if (stat.isFile()) {
+    if (SCAN_EXTENSIONS.has(path.extname(target)) && !IGNORE_FILES.has(path.basename(target))) out.push(target);
+    return;
+  }
+  for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!IGNORE_DIRS.has(entry.name)) collectFiles(root, path.join(target, entry.name), out);
+    } else if (entry.isFile()) {
+      const full = path.join(target, entry.name);
+      if (!SCAN_EXTENSIONS.has(path.extname(entry.name)) || IGNORE_FILES.has(entry.name)) continue;
+      if (isInstalledUiSource(path.relative(root, full))) continue;
+      out.push(full);
+    }
+  }
+}
+
+/** Audit the given files/directories (paths relative to `root` in findings). */
+export function scanSlopTargets(root: string, targets: string[]): SlopScanResult {
+  const files: string[] = [];
+  for (const target of targets) collectFiles(root, path.resolve(root, target), files);
+  const findings: SlopFinding[] = [];
+  for (const file of files.sort()) {
+    const rel = path.relative(root, file) || path.basename(file);
+    findings.push(...auditSlopSource({ file: rel, content: fs.readFileSync(file, 'utf-8') }));
+  }
+  return {
+    scannedFiles: files.length,
+    findings,
+    errors: findings.filter((f) => f.severity === 'error').length,
+    warnings: findings.filter((f) => f.severity === 'warning').length,
+  };
+}

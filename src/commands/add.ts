@@ -3,6 +3,7 @@ import path from 'path';
 import { ensureUiBarrelExport } from '../../lib/services/componentScaffold';
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, resolveAddName, supportModuleImports } from '../../lib/services/componentDeps';
+import { missingExternalPackages } from '../../lib/services/externalPackages';
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, refreshManifest, suggestSimilar } from './context';
 
 export function installUiComponent(
@@ -21,6 +22,14 @@ export function installUiComponent(
   for (const dep of COMPONENT_DEPS[compKey] || []) {
     installUiComponent(cwd, dep, visited, force);
   }
+
+  // Several ids share one file (heading/text/eyebrow -> Typography.tsx,
+  // section/grid/split -> Layout.tsx). Within one run the shared file is
+  // installed once; later ids must not re-report the copy this run just
+  // wrote as the user's pre-existing file.
+  const fileMarker = `file:${fileName}`;
+  if (visited.has(fileMarker)) return 'kept';
+  visited.add(fileMarker);
 
   const src = path.join(PKG_ROOT, 'components', 'ui', fileName);
   const uiDir = path.join(cwd, 'components', 'ui');
@@ -72,52 +81,6 @@ export function usesTailwindUtilities(src: string): boolean {
   // atom class, not a Tailwind utility. Variant prefixes (sm:flex) and
   // space/quote-delimited utilities still match.
   return /className=(?:"[^"]*(?<![\w-])(?:flex|grid|px-|py-|bg-|text-(?:xs|sm|base|lg)|items-|justify-|gap-|absolute|relative|fixed)\b[^"]*"|\{`[^`]*(?<![\w-])(?:flex|grid|px-|py-|bg-|items-|justify-|gap-)\b[^`]*`\})/.test(src);
-}
-
-/** Bare package specifiers a copied source file imports (e.g. lucide-react,
- * next-intl). Relative imports and react/react-dom (the host framework) are
- * not the user's to install separately. Repo-internal `../../lib/...`
- * imports (ThemeSwitcher) are rewritten to the public 'atomsystem' package
- * when copied into a user project, so they count as an atomsystem
- * dependency: `npx atomsystem add theme-switcher` does not install the
- * package, and without this the first build fails with "Cannot find module
- * 'atomsystem'" and no hint from `add`. */
-export function externalPackageImports(src: string): string[] {
-  const pkgs = new Set<string>();
-  for (const match of src.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)) {
-    const spec = match[1];
-    if (/^\.\.\/\.\.\/lib\//.test(spec)) {
-      pkgs.add('atomsystem');
-      continue;
-    }
-    if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('node:')) continue;
-    const parts = spec.split('/');
-    const pkg = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
-    if (pkg === 'react' || pkg === 'react-dom') continue;
-    pkgs.add(pkg);
-  }
-  return [...pkgs].sort();
-}
-
-/** External packages imported by the given sources but not declared in the
- * project package.json. Copied components/blocks keep their imports, so an
- * undeclared package only surfaces as a build-time "Cannot find module"
- * long after `add` reported success. */
-export function missingExternalPackages(cwd: string, sources: string[]): string[] {
-  let declared = new Set<string>();
-  try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf-8'));
-    declared = new Set([
-      ...Object.keys(pkg.dependencies ?? {}),
-      ...Object.keys(pkg.devDependencies ?? {}),
-    ]);
-    // Inside the atomsystem repo itself the lib imports are not rewritten
-    // and the package is not a dependency of itself.
-    if (pkg.name === 'atomsystem') declared.add('atomsystem');
-  } catch { /* no package.json: everything imported is missing */ }
-  return [...new Set(sources.flatMap(externalPackageImports))]
-    .filter((pkg) => !declared.has(pkg))
-    .sort();
 }
 
 export function warnMissingExternalPackages(cwd: string, sources: string[]) {
@@ -234,8 +197,9 @@ export function handleAdd(name?: string, force = false) {
     console.log(`\n📦 Adding block "${normalized}" and its dependent components...\n`);
 
     // Copy dependencies first (Component-First rule)
+    const visitedDeps = new Set<string>();
     deps.forEach((dep) => {
-      installUiComponent(cwd, dep, new Set(), force);
+      installUiComponent(cwd, dep, visitedDeps, force);
     });
 
     // Copy block file

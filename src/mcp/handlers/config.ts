@@ -3,6 +3,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { blockedDestinations } from '../../../lib/services/destinationShape';
 import { McpToolError } from './shared';
 
 /** `.mcp.json` snippet for Cursor / Claude Code / Antigravity / Windsurf. */
@@ -44,6 +45,13 @@ export function mergeMcpConfig(existingText: string | null, cwd?: string): strin
 }
 
 export function writeMcpConfig(cwd: string): { path: string; created: boolean } {
+  // A directory at .mcp.json used to crash the read below with a raw
+  // EISDIR message; name the blocked destination instead, like every
+  // other writer, and write nothing.
+  const blocked = blockedDestinations(path.resolve(cwd), ['.mcp.json']);
+  if (blocked.length > 0) {
+    throw new McpToolError(`Cannot write MCP config; blocked destination(s): ${blocked.join('; ')}. Nothing was written.`);
+  }
   const configPath = path.join(path.resolve(cwd), '.mcp.json');
   const existing = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf-8') : null;
   fs.writeFileSync(configPath, mergeMcpConfig(existing), 'utf-8');

@@ -10,7 +10,12 @@
  *   build:lib -> npm pack -> install tarball into an isolated temp
  *   React/TypeScript project -> init --no-tailwind -> add components ->
  *   plan --code (dashboard template) -> tsc --noEmit -> esbuild bundle
- *   -> doctor (0 failures)
+ *   -> recipe landing-saas --apply -> plan --check --homepage ->
+ *   plan --code (React + HTML landmarks) -> tsc -> esbuild ->
+ *   check slop / refactor --check / doctor (0 findings)
+ *
+ * The landing-saas half is the no-slop homepage consumer E2E
+ * (1220 Task 6): Tailwind-free, one flow, slop-free homepage.
  *
  * Usage: node scripts/verify-consumer-smoke.mjs [--skip-build] [--keep]
  * Exit 0 = whole flow passed. The temp project is always removed
@@ -178,6 +183,66 @@ try {
   const bundleSize = fs.statSync(path.join(consumer, 'dist', 'app.js')).size;
   if (bundleSize === 0) throw new Error('esbuild produced an empty bundle');
 
+  // --- No-slop homepage flow (1220 Task 6) ---
+  runCli('recipe landing-saas --apply', ['recipe', 'landing-saas', '--apply']);
+  const landingTemplate = path.join('templates', 'landing-saas.template.json');
+  if (!fs.existsSync(path.join(consumer, landingTemplate))) {
+    throw new Error('recipe landing-saas --apply did not install the template');
+  }
+  runCli('plan --check --homepage landing-saas', [
+    'plan', '--check', '--homepage', landingTemplate,
+  ]);
+
+  const homepage = runCli('plan --code landing-saas', ['plan', '--code', landingTemplate]);
+  if (/npx atomsystem add/.test(homepage.stderr)) {
+    throw new Error(`recipe --apply left components uninstalled:\n${homepage.stderr}`);
+  }
+  const homepageExport = homepage.stdout.match(/export function (\w+)\(\)/);
+  if (!homepageExport) {
+    throw new Error(`plan --code landing-saas emitted no component export:\n${homepage.stdout}`);
+  }
+  fs.writeFileSync(path.join(consumer, 'src', 'HomepageScreen.tsx'), homepage.stdout);
+  fs.writeFileSync(
+    path.join(consumer, 'src', 'homepage-main.tsx'),
+    "import { createRoot } from 'react-dom/client';\n" +
+      `import { ${homepageExport[1]} } from './HomepageScreen';\n` +
+      `createRoot(document.getElementById('root')!).render(<${homepageExport[1]} />);\n`,
+  );
+
+  const homepageHtml = runCli('plan --code landing-saas --format=html', [
+    'plan', '--code', '--format=html', landingTemplate,
+  ]).stdout;
+  const h1Count = (homepageHtml.match(/<h1[ >]/g) ?? []).length;
+  if (h1Count !== 1) {
+    throw new Error(`homepage HTML must contain exactly one <h1>, found ${h1Count}:\n${homepageHtml}`);
+  }
+  if (!/<main[ >]/.test(homepageHtml)) throw new Error(`homepage HTML missing <main>:\n${homepageHtml}`);
+  if (!/<footer[ >]/.test(homepageHtml)) throw new Error(`homepage HTML missing <footer>:\n${homepageHtml}`);
+  if (!homepageHtml.includes('alt=')) throw new Error(`homepage HTML missing alt=:\n${homepageHtml}`);
+  if (!homepageHtml.includes('atom-')) throw new Error(`homepage HTML missing atom-* classes:\n${homepageHtml}`);
+
+  run('tsc --noEmit (homepage)', process.execPath, [
+    path.join(consumer, 'node_modules', 'typescript', 'bin', 'tsc'),
+    '--noEmit', '-p', 'tsconfig.json',
+  ], consumer);
+  fs.writeFileSync(
+    path.join(consumer, 'build-homepage.mjs'),
+    "import { build } from 'esbuild';\n" +
+      "await build({ entryPoints: ['src/homepage-main.tsx'], bundle: true, platform: 'browser',\n" +
+      "  format: 'iife', jsx: 'automatic', alias: { '@': '.' }, outfile: 'dist/homepage.js' });\n",
+  );
+  run('esbuild bundle (homepage)', process.execPath, ['build-homepage.mjs'], consumer);
+  if (fs.statSync(path.join(consumer, 'dist', 'homepage.js')).size === 0) {
+    throw new Error('esbuild produced an empty homepage bundle');
+  }
+
+  const slop = runCli('check slop --json', ['check', 'slop', '--json']);
+  const slopReport = JSON.parse(slop.stdout);
+  if (slopReport.errors !== 0 || slopReport.findings.length !== 0) {
+    throw new Error(`check slop reported findings in the consumer homepage:\n${slop.stdout}`);
+  }
+  runCli('refactor src --check', ['refactor', 'src', '--check']);
+
   const doctor = runCli('doctor --json', ['doctor', '--json']);
   const report = JSON.parse(doctor.stdout);
   if (!report.ok || report.summary.fail !== 0) {
@@ -185,7 +250,7 @@ try {
   }
 
   console.log(
-    `\n[consumer-smoke] PASS pack(${tarballName}) -> init -> add -> plan --code -> tsc -> esbuild(${bundleSize}B) -> doctor(fail 0)`,
+    `\n[consumer-smoke] PASS pack(${tarballName}) -> init --no-tailwind -> add -> plan --code -> tsc -> esbuild(${bundleSize}B) -> landing-saas homepage (recipe --apply -> plan --check --homepage -> plan --code -> tsc/esbuild -> slop/refactor 0) -> doctor(fail 0)`,
   );
 } finally {
   if (keep) {

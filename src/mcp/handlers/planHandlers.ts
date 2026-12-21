@@ -8,8 +8,10 @@ import { buildTokenCleanupReport, collectTokenCleanupSources } from '../../../li
 import { auditTokenContrast } from '../../../lib/services/tokenContrast';
 import { fixCompositionPlan } from '../../../lib/services/planFix';
 import { PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../../lib/services/planCodegen';
+import { isAddInstallableComponent } from '../../../lib/services/componentDeps';
 import { validateCompositionRequest } from '../../../packages/figma-plugin/src/compositionPlan';
 import { scanAndRefactorDirectory } from '../../refactorEngine';
+import { scanSlopTargets } from '../../../lib/services/slopScan';
 import { McpToolError, manifestDrift, optionalString, requirePlan , type ToolHandler } from './shared';
 
 export const planHandlers: Record<string, ToolHandler> = {
@@ -63,10 +65,11 @@ export const planHandlers: Record<string, ToolHandler> = {
       code: planToCode(plan, project.manifest, format as PlanCodeFormat),
       usedComponents: report.usedComponents,
       usedTokens: report.usedTokens,
-      installCommand:
-        report.usedComponents.length > 0
-          ? `npx atomsystem add ${report.usedComponents.map((c) => c.id).join(' ')}`
-          : null,
+      installCommand: (() => {
+        // Custom SSOT components cannot be added; only name installable ids.
+        const installable = report.usedComponents.map((c) => c.id).filter(isAddInstallableComponent);
+        return installable.length > 0 ? `npx atomsystem add ${installable.join(' ')}` : null;
+      })(),
     };
   },
 
@@ -76,26 +79,32 @@ export const planHandlers: Record<string, ToolHandler> = {
     if (scanRoot !== project.cwd && !scanRoot.startsWith(`${project.cwd}${path.sep}`)) {
       throw new McpToolError('"targetDir" must stay inside the project directory.');
     }
-    const refactor = fs.existsSync(scanRoot)
-      ? scanAndRefactorDirectory(scanRoot, {
-          fix: false,
-          suggest: true,
-          rawHtmlHints: true,
-          tokensDoc: project.tokens,
-        })
-      : { scannedFiles: 0, totalMatches: 0, fixedFiles: 0, matches: [] };
+    // A typo'd targetDir must not read as a clean audit (0 files, 0 findings).
+    if (!fs.existsSync(scanRoot)) {
+      throw new McpToolError(`"targetDir" does not exist: ${targetDir}`);
+    }
+    const refactor = scanAndRefactorDirectory(scanRoot, {
+      fix: false,
+      suggest: true,
+      rawHtmlHints: true,
+      tokensDoc: project.tokens,
+    });
     const contrast = auditTokenContrast(project.tokens);
     const tokenAudit = auditTokenUsage(project.manifest);
     // Binding-unused alone would invite deleting live source-referenced
     // tokens; split out source-used/foundation/truly-unused for agents.
     const cleanup = buildTokenCleanupReport(project.manifest, collectTokenCleanupSources(project.cwd));
     const drift = manifestDrift(project);
+    // Anti-AI-Slop findings (1220 Task 3): same scan as `check slop`,
+    // installed components/ui exempt inside the walker.
+    const slop = scanSlopTargets(project.cwd, [path.relative(project.cwd, scanRoot) || '.']);
     return {
       targetDir: path.relative(project.cwd, scanRoot) || '.',
       hardcoded: {
         scannedFiles: refactor.scannedFiles,
         totalMatches: refactor.totalMatches,
         matches: refactor.matches.slice(0, 100),
+        scanErrors: refactor.errors,
       },
       contrast: {
         pairs: contrast,
@@ -109,6 +118,16 @@ export const planHandlers: Record<string, ToolHandler> = {
         foundationTokens: cleanup.entries.filter((e) => e.classification === 'palette-foundation').map((e) => e.token),
         trulyUnusedTokens: cleanup.trulyUnused,
       },
+      slop: {
+        scannedFiles: slop.scannedFiles,
+        errors: slop.errors,
+        warnings: slop.warnings,
+        // 0 scanned files (e.g. only exempt components/ui) is not a pass.
+        ...(slop.scannedFiles === 0
+          ? { warning: 'no scannable source files under targetDir; findings are empty because nothing was scanned' }
+          : {}),
+      },
+      slopFindings: slop.findings.slice(0, 100),
       manifestDrift: drift,
     };
   },

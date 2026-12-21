@@ -2,9 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import type { AtomManifest } from '../../lib/services/atomManifest';
 import { formatCompositionReportLines, parseCompositionPlanJson, planCompositionAssembly, validateCompositionRequest } from '../../packages/figma-plugin/src/compositionPlan';
-import { AT_ALIAS_FIX, atAliasStatus, missingInstalledComponents, PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../lib/services/planCodegen';
+import { AT_ALIAS_FIX, atAliasStatus, formatMissingComponentWarnings, PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../lib/services/planCodegen';
 import { fixCompositionPlan, formatPlanFixLines } from '../../lib/services/planFix';
 import { diffCompositionPlans, formatPlanDiffLines } from '../../lib/services/planDiff';
+import { auditSlopPlan, formatSlopFindings, isHomepagePlan } from '../../lib/services/slopAudit';
 import { args, command, writeOutFile } from './context';
 
 /**
@@ -30,7 +31,7 @@ export function handlePlan() {
     process.exitCode = 2;
   };
   if ((!args.includes('--check') && !args.includes('--code') && !args.includes('--figma') && !args.includes('--fix') && !args.includes('--diff')) || !file) {
-    fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> | --diff <a.json> <b.json> [--json] [--format=react|html|vue] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
+    fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> | --diff <a.json> <b.json> [--json] [--homepage] [--format=react|html|vue] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
     return;
   }
   if (args.includes('--diff')) {
@@ -140,11 +141,12 @@ export function handlePlan() {
       return;
     }
     const format = formatArg as PlanCodeFormat;
-    const missing = format === 'react' ? missingInstalledComponents(plan, manifest as AtomManifest) : [];
-    if (missing.length > 0) {
-      // stderr keeps stdout pipeable as pure code; without this the first
-      // signal is a module-not-found compile error with no fix command.
-      console.error(`⚠️ 아직 설치되지 않은 컴포넌트: ${missing.join(', ')} — 먼저 실행하세요: npx atomsystem add ${missing.join(' ')}`);
+    // stderr keeps stdout pipeable as pure code; without this the first
+    // signal is a module-not-found compile error with no fix command.
+    if (format === 'react') {
+      for (const line of formatMissingComponentWarnings(plan, manifest as AtomManifest, 'ko')) {
+        console.error(line);
+      }
     }
     // Generated imports are '@/components/ui/*', but init creates no
     // tsconfig alias and a src/ layout maps @ elsewhere; warn with the
@@ -159,12 +161,28 @@ export function handlePlan() {
     console.log(planToCode(plan, manifest as AtomManifest, format, { aliasStatus }));
     return;
   }
+  // Anti-AI-Slop gate: a structurally valid plan can still be slop
+  // (nested cards, monotone 3-card sections, badge spam, cliche copy;
+  // landing/homepage plans also need exactly one h1 + a footer).
+  // Slop errors fail the check like validation errors; warnings are
+  // reported but pass, matching `check slop`. --homepage forces the
+  // landmark rules on plans whose id/name do not say landing/homepage.
+  const homepage = args.includes('--homepage') || (plan ? isHomepagePlan(plan) : false);
+  const slopFindings = report.ok && plan ? auditSlopPlan(plan, { homepage }) : [];
+  const slopErrors = slopFindings.filter((f) => f.severity === 'error').length;
+  const slopWarnings = slopFindings.length - slopErrors;
   if (json) {
-    console.log(JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({
+      ...report,
+      ok: report.ok && slopErrors === 0,
+      slop: { homepage, errors: slopErrors, warnings: slopWarnings },
+      slopFindings,
+    }, null, 2));
   } else {
     console.log('');
     formatCompositionReportLines(report).forEach((line) => console.log(line));
+    if (report.ok) formatSlopFindings(slopFindings).forEach((line) => console.log(line));
     console.log('');
   }
-  if (!report.ok) process.exitCode = 1;
+  if (!report.ok || slopErrors > 0) process.exitCode = 1;
 }

@@ -13,7 +13,7 @@ const uiHtml = readFileSync('packages/figma-plugin/src/ui.html', 'utf8');
 describe('manifest templates as starting plans', () => {
   it('embeds a plan body for every template and each validates', () => {
     const plans = templatePlansFromManifest(manifest);
-    expect(plans.map((p) => p.id)).toEqual(['ai-chat', 'dashboard', 'list-detail', 'login', 'mobile-detail-form', 'mobile-list', 'onboarding-wizard', 'pricing', 'search-results', 'settings']);
+    expect(plans.map((p) => p.id)).toEqual(['ai-chat', 'dashboard', 'landing-devtool', 'landing-editorial', 'landing-saas', 'list-detail', 'login', 'mobile-detail-form', 'mobile-list', 'onboarding-wizard', 'pricing', 'search-results', 'settings']);
     for (const plan of plans) {
       expect(validateCompositionRequest(plan, manifest).report.ok).toBe(true);
     }

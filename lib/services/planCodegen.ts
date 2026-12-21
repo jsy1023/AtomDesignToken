@@ -18,7 +18,7 @@ import type { AtAliasStatus } from './planCodegen/alias';
 
 export { planToReactCode } from './planCodegen/react';
 export { planToHtmlCode, planToVueCode } from './planCodegen/html';
-export { AT_ALIAS_FIX, atAliasStatus, missingInstalledComponents, type AtAliasStatus } from './planCodegen/alias';
+export { AT_ALIAS_FIX, atAliasStatus, formatMissingComponentWarnings, missingInstalledComponents, type AtAliasStatus } from './planCodegen/alias';
 
 export type PlanCodeFormat = 'react' | 'html' | 'vue';
 export const PLAN_CODE_FORMATS: PlanCodeFormat[] = ['react', 'html', 'vue'];

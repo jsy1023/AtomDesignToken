@@ -22,8 +22,16 @@ import {
   Container,
   DatePicker,
   DropdownMenu,
+  Eyebrow,
+  Heading,
   Input,
   Layout,
+  Media,
+  Footer,
+  Section,
+  Split,
+  Grid,
+  Stack,
   Modal,
   Nav,
   NavItem,
@@ -60,6 +68,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  Text,
   Textarea,
   ThemeSwitcher,
   Toast,
@@ -69,7 +78,7 @@ import {
   Tree,
 } from '@/components/ui';
 
-/** Every component registered in atom.manifest.json (43). Kept in sync by
+/** Every component registered in atom.manifest.json. Kept in sync by
  * tests/componentLiveGallery.test.ts — a new manifest component without a
  * live preview fails that test instead of silently missing from /components. */
 export const LIVE_GALLERY_IDS = [
@@ -89,8 +98,16 @@ export const LIVE_GALLERY_IDS = [
   'container',
   'date-picker',
   'dropdown-menu',
+  'eyebrow',
+  'heading',
   'input',
   'layout',
+  'media',
+  'footer',
+  'section',
+  'split',
+  'grid',
+  'stack',
   'modal',
   'nav',
   'navbar',
@@ -109,6 +126,7 @@ export const LIVE_GALLERY_IDS = [
   'switch',
   'table',
   'tabs',
+  'text',
   'textarea',
   'theme-switcher',
   'toast',
@@ -138,8 +156,16 @@ const COMPONENT_META: Record<LiveGalleryId, { name: string; category: LiveGaller
   container: { name: 'Container', category: 'layout' },
   'date-picker': { name: 'DatePicker', category: 'form' },
   'dropdown-menu': { name: 'DropdownMenu', category: 'navigation' },
+  eyebrow: { name: 'Eyebrow', category: 'layout' },
+  heading: { name: 'Heading', category: 'layout' },
   input: { name: 'Input', category: 'form' },
   layout: { name: 'Layout', category: 'layout' },
+  media: { name: 'Media', category: 'layout' },
+  footer: { name: 'Footer', category: 'layout' },
+  section: { name: 'Section', category: 'layout' },
+  split: { name: 'Split', category: 'layout' },
+  grid: { name: 'Grid', category: 'layout' },
+  stack: { name: 'Stack', category: 'layout' },
   modal: { name: 'Modal', category: 'overlay' },
   nav: { name: 'Nav', category: 'navigation' },
   navbar: { name: 'Navbar', category: 'navigation' },
@@ -158,6 +184,7 @@ const COMPONENT_META: Record<LiveGalleryId, { name: string; category: LiveGaller
   switch: { name: 'Switch', category: 'form' },
   table: { name: 'Table', category: 'data' },
   tabs: { name: 'Tabs', category: 'navigation' },
+  text: { name: 'Text', category: 'layout' },
   textarea: { name: 'Textarea', category: 'form' },
   'theme-switcher': { name: 'ThemeSwitcher', category: 'form' },
   toast: { name: 'Toast', category: 'feedback' },
@@ -416,6 +443,93 @@ export function ComponentLiveGallery() {
           { value: 'b', label: L({ ko: '옵션 B', en: 'Option B', ja: 'オプション B' }) },
         ]}
       />
+    ),
+    eyebrow: (
+      <Eyebrow tone="primary">{L({ ko: '새 기능', en: 'New feature', ja: '新機能' })}</Eyebrow>
+    ),
+    heading: (
+      <Heading as="h3" size="display-sm">
+        {L({ ko: '홈페이지 헤드라인', en: 'Homepage headline', ja: 'ホームページヘッドライン' })}
+      </Heading>
+    ),
+    text: (
+      <Text size="lead" measure="narrow">
+        {L({
+          ko: '리드 문장은 measure 토큰으로 가독 폭이 제한됩니다.',
+          en: 'Lead copy is capped at a readable measure.',
+          ja: 'リード文は measure トークンで読みやすい幅に制限されます。',
+        })}
+      </Text>
+    ),
+    media: (
+      <Media
+        aspect="16/9"
+        bordered
+        caption={L({
+          ko: '제품 스크린샷 캡션',
+          en: 'Product screenshot caption',
+          ja: '製品スクリーンショットのキャプション',
+        })}
+      >
+        <Text size="small" align="center">
+          {L({ ko: '16/9 미디어 프레임', en: '16/9 media frame', ja: '16/9 メディアフレーム' })}
+        </Text>
+      </Media>
+    ),
+    footer: (
+      <Footer
+        brand="AtomSystem"
+        description={L({
+          ko: '토큰에서 컴포넌트까지',
+          en: 'From tokens to components',
+          ja: 'トークンからコンポーネントまで',
+        })}
+        columns={[
+          {
+            title: L({ ko: '제품', en: 'Product', ja: '製品' }),
+            links: [
+              { label: L({ ko: '기능', en: 'Features', ja: '機能' }), href: '/features' },
+              { label: L({ ko: '가격', en: 'Pricing', ja: '料金' }), href: '/pricing' },
+            ],
+          },
+          {
+            title: L({ ko: '회사', en: 'Company', ja: '会社' }),
+            links: [{ label: L({ ko: '소개', en: 'About', ja: '概要' }), href: '/about' }],
+          },
+        ]}
+        copyright="© 2026 AtomSystem"
+      />
+    ),
+    section: (
+      <Section surface="subtle" bordered spacing="sm">
+        <Text size="small">
+          {L({ ko: 'surface 밴드 섹션', en: 'Surface band section', ja: 'サーフェス帯セクション' })}
+        </Text>
+      </Section>
+    ),
+    split: (
+      <Split ratio="40-60" gap="4">
+        <Text size="small">
+          {L({ ko: '텍스트 40', en: 'Text 40', ja: 'テキスト 40' })}
+        </Text>
+        <Text size="small">
+          {L({ ko: '미디어 60', en: 'Media 60', ja: 'メディア 60' })}
+        </Text>
+      </Split>
+    ),
+    grid: (
+      <Grid cols={3} gap="3">
+        <Text size="small">{L({ ko: '카드 1', en: 'Card 1', ja: 'カード 1' })}</Text>
+        <Text size="small">{L({ ko: '카드 2', en: 'Card 2', ja: 'カード 2' })}</Text>
+        <Text size="small">{L({ ko: '카드 3', en: 'Card 3', ja: 'カード 3' })}</Text>
+      </Grid>
+    ),
+    stack: (
+      <Stack direction="horizontal" gap="3" align="center" wrap>
+        <Text size="small">{L({ ko: '항목 1', en: 'Item 1', ja: '項目 1' })}</Text>
+        <Text size="small">{L({ ko: '항목 2', en: 'Item 2', ja: '項目 2' })}</Text>
+        <Text size="small">{L({ ko: '항목 3', en: 'Item 3', ja: '項目 3' })}</Text>
+      </Stack>
     ),
     separator: (
       <div className="flex flex-col gap-3 text-sm text-(--text-secondary)">

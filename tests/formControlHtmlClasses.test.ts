@@ -63,7 +63,7 @@ describe('plan HTML form controls carry their control atom classes', () => {
     const date = htmlOf('date-picker', { label: '시작일', name: 'start', defaultValue: '2026-12-18' });
     expect(date).toMatch(/<input class="atom-date-picker atom-date-picker-input"[^>]*type="date"/);
     const token = htmlOf('token-select', { label: '토큰', name: 'token' });
-    expect(token).toMatch(/<input class="atom-token-select atom-input"[^>]*type="text"/);
+    expect(token).toMatch(/<input class="atom-token-select [^"]*atom-input atom-token-select-trigger"[^>]*type="text"/);
   });
 
   it('shipped CSS styles the native switch checkbox and its thumb', () => {

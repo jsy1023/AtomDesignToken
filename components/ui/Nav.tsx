@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 import { safeLinkRel } from './linkAttrs';
 import { nextEnabledNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 
@@ -23,6 +24,9 @@ export interface NavProps extends React.HTMLAttributes<HTMLElement> {
   size?: NavSize;
   orientation?: NavOrientation;
   fluid?: boolean;
+  /** Internal strings language. Default 'ko'. Names the nav landmark
+   * when no aria-label/aria-labelledby is given. */
+  locale?: AtomLocale;
 }
 
 /**
@@ -38,6 +42,9 @@ export const Nav = React.forwardRef<HTMLElement, NavProps>(
       size = 'md',
       orientation = 'horizontal',
       fluid = false,
+      locale,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       className = '',
       children,
       ...props
@@ -68,6 +75,8 @@ export const Nav = React.forwardRef<HTMLElement, NavProps>(
           className={`atom-nav atom-nav--${variant} atom-u-flex ${orientationStyle} ${containerStyle} ${
             fluid ? 'atom-u-w-full' : ''
           } ${className}`}
+          aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).nav)}
+          aria-labelledby={ariaLabelledBy}
           {...props}
         >
           {children}

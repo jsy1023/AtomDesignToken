@@ -20,6 +20,8 @@ export interface RefactorReport {
   totalMatches: number;
   fixedFiles: number;
   matches: RefactorMatch[];
+  /** Entries that could not be scanned (broken symlink, cycle, unreadable). */
+  errors: string[];
 }
 
 // 1. Semantic Token Replacement Rules Dictionary
@@ -641,14 +643,51 @@ export function scanAndRefactorDirectory(
     totalMatches: 0,
     fixedFiles: 0,
     matches: [],
+    errors: [],
+  };
+  // Real paths of directories already entered: a symlinked cycle
+  // (src/loop -> project root) recursed until statSync blew up, and a
+  // directory linked from two places was scanned/fixed twice.
+  const visitedDirs = new Set<string>();
+  const scanError = (at: string, err: unknown) => {
+    const rel = path.relative(process.cwd(), at) || at;
+    report.errors.push(`${rel}: ${err instanceof Error ? err.message : String(err)}`);
   };
 
   function walk(currentPath: string) {
-    const stats = fs.statSync(currentPath);
+    let stats: fs.Stats;
+    try {
+      stats = fs.statSync(currentPath);
+    } catch (err) {
+      // A broken symlink is an unscanned entry, not a reason to crash
+      // the whole run (after --fix already rewrote earlier files).
+      scanError(currentPath, err);
+      return;
+    }
     if (stats.isDirectory()) {
       const dirName = path.basename(currentPath);
       if (IGNORE_DIRS.has(dirName)) return;
-      const entries = fs.readdirSync(currentPath);
+      let real: string;
+      try {
+        real = fs.realpathSync(currentPath);
+      } catch (err) {
+        scanError(currentPath, err);
+        return;
+      }
+      if (visitedDirs.has(real)) {
+        report.errors.push(
+          `${path.relative(process.cwd(), currentPath) || currentPath}: directory already scanned (symlink cycle or duplicate link); skipped`
+        );
+        return;
+      }
+      visitedDirs.add(real);
+      let entries: string[];
+      try {
+        entries = fs.readdirSync(currentPath);
+      } catch (err) {
+        scanError(currentPath, err);
+        return;
+      }
       for (const entry of entries) {
         walk(path.join(currentPath, entry));
       }
@@ -659,8 +698,14 @@ export function scanAndRefactorDirectory(
       const ext = path.extname(currentPath);
       if (!SCAN_EXTENSIONS.has(ext)) return;
 
+      let content: string;
+      try {
+        content = fs.readFileSync(currentPath, 'utf-8');
+      } catch (err) {
+        scanError(currentPath, err);
+        return;
+      }
       report.scannedFiles++;
-      const content = fs.readFileSync(currentPath, 'utf-8');
       let modifiedContent = content;
       let hasFileChanges = false;
 
@@ -824,8 +869,12 @@ export function scanAndRefactorDirectory(
       modifiedContent = updatedLines.join('\n');
 
       if (options.fix && hasFileChanges && modifiedContent !== content) {
-        fs.writeFileSync(currentPath, modifiedContent, 'utf-8');
-        report.fixedFiles++;
+        try {
+          fs.writeFileSync(currentPath, modifiedContent, 'utf-8');
+          report.fixedFiles++;
+        } catch (err) {
+          scanError(currentPath, err);
+        }
       }
     }
   }

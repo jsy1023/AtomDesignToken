@@ -17,6 +17,7 @@ import {
   TableCell,
 } from '@/components/ui';
 import { CodeHighlight } from '@/components/common/CodeHighlight';
+import { SEARCH_COMPONENTS } from '@/lib/data/siteSearchIndex';
 import {
   Terminal,
   Copy,
@@ -47,9 +48,9 @@ const CLI_COMMANDS = [
   {
     cmd: 'npx atomsystem list',
     desc: {
-      ko: 'add 명령어로 추가 가능한 전체 UI 컴포넌트(43종)와 디자인 블록(7종) 목록을 출력합니다.',
-      en: 'Lists all 43 UI components and 7 design blocks available via `add`.',
-      ja: 'addコマンドで追加可能な全UIコンポーネント（43種）とデザインブロック（7種）を一覧表示します。',
+      ko: `add 명령어로 추가 가능한 전체 UI 컴포넌트(${SEARCH_COMPONENTS.length}종)와 디자인 블록(7종) 목록을 출력합니다.`,
+      en: `Lists all ${SEARCH_COMPONENTS.length} UI components and 7 design blocks available via \`add\`.`,
+      ja: `addコマンドで追加可能な全UIコンポーネント（${SEARCH_COMPONENTS.length}種）とデザインブロック（7種）を一覧表示します。`,
     },
   },
   {

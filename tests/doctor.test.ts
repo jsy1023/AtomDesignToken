@@ -24,6 +24,12 @@ function brokenProject(): string {
     path.join(dir, 'tsconfig.json'),
     '{\n  // user comment\n  "compilerOptions": { "strict": true, },\n}\n',
   );
+  // TokenSelect also imports lucide-react; declare it so every broken
+  // check here stays mechanically fixable (doctor never installs packages).
+  fs.writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'app', dependencies: { react: '^19.0.0', 'lucide-react': '^1.0.0' } }),
+  );
   // TokenSelect imports Input + Badge siblings; neither is installed.
   fs.mkdirSync(path.join(dir, 'components', 'ui'), { recursive: true });
   fs.copyFileSync(

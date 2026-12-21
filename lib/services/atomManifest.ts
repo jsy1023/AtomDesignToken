@@ -125,6 +125,19 @@ const COMMON_COMPONENT_PROPS = [
   // name a Tree by the heading above it (ids of sibling plan nodes).
   'aria-describedby',
   'aria-labelledby',
+  // The rest of the descriptive aria set React accepts via DataAttrs:
+  // aria-hidden hides a decorative Skeleton/Avatar, details/errormessage
+  // reference sibling text, live/atomic/relevant tune status roots,
+  // roledescription/keyshortcuts name the role and its shortcut. Without
+  // them a plan was rejected for props every component already honors.
+  'aria-details',
+  'aria-errormessage',
+  'aria-hidden',
+  'aria-live',
+  'aria-atomic',
+  'aria-relevant',
+  'aria-roledescription',
+  'aria-keyshortcuts',
   // Subtree language/direction when it differs from the page: a plan
   // embedding a Japanese Calendar in a Korean screen needs lang="ja" on
   // the root, not only locale="ja" internal strings.
@@ -135,6 +148,11 @@ const COMMON_COMPONENT_PROPS = [
   // behind a modal, needs hidden/inert on the root.
   'hidden',
   'inert',
+  // Keyboard focus order: tabIndex 0 makes a scrollable region
+  // keyboard-scrollable, -1 makes a panel a programmatic focus
+  // target. Positive values break natural tab order and plan
+  // validation rejects them.
+  'tabIndex',
   'variant',
   'variable',
   'componentType',
@@ -165,7 +183,11 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // `form` associates a control/button outside the <form> element
   // (modal footer, sticky submit bar) with its form by id, like the
   // native form attribute; without it the value never submits.
-  button: ['buttonType', 'form', 'name', 'value', 'disabled', 'loading', 'isIconOnly', 'href', 'target', 'rel', 'download'],
+  // Disclosure/toggle/nav trigger semantics: aria-expanded+aria-controls
+  // name the panel a filter button opens, aria-haspopup its popup kind,
+  // aria-pressed a toggle's state, aria-current the current-page CTA.
+  // React Button spreads native attrs, but plans rejected all five.
+  button: ['buttonType', 'form', 'name', 'value', 'disabled', 'loading', 'isIconOnly', 'aria-label', 'aria-expanded', 'aria-controls', 'aria-haspopup', 'aria-pressed', 'aria-current', 'href', 'target', 'rel', 'download'],
   // Input constraints/keyboard hints: without minLength/pattern/
   // inputMode/enterKeyHint and numeric min/max/step a plan could not
   // express an OTP numeric keypad, a password minimum, or a bounded
@@ -173,22 +195,25 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // Initial values: defaultValue/defaultChecked are the uncontrolled
   // starting state of every form control. Without them an edit-form
   // plan generated blank fields and lost the saved selection.
-  input: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'inputType', 'required', 'disabled', 'readOnly', 'autoFocus', 'minLength', 'maxLength', 'pattern', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'min', 'max', 'step', 'accept', 'multiple', 'clearable', 'passwordToggle', 'helperText', 'error', 'locale'],
-  textarea: ['defaultValue', 'label', 'placeholder', 'name', 'form', 'autoComplete', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'rows', 'autoResize', 'maxRows', 'minLength', 'maxLength', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'helperText', 'error', 'locale'],
+  input: ['defaultValue', 'label', 'aria-label', 'placeholder', 'name', 'form', 'autoComplete', 'inputType', 'required', 'disabled', 'readOnly', 'autoFocus', 'minLength', 'maxLength', 'pattern', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'min', 'max', 'step', 'accept', 'multiple', 'clearable', 'passwordToggle', 'helperText', 'error', 'locale'],
+  textarea: ['defaultValue', 'label', 'aria-label', 'placeholder', 'name', 'form', 'autoComplete', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'rows', 'autoResize', 'maxRows', 'minLength', 'maxLength', 'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect', 'helperText', 'error', 'locale'],
   select: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'options', 'helperText', 'error', 'locale'],
   combobox: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'clearable', 'options', 'helperText', 'error', 'locale'],
   'date-picker': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'autoComplete', 'min', 'max', 'clearable', 'helperText', 'error', 'locale'],
-  checkbox: ['defaultChecked', 'label', 'description', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'indeterminate', 'helperText', 'error'],
+  checkbox: ['defaultChecked', 'label', 'aria-label', 'description', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'indeterminate', 'helperText', 'error'],
   switch: ['defaultChecked', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'helperText', 'error'],
   radio: ['defaultValue', 'name', 'form', 'aria-label', 'required', 'disabled', 'readOnly', 'autoFocus', 'options', 'helperText', 'error'],
-  'toggle-group': ['defaultValue', 'label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'options', 'helperText', 'error', 'locale'],
+  'toggle-group': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'options', 'helperText', 'error', 'locale'],
   slider: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'disabled', 'readOnly', 'autoFocus', 'min', 'max', 'step', 'showValue', 'helperText', 'error'],
-  'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
-  rating: ['defaultValue', 'label', 'name', 'form', 'max', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale'],
+  // options is the required React prop (TokenOption[]); without it a
+  // plan token picker always generated options={[]} — no tokens to
+  // pick. Same scalar spelling as select ("--atom-color-primary:Primary").
+  'token-select': ['defaultValue', 'label', 'aria-label', 'name', 'form', 'placeholder', 'loading', 'loadingText', 'emptyText', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'options', 'helperText', 'error', 'locale', 'showColorSwatch', 'showVarId', 'showValueBadge'],
+  rating: ['defaultValue', 'label', 'aria-label', 'name', 'form', 'max', 'required', 'disabled', 'readOnly', 'autoFocus', 'clearable', 'helperText', 'error', 'locale'],
   // Dialogs: title names the panel, trigger labels the built-in open
   // button — without them a plan could not say how the dialog opens.
-  modal: ['title', 'trigger', 'aria-label', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
-  sheet: ['title', 'trigger', 'aria-label', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
+  modal: ['title', 'trigger', 'aria-label', 'closeOnBackdrop', 'closeOnEscape', 'showCloseButton', 'locale'],
+  sheet: ['title', 'trigger', 'aria-label', 'closeOnBackdrop', 'closeOnEscape', 'showCloseButton', 'locale'],
   offcanvas: ['title', 'trigger', 'aria-label', 'description', 'placement', 'showCloseButton', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
   // Display/navigation: without these a plan validated but generated a
   // hollow screen (Accordion content '', DropdownMenu items=[],
@@ -199,7 +224,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // single|multiple (plan `type` is the design type) and its initially
   // open item ids ("item-1,item-2", the ids generated from `items`).
   accordion: ['items', 'mode', 'openIds', 'emptyText', 'loading', 'loadingText', 'locale'],
-  'dropdown-menu': ['trigger', 'items', 'emptyText', 'loading', 'loadingText', 'locale'],
+  'dropdown-menu': ['trigger', 'items', 'emptyText', 'loading', 'loadingText', 'aria-label', 'locale'],
   // pageHrefTemplate ("/posts?page={page}") makes pagination real links;
   // without it a plan page list was buttons detached from the URL.
   pagination: ['totalPages', 'currentPage', 'pageHrefTemplate', 'aria-label', 'locale'],
@@ -208,13 +233,13 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // back to earlier pages, so a plan step needs a real URL.
   stepper: ['items', 'current', 'aria-label', 'locale'],
   progress: ['value', 'max', 'indeterminate', 'showValue', 'aria-label'],
-  alert: ['title', 'description', 'live', 'locale'],
+  alert: ['title', 'description', 'live', 'showCloseButton', 'locale'],
   toast: ['title', 'description', 'live', 'duration', 'showCloseButton', 'locale'],
   // `presence` is the plan spelling for Avatar status online|offline|busy
   // (plan `status` is the interaction status enum).
   // href makes the avatar a real link (comment author → profile page);
   // without it a plan avatar could only be a dead picture.
-  avatar: ['src', 'alt', 'fallback', 'presence', 'locale', 'href', 'target', 'rel', 'download', 'disabled'],
+  avatar: ['src', 'alt', 'fallback', 'presence', 'locale', 'href', 'target', 'rel', 'download', 'disabled', 'aria-label', 'aria-current'],
   // Tooltip children is the trigger text; content is the bubble text.
   tooltip: ['content', 'position'],
   // Structured data (round 2): without these chart/tree/command-palette
@@ -233,9 +258,9 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // (children "전체 / 완료", defaultValue "완료" — codegen maps it to
   // the generated tab-N value); tree defaultExpandedIds is a comma
   // list of node ids from `data` ("src,docs") to start expanded.
-  tabs: ['defaultValue'],
-  tree: ['data', 'selectedId', 'defaultExpandedIds', 'emptyText', 'loading', 'loadingText', 'locale'],
-  'command-palette': ['items', 'placeholder', 'emptyText', 'loading', 'loadingText', 'closeOnBackdrop', 'closeOnEscape', 'locale'],
+  tabs: ['defaultValue', 'aria-label'],
+  tree: ['data', 'selectedId', 'defaultExpandedIds', 'emptyText', 'loading', 'loadingText', 'aria-label', 'locale'],
+  'command-palette': ['items', 'placeholder', 'emptyText', 'loading', 'loadingText', 'closeOnBackdrop', 'closeOnEscape', 'aria-label', 'locale'],
   breadcrumb: ['items', 'aria-label', 'locale', 'separator'],
   'bottom-nav': ['items', 'active', 'aria-label', 'locale'],
   // Calendar range: min/max are date strings like selected, disabledDates
@@ -265,23 +290,60 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // stack a nav vertically, pin the navbar, or collapse the sidebar —
   // the generated layout reverted to defaults. nav/navbar/sidebar are
   // landmarks, so they take aria-label like breadcrumb/bottom-nav.
+  // avatar/card/badge are href link surfaces like button: aria-label
+  // names a link whose visible content is only an image, initials,
+  // or a thumbnail, which alt/children alone cannot describe.
   // href makes the card a real link (detail-page navigation); without it
   // a plan card could only be a dead surface or a fake button.
-  card: ['interactive', 'href', 'target', 'rel', 'download', 'disabled'],
+  card: ['interactive', 'href', 'target', 'rel', 'download', 'disabled', 'aria-label', 'aria-current'],
   // href makes the badge a real link (tag/topic chip → filtered list);
   // without it a plan badge could only be a dead label.
   // removable makes the badge a filter chip with a × remove button;
   // removeLabel/locale name that button for assistive tech.
-  badge: ['href', 'target', 'rel', 'download', 'disabled', 'removable', 'removeLabel', 'locale'],
+  badge: ['href', 'target', 'rel', 'download', 'disabled', 'removable', 'removeLabel', 'locale', 'aria-label', 'aria-current'],
   // `as` names the semantic element (main/article/aside/…) so a plan
   // page body can be a landmark instead of always a plain div.
-  container: ['as', 'gutters', 'center'],
-  layout: ['as'],
-  nav: ['orientation', 'fluid', 'aria-label'],
+  // container/layout `as` can pick a landmark (main/aside/nav/…), so
+  // they take aria-label like section: two asides in one plan must be
+  // distinguishable by name, and both React components forward it.
+  container: ['as', 'gutters', 'center', 'aria-label'],
+  layout: ['as', 'aria-label'],
+  nav: ['orientation', 'fluid', 'aria-label', 'locale'],
   navbar: ['sticky', 'bordered', 'aria-label'],
   // Sidebar widths are CSS length strings ("20rem", "var(--…)") in
   // React; without them a plan sidebar always reverted to 260px/72px.
-  sidebar: ['collapsed', 'width', 'collapsedWidth', 'aria-label'],
+  sidebar: ['collapsed', 'width', 'collapsedWidth', 'aria-label', 'locale'],
+  // Typography primitives: `as` is the semantic element (heading level /
+  // p vs span), `size` rides the common size axis with per-component
+  // values in COMPONENT_SIZES, measure caps line length, tone/align are
+  // the text color/alignment enums. Without these a homepage plan could
+  // not express a hero headline or subcopy at all.
+  heading: ['as', 'measure', 'align', 'tone'],
+  text: ['as', 'measure', 'align', 'tone'],
+  eyebrow: ['as', 'measure', 'align', 'tone'],
+  // Media frame: src/alt/caption carry the image and its accessible
+  // name, aspect is the frame ratio enum, bordered the semantic frame
+  // border. Without these a homepage plan could not express a product
+  // screenshot with a caption at all.
+  media: ['src', 'alt', 'caption', 'aspect', 'bordered'],
+  // Site footer: brand/description/copyright carry the brand block and
+  // legal line, columns the link groups ("제품:기능=/features; …").
+  // Without these a homepage plan could not express its footer at all.
+  footer: ['brand', 'description', 'columns', 'copyright', 'aria-label', 'locale'],
+  // Homepage band: surface/bordered/spacing carry the alternating
+  // section rhythm; split ratio/gap/align the asymmetric hero layout.
+  // Without these a homepage plan could not express either at all.
+  section: ['surface', 'bordered', 'spacing', 'aria-label'],
+  split: ['ratio', 'gap', 'align'],
+  // Responsive card/feature grid: cols is the desktop column count
+  // (mobile collapses via the atom-grid-cols CSS), gap the spacing
+  // token step. Grid shipped as a React export + CSS but was never
+  // registered, so plans aliased it to layout and lost cols/gap.
+  grid: ['cols', 'gap'],
+  // Flex stack: direction/gap/align/justify/wrap are the StackProps
+  // unions. Stack shipped as a React export + atom-stack CSS but was
+  // never registered, so plans aliased it to layout and lost all five.
+  stack: ['direction', 'gap', 'align', 'justify', 'wrap'],
 };
 
 /**
@@ -294,9 +356,19 @@ export const COMPONENT_SLOTS: Record<string, string[]> = {
   card: ['default'],
   container: ['default'],
   layout: ['default'],
+  section: ['default'],
+  split: ['default'],
+  grid: ['default'],
+  stack: ['default'],
   modal: ['default'],
   nav: ['default'],
   navbar: ['default'],
+  // Homepage primitives: Media renders children inside the frame when
+  // there is no src (video/code/custom surface) and Footer renders
+  // children between the link columns and the copyright bar (newsletter
+  // row), so both host default-slot nodes like the other containers.
+  media: ['default'],
+  footer: ['default'],
   offcanvas: ['default'],
   sheet: ['default'],
   sidebar: ['default'],
@@ -644,6 +716,9 @@ export function validateTemplate(
         if (key === 'options' || key === 'items') {
           const parsed = parsePlanOptions(value, key, undefined, { allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu' || component.id === 'stepper' || component.id === 'command-palette', allowBadge: component.id === 'bottom-nav' });
           if (parsed.error) errors.push(`${relPath}: ${where} (${node.component}) ${parsed.error}`);
+          else if ((component.id === 'breadcrumb' || component.id === 'token-select') && parsed.options?.some((o) => o.disabled)) {
+            errors.push(`${relPath}: ${where} (${node.component}) ${key} entries cannot be disabled; remove the "disabled:" prefix`);
+          }
         }
         // Type IDs belong to componentType/type only; passing one as
         // variant (e.g. Button variant="solid") renders no type style.
@@ -754,8 +829,14 @@ export function buildAtomManifest(
       }
       const variants = (comp.variables || []).map((v) => v.id);
       const types = (comp.types || []).map((t) => t.id);
-      const figmaName = sourcePath
+      // Heading/Text/Eyebrow share Typography.tsx: the Figma set name is
+      // the component's own name, not the shared file's, or all three
+      // would sync as one "Typography" set.
+      const fileBase = sourcePath
         ? (sourcePath.split('/').pop() ?? sourcePath).replace(/\.tsx?$/i, '')
+        : null;
+      const figmaName = fileBase && fileBase.toLowerCase() === comp.id.replace(/-/g, '')
+        ? fileBase
         : pascalCase(comp.id);
       return {
         id: comp.id,
@@ -769,7 +850,7 @@ export function buildAtomManifest(
         types,
         statuses: comp.supportedStatuses || [],
         // Built-ins omit planAxes: the axis tables in compositionPlan /
-        // reactSupport already describe them, and recording all 43 would
+        // reactSupport already describe them, and recording all of them would
         // bloat the manifest past its snapshot budget for no new fact.
         planAxes: COMPONENT_MAP[comp.id]
           ? undefined

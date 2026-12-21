@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { compileTokensToCss } from '@/src/tokenCompiler';
+import { isUnifiedTokensDocument } from '@/lib/tokens';
+import { blockedDestinations } from '@/lib/services/destinationShape';
 
 export async function GET() {
   const cwd = process.cwd();
@@ -82,40 +84,45 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Empty payload' }, { status: 400 });
     }
     const body = JSON.parse(rawText);
-    const newTokens = body.tokens;
+    const newTokens: unknown = body?.tokens;
 
-    if (!newTokens || typeof newTokens !== 'object') {
-      return NextResponse.json({ error: 'Invalid tokens payload' }, { status: 400 });
+    // Validate + compile BEFORE writing (same contract as the local
+    // studio POST /api/tokens): an array or shape-wrong payload used to
+    // wipe tokens/tokens.json behind a success response, and a compile
+    // or CSS-write failure was swallowed while the response still
+    // claimed a recompile.
+    if (!isUnifiedTokensDocument(newTokens)) {
+      return NextResponse.json({
+        error: 'Invalid tokens document: expected the unified tokens shape (palette.color/spacing/radius, theme.semantic/presets, components). tokens/tokens.json was not changed.',
+      }, { status: 400 });
+    }
+    const compiledCss = compileTokensToCss(newTokens);
+    const customCss = typeof body.css === 'string' ? body.css : '';
+    const combinedCss = customCss ? `${customCss}\n\n${compiledCss}` : compiledCss;
+
+    // Check destination shapes before the first write so a directory at
+    // css/atom-ui.css cannot leave the SSOT changed behind an error.
+    const blocked = blockedDestinations(cwd, ['tokens/tokens.json', 'css/atom-ui.css']);
+    if (blocked.length > 0) {
+      return NextResponse.json({
+        error: `Cannot save tokens: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`,
+      }, { status: 400 });
     }
 
-    // 1. Save unified SSOT tokens/tokens.json
-    const tokensDir = path.dirname(tokensJsonPath);
-    if (!fs.existsSync(tokensDir)) {
-      fs.mkdirSync(tokensDir, { recursive: true });
-    }
-
-    const formattedJson = `${JSON.stringify(newTokens, null, 2)}\n`;
-    fs.writeFileSync(tokensJsonPath, formattedJson, 'utf-8');
-
-    // 2. Auto-compile into css/atom-ui.css
-    try {
-      const compiledCss = compileTokensToCss(newTokens);
-      const customCss = typeof body.css === 'string' ? body.css : '';
-      let combinedCss = customCss ? `${customCss}\n\n${compiledCss}` : compiledCss;
-
-      // Read existing css/atom-ui.css to preserve semantic UI classes
-      let fullCss = combinedCss;
-      if (fs.existsSync(cssPath)) {
-        const existingCss = fs.readFileSync(cssPath, 'utf-8');
-        const splitIndex = existingCss.indexOf('/* === Universal Component Classes === */');
-        if (splitIndex !== -1) {
-          fullCss = combinedCss + '\n' + existingCss.slice(splitIndex);
-        }
+    // Read existing css/atom-ui.css to preserve semantic UI classes
+    let fullCss = combinedCss;
+    if (fs.existsSync(cssPath)) {
+      const existingCss = fs.readFileSync(cssPath, 'utf-8');
+      const splitIndex = existingCss.indexOf('/* === Universal Component Classes === */');
+      if (splitIndex !== -1) {
+        fullCss = combinedCss + '\n' + existingCss.slice(splitIndex);
       }
-      fs.writeFileSync(cssPath, fullCss, 'utf-8');
-    } catch (compileErr) {
-      console.warn('Auto compile CSS warning:', compileErr);
     }
+
+    fs.mkdirSync(path.dirname(tokensJsonPath), { recursive: true });
+    fs.mkdirSync(path.dirname(cssPath), { recursive: true });
+    fs.writeFileSync(tokensJsonPath, `${JSON.stringify(newTokens, null, 2)}\n`, 'utf-8');
+    fs.writeFileSync(cssPath, fullCss, 'utf-8');
 
     return NextResponse.json({
       success: true,

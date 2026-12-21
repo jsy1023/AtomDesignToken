@@ -40,6 +40,8 @@ export interface CommandPaletteProps extends DataAttrs {
   closeOnBackdrop?: boolean;
   /** Escape closes. Default true. */
   closeOnEscape?: boolean;
+  /** Dialog accessible name. Defaults to the locale command-palette string. */
+  'aria-label'?: string;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
   className?: string;
@@ -57,6 +59,7 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
   loadingText,
   closeOnBackdrop = true,
   closeOnEscape = true,
+  'aria-label': ariaLabel,
   locale,
   className = '',
   ...rest
@@ -170,7 +173,7 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={atomLabels(locale).commandPalette}
+        aria-label={ariaLabel ?? atomLabels(locale).commandPalette}
         data-component="command-palette"
         className={`atom-command-palette ${className}`}
         onClick={(e) => e.stopPropagation()}

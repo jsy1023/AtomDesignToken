@@ -4,9 +4,12 @@ import type { AtomComponentSubmissionSpec, StudioRegistry } from '../lib/data/st
 import { INITIAL_STUDIO_THEMES, type StudioTheme } from '../lib/data/themeData';
 import {
   loadProjectRegistry,
+  REGISTRY_SAVE_DESTINATIONS,
   saveProjectRegistry,
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
+import { blockedDestinations } from '../lib/services/destinationShape';
+import { BLOCK_MAP } from '../lib/services/componentDeps';
 import { toKebabCase } from '../lib/services/componentScaffold';
 import { TOKEN_REPLACEMENTS } from './refactorEngine';
 
@@ -42,6 +45,8 @@ export interface DetectedComponentCandidate {
 export interface ProjectAnalysisReport {
   projectRoot: string;
   scannedFiles: number;
+  /** Entries that could not be scanned (broken symlink, unreadable). */
+  scanErrors: string[];
   suggestedBrandColor: string;
   /** False when suggestedBrandColor is the built-in fallback, not extracted. */
   brandColorDetected: boolean;
@@ -102,29 +107,99 @@ const NEUTRAL_HEX = new Set([
   '#666666',
 ]);
 
-function collectSourceFiles(rootDir: string): string[] {
+const INSTALLED_BLOCK_FILES = new Set(Object.values(BLOCK_MAP).map((block) => block.file));
+
+function isInstalledBlockFile(relFile: string): boolean {
+  const marker = 'components/blocks/';
+  const at = relFile.indexOf(marker);
+  if (at < 0) return false;
+  return INSTALLED_BLOCK_FILES.has(relFile.slice(at + marker.length));
+}
+
+// Already-installed atom assets are registered SSOT, not existing-project
+// evidence. `classifyPath` is relative to the project root (cwd), not to
+// the scanned subfolder: scanning targetPath "components" used to make
+// installed ui/blocks look like user code again (raw-pattern candidates
+// whose empty specs overwrote the registered ones) and hid custom
+// components whose subfolder-relative path lost the components/ segment.
+function isInstalledAssetFile(classifyPath: string): boolean {
+  return (
+    classifyPath.includes('components/ui/') ||
+    isInstalledBlockFile(classifyPath) ||
+    classifyPath === 'css/atom-ui.css' ||
+    classifyPath.endsWith('/css/atom-ui.css') ||
+    classifyPath === 'tokens/tokens.json' ||
+    classifyPath.endsWith('/tokens/tokens.json')
+  );
+}
+
+function collectSourceFiles(rootDir: string): { files: string[]; errors: string[] } {
   const results: string[] = [];
+  const errors: string[] = [];
   const candidateRoots = ['src', 'app', 'components', 'pages', 'styles']
     .map((d) => path.join(rootDir, d))
-    .filter((d) => fs.existsSync(d) && fs.statSync(d).isDirectory());
+    .filter((d) => {
+      try {
+        return fs.statSync(d).isDirectory();
+      } catch {
+        return false;
+      }
+    });
 
   const scanTargets = candidateRoots.length > 0 ? candidateRoots : [rootDir];
+  // Real paths already entered/collected: a symlinked shared library is
+  // real source and must be scanned, but a cycle link (src/loop -> src)
+  // or the same file linked twice must not recurse or double-count.
+  const visitedDirs = new Set<string>();
+  const seenFiles = new Set<string>();
+  const scanError = (at: string, err: unknown) => {
+    const rel = path.relative(rootDir, at) || at;
+    errors.push(`${rel}: ${err instanceof Error ? err.message : String(err)}`);
+  };
 
   function walk(dir: string) {
+    let realDir: string;
+    try {
+      realDir = fs.realpathSync(dir);
+    } catch (err) {
+      scanError(dir, err);
+      return;
+    }
+    if (visitedDirs.has(realDir)) return;
+    visitedDirs.add(realDir);
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (err) {
+      scanError(dir, err);
       return;
     }
     for (const entry of entries) {
       if (IGNORE_DIRS.has(entry.name)) continue;
       const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
+      // Dirent type checks are false for symlinks, so resolve through
+      // statSync: a linked component file/dir is scanned like a real one,
+      // and a broken link is reported instead of silently skipped.
+      let stats: fs.Stats;
+      try {
+        stats = fs.statSync(fullPath);
+      } catch (err) {
+        if (entry.isSymbolicLink()) scanError(fullPath, err);
+        continue;
+      }
+      if (stats.isDirectory()) {
         walk(fullPath);
-      } else if (entry.isFile() && SOURCE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+      } else if (stats.isFile() && SOURCE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
         const rel = path.relative(rootDir, fullPath).split(path.sep).join('/');
         if (rel === 'css/atom-ui.css' || rel === 'tokens/tokens.json') continue;
+        let realFile = fullPath;
+        try {
+          realFile = fs.realpathSync(fullPath);
+        } catch {
+          // statSync already succeeded; keep the link path as identity.
+        }
+        if (seenFiles.has(realFile)) continue;
+        seenFiles.add(realFile);
         results.push(fullPath);
       }
     }
@@ -133,7 +208,7 @@ function collectSourceFiles(rootDir: string): string[] {
   for (const target of scanTargets) {
     walk(target);
   }
-  return results;
+  return { files: results, errors };
 }
 
 function inferCategory(id: string): 'Form' | 'Layout' | 'Feedback' | 'Navigation' | 'Data' {
@@ -360,6 +435,7 @@ export function analyzeProject(
 
   let scanRoot = cwd;
   let diskFiles: string[] = [];
+  let scanErrors: string[] = [];
 
   if (!virtualFiles) {
     if (options.targetPath && options.targetPath.trim()) {
@@ -373,21 +449,27 @@ export function analyzeProject(
         diskFiles = [resolved];
       } else if (stat.isDirectory()) {
         scanRoot = resolved;
-        diskFiles = collectSourceFiles(resolved);
+        ({ files: diskFiles, errors: scanErrors } = collectSourceFiles(resolved));
       } else {
         throw new Error(`Unsupported target path type: ${options.targetPath}`);
       }
     } else {
-      diskFiles = collectSourceFiles(cwd);
+      ({ files: diskFiles, errors: scanErrors } = collectSourceFiles(cwd));
     }
   }
 
-  const fileEntries: Array<{ relFile: string; content: string; isVirtual: boolean }> = [];
+  const fileEntries: Array<{
+    relFile: string;
+    classifyPath: string;
+    content: string;
+    isVirtual: boolean;
+  }> = [];
   if (virtualFiles) {
     for (const vf of virtualFiles) {
       const cleanName = (vf.name || 'Component.tsx').replace(/\\/g, '/').replace(/^\/+/, '');
       fileEntries.push({
         relFile: cleanName,
+        classifyPath: cleanName,
         content: vf.content || '',
         isVirtual: true,
       });
@@ -395,9 +477,14 @@ export function analyzeProject(
   } else {
     for (const absFile of diskFiles) {
       const relFile = path.relative(scanRoot, absFile).split(path.sep).join('/');
+      // Classification (installed-asset exclusion, components/ detection)
+      // uses the project-root-relative path so a subfolder targetPath
+      // classifies the same files the same way a root scan does. The
+      // reported relFile stays scan-root-relative for import resolution.
+      const classifyPath = path.relative(cwd, absFile).split(path.sep).join('/');
       try {
         const content = fs.readFileSync(absFile, 'utf-8');
-        fileEntries.push({ relFile, content, isVirtual: false });
+        fileEntries.push({ relFile, classifyPath, content, isVirtual: false });
       } catch {
         continue;
       }
@@ -475,7 +562,22 @@ export function analyzeProject(
   const seenCandidateIds = new Set<string>();
   const isSingleFileTarget = !virtualFiles && diskFiles.length === 1;
 
-  for (const { relFile, content, isVirtual } of fileEntries) {
+  for (const { relFile, classifyPath, content, isVirtual } of fileEntries) {
+    // Already-installed atom components render raw elements internally by
+    // design; they are registered SSOT assets, not existing-project
+    // evidence. Scanning them turned Button/Input into import candidates
+    // whose empty extracted specs overwrote the rich registered ones, and
+    // their internal colors counted as brand evidence. Installed blocks
+    // (components/blocks/<Registered>Block.tsx, copied by `add`) are the
+    // same: they became existing-component candidates that --import
+    // scaffolded into components/ui, and the raw <button> sample inside
+    // FileExplorerBlock overwrote the registered Button spec again. A
+    // block file the user wrote themselves is still analyzed. Explicit
+    // uploads and single-file targets are still analyzed as requested.
+    if (!isVirtual && !isSingleFileTarget && isInstalledAssetFile(classifyPath)) {
+      continue;
+    }
+
     // 1. Extract HEX colors
     const hexMatches = content.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
     for (const rawHex of hexMatches) {
@@ -509,10 +611,10 @@ export function analyzeProject(
 
     // 4. Detect existing TSX/JSX components (outside components/ui/, or any uploaded/single-target component)
     const isComponentExt = relFile.endsWith('.tsx') || relFile.endsWith('.jsx');
-    const isOutsideAtomUi = !relFile.includes('components/ui/');
+    const isOutsideAtomUi = !classifyPath.includes('components/ui/');
     const isInComponentsDir =
-      relFile.startsWith('components/') ||
-      relFile.includes('/components/') ||
+      classifyPath.startsWith('components/') ||
+      classifyPath.includes('/components/') ||
       isVirtual ||
       isSingleFileTarget;
 
@@ -634,6 +736,7 @@ export function analyzeProject(
   return {
     projectRoot: virtualFiles ? '(uploaded-snippets)' : scanRoot,
     scannedFiles: fileEntries.length,
+    scanErrors,
     suggestedBrandColor,
     brandColorDetected: Boolean(brandCandidate),
     extractedColors,
@@ -688,6 +791,21 @@ export function importAnalyzedProject(
   const tokenizedSnippets: TokenizedSnippetResult[] = [];
   const errors: string[] = [];
   const filesWritten = new Set<string>();
+
+  // Destination shape before any write (spec scaffolds, source
+  // tokenization, brand save): a blocked save destination used to
+  // surface only after earlier files were already changed.
+  const willSave =
+    (options.registerToStudio !== false && (options.specs?.length ?? 0) > 0) ||
+    Boolean(options.brandColor);
+  if (willSave) {
+    const blocked = blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS);
+    if (blocked.length > 0) {
+      throw new Error(
+        `Cannot import: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`
+      );
+    }
+  }
 
   // 1. Register selected component specs into Studio SSOT
   if (options.registerToStudio !== false) {

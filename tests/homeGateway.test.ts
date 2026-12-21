@@ -29,7 +29,7 @@ describe('Sprint 2 homepage — The Living Spec Sheet', () => {
     expect(page).toContain('Object.keys(BLOCK_MAP).length');
     expect(page).toContain('RECIPES.length');
     // no hardcoded counts/version in the homepage surface
-    expect(home).not.toMatch(/\b(43|82|84|147|156)\b/);
+    expect(home).not.toMatch(/\b(43|46|47|48|82|84|147|156)\b/);
     expect(home).not.toContain('0.24');
     expect(home).not.toContain('0.25');
   });

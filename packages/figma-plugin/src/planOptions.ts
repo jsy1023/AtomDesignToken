@@ -407,3 +407,55 @@ export function isPlanDateString(value: unknown): value is string {
   const date = new Date(y, m - 1, d);
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 }
+
+// Footer link-column spelling: groups separated by ";", each group is
+// "제목:라벨=href,라벨=href" — "제품:기능=/features,가격=/pricing;
+// 회사:소개=/about". Plan props are scalars only, so the React
+// `columns: {title,links[]}[]` prop is written as one string; without
+// it a plan footer could never carry its link columns. Shared by plan
+// validation and code generation so both accept exactly one format.
+export interface PlanFooterLink {
+  label: string;
+  href: string;
+}
+
+export interface PlanFooterColumn {
+  title: string;
+  links: PlanFooterLink[];
+}
+
+export const PLAN_FOOTER_COLUMNS_EXAMPLE = '제품:기능=/features,가격=/pricing; 회사:소개=/about,채용=/careers';
+
+export function parsePlanFooterColumns(
+  value: unknown,
+): { columns: PlanFooterColumn[]; error: null } | { columns: null; error: string } {
+  if (typeof value !== 'string' || !value.trim()) {
+    return { columns: null, error: `columns must be a non-empty string like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
+  }
+  const columns: PlanFooterColumn[] = [];
+  for (const group of value.split(';')) {
+    const trimmed = group.trim();
+    if (!trimmed) {
+      return { columns: null, error: `columns has an empty group in "${value}"; separate groups with ";" like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
+    }
+    const colon = trimmed.indexOf(':');
+    const title = (colon === -1 ? '' : trimmed.slice(0, colon)).trim();
+    const rest = colon === -1 ? '' : trimmed.slice(colon + 1).trim();
+    if (!title || !rest) {
+      return { columns: null, error: `columns group "${trimmed}" needs a title and links, like "제품:기능=/features"` };
+    }
+    const links: PlanFooterLink[] = [];
+    for (const entry of rest.split(',')) {
+      const link = entry.trim();
+      const eq = link.indexOf('=');
+      const label = (eq === -1 ? '' : link.slice(0, eq)).trim();
+      const href = (eq === -1 ? '' : link.slice(eq + 1)).trim();
+      if (!label || !href || /\s/.test(href)) {
+        return { columns: null, error: `columns link "${link}" needs both sides of "=", like "기능=/features"` };
+      }
+      links.push({ label, href });
+    }
+    columns.push({ title, links });
+  }
+  return { columns, error: null };
+}

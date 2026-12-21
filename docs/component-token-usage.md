@@ -7,7 +7,7 @@ SSOT value, and where it is used (`variant · property` binding sites
 from the manifest). The same data is served by the local studio at
 `GET /api/studio/component-tokens` and shown in the component detail.
 
-Registered components: **43** · bindings: **546**
+Registered components: **52** · bindings: **558**
 
 ## `accordion` Accordion (아코디언 접기)
 
@@ -35,10 +35,11 @@ Source: `components/ui/Accordion.tsx` · tokens: **17** · bindings: **3**
 
 ## `alert` Alert (알림 콜아웃)
 
-Source: `components/ui/Alert.tsx` · tokens: **34** · bindings: **30**
+Source: `components/ui/Alert.tsx` · tokens: **35** · bindings: **30**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | `destructive · iconColor` |
 | `--atom-color-danger-subtle` | `#fff1f2` | — (tokenRefs only, no binding site) |
@@ -128,7 +129,7 @@ Source: `components/ui/Badge.tsx` · tokens: **22** · bindings: **42**
 
 ## `bottom-nav` BottomNav (모바일 하단 내비게이션)
 
-Source: `components/ui/BottomNav.tsx` · tokens: **23** · bindings: **24**
+Source: `components/ui/BottomNav.tsx` · tokens: **24** · bindings: **24**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -137,6 +138,7 @@ Source: `components/ui/BottomNav.tsx` · tokens: **23** · bindings: **24**
 | `--atom-color-danger` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `pills · activeBackground`, `segmented · activeBackground`, `tabs · activeText` |
 | `--atom-container-md` | `768px` | — (tokenRefs only, no binding site) |
+| `--atom-font-weight-regular` | `400` | — (tokenRefs only, no binding site) |
 | `--atom-font-weight-semibold` | `600` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-200` | `#e2e8f0` | `default · activeBackground` |
 | `--atom-palette-gray-600` | `#475569` | `default · textColor`, `pills · textColor`, `segmented · textColor`, `tabs · textColor` |
@@ -470,6 +472,119 @@ Source: `components/ui/DropdownMenu.tsx` · tokens: **14** · bindings: **1**
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 
+## `eyebrow` Eyebrow (아이브로우 라벨)
+
+Source: `components/ui/Typography.tsx` · tokens: **19** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-font-weight-bold` | `700` | — (tokenRefs only, no binding site) |
+| `--atom-font-weight-semibold` | `600` | — (tokenRefs only, no binding site) |
+| `--atom-measure-base` | `65ch` | — (tokenRefs only, no binding site) |
+| `--atom-measure-narrow` | `45ch` | — (tokenRefs only, no binding site) |
+| `--atom-measure-wide` | `75ch` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-700` | `#334155` | `default · textColor` |
+| `--atom-palette-gray-900` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-typography-base` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-lg` | `clamp(3rem, 2rem + 5vw, 4.5rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-md` | `clamp(2.5rem, 1.75rem + 3.75vw, 3.75rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-sm` | `clamp(2rem, 1.5rem + 2.5vw, 2.75rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-lg` | `18px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-xl` | `20px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
+
+## `footer` Footer (사이트 푸터)
+
+Source: `components/ui/Footer.tsx` · tokens: **17** · bindings: **2**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
+| `--atom-font-weight-bold` | `700` | — (tokenRefs only, no binding site) |
+| `--atom-font-weight-semibold` | `600` | — (tokenRefs only, no binding site) |
+| `--atom-measure-narrow` | `45ch` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · borderColor` |
+| `--atom-palette-gray-900` | `#0f172a` | `default · textColor` |
+| `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
+| `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
+| `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-sm` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-typography-lg` | `18px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
+
+## `grid` Grid (반응형 그리드)
+
+Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
+| `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
+| `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
+| `--atom-font-sans` | `'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif` | — (tokenRefs only, no binding site) |
+| `--atom-layout-gap` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-200` | `#bfdbfe` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-50` | `#eff6ff` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · gap` |
+| `--atom-palette-gray-300` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-50` | `#f8fafc` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-800` | `#1e293b` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-900` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-radius-lg` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-md` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-sm` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-12` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
+| `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
+| `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-md` | `80px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-sm` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+
+## `heading` Heading (헤딩)
+
+Source: `components/ui/Typography.tsx` · tokens: **19** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-font-weight-bold` | `700` | — (tokenRefs only, no binding site) |
+| `--atom-font-weight-semibold` | `600` | — (tokenRefs only, no binding site) |
+| `--atom-measure-base` | `65ch` | — (tokenRefs only, no binding site) |
+| `--atom-measure-narrow` | `45ch` | — (tokenRefs only, no binding site) |
+| `--atom-measure-wide` | `75ch` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-700` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-900` | `#0f172a` | `default · textColor` |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-typography-base` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-lg` | `clamp(3rem, 2rem + 5vw, 4.5rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-md` | `clamp(2.5rem, 1.75rem + 3.75vw, 3.75rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-sm` | `clamp(2rem, 1.5rem + 2.5vw, 2.75rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-lg` | `18px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-xl` | `20px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
+
 ## `input` Input (입력 필드)
 
 Source: `components/ui/Input.tsx` · tokens: **28** · bindings: **14**
@@ -507,10 +622,11 @@ Source: `components/ui/Input.tsx` · tokens: **28** · bindings: **14**
 
 ## `layout` Layout & Stack (레이아웃 & 스택)
 
-Source: `components/ui/Layout.tsx` · tokens: **26** · bindings: **18**
+Source: `components/ui/Layout.tsx` · tokens: **31** · bindings: **18**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
@@ -536,7 +652,25 @@ Source: `components/ui/Layout.tsx` · tokens: **26** · bindings: **18**
 | `--atom-space-4` | `16px` | `balanced · gap`, `balanced · padding` |
 | `--atom-space-6` | `24px` | `spacious · gap`, `spacious · padding` |
 | `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-md` | `80px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-sm` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+
+## `media` Media (미디어 프레임)
+
+Source: `components/ui/Media.tsx` · tokens: **7** · bindings: **2**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-100` | `#f1f5f9` | `default · background` |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · borderColor` |
+| `--atom-radius-lg` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 
 ## `modal` Modal (모달 다이얼로그)
 
@@ -756,6 +890,43 @@ Source: `components/ui/Rating.tsx` · tokens: **15** · bindings: **1**
 | `--atom-typography-xl` | `20px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
 
+## `section` Section (홈페이지 섹션)
+
+Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **2**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
+| `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
+| `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
+| `--atom-font-sans` | `'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif` | — (tokenRefs only, no binding site) |
+| `--atom-layout-gap` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-200` | `#bfdbfe` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-50` | `#eff6ff` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · borderColor` |
+| `--atom-palette-gray-300` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-50` | `#f8fafc` | `default · background` |
+| `--atom-palette-gray-800` | `#1e293b` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-900` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-radius-lg` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-md` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-sm` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-12` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
+| `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
+| `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-md` | `80px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-sm` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+
 ## `select` Select (선택 상자)
 
 Source: `components/ui/Select.tsx` · tokens: **24** · bindings: **5**
@@ -904,6 +1075,80 @@ Source: `components/ui/Slider.tsx` · tokens: **11** · bindings: **4**
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
 
+## `split` Split (비대칭 분할)
+
+Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
+| `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
+| `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
+| `--atom-font-sans` | `'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif` | — (tokenRefs only, no binding site) |
+| `--atom-layout-gap` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-200` | `#bfdbfe` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-50` | `#eff6ff` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · gap` |
+| `--atom-palette-gray-300` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-50` | `#f8fafc` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-800` | `#1e293b` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-900` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-radius-lg` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-md` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-sm` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-12` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
+| `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
+| `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-md` | `80px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-sm` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+
+## `stack` Stack (스택 레이아웃)
+
+Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
+| `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
+| `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
+| `--atom-font-sans` | `'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif` | — (tokenRefs only, no binding site) |
+| `--atom-layout-gap` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-200` | `#bfdbfe` | — (tokenRefs only, no binding site) |
+| `--atom-palette-blue-50` | `#eff6ff` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-200` | `#e2e8f0` | `default · gap` |
+| `--atom-palette-gray-300` | `#cbd5e1` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-50` | `#f8fafc` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-800` | `#1e293b` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-900` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-radius-lg` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-md` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-radius-sm` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
+| `--atom-space-12` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
+| `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
+| `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-md` | `80px` | — (tokenRefs only, no binding site) |
+| `--atom-space-section-sm` | `48px` | — (tokenRefs only, no binding site) |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+
 ## `stepper` Stepper (단계 표시)
 
 Source: `components/ui/Stepper.tsx` · tokens: **14** · bindings: **1**
@@ -1002,6 +1247,32 @@ Source: `components/ui/Tabs.tsx` · tokens: **21** · bindings: **8**
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
+
+## `text` Text (본문 텍스트)
+
+Source: `components/ui/Typography.tsx` · tokens: **19** · bindings: **1**
+
+| Token | Value | Where used (variant · property) |
+|---|---|---|
+| `--atom-font-weight-bold` | `700` | — (tokenRefs only, no binding site) |
+| `--atom-font-weight-semibold` | `600` | — (tokenRefs only, no binding site) |
+| `--atom-measure-base` | `65ch` | — (tokenRefs only, no binding site) |
+| `--atom-measure-narrow` | `45ch` | — (tokenRefs only, no binding site) |
+| `--atom-measure-wide` | `75ch` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-700` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-palette-gray-900` | `#0f172a` | `default · textColor` |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-typography-base` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-lg` | `clamp(3rem, 2rem + 5vw, 4.5rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-md` | `clamp(2.5rem, 1.75rem + 3.75vw, 3.75rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-display-sm` | `clamp(2rem, 1.5rem + 2.5vw, 2.75rem)` | — (tokenRefs only, no binding site) |
+| `--atom-typography-lg` | `18px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-xl` | `20px` | — (tokenRefs only, no binding site) |
+| `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
 
 ## `textarea` Textarea (다중행 입력)
 

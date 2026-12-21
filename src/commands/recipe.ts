@@ -13,7 +13,8 @@ export function handleRecipe() {
   const force = args.includes('--force') || args.includes('--overwrite');
   const cwd = process.cwd();
   // Detail/list work before init too: fall back to the packaged manifest.
-  const manifest = readAtomManifest(cwd) ?? readAtomManifest(PKG_ROOT);
+  const packagedManifest = readAtomManifest(PKG_ROOT);
+  const manifest = readAtomManifest(cwd) ?? packagedManifest;
   if (!manifest) {
     console.error('\n❌ manifest를 읽을 수 없습니다. 먼저 실행하세요: npx atomsystem init\n');
     process.exitCode = 2;
@@ -21,7 +22,7 @@ export function handleRecipe() {
   }
   if (!input) {
     if (asJson) {
-      console.log(JSON.stringify(RECIPES.map((r) => ({ ...r, components: recipeComponents(r, manifest), template: recipeTemplatePath(r) })), null, 2));
+      console.log(JSON.stringify(RECIPES.map((r) => ({ ...r, components: recipeComponents(r, manifest, packagedManifest), template: recipeTemplatePath(r) })), null, 2));
     } else formatRecipeListLines().forEach((l) => console.log(l));
     return;
   }
@@ -33,10 +34,10 @@ export function handleRecipe() {
     process.exitCode = 2;
     return;
   }
-  const components = recipeComponents(recipe, manifest);
+  const components = recipeComponents(recipe, manifest, packagedManifest);
   if (!apply) {
     if (asJson) console.log(JSON.stringify({ ...recipe, components, template: recipeTemplatePath(recipe) }, null, 2));
-    else formatRecipeDetailLines(recipe, manifest).forEach((l) => console.log(l));
+    else formatRecipeDetailLines(recipe, manifest, packagedManifest).forEach((l) => console.log(l));
     return;
   }
   if (!readAtomManifest(cwd)) {

@@ -2,18 +2,21 @@ import fs from 'fs';
 import path from 'path';
 import { AI_INSTRUCTION_TARGETS, aiInstructionsStatus, refreshAiInstructions, renderAiInstructions, upsertAiInstructions } from './aiInstructions';
 import { checkManifestDrift, readAtomManifest, writeAtomManifest } from './atomManifest';
-import { COMPONENT_DEPS, COMPONENT_MAP, siblingComponentImports, supportModuleImports } from './componentDeps';
+import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, blockComponentImports, siblingComponentImports, supportModuleImports } from './componentDeps';
 import { loadProjectRegistry } from './studioRegistryServer';
 import { auditTokenContrast } from './tokenContrast';
 import { isUnifiedTokensDocument } from '../tokens';
+import { hasAtomCssImport } from './cssImportLink';
+import { evaluateAtomsystemMcpEntry } from './mcpConfigEntry';
+import { declaredPackages, externalPackageImports, packageResolves } from './externalPackages';
 
 /**
  * `atomsystem doctor [--fix] [--json] [--cwd=<path>]` self-diagnosis.
  *
  * Six checks over the installed project (not the package): SSOT/CSS
  * presence and global-CSS link, tsconfig `@/*` alias, manifest + AI
- * instruction drift, `.mcp.json` wiring, installed-component dependency
- * completeness, and WCAG AA token contrast. Read-only by default;
+ * instruction drift, `.mcp.json` wiring, installed component/block
+ * dependency completeness, and WCAG AA token contrast. Read-only by default;
  * `--fix` applies only the safe, mechanical repairs (copy missing
  * SSOT/CSS from the package, link global CSS, add the alias, regenerate
  * manifest/instructions, merge `.mcp.json`, install missing dependency
@@ -152,7 +155,10 @@ function checkTokensCss(cwd: string): DoctorCheck {
     unfixableCount += 1;
   } else if (cssText === null) problems.push('css/atom-ui.css 없음');
   const globalCss = GLOBAL_CSS_CANDIDATES.filter((rel) => shapeOf(cwd, rel) === 'file');
-  const linked = globalCss.filter((rel) => (readText(cwd, rel) ?? '').includes('atom-ui.css'));
+  // A commented-out import or a comment mentioning atom-ui.css is not a
+  // link; only a real @import resolving to css/atom-ui.css (or the
+  // package entry) counts.
+  const linked = globalCss.filter((rel) => hasAtomCssImport(readText(cwd, rel) ?? '', rel));
   if (cssText !== null && globalCss.length > 0 && linked.length === 0) {
     problems.push(`전역 CSS(${globalCss.join(', ')})에 atom-ui.css import 없음`);
   }
@@ -179,6 +185,107 @@ function checkTokensCss(cwd: string): DoctorCheck {
     id: 'tokens-css', label: '토큰 SSOT · CSS 링크', status: 'pass', fixable: false,
     detail: `tokens/tokens.json · css/atom-ui.css · ${linked.join(', ')} 링크됨`,
   };
+}
+
+interface EffectiveTsconfig {
+  paths?: Record<string, unknown>;
+  /** Directory of the config that declared `paths` (entries resolve from it). */
+  pathsDir: string;
+  /** Display name of that config, relative to the project root. */
+  pathsSource: string;
+  baseUrl?: string;
+  /** Directory of the config that declared `baseUrl`. */
+  baseUrlDir: string;
+}
+
+function resolveExtendsTarget(spec: string, fromDir: string): string | null {
+  const candidates: string[] = [];
+  if (spec.startsWith('./') || spec.startsWith('../') || path.isAbsolute(spec)) {
+    const abs = path.resolve(fromDir, spec);
+    candidates.push(abs);
+    if (!abs.endsWith('.json')) candidates.push(`${abs}.json`);
+  } else {
+    // Package extends (`@acme/tsconfig/base.json`, `@acme/tsconfig`):
+    // TS resolves it through node_modules from the declaring config upward.
+    for (let dir = fromDir; ; dir = path.dirname(dir)) {
+      const abs = path.join(dir, 'node_modules', spec);
+      candidates.push(abs);
+      if (!abs.endsWith('.json')) candidates.push(`${abs}.json`, path.join(abs, 'tsconfig.json'));
+      if (path.dirname(dir) === dir) break;
+    }
+  }
+  for (const candidate of candidates) {
+    try {
+      if (fs.statSync(candidate).isFile()) return candidate;
+    } catch { /* keep looking */ }
+  }
+  return null;
+}
+
+/**
+ * Merge `compilerOptions.paths`/`baseUrl` across the `extends` chain the
+ * way TS does: bases apply in order (later array entries win), the local
+ * config wins overall, and `paths` is replaced wholesale, never merged.
+ * Each value remembers which config declared it, because relative entries
+ * resolve from that config's directory — a base in config/ or in
+ * node_modules points somewhere else than the project root. A missing,
+ * unparseable, shape-wrong, or cyclic base is an error, not a guess:
+ * TS itself cannot load such a project.
+ */
+function loadEffectiveTsconfig(
+  cwd: string,
+  absConfig: string,
+  parsed: Record<string, unknown>,
+  visited: Set<string>,
+): EffectiveTsconfig | { error: string } {
+  const key = fs.existsSync(absConfig) ? fs.realpathSync(absConfig) : absConfig;
+  if (visited.has(key)) {
+    return { error: `tsconfig extends 순환 (${path.relative(cwd, absConfig)})` };
+  }
+  if (visited.size >= 16) return { error: 'tsconfig extends 체인이 너무 깊음' };
+  visited.add(key);
+  const dir = path.dirname(absConfig);
+  const eff: EffectiveTsconfig = { pathsDir: dir, pathsSource: path.relative(cwd, absConfig), baseUrlDir: dir };
+
+  const ext = parsed.extends;
+  if (ext !== undefined && typeof ext !== 'string'
+    && !(Array.isArray(ext) && ext.every((e) => typeof e === 'string'))) {
+    return { error: `${path.relative(cwd, absConfig)}의 extends 모양이 틀림 (문자열 또는 문자열 배열이어야 함)` };
+  }
+  for (const spec of ext === undefined ? [] : [ext].flat()) {
+    const target = resolveExtendsTarget(spec, dir);
+    if (target === null) {
+      return { error: `tsconfig extends 대상을 찾을 수 없음: ${spec} (${path.relative(cwd, absConfig)}에서 선언)` };
+    }
+    let baseParsed: unknown;
+    try {
+      baseParsed = parseJsonc(fs.readFileSync(target, 'utf-8'));
+    } catch {
+      return { error: `tsconfig extends 대상 파싱 실패: ${path.relative(cwd, target)}` };
+    }
+    const baseOptions = isPlainObject(baseParsed) ? baseParsed.compilerOptions : undefined;
+    const basePaths = isPlainObject(baseOptions) ? baseOptions.paths : undefined;
+    if (!isPlainObject(baseParsed)
+      || (baseOptions !== undefined && !isPlainObject(baseOptions))
+      || (basePaths !== undefined && !isPlainObject(basePaths))) {
+      return { error: `tsconfig extends 대상 모양이 틀림: ${path.relative(cwd, target)}` };
+    }
+    const base = loadEffectiveTsconfig(cwd, target, baseParsed, visited);
+    if ('error' in base) return base;
+    Object.assign(eff, base);
+  }
+
+  const options = isPlainObject(parsed.compilerOptions) ? parsed.compilerOptions : undefined;
+  if (options && isPlainObject(options.paths)) {
+    eff.paths = options.paths;
+    eff.pathsDir = dir;
+    eff.pathsSource = path.relative(cwd, absConfig);
+  }
+  if (options && typeof options.baseUrl === 'string') {
+    eff.baseUrl = options.baseUrl;
+    eff.baseUrlDir = dir;
+  }
+  return eff;
 }
 
 function checkTsconfigAlias(cwd: string): DoctorCheck {
@@ -221,11 +328,56 @@ function checkTsconfigAlias(cwd: string): DoctorCheck {
       hint: 'tsconfig.json 모양을 고친 뒤 다시 점검',
     };
   }
-  const alias = paths?.['@/*'];
-  if (Array.isArray(alias) && alias.length > 0) {
+  // The alias may be inherited: monorepo and shared-preset projects put
+  // paths/baseUrl in an extended base config, so reading only the local
+  // file reported a working alias as missing (and --fix would have added
+  // a redundant local override) or a src-pointing inherited alias as
+  // fixable when overriding it repoints every @/ import.
+  const eff = loadEffectiveTsconfig(cwd, path.join(cwd, 'tsconfig.json'), parsed, new Set());
+  if ('error' in eff) {
     return {
-      id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'pass', fixable: false,
-      detail: `@/* -> ${alias.join(', ')}`,
+      id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'fail', fixable: false,
+      detail: eff.error,
+      hint: 'tsconfig extends 체인을 고친 뒤 다시 점검',
+    };
+  }
+  const alias = eff.paths?.['@/*'];
+  const inherited = eff.pathsSource !== 'tsconfig.json' ? ` (${eff.pathsSource}에서 상속)` : '';
+  if (Array.isArray(alias) && alias.length > 0) {
+    // Presence is not resolution: the common Next.js src-layout alias
+    // `@/* -> ./src/*` (or baseUrl ./src) sends @/components/ui to
+    // src/components/ui, but atomsystem installs components/ui at the
+    // project root, so every generated import fails while doctor said
+    // pass. Resolve each entry the way TS does (baseUrl, else the
+    // declaring config's directory) and require one to land on
+    // components/ui.
+    const baseDir = eff.baseUrl !== undefined
+      ? path.resolve(eff.baseUrlDir, eff.baseUrl)
+      : eff.pathsDir;
+    const installedUi = path.join(cwd, 'components', 'ui');
+    const resolved = alias.flatMap((entry) => {
+      if (typeof entry !== 'string' || !entry.includes('*')) return [];
+      const substituted = entry.replace('*', 'components/ui');
+      return [path.resolve(baseDir, substituted)];
+    });
+    if (resolved.includes(installedUi)) {
+      return {
+        id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'pass', fixable: false,
+        detail: `@/* -> ${alias.join(', ')}${inherited}`,
+      };
+    }
+    if (resolved.length > 0) {
+      const targets = resolved.map((abs) => path.relative(cwd, abs) || '.').join(', ');
+      return {
+        id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'warn', fixable: false,
+        detail: `@/* -> ${alias.join(', ')}${inherited} (@/components/ui가 ${targets}로 해소되지만 컴포넌트는 components/ui에 설치됨)`,
+        hint: 'tsconfig "@/*"를 ["./*"]로 바꾸거나 components/ui를 alias가 가리키는 위치로 이동 (다른 @/ import가 깨질 수 있어 --fix가 자동 변경하지 않음)',
+      };
+    }
+    return {
+      id: 'tsconfig-alias', label: 'tsconfig @/* alias', status: 'warn', fixable: true,
+      detail: 'compilerOptions.paths의 "@/*" 항목이 유효한 경로 패턴이 아님',
+      hint: 'npx atomsystem doctor --fix',
     };
   }
   return {
@@ -319,55 +471,163 @@ function checkMcpConfig(cwd: string): DoctorCheck {
     };
   }
   const entry = servers?.atomsystem as { command?: unknown; args?: unknown } | undefined;
-  const args = Array.isArray(entry?.args) ? entry.args.map(String) : [];
-  if (entry && typeof entry.command === 'string' && args.includes('mcp')) {
+  if (entry === undefined) {
+    return {
+      id: 'mcp-config', label: '.mcp.json MCP 설정', status: 'warn', fixable: true,
+      detail: '.mcp.json은 있지만 atomsystem 서버 항목이 없음',
+      hint: 'npx atomsystem mcp --write-config (기존 서버 보존 병합)',
+    };
+  }
+  // An entry that merely mentions `mcp` (echo, another package, a
+  // --cwd pin to another project) leaves the agent without this
+  // project's tools while looking registered.
+  const verdict = evaluateAtomsystemMcpEntry(entry, cwd);
+  if (verdict.ok) {
+    const args = Array.isArray(entry.args) ? entry.args.join(' ') : '';
     return {
       id: 'mcp-config', label: '.mcp.json MCP 설정', status: 'pass', fixable: false,
-      detail: `atomsystem 서버 등록됨 (${entry.command} ${args.join(' ')})`,
+      detail: `atomsystem 서버 등록됨 (${entry.command} ${args})`.trim(),
     };
   }
   return {
     id: 'mcp-config', label: '.mcp.json MCP 설정', status: 'warn', fixable: true,
-    detail: '.mcp.json은 있지만 atomsystem 서버 항목이 없거나 mcp 인자가 없음',
+    detail: `.mcp.json atomsystem 항목이 이 프로젝트 서버를 띄우지 않음: ${verdict.reason}`,
     hint: 'npx atomsystem mcp --write-config (기존 서버 보존 병합)',
   };
 }
 
-/** Installed component ids whose declared/imported deps are not on disk. */
-export function missingComponentDeps(cwd: string): { missing: Record<string, string[]>; installed: string[]; blocked: string[] } {
-  const uiDir = path.join(cwd, 'components', 'ui');
+/** True when the barrel re-exports `./<PascalName>` (commented lines do not count). */
+function barrelExports(barrel: string, pascalName: string): boolean {
+  const stripped = barrel.replace(
+    /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (m, str) => str ?? '',
+  );
+  const pattern = new RegExp(
+    `export\\s+(?:\\*|\\{[^}]*\\})\\s+from\\s+['"]\\./${pascalName}(?:\\.tsx?)?['"]`,
+  );
+  return pattern.test(stripped);
+}
+
+/**
+ * Installed component/block ids whose declared/imported deps are not on
+ * disk. Blocks live in components/blocks and import their components
+ * from the `../ui` barrel, so a deleted dep file — or a barrel that no
+ * longer re-exports it — breaks the block while every installed
+ * component still looks complete; doctor used to pass that project.
+ */
+export function missingComponentDeps(cwd: string): {
+  missing: Record<string, string[]>;
+  installed: string[];
+  installedBlocks: string[];
+  /** Block-imported component ids present on disk but not barrel-exported. */
+  barrelMissing: string[];
+  /** External packages installed sources import but the project neither
+   * declares in package.json nor resolves from node_modules, mapped to
+   * the installed component/block ids that import them. */
+  missingPackages: Record<string, string[]>;
+  blocked: string[];
+} {
   const installed: string[] = [];
+  const installedBlocks: string[] = [];
   const missing: Record<string, string[]> = {};
   const blocked: string[] = [];
-  const uiShape = shapeOf(cwd, 'components/ui');
-  if (uiShape === 'missing') return { missing, installed, blocked };
-  if (uiShape !== 'directory') {
-    blocked.push('components/ui가 디렉터리가 아님');
-    return { missing, installed, blocked };
-  }
-  const fileToId = new Map(Object.entries(COMPONENT_MAP).map(([id, file]) => [file, id]));
-  for (const file of fs.readdirSync(uiDir).sort()) {
-    const id = fileToId.get(file);
-    if (!id) continue;
-    if (shapeOf(cwd, `components/ui/${file}`) !== 'file') {
-      blocked.push(`components/ui/${file}가 일반 파일이 아님`);
-      continue;
+  const blockDeps = new Set<string>();
+  const packageOwners = new Map<string, Set<string>>();
+  const notePackages = (owner: string, source: string) => {
+    for (const pkg of externalPackageImports(source)) {
+      if (!packageOwners.has(pkg)) packageOwners.set(pkg, new Set());
+      packageOwners.get(pkg)!.add(owner);
     }
-    installed.push(id);
-    const source = fs.readFileSync(path.join(uiDir, file), 'utf-8');
-    const needed = new Set([...(COMPONENT_DEPS[id] ?? []), ...siblingComponentImports(source)]);
-    const absent = [...needed].filter((dep) => shapeOf(cwd, `components/ui/${COMPONENT_MAP[dep]}`) === 'missing');
-    const absentSupport = supportModuleImports(source)
-      .filter((mod) => shapeOf(cwd, `components/ui/${mod}`) === 'missing')
-      .map((mod) => mod.replace(/\.ts$/, ''));
-    const all = [...absent, ...absentSupport].sort();
-    if (all.length > 0) missing[id] = all;
+  };
+
+  const uiShape = shapeOf(cwd, 'components/ui');
+  if (uiShape !== 'missing' && uiShape !== 'directory') {
+    blocked.push('components/ui가 디렉터리가 아님');
+  } else if (uiShape === 'directory') {
+    const uiDir = path.join(cwd, 'components', 'ui');
+    const fileToId = new Map(Object.entries(COMPONENT_MAP).map(([id, file]) => [file, id]));
+    for (const file of fs.readdirSync(uiDir).sort()) {
+      const id = fileToId.get(file);
+      if (!id) continue;
+      if (shapeOf(cwd, `components/ui/${file}`) !== 'file') {
+        blocked.push(`components/ui/${file}가 일반 파일이 아님`);
+        continue;
+      }
+      installed.push(id);
+      const source = fs.readFileSync(path.join(uiDir, file), 'utf-8');
+      notePackages(id, source);
+      for (const mod of supportModuleImports(source)) {
+        const modSource = readText(cwd, `components/ui/${mod}`);
+        if (modSource !== null) notePackages(id, modSource);
+      }
+      const needed = new Set([...(COMPONENT_DEPS[id] ?? []), ...siblingComponentImports(source)]);
+      const absent = [...needed].filter((dep) => shapeOf(cwd, `components/ui/${COMPONENT_MAP[dep]}`) === 'missing');
+      const absentSupport = supportModuleImports(source)
+        .filter((mod) => shapeOf(cwd, `components/ui/${mod}`) === 'missing')
+        .map((mod) => mod.replace(/\.ts$/, ''));
+      const all = [...absent, ...absentSupport].sort();
+      if (all.length > 0) missing[id] = all;
+    }
   }
-  return { missing, installed, blocked };
+
+  const blocksShape = shapeOf(cwd, 'components/blocks');
+  if (blocksShape !== 'missing' && blocksShape !== 'directory') {
+    blocked.push('components/blocks가 디렉터리가 아님');
+  } else if (blocksShape === 'directory') {
+    const blocksDir = path.join(cwd, 'components', 'blocks');
+    const fileToBlock = new Map(Object.entries(BLOCK_MAP).map(([id, block]) => [block.file, id]));
+    for (const file of fs.readdirSync(blocksDir).sort()) {
+      const id = fileToBlock.get(file);
+      if (!id) continue;
+      if (shapeOf(cwd, `components/blocks/${file}`) !== 'file') {
+        blocked.push(`components/blocks/${file}가 일반 파일이 아님`);
+        continue;
+      }
+      installedBlocks.push(id);
+      const source = fs.readFileSync(path.join(blocksDir, file), 'utf-8');
+      notePackages(id, source);
+      const needed = new Set([...BLOCK_MAP[id].deps, ...blockComponentImports(source)]);
+      needed.forEach((dep) => blockDeps.add(dep));
+      const absent = [...needed]
+        .filter((dep) => shapeOf(cwd, `components/ui/${COMPONENT_MAP[dep]}`) === 'missing')
+        .sort();
+      if (absent.length > 0) missing[id] = absent;
+    }
+  }
+
+  // Only block imports go through the barrel, so only they require an
+  // export line; a missing dep file is already reported above and its
+  // reinstall restores the export too.
+  const barrelMissing: string[] = [];
+  if (installedBlocks.length > 0) {
+    const barrelShape = shapeOf(cwd, 'components/ui/index.ts');
+    if (barrelShape !== 'missing' && barrelShape !== 'file') {
+      blocked.push('components/ui/index.ts가 일반 파일이 아님');
+    } else {
+      const barrel = readText(cwd, 'components/ui/index.ts') ?? '';
+      for (const dep of [...blockDeps].sort()) {
+        if (shapeOf(cwd, `components/ui/${COMPONENT_MAP[dep]}`) !== 'file') continue;
+        const pascalName = COMPONENT_MAP[dep].replace(/\.tsx$/, '');
+        if (!barrelExports(barrel, pascalName)) barrelMissing.push(dep);
+      }
+    }
+  }
+  // `add` warns about undeclared packages once, at install time; a
+  // package later removed from package.json (or a hand-copied
+  // component) left doctor passing a project whose first build fails
+  // with "Cannot find module". Declared-but-not-installed still passes
+  // (fresh clone), as does a hoisted workspace copy that resolves.
+  const declared = declaredPackages(cwd);
+  const missingPackages: Record<string, string[]> = {};
+  for (const pkg of [...packageOwners.keys()].sort()) {
+    if (declared.has(pkg) || packageResolves(cwd, pkg)) continue;
+    missingPackages[pkg] = [...packageOwners.get(pkg)!].sort();
+  }
+  return { missing, installed, installedBlocks, barrelMissing, missingPackages, blocked };
 }
 
 function checkComponentDeps(cwd: string): DoctorCheck {
-  const { missing, installed, blocked } = missingComponentDeps(cwd);
+  const { missing, installed, installedBlocks, barrelMissing, missingPackages, blocked } = missingComponentDeps(cwd);
   if (blocked.length > 0) {
     return {
       id: 'component-deps', label: '컴포넌트 의존성', status: 'fail', fixable: false,
@@ -376,17 +636,39 @@ function checkComponentDeps(cwd: string): DoctorCheck {
     };
   }
   const entries = Object.entries(missing);
-  if (entries.length > 0) {
+  const packageEntries = Object.entries(missingPackages);
+  if (entries.length > 0 || barrelMissing.length > 0 || packageEntries.length > 0) {
+    const parts = entries.map(([id, deps]) => `${id} -> 누락 ${deps.join(', ')}`);
+    if (barrelMissing.length > 0) {
+      parts.push(`components/ui/index.ts에 export 없음: ${barrelMissing.join(', ')} (블록이 ../ui에서 import)`);
+    }
+    for (const [pkg, owners] of packageEntries) {
+      parts.push(`package.json에 없는 패키지 import: ${pkg} (${owners.join(', ')})`);
+    }
+    // --fix reinstalls components but never installs packages (network
+    // and lockfile changes are the user's call), so a package-only
+    // failure is not fixable; a mixed failure is, for its component part.
+    const fixable = entries.length > 0 || barrelMissing.length > 0;
+    const hints = [
+      fixable ? 'npx atomsystem doctor --fix (또는 add <누락 컴포넌트>)' : null,
+      packageEntries.length > 0
+        ? `npm install ${packageEntries.map(([pkg]) => pkg).join(' ')}`
+        : null,
+    ].filter(Boolean);
     return {
-      id: 'component-deps', label: '컴포넌트 의존성', status: 'fail', fixable: true,
-      detail: entries.map(([id, deps]) => `${id} -> 누락 ${deps.join(', ')}`).join(' · '),
-      hint: 'npx atomsystem doctor --fix (또는 add <누락 컴포넌트>)',
+      id: 'component-deps', label: '컴포넌트 의존성', status: 'fail', fixable,
+      detail: parts.join(' · '),
+      hint: hints.join(' · '),
     };
   }
+  const counts = [
+    installed.length > 0 ? `컴포넌트 ${installed.length}종` : null,
+    installedBlocks.length > 0 ? `블록 ${installedBlocks.length}종` : null,
+  ].filter(Boolean);
   return {
     id: 'component-deps', label: '컴포넌트 의존성', status: 'pass', fixable: false,
-    detail: installed.length > 0
-      ? `설치된 컴포넌트 ${installed.length}종 의존성 완비`
+    detail: counts.length > 0
+      ? `설치된 ${counts.join(' · ')} 의존성 완비`
       : '설치된 컴포넌트 없음 (add로 설치)',
   };
 }
@@ -538,13 +820,16 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
   }
 
   if (needs('component-deps')) {
-    const { missing } = missingComponentDeps(cwd);
-    const toInstall = [...new Set(Object.values(missing).flat())]
-      .filter((id) => COMPONENT_MAP[id])
-      .sort();
+    const { missing, barrelMissing } = missingComponentDeps(cwd);
+    const missingIds = new Set(Object.values(missing).flat().filter((id) => COMPONENT_MAP[id]));
+    // Reinstalling a barrel-missing component keeps its file and only
+    // restores the export line the installed blocks import through.
+    const toInstall = [...new Set([...missingIds, ...barrelMissing])].sort();
     for (const id of toInstall) {
       fixers.installComponent(cwd, id);
-      fixed.push(`누락 컴포넌트 설치: ${id}`);
+      fixed.push(missingIds.has(id)
+        ? `누락 컴포넌트 설치: ${id}`
+        : `components/ui/index.ts export 복구: ${id}`);
     }
     // Support modules ride along with their component install; if a
     // support module is still missing its owner was not reinstalled, so

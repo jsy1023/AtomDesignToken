@@ -150,12 +150,12 @@ describe('site dark toggle', () => {
     expect(src).toContain("variant === 'floating' && !allowInProduction && !isLocalHost");
   });
 
-  it('guide lists new CLI commands and 43 components', () => {
+  it('guide lists new CLI commands and the registered component count', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'components/guide/GuideGettingStarted.tsx'), 'utf8');
     for (const cmd of ['manifest', 'plan --check', 'tokens --audit', 'instructions', 'bundle']) {
       expect(src).toContain(cmd);
     }
-    expect(src).toContain('43종');
+    expect(src).toContain('SEARCH_COMPONENTS.length');
     expect(src).toContain('plan-figma');
   });
 });

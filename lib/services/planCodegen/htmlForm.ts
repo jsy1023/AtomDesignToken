@@ -56,11 +56,27 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     const valueAttr = str('defaultValue') ? [`value="${escapeJsxAttr(str('defaultValue')!)}"`] : [];
     // atom-date-picker is the React column wrapper (the input carries
     // atom-date-picker-input) and atom-token-select has no shipped
-    // rule, so both native inputs need their control class.
+    // rule, so both native inputs need their control class. The
+    // token-select input also carries atom-token-select-trigger: the
+    // shipped variant/type paint keys off that compound class, and
+    // without it variant="primary" / type="filled" never match.
     const controlClass = id === 'date-picker' ? withClass('atom-date-picker-input')
-      : id === 'token-select' ? withClass('atom-input')
+      : id === 'token-select' ? withClass('atom-input atom-token-select-trigger')
       : attrs;
-    return wrapField([`${indent}<input ${[...controlClass, `type="${escapeJsxAttr(type)}"`, ...controlAttrs(), ...extra, ...valueAttr].join(' ')} />`]);
+    // Token choices in static markup: a native datalist the input
+    // points at, so the picker offers the plan's tokens without JS
+    // instead of dropping them (React emits the TokenOption array).
+    const tokenOptions = id === 'token-select' ? options() : [];
+    const datalistId = tokenOptions.length > 0
+      ? fieldId ? `${fieldId}-options` : `atom-token-options-${ctx.fieldSeq += 1}`
+      : null;
+    const listAttr = datalistId ? [`list="${escapeJsxAttr(datalistId)}"`] : [];
+    const datalistLines = datalistId ? [
+      `${indent}<datalist id="${escapeJsxAttr(datalistId)}">`,
+      ...tokenOptions.map((o) => `${indent}  <option value="${escapeJsxAttr(o.value)}" label="${escapeJsxAttr(o.label)}"></option>`),
+      `${indent}</datalist>`,
+    ] : [];
+    return wrapField([`${indent}<input ${[...controlClass, `type="${escapeJsxAttr(type)}"`, ...controlAttrs(), ...extra, ...valueAttr, ...listAttr].join(' ')} />`, ...datalistLines]);
   }
   if (id === 'textarea') {
     const extra = [
@@ -177,7 +193,7 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     : [];
   if (id === 'toggle-group') {
     const lines = [
-      `${indent}<div ${attrs.join(' ')} role="group"${label ? ` aria-label="${escapeJsxAttr(label)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
+      `${indent}<div ${attrs.join(' ')} role="group"${(str('aria-label') ?? label) ? ` aria-label="${escapeJsxAttr((str('aria-label') ?? label)!)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
       ...groupHiddenInput,
       // Inner classes mirror React ToggleGroup (item/active); bare
       // buttons rendered as plain browser buttons inside the segment bar.
@@ -189,7 +205,7 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
   if (id === 'rating') {
     const max = typeof props.max === 'number' ? props.max : 5;
     const lines = [
-      `${indent}<div ${attrs.join(' ')} role="radiogroup"${label ? ` aria-label="${escapeJsxAttr(label)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
+      `${indent}<div ${attrs.join(' ')} role="radiogroup"${(str('aria-label') ?? label) ? ` aria-label="${escapeJsxAttr((str('aria-label') ?? label)!)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
       ...groupHiddenInput,
       // Inner classes mirror React Rating (star/filled); bare buttons
       // rendered as plain text stars with no filled state.

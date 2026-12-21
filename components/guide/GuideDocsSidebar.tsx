@@ -3,6 +3,7 @@
 import React from 'react';
 import { Link } from '@/i18n/routing';
 import { useI18n } from '@/lib/i18n';
+import { SEARCH_COMPONENTS } from '@/lib/data/siteSearchIndex';
 import { Badge } from '@/components/ui';
 import {
   BookOpen,
@@ -83,7 +84,7 @@ export function GuideDocsSidebar() {
           <span className="font-bold text-sm text-(--text-primary)">Documentation</span>
         </div>
         <Badge variant="neutral" className="font-mono text-[11px]">
-          {locale === 'ko' ? '43종' : locale === 'ja' ? '43種' : '43'}
+          {locale === 'ko' ? `${SEARCH_COMPONENTS.length}종` : locale === 'ja' ? `${SEARCH_COMPONENTS.length}種` : SEARCH_COMPONENTS.length}
         </Badge>
       </div>
 

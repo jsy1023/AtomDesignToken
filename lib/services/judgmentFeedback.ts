@@ -11,6 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { blockedDestinations } from './destinationShape';
 
 export type JudgmentDecision = 'approve' | 'reject';
 
@@ -353,6 +354,13 @@ export function appendJudgment(
   const { judgments: parsed, errors } = parseJudgments([input]);
   if (errors.length > 0 || parsed.length !== 1) {
     throw new Error(`판정 기록이 유효하지 않습니다: ${errors.join('; ') || '알 수 없는 오류'}`);
+  }
+  // A regular file at .atomsystem crashed the mkdir below with a raw
+  // ENOTDIR/EEXIST stack, and a directory at the log path was misreported
+  // as invalid JSON. Name the blocked destination before writing.
+  const blocked = blockedDestinations(path.resolve(root), [JUDGMENT_LOG_RELATIVE_PATH]);
+  if (blocked.length > 0) {
+    throw new Error(`판정 로그를 쓸 수 없습니다; 막힌 목적지: ${blocked.join('; ')}. 아무것도 쓰지 않았습니다.`);
   }
   const log = readJudgmentLog(root);
   if (log.errors.length > 0) {

@@ -1,0 +1,342 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "SaaS landing homepage: navbar, asymmetric split hero with product media, spec table, alternating feature split, pricing table, FAQ accordion, CTA band and footer. No monotone 3-card sections; passes the Anti-Slop audit with zero findings (`npx atomsystem plan --check templates/landing-saas.template.json`).",
+    "id": "landing-saas",
+    "layout": {
+        "gapToken": "--atom-space-4"
+    },
+    "name": "Landing SaaS (SaaS 홈페이지)",
+    "root": {
+        "children": [
+            {
+                "children": [
+                    {
+                        "component": "text",
+                        "props": {
+                            "children": "워크플로",
+                            "size": "body"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "기능",
+                            "componentType": "ghost",
+                            "href": "/features",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "요금제",
+                            "componentType": "ghost",
+                            "href": "/pricing",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "무료로 시작",
+                            "componentType": "solid",
+                            "href": "/signup",
+                            "variant": "primary"
+                        }
+                    }
+                ],
+                "component": "navbar",
+                "props": {
+                    "aria-label": "주 메뉴",
+                    "bordered": true,
+                    "sticky": true
+                }
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "eyebrow",
+                                                "props": {
+                                                    "children": "업무 자동화"
+                                                }
+                                            },
+                                            {
+                                                "component": "heading",
+                                                "props": {
+                                                    "as": "h1",
+                                                    "children": "반복 업무를 규칙으로 바꾸는 팀 워크플로",
+                                                    "size": "display-md"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "승인, 알림, 보고서 작성을 한곳에서 정의하면 실행 기록이 그대로 남아 감사와 인수인계가 쉬워집니다.",
+                                                    "measure": "base",
+                                                    "size": "lead",
+                                                    "tone": "secondary"
+                                                }
+                                            },
+                                            {
+                                                "component": "button",
+                                                "props": {
+                                                    "children": "14일 무료 체험",
+                                                    "componentType": "solid",
+                                                    "href": "/signup",
+                                                    "size": "lg",
+                                                    "variant": "primary"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "카드 등록 없이 시작 · 언제든 해지",
+                                                    "size": "small",
+                                                    "tone": "muted"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    },
+                                    {
+                                        "component": "media",
+                                        "props": {
+                                            "alt": "워크플로 실행 기록 대시보드 화면",
+                                            "aspect": "4/3",
+                                            "bordered": true,
+                                            "caption": "실행 기록과 승인 상태가 한 화면에 남습니다.",
+                                            "src": "/images/product-dashboard.png"
+                                        }
+                                    }
+                                ],
+                                "component": "split",
+                                "props": {
+                                    "align": "center",
+                                    "gap": "8",
+                                    "ratio": "45-55"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "as": "h2",
+                                    "children": "숫자로 확인하는 운영 지표",
+                                    "size": "h2"
+                                }
+                            },
+                            {
+                                "component": "table",
+                                "props": {
+                                    "caption": "도입 고객 42곳의 3개월 평균",
+                                    "columns": "지표,도입 전,도입 후",
+                                    "rows": "승인 소요 시간,평균 2.1일,평균 4시간; 주간 보고서 작성,담당자 3명 수작업,자동 생성; 누락된 알림,월 17건,월 1건",
+                                    "striped": true
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "bordered": true,
+                            "spacing": "md",
+                            "surface": "secondary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "component": "media",
+                                        "props": {
+                                            "alt": "단계별 승인 규칙을 편집하는 화면",
+                                            "aspect": "4/3",
+                                            "bordered": true,
+                                            "caption": "조건과 담당자를 단계마다 지정합니다.",
+                                            "src": "/images/workflow-editor.png"
+                                        }
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "eyebrow",
+                                                "props": {
+                                                    "children": "규칙 편집"
+                                                }
+                                            },
+                                            {
+                                                "component": "heading",
+                                                "props": {
+                                                    "as": "h2",
+                                                    "children": "코드 없이 승인 단계를 바꿉니다",
+                                                    "size": "h2"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "금액 구간, 부서, 휴가 중 대결자를 조건으로 걸어 두면 담당자가 바뀌어도 규칙은 그대로 동작합니다.",
+                                                    "measure": "base",
+                                                    "size": "body",
+                                                    "tone": "secondary"
+                                                }
+                                            },
+                                            {
+                                                "component": "button",
+                                                "props": {
+                                                    "children": "편집 화면 보기",
+                                                    "componentType": "outline",
+                                                    "href": "/features/editor",
+                                                    "variant": "secondary"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    }
+                                ],
+                                "component": "split",
+                                "props": {
+                                    "align": "center",
+                                    "gap": "8",
+                                    "ratio": "60-40"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "as": "h2",
+                                    "children": "요금제",
+                                    "size": "h2"
+                                }
+                            },
+                            {
+                                "component": "table",
+                                "props": {
+                                    "caption": "연간 결제 시 2개월 무료",
+                                    "columns": "플랜,월 요금,포함 내용",
+                                    "hoverable": true,
+                                    "rows": "베이직,월 9000원,워크플로 10개와 실행 기록 90일; 프로,월 19000원,워크플로 무제한과 감사 로그; 팀,월 49000원,프로 전체와 부서별 권한"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "bordered": true,
+                            "spacing": "md",
+                            "surface": "secondary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "as": "h2",
+                                    "children": "자주 묻는 질문",
+                                    "size": "h2"
+                                }
+                            },
+                            {
+                                "component": "accordion",
+                                "props": {
+                                    "items": "기존 도구와 연동되나요:슬랙과 이메일 알림을 기본 제공하고 REST API로 사내 시스템과 연결할 수 있습니다, 데이터는 어디에 저장되나요:국내 리전에 암호화해 저장하며 매일 백업합니다, 해지하면 기록은 어떻게 되나요:해지 후 30일 동안 실행 기록을 내려받을 수 있습니다"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "md",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "align": "center",
+                                    "as": "h2",
+                                    "children": "이번 주 업무부터 규칙으로 바꿔 보세요",
+                                    "size": "h2",
+                                    "tone": "inverse"
+                                }
+                            },
+                            {
+                                "component": "text",
+                                "props": {
+                                    "align": "center",
+                                    "children": "템플릿 12종으로 첫 워크플로를 10분 안에 만들 수 있습니다.",
+                                    "size": "lead",
+                                    "tone": "inverse"
+                                }
+                            },
+                            {
+                                "component": "button",
+                                "props": {
+                                    "children": "무료로 시작",
+                                    "componentType": "solid",
+                                    "href": "/signup",
+                                    "size": "lg",
+                                    "variant": "primary"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "inverse"
+                        }
+                    }
+                ],
+                "component": "layout",
+                "props": {
+                    "as": "main",
+                    "componentType": "stack-vertical"
+                }
+            },
+            {
+                "component": "footer",
+                "props": {
+                    "brand": "워크플로",
+                    "columns": "제품:기능=/features,요금제=/pricing; 회사:소개=/about,채용=/careers; 지원:문서=/docs,문의=/contact",
+                    "copyright": "© 2026 워크플로",
+                    "description": "반복 업무를 규칙으로 바꾸는 팀 워크플로"
+                }
+            }
+        ],
+        "component": "layout",
+        "props": {
+            "componentType": "stack-vertical",
+            "variant": "balanced"
+        }
+    }
+}

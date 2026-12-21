@@ -32,11 +32,24 @@ export interface StackProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export interface GridProps extends React.HTMLAttributes<HTMLDivElement> {
   cols?: 1 | 2 | 3 | 4 | 6 | 12;
-  gap?: '1' | '2' | '3' | '4' | '6' | '8';
+  gap?: '1' | '2' | '3' | '4' | '6' | '8' | '12';
 }
 
 export interface SectionProps extends React.HTMLAttributes<HTMLElement> {
   spacing?: 'sm' | 'md' | 'lg' | 'none';
+  /** Accessible name turning the band into a named region landmark. */
+  'aria-label'?: string;
+  /** Homepage band surface: semantic background token, no raw color. */
+  surface?: 'primary' | 'secondary' | 'subtle' | 'inverse';
+  /** Top/bottom semantic border separating adjacent bands. */
+  bordered?: boolean;
+}
+
+export interface SplitProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Asymmetric two-column ratio on md+; stacks to one column on mobile. */
+  ratio?: '50-50' | '40-60' | '60-40' | '45-55';
+  gap?: '1' | '2' | '3' | '4' | '6' | '8' | '12';
+  align?: 'start' | 'center' | 'end' | 'stretch';
 }
 
 const SIDEBAR_WIDTH_MAP = {
@@ -169,15 +182,36 @@ export const Grid = React.forwardRef<HTMLDivElement, GridProps>(({
 
 export const Section = React.forwardRef<HTMLElement, SectionProps>(({
   spacing = 'md',
+  surface,
+  bordered = false,
   className = '',
   children,
   ...props
 }, ref) => {
   const spacingClass = SECTION_SPACING_MAP[spacing];
+  const surfaceClass = surface ? `atom-section-surface-${surface}` : '';
+  const borderedClass = bordered ? 'atom-section-bordered' : '';
   return (
-    <section ref={ref} className={`atom-section ${spacingClass} ${className}`.trim()} {...props}>
+    <section ref={ref} className={`atom-section ${spacingClass} ${surfaceClass} ${borderedClass} ${className}`.trim()} {...props}>
       {children}
     </section>
+  );
+});
+
+export const Split = React.forwardRef<HTMLDivElement, SplitProps>(({
+  ratio = '50-50',
+  gap = '6',
+  align = 'center',
+  className = '',
+  children,
+  ...props
+}, ref) => {
+  const gapClass = STACK_GAP_MAP[gap] || STACK_GAP_MAP['6'];
+  const alignClass = STACK_ALIGN_MAP[align] || '';
+  return (
+    <div ref={ref} className={`atom-split atom-split-${ratio} ${gapClass} ${alignClass} ${className}`.trim()} {...props}>
+      {children}
+    </div>
   );
 });
 
@@ -196,6 +230,7 @@ LayoutFooter.displayName = 'LayoutFooter';
 Stack.displayName = 'Stack';
 Grid.displayName = 'Grid';
 Section.displayName = 'Section';
+Split.displayName = 'Split';
 
 export const Layout = Object.assign(LayoutRoot, {
   Header: LayoutHeader,
@@ -205,4 +240,5 @@ export const Layout = Object.assign(LayoutRoot, {
   Stack,
   Grid,
   Section,
+  Split,
 });

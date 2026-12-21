@@ -24,9 +24,9 @@ describe('plan semantic element (as) props', () => {
     expect(main.report.ok, JSON.stringify(main.report.errors)).toBe(true);
     expect(planToReactCode(main.plan!, manifest)).toContain('<Container as="main">');
     const html = planToHtmlCode(main.plan!, manifest);
-    expect(html).toContain('<main class="atom-container"');
+    expect(html).toContain('<main class="atom-container atom-container-xl"');
     expect(html).toContain('</main>');
-    expect(planToVueCode(main.plan!, manifest)).toContain('<main class="atom-container"');
+    expect(planToVueCode(main.plan!, manifest)).toContain('<main class="atom-container atom-container-xl"');
   });
 
   it('layout as names the sectioning element to render', () => {

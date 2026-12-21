@@ -1842,7 +1842,9 @@ export function NavbarDemo() {
       { name: 'width', type: 'string', defaultValue: '-', description: '펼쳐진 너비 직접 지정 (size보다 우선)' },
       { name: 'collapsedWidth', type: 'string', defaultValue: "'72px'", description: '접힌 상태의 슬림 너비' },
       { name: 'variable', type: "'default' | 'floating' | string", defaultValue: "'default'", description: '스튜디오 설정 변수 클래스 (atom-sidebar--*)' },
-      { name: 'SidebarMenuItem.href / SidebarMenuButton.href', type: 'string', defaultValue: '-', description: '지정 시 메뉴 항목이 링크(<a>)로 렌더링되는 실제 이동 대상. disabled이면 href가 빠져 이동·포커스 불가, target=_blank면 rel noopener noreferrer 자동' }
+      { name: 'SidebarMenuItem.href / SidebarMenuButton.href', type: 'string', defaultValue: '-', description: '지정 시 메뉴 항목이 링크(<a>)로 렌더링되는 실제 이동 대상. disabled이면 href가 빠져 이동·포커스 불가, target=_blank면 rel noopener noreferrer 자동' },
+      { name: 'aria-label', type: 'string', defaultValue: 'locale 기본값 (사이드바)', description: '보조 랜드마크(<aside>) 접근 이름. aria-labelledby 지정 시 기본 이름 생략' },
+      { name: 'locale', type: "'ko' | 'en' | 'ja'", defaultValue: "'ko'", description: '기본 랜드마크 이름 언어' }
     ],
     useCases: [
       '어드민 콘솔, SaaS 대시보드의 메인 사이드 네비게이션',
@@ -1929,7 +1931,9 @@ export function SidebarDemo() {
       { name: 'variant', type: "'default' | 'pills' | 'tabs' | 'segmented'", defaultValue: "'default'", description: '탐색 스타일 (기본 링크, 알약형 필터, 밑줄 탭, 박스형 분할)' },
       { name: 'orientation', type: "'horizontal' | 'vertical'", defaultValue: "'horizontal'", description: '배치 방향' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: '크기 스케일' },
-      { name: 'fluid', type: 'boolean', defaultValue: 'false', description: '너비 100% 여부' }
+      { name: 'fluid', type: 'boolean', defaultValue: 'false', description: '너비 100% 여부' },
+      { name: 'aria-label', type: 'string', defaultValue: 'locale 기본값 (탐색)', description: '탐색 랜드마크(<nav>) 접근 이름. aria-labelledby 지정 시 기본 이름 생략' },
+      { name: 'locale', type: "'ko' | 'en' | 'ja'", defaultValue: "'ko'", description: '기본 랜드마크 이름 언어' }
     ],
     useCases: [
       '글로벌 헤더 및 사이드바 내 1-Depth / 2-Depth 메뉴 구성',
@@ -2259,6 +2263,377 @@ export function ExampleTokenSelect() {
     />
   );
 }`
+  },
+  {
+    id: 'heading',
+    name: '헤딩 (Heading)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: '시맨틱 레벨(as h1~h4)과 시각 크기(size display-lg/md/sm·h1~h4)를 분리한 홈페이지 헤딩 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '위계와 크기 분리',
+      text: '문서 아웃라인은 as로, 화면 크기는 size로 정합니다. 히어로는 as="h1" size="display-lg", 섹션 제목은 as="h2"처럼 씁니다.'
+    },
+    useCases: [
+      '홈페이지 히어로 헤드라인 (display 스케일)',
+      '섹션 제목과 카드 제목의 일관된 위계'
+    ],
+    usagePatterns: [
+      '페이지당 h1은 하나만 두고, 크기 때문에 레벨을 건너뛰지 마세요. 크기는 size로 조절합니다.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'as로 아웃라인을, size로 시각 크기를 정하세요.',
+        dont: '원시 h1 태그에 임의 폰트 크기를 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'as', type: "'h1' | 'h2' | 'h3' | 'h4'", defaultValue: "'h2'", description: '시맨틱 헤딩 레벨 (문서 아웃라인)' },
+      { name: 'size', type: "'display-lg' | 'display-md' | 'display-sm' | 'h1' | 'h2' | 'h3' | 'h4'", defaultValue: 'as와 동일', description: '시각 크기 (디스플레이/헤딩 스케일 토큰)' },
+      { name: 'measure', type: "'narrow' | 'base' | 'wide' | 'none'", defaultValue: "'none'", description: '가독 폭 (45ch/65ch/75ch 토큰)' },
+      { name: 'align', type: "'start' | 'center' | 'end'", defaultValue: "'start'", description: '텍스트 정렬' },
+      { name: 'tone', type: "'primary' | 'secondary' | 'muted' | 'inverse'", defaultValue: 'undefined', description: '텍스트 색상 톤' }
+    ],
+    htmlSnippet: `<h1 class="atom-heading atom-display-lg">제품 이름</h1>`,
+    reactSnippet: `import { Heading } from '@/components/ui/Typography';
+
+export function HeadingDemo() {
+  return <Heading as="h1" size="display-lg">제품 이름</Heading>;
+}`,
+    vueSnippet: `<template>
+  <h1 class="atom-heading atom-display-lg">제품 이름</h1>
+</template>`
+  },
+  {
+    id: 'text',
+    name: '본문 텍스트 (Text)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: 'lead/body/small/caption 크기와 measure 가독 폭(narrow/base/wide)을 가진 본문 텍스트 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '가독 폭 measure',
+      text: '긴 소개 문장은 measure="base"(65ch)로 줄 길이를 제한하면 읽기 편합니다.'
+    },
+    useCases: [
+      '히어로 서브카피 (lead)',
+      '섹션 설명과 캡션·메타데이터'
+    ],
+    usagePatterns: [
+      '본문은 body, 히어로 소개는 lead, 부연은 small/caption으로 위계를 만드세요.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'measure 토큰으로 줄 길이를 제한하세요.',
+        dont: '임의 max-width 픽셀을 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'as', type: "'p' | 'span'", defaultValue: "'p'", description: '시맨틱 요소' },
+      { name: 'size', type: "'lead' | 'body' | 'small' | 'caption'", defaultValue: "'body'", description: '본문 크기 스케일' },
+      { name: 'measure', type: "'narrow' | 'base' | 'wide' | 'none'", defaultValue: "'none'", description: '가독 폭 (45ch/65ch/75ch 토큰)' },
+      { name: 'align', type: "'start' | 'center' | 'end'", defaultValue: "'start'", description: '텍스트 정렬' },
+      { name: 'tone', type: "'primary' | 'secondary' | 'muted' | 'inverse'", defaultValue: 'undefined', description: '텍스트 색상 톤' }
+    ],
+    htmlSnippet: `<p class="atom-text atom-text-lead atom-measure-base">소개 문장</p>`,
+    reactSnippet: `import { Text } from '@/components/ui/Typography';
+
+export function TextDemo() {
+  return <Text size="lead" measure="base">소개 문장</Text>;
+}`,
+    vueSnippet: `<template>
+  <p class="atom-text atom-text-lead atom-measure-base">소개 문장</p>
+</template>`
+  },
+  {
+    id: 'eyebrow',
+    name: '아이브로우 라벨 (Eyebrow)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: '헤딩 위에 붙는 작은 대문자·자간 라벨 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '섹션 맥락 라벨',
+      text: '배지 남발 대신 아이브로우 하나로 섹션 맥락을 표시하세요.'
+    },
+    useCases: [
+      '히어로·섹션 헤딩 위 카테고리 라벨'
+    ],
+    usagePatterns: [
+      '짧은 명사구로 쓰고, 헤딩 바로 위에 배치하세요.'
+    ],
+    dosAndDonts: [
+      {
+        do: '섹션당 아이브로우 하나만 쓰세요.',
+        dont: '배지와 아이브로우를 겹쳐 장식하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'as', type: "'p' | 'span'", defaultValue: "'p'", description: '시맨틱 요소' },
+      { name: 'measure', type: "'narrow' | 'base' | 'wide' | 'none'", defaultValue: "'none'", description: '가독 폭 (45ch/65ch/75ch 토큰)' },
+      { name: 'align', type: "'start' | 'center' | 'end'", defaultValue: "'start'", description: '텍스트 정렬' },
+      { name: 'tone', type: "'primary' | 'secondary' | 'muted' | 'inverse'", defaultValue: 'undefined', description: '텍스트 색상 톤' }
+    ],
+    htmlSnippet: `<p class="atom-eyebrow">새 기능</p>`,
+    reactSnippet: `import { Eyebrow } from '@/components/ui/Typography';
+
+export function EyebrowDemo() {
+  return <Eyebrow tone="primary">새 기능</Eyebrow>;
+}`,
+    vueSnippet: `<template>
+  <p class="atom-eyebrow">새 기능</p>
+</template>`
+  },
+  {
+    id: 'media',
+    name: '미디어 프레임 (Media)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: 'aspect 비율(16/9·4/3·1/1·21/9·auto) 프레임과 캡션을 가진 홈페이지 미디어 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '캡션은 figure로',
+      text: 'caption을 주면 figure+figcaption 시맨틱으로 렌더링됩니다. alt는 src와 함께 필수이며, 장식용 이미지는 alt=""로 명시하세요.'
+    },
+    useCases: [
+      '홈페이지 히어로 제품 스크린샷',
+      '섹션 설명 이미지와 캡션'
+    ],
+    usagePatterns: [
+      '스크린샷은 bordered로 경계를 주고, 비율은 aspect로 고정해 레이아웃 이동을 막으세요.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'src와 alt를 함께 쓰고 캡션은 caption으로 주세요.',
+        dont: '원시 figure/img 태그에 임의 aspect 클래스를 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'src', type: 'string', defaultValue: 'undefined', description: '이미지 소스 (없으면 children 렌더링)' },
+      { name: 'alt', type: 'string', defaultValue: 'undefined', description: '대체 텍스트 (src와 함께 필수, 장식용은 "")' },
+      { name: 'caption', type: 'ReactNode', defaultValue: 'undefined', description: '캡션 (figure/figcaption 전환)' },
+      { name: 'aspect', type: "'16/9' | '4/3' | '1/1' | '21/9' | 'auto'", defaultValue: "'16/9'", description: '프레임 비율' },
+      { name: 'bordered', type: 'boolean', defaultValue: 'false', description: '시맨틱 보더 프레임' }
+    ],
+    htmlSnippet: `<figure class="atom-media-figure"><div class="atom-media atom-media-aspect-16-9 atom-media-bordered"><img class="atom-media-img" src="/shots/dashboard.png" alt="대시보드 화면" /></div><figcaption class="atom-media-caption">실시간 대시보드</figcaption></figure>`,
+    reactSnippet: `import { Media } from '@/components/ui/Media';
+
+export function MediaDemo() {
+  return <Media src="/shots/dashboard.png" alt="대시보드 화면" caption="실시간 대시보드" bordered />;
+}`,
+    vueSnippet: `<template>
+  <figure class="atom-media-figure"><div class="atom-media atom-media-aspect-16-9 atom-media-bordered"><img class="atom-media-img" src="/shots/dashboard.png" alt="대시보드 화면" /></div><figcaption class="atom-media-caption">실시간 대시보드</figcaption></figure>
+</template>`
+  },
+  {
+    id: 'footer',
+    name: '사이트 푸터 (Footer)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: '브랜드 블록·링크 컬럼·법적 고지를 가진 홈페이지 푸터 프리미티브 (모바일 1열 → 데스크톱 다열)',
+    callout: {
+      type: 'tip',
+      title: '컬럼 제목은 헤딩이 아닙니다',
+      text: '링크 그룹 제목은 텍스트로 렌더링되어 페이지 헤딩 위계를 건드리지 않습니다. plan에서는 columns에 "제품:기능=/features; 회사:소개=/about" 표기로 씁니다.'
+    },
+    useCases: [
+      '홈페이지 하단 브랜드·링크·법적 고지',
+      '랜딩 페이지 푸터 내비게이션'
+    ],
+    usagePatterns: [
+      '브랜드 설명은 짧게, 링크 그룹은 목적별로 묶어 쓰세요.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'brand·columns·copyright로 구조를 표현하세요.',
+        dont: '원시 footer 태그에 임의 그리드 클래스를 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'brand', type: 'ReactNode', defaultValue: 'undefined', description: '브랜드 이름/로고' },
+      { name: 'description', type: 'ReactNode', defaultValue: 'undefined', description: '브랜드 설명' },
+      { name: 'columns', type: 'FooterColumn[]', defaultValue: 'undefined', description: '링크 그룹 (plan: "제품:기능=/features; 회사:소개=/about")' },
+      { name: 'copyright', type: 'ReactNode', defaultValue: 'undefined', description: '저작권/법적 고지' },
+      { name: 'aria-label', type: 'string', defaultValue: '푸터 탐색 (locale 기본값)', description: '링크 컬럼 nav 랜드마크 이름 (Navbar nav와 구분)' },
+      { name: 'locale', type: 'AtomLocale', defaultValue: "'ko'", description: '기본 nav 랜드마크 이름 언어 (ko/en/ja)' }
+    ],
+    htmlSnippet: `<footer class="atom-footer"><div class="atom-footer-main"><div class="atom-footer-brand-block"><p class="atom-footer-brand">AtomSystem</p></div><nav class="atom-footer-nav" aria-label="푸터 탐색"><div class="atom-footer-column"><p class="atom-footer-column-title">제품</p><ul class="atom-footer-list"><li><a class="atom-footer-link" href="/features">기능</a></li></ul></div></nav></div><div class="atom-footer-bottom"><p class="atom-footer-copyright">© 2026 AtomSystem</p></div></footer>`,
+    reactSnippet: `import { Footer } from '@/components/ui/Footer';
+
+export function FooterDemo() {
+  return <Footer brand="AtomSystem" columns={[{ title: '제품', links: [{ label: '기능', href: '/features' }] }]} copyright="© 2026 AtomSystem" />;
+}`,
+    vueSnippet: `<template>
+  <footer class="atom-footer"><div class="atom-footer-bottom"><p class="atom-footer-copyright">© 2026 AtomSystem</p></div></footer>
+</template>`
+  },
+  {
+    id: 'section',
+    name: '홈페이지 섹션 (Section)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: 'surface 밴드·보더·섹션 리듬 간격을 가진 홈페이지 섹션 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '밴드는 surface로 번갈아 쓰세요',
+      text: 'primary/subtle/inverse surface와 bordered로 섹션 리듬을 만들고, spacing은 섹션 간격 토큰(48/80/112px)을 따릅니다.'
+    },
+    useCases: [
+      '홈페이지 히어로·기능·CTA 밴드',
+      '랜딩 페이지 섹션 구분'
+    ],
+    usagePatterns: [
+      '인접 섹션은 surface를 번갈아 쓰거나 bordered로 나눕니다.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'surface·bordered·spacing으로 밴드를 표현하세요.',
+        dont: '원시 section 태그에 임의 배경색·패딩을 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'surface', type: "'primary' | 'secondary' | 'subtle' | 'inverse'", defaultValue: 'undefined', description: '시맨틱 배경 밴드' },
+      { name: 'bordered', type: 'boolean', defaultValue: 'false', description: '상하 시맨틱 보더' },
+      { name: 'spacing', type: "'none' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: '섹션 수직 간격 토큰' },
+      { name: 'aria-label', type: 'string', defaultValue: 'undefined', description: '이름 있는 섹션 랜드마크(region)로 만들 접근 이름' }
+    ],
+    htmlSnippet: `<section class="atom-section atom-section-md atom-section-surface-subtle atom-section-bordered">섹션 본문</section>`,
+    reactSnippet: `import { Section } from '@/components/ui/Layout';
+
+export function SectionDemo() {
+  return <Section surface="subtle" bordered spacing="lg">섹션 본문</Section>;
+}`,
+    vueSnippet: `<template>
+  <section class="atom-section atom-section-lg atom-section-surface-subtle atom-section-bordered"><slot /></section>
+</template>`
+  },
+  {
+    id: 'split',
+    name: '비대칭 분할 (Split)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: '모바일 1열 스택에서 데스크톱 비대칭 2열로 전환되는 분할 레이아웃 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '히어로는 40-60 / 60-40',
+      text: '텍스트와 미디어의 비중을 ratio로 정하고, 모바일에서는 자동으로 1열로 쌓입니다. 균일 카드 3열 도배 대신 쓰세요.'
+    },
+    useCases: [
+      '홈페이지 히어로 텍스트+미디어',
+      '기능 소개 비대칭 레이아웃'
+    ],
+    usagePatterns: [
+      '자식은 두 개를 기본으로 하고 align으로 세로 정렬을 맞춥니다.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'ratio·gap·align으로 분할을 표현하세요.',
+        dont: '임의 그리드 템플릿 값을 인라인으로 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'ratio', type: "'50-50' | '40-60' | '60-40' | '45-55'", defaultValue: "'50-50'", description: '데스크톱 비대칭 비율 (모바일 1열)' },
+      { name: 'gap', type: "'1' | '2' | '3' | '4' | '6' | '8' | '12'", defaultValue: "'6'", description: '스페이싱 토큰 단위 간격' },
+      { name: 'align', type: "'start' | 'center' | 'end' | 'stretch'", defaultValue: "'center'", description: '교차축 정렬' }
+    ],
+    htmlSnippet: `<div class="atom-split atom-split-40-60 atom-gap-6 atom-align-center"><div>텍스트</div><div>미디어</div></div>`,
+    reactSnippet: `import { Split } from '@/components/ui/Layout';
+
+export function SplitDemo() {
+  return <Split ratio="40-60" gap="8"><div>텍스트</div><div>미디어</div></Split>;
+}`,
+    vueSnippet: `<template>
+  <div class="atom-split atom-split-40-60 atom-gap-6 atom-align-center"><slot /></div>
+</template>`
+  },
+  {
+    id: 'grid',
+    name: '반응형 그리드 (Grid)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: '모바일에서 열이 줄고 데스크톱에서 cols 열로 펼쳐지는 반응형 그리드 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '열 수는 cols로',
+      text: 'cols(1·2·3·4·6·12)는 데스크톱 열 수이고 모바일에서는 자동으로 열이 줄어듭니다. 같은 3열 카드 그리드를 연속 섹션에 반복하지 마세요.'
+    },
+    useCases: [
+      '기능·카드 목록 그리드',
+      '가격·지표 타일 배치'
+    ],
+    usagePatterns: [
+      'cols와 gap으로 그리드를 표현하고 자식은 카드·타일로 채웁니다.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'cols·gap으로 반응형 그리드를 표현하세요.',
+        dont: '임의 그리드 템플릿 값을 인라인으로 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'cols', type: '1 | 2 | 3 | 4 | 6 | 12', defaultValue: '3', description: '데스크톱 열 수 (모바일 자동 축소)' },
+      { name: 'gap', type: "'1' | '2' | '3' | '4' | '6' | '8' | '12'", defaultValue: "'4'", description: '스페이싱 토큰 단위 간격' }
+    ],
+    htmlSnippet: `<div class="atom-grid atom-grid-cols-3 atom-gap-4"><div>카드</div><div>카드</div><div>카드</div></div>`,
+    reactSnippet: `import { Grid } from '@/components/ui/Layout';
+
+export function GridDemo() {
+  return <Grid cols={3} gap="4"><div>카드</div><div>카드</div><div>카드</div></Grid>;
+}`,
+    vueSnippet: `<template>
+  <div class="atom-grid atom-grid-cols-3 atom-gap-4"><slot /></div>
+</template>`
+  },
+  {
+    id: 'stack',
+    name: '스택 레이아웃 (Stack)',
+    category: 'layout',
+    source: 'AtomSystem',
+    description: '방향·간격·정렬·줄바꿈을 토큰 단계로 표현하는 flex 스택 프리미티브',
+    callout: {
+      type: 'tip',
+      title: '간격은 gap 단계로',
+      text: 'direction(vertical·horizontal)과 gap(1·2·3·4·6·8·12)으로 흐름을 표현하고, align·justify·wrap으로 정렬과 줄바꿈을 정합니다.'
+    },
+    useCases: [
+      '버튼·칩 가로 나열',
+      '제목·본문 세로 흐름'
+    ],
+    usagePatterns: [
+      'direction과 gap으로 스택을 표현하고 자식은 실제 콘텐츠로 채웁니다.'
+    ],
+    dosAndDonts: [
+      {
+        do: 'direction·gap·align·justify로 flex 흐름을 표현하세요.',
+        dont: '임의 flex 값을 인라인으로 하드코딩하지 마세요.'
+      }
+    ],
+    relatedPatternIds: ['developer-docs'],
+    propsSpec: [
+      { name: 'direction', type: "'vertical' | 'horizontal'", defaultValue: "'vertical'", description: '쌓는 방향' },
+      { name: 'gap', type: "'1' | '2' | '3' | '4' | '6' | '8' | '12'", defaultValue: "'4'", description: '스페이싱 토큰 단위 간격' },
+      { name: 'align', type: "'start' | 'center' | 'end' | 'stretch'", defaultValue: "'stretch'", description: '교차축 정렬' },
+      { name: 'justify', type: "'start' | 'center' | 'end' | 'between' | 'around'", defaultValue: "'start'", description: '주축 정렬' },
+      { name: 'wrap', type: 'boolean', defaultValue: 'false', description: '줄바꿈 허용' }
+    ],
+    htmlSnippet: `<div class="atom-stack atom-stack-horizontal atom-gap-3 atom-align-center"><span>항목</span><span>항목</span></div>`,
+    reactSnippet: `import { Stack } from '@/components/ui/Layout';
+
+export function StackDemo() {
+  return <Stack direction="horizontal" gap="3" align="center"><span>항목</span><span>항목</span></Stack>;
+}`,
+    vueSnippet: `<template>
+  <div class="atom-stack atom-stack-horizontal atom-gap-3 atom-align-center"><slot /></div>
+</template>`
   }
 ];
 

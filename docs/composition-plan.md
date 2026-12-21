@@ -83,7 +83,10 @@ comes from variant/type/status props and token references.
   `unknown-component` — the AI must pick a registered component or ask for
   a new one to be registered first (Component-First), never invent one.
 - **Props**: registered props plus the common set (`variant`, `variable`,
-  `componentType`, `type`, `size`, `status`, `children`). Variant/type/
+  `componentType`, `type`, `size`, `status`, `children`) and lowercase
+  `data-*` hooks (`data-testid`, analytics) on any component —
+  `data-atom-component` is reserved for the HTML emitter's marker.
+  Variant/type/
   status values must exist in the manifest; case-only differences are
   mapped and reported. `size` must be a value the component really
   takes (e.g. container `sm`–`2xl`/`full`, modal up to `2xl`,
@@ -100,10 +103,13 @@ comes from variant/type/status props and token references.
   placeholder values `default-type`/`outlined-type` are rejected
   everywhere (`plan --fix` removes them).
   `className` styling is rejected as off-system.
-  Choice controls (select/combobox/radio/toggle-group) take their
+  Choice controls (select/combobox/radio/toggle-group/token-select) take their
   choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
   segment uses the label as its value); malformed or duplicate values
-  are rejected, and `plan --code` emits the real options array. The
+  are rejected, and `plan --code` emits the real options array
+  (token-select entries are token ids, `"--atom-color-primary:Primary"`,
+  emitted as TokenOption objects in React and a native datalist in
+  HTML/Vue). The
   same spelling carries `items` for accordion
   (`"edit:수정, delete:삭제"`, id:label), command-palette
   (`"settings:설정:/settings, theme:테마 전환"`, id:label with an
@@ -123,7 +129,7 @@ comes from variant/type/status props and token references.
   `"회의 12:30"` keep their meaning), and node ids stay label paths for
   `selectedId`. A `disabled:` segment
   prefix (`"home:홈, disabled:search:검색"`) marks that item/option
-  disabled everywhere except breadcrumb, which rejects it. Tabs labels
+  disabled everywhere except breadcrumb and token-select, which reject it. Tabs labels
   are slash-separated children (`"전체 / 진행 중 / disabled:완료"`); the
   same `disabled:` prefix marks a tab unavailable, generated code opens
   on the first enabled tab, and an all-disabled tablist is rejected. A
@@ -313,11 +319,19 @@ request before it reaches the plugin:
 npx atomsystem plan --check plan.json            # human-readable report
 npx atomsystem plan --check plan.json --json     # structured report (errors/mappings/usedComponents/usedTokens)
 npx atomsystem plan --check plan.json --manifest=path/to/atom.manifest.json
+npx atomsystem plan --check plan.json --homepage # force h1/footer landmark rules
 npx atomsystem plan --fix plan.json              # safe mappings + unique did-you-mean fixes, writes fixed plan
 npx atomsystem plan --fix plan.json --out=fixed.json --json
 ```
 
-Exit codes: `0` valid, `1` validation errors (including invalid JSON),
+`--check` also runs the Anti-AI-Slop plan audit (`lib/services/slopAudit.ts`):
+nested cards, monotone consecutive 3-card sections, badge spam, and cliche
+copy; plans whose id/name say landing/homepage (or `--homepage`) must have
+exactly one `heading as="h1"` and a `footer`. Slop errors fail the check
+(exit `1`, `ok: false`, findings under `slopFindings`/`slop` in `--json`);
+warnings are reported but pass, matching `check slop`.
+
+Exit codes: `0` valid, `1` validation or slop errors (including invalid JSON),
 `2` usage or unreadable plan/manifest. Errors are structured
 `{ path, code, message, suggestion }` so the AI can fix and resubmit.
 

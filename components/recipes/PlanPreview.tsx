@@ -2,7 +2,7 @@
 
 // Renders a composition plan with the real registered components, so the
 // /recipes live preview is the screen the plan actually describes — not a
-// screenshot and not a look-alike. Every registered component id (43) maps
+// screenshot and not a look-alike. Every registered component id maps
 // to its actual @/components/ui component; only an unknown id degrades to
 // a labelled dashed box with its children, never to invented markup
 // pretending to be a component. Plan scalar spellings (options/items,
@@ -13,6 +13,7 @@ import React, { useState } from 'react';
 import type { CompositionNode } from '../../packages/figma-plugin/src/compositionPlan';
 import {
   parsePlanChartData,
+  parsePlanFooterColumns,
   parsePlanOptions,
   parsePlanTable,
   parsePlanTreeData,
@@ -34,8 +35,16 @@ import {
   Container,
   DatePicker,
   DropdownMenu,
+  Eyebrow,
+  Heading,
   Input,
   Layout,
+  Media,
+  Footer,
+  Section,
+  Split,
+  Grid,
+  Stack,
   Modal,
   Nav,
   NavItem,
@@ -71,6 +80,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  Text,
   Textarea,
   ThemeSwitcher,
   Toast,
@@ -85,10 +95,11 @@ import {
 export const PLAN_PREVIEW_COMPONENT_IDS = [
   'accordion', 'alert', 'avatar', 'badge', 'bottom-nav', 'breadcrumb',
   'button', 'calendar', 'card', 'chart', 'checkbox', 'combobox',
-  'command-palette', 'container', 'date-picker', 'dropdown-menu', 'input',
-  'layout', 'modal', 'nav', 'navbar', 'offcanvas', 'pagination', 'progress',
-  'radio', 'rating', 'select', 'separator', 'sheet', 'sidebar', 'skeleton',
-  'slider', 'stepper', 'switch', 'table', 'tabs', 'textarea',
+  'command-palette', 'container', 'date-picker', 'dropdown-menu', 'eyebrow',
+  'heading', 'input',
+  'footer', 'layout', 'media', 'modal', 'nav', 'navbar', 'offcanvas', 'pagination', 'progress',
+  'radio', 'rating', 'section', 'select', 'separator', 'sheet', 'sidebar', 'skeleton', 'split', 'grid', 'stack',
+  'slider', 'stepper', 'switch', 'table', 'tabs', 'text', 'textarea',
   'theme-switcher', 'toast', 'toggle-group', 'token-select', 'tooltip',
   'tree',
 ] as const;
@@ -165,6 +176,102 @@ function PlanNode({ node }: { node: CompositionNode }) {
           <div className="flex flex-col gap-3 min-w-0">{children}</div>
         </Layout>
       );
+    case 'section': {
+      const surface = text(node, 'surface');
+      const spacing = text(node, 'spacing');
+      return (
+        <Section
+          surface={
+            surface === 'primary' || surface === 'secondary' || surface === 'subtle' || surface === 'inverse'
+              ? surface
+              : undefined
+          }
+          bordered={node.props?.bordered === true}
+          spacing={
+            spacing === 'none' || spacing === 'sm' || spacing === 'md' || spacing === 'lg'
+              ? spacing
+              : undefined
+          }
+        >
+          {children}
+        </Section>
+      );
+    }
+    case 'split': {
+      const ratio = text(node, 'ratio');
+      const gap = text(node, 'gap');
+      const align = text(node, 'align');
+      return (
+        <Split
+          ratio={
+            ratio === '50-50' || ratio === '40-60' || ratio === '60-40' || ratio === '45-55'
+              ? ratio
+              : undefined
+          }
+          gap={
+            gap === '1' || gap === '2' || gap === '3' || gap === '4' || gap === '6' || gap === '8' || gap === '12'
+              ? gap
+              : undefined
+          }
+          align={
+            align === 'start' || align === 'center' || align === 'end' || align === 'stretch'
+              ? align
+              : undefined
+          }
+        >
+          {children}
+        </Split>
+      );
+    }
+    case 'grid': {
+      const cols = num(node, 'cols');
+      const gap = text(node, 'gap');
+      return (
+        <Grid
+          cols={
+            cols === 1 || cols === 2 || cols === 3 || cols === 4 || cols === 6 || cols === 12
+              ? cols
+              : undefined
+          }
+          gap={
+            gap === '1' || gap === '2' || gap === '3' || gap === '4' || gap === '6' || gap === '8' || gap === '12'
+              ? gap
+              : undefined
+          }
+        >
+          {children}
+        </Grid>
+      );
+    }
+    case 'stack': {
+      const direction = text(node, 'direction');
+      const gap = text(node, 'gap');
+      const align = text(node, 'align');
+      const justify = text(node, 'justify');
+      return (
+        <Stack
+          direction={direction === 'vertical' || direction === 'horizontal' ? direction : undefined}
+          gap={
+            gap === '1' || gap === '2' || gap === '3' || gap === '4' || gap === '6' || gap === '8' || gap === '12'
+              ? gap
+              : undefined
+          }
+          align={
+            align === 'start' || align === 'center' || align === 'end' || align === 'stretch'
+              ? align
+              : undefined
+          }
+          justify={
+            justify === 'start' || justify === 'center' || justify === 'end' || justify === 'between' || justify === 'around'
+              ? justify
+              : undefined
+          }
+          wrap={node.props?.wrap === true}
+        >
+          {children}
+        </Stack>
+      );
+    }
     case 'card':
       return (
         <Card className="p-4">
@@ -330,6 +437,87 @@ function PlanNode({ node }: { node: CompositionNode }) {
           disabled={bool(node, 'disabled')}
           helperText={text(node, 'helperText')}
           error={text(node, 'error')}
+        />
+      );
+    }
+    case 'heading': {
+      const as = text(node, 'as');
+      const size = text(node, 'size');
+      const align = text(node, 'align');
+      const tone = text(node, 'tone');
+      return (
+        <Heading
+          as={as === 'h1' || as === 'h2' || as === 'h3' || as === 'h4' ? as : undefined}
+          size={
+            size === 'display-lg' || size === 'display-md' || size === 'display-sm'
+            || size === 'h1' || size === 'h2' || size === 'h3' || size === 'h4'
+              ? size
+              : undefined
+          }
+          align={align === 'center' || align === 'end' ? align : undefined}
+          tone={tone === 'primary' || tone === 'secondary' || tone === 'muted' || tone === 'inverse' ? tone : undefined}
+        >
+          {label}
+        </Heading>
+      );
+    }
+    case 'text': {
+      const size = text(node, 'size');
+      const measure = text(node, 'measure');
+      const align = text(node, 'align');
+      const tone = text(node, 'tone');
+      return (
+        <Text
+          as={text(node, 'as') === 'span' ? 'span' : undefined}
+          size={size === 'lead' || size === 'body' || size === 'small' || size === 'caption' ? size : undefined}
+          measure={measure === 'narrow' || measure === 'base' || measure === 'wide' ? measure : undefined}
+          align={align === 'center' || align === 'end' ? align : undefined}
+          tone={tone === 'primary' || tone === 'secondary' || tone === 'muted' || tone === 'inverse' ? tone : undefined}
+        >
+          {label}
+        </Text>
+      );
+    }
+    case 'eyebrow': {
+      const align = text(node, 'align');
+      const tone = text(node, 'tone');
+      return (
+        <Eyebrow
+          as={text(node, 'as') === 'span' ? 'span' : undefined}
+          align={align === 'center' || align === 'end' ? align : undefined}
+          tone={tone === 'primary' || tone === 'secondary' || tone === 'muted' || tone === 'inverse' ? tone : undefined}
+        >
+          {label}
+        </Eyebrow>
+      );
+    }
+    case 'media': {
+      const aspect = text(node, 'aspect');
+      return (
+        <Media
+          src={text(node, 'src')}
+          alt={text(node, 'alt')}
+          caption={text(node, 'caption')}
+          aspect={
+            aspect === '16/9' || aspect === '4/3' || aspect === '1/1'
+            || aspect === '21/9' || aspect === 'auto'
+              ? aspect
+              : undefined
+          }
+          bordered={node.props?.bordered === true}
+        >
+          {label}
+        </Media>
+      );
+    }
+    case 'footer': {
+      const parsed = parsePlanFooterColumns(text(node, 'columns'));
+      return (
+        <Footer
+          brand={text(node, 'brand')}
+          description={text(node, 'description')}
+          columns={parsed.columns ?? undefined}
+          copyright={text(node, 'copyright')}
         />
       );
     }

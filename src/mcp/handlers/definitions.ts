@@ -85,7 +85,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'audit_project',
-    description: 'Audit the project: hardcoded color/spacing matches, WCAG AA contrast violations, unused tokens, and manifest drift.',
+    description: 'Audit the project: hardcoded color/spacing matches, Anti-AI-Slop findings (slopFindings: gradient/glow/decorative shadow/hover lift/nested card/cliche copy), WCAG AA contrast violations, unused tokens, and manifest drift.',
     inputSchema: objectSchema({
       targetDir: stringProp('Optional subdirectory (relative to the project) to scan for hardcoding.'),
     }),

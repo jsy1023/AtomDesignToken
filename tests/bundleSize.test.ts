@@ -18,6 +18,26 @@ describe('bundle size report', () => {
     expect(r.totalGzipBytes).toBeLessThan(r.totalBytes);
     expect(formatBundleLines(r)[0]).toContain('gzip');
   });
+  it('counts a source file shared by several components once in the totals', () => {
+    // heading/text/eyebrow all install Typography.tsx and
+    // layout/section/split/grid/stack all install Layout.tsx, so summing
+    // per-component entries counts the same shipped file several times and
+    // a --budget gate fails on bytes that ship only once.
+    const shared = 'z'.repeat(4000);
+    const r = measureBundle([
+      { id: 'heading', path: 'components/ui/Typography.tsx', source: shared },
+      { id: 'text', path: 'components/ui/Typography.tsx', source: shared },
+      { id: 'eyebrow', path: 'components/ui/Typography.tsx', source: shared },
+      { id: 'button', path: 'components/ui/Button.tsx', source: 'x'.repeat(100) },
+    ]);
+    expect(r.entries).toHaveLength(4);
+    expect(r.totalBytes).toBe(4100);
+    const uniqueGzip = r.entries
+      .filter((e, i, all) => all.findIndex((o) => o.path === e.path) === i)
+      .reduce((n, e) => n + e.gzipBytes, 0);
+    expect(r.totalGzipBytes).toBe(uniqueGzip);
+    expect(formatBundleLines(r)[0]).toContain('파일 2개');
+  });
   it('CLI reports all registered components as JSON', () => {
     const r = runCli(['src/cli.ts', 'bundle', '--json'], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 });
     expect(r.status).toBe(0);

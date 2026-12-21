@@ -9,6 +9,7 @@ import {
 } from '../lib/services/atomManifest';
 import { aiInstructionsStatus, refreshAiInstructions } from '../lib/services/aiInstructions';
 import { runDoctorChecks, type DoctorCheck } from '../lib/services/doctor';
+import { evaluateAtomsystemMcpEntry } from '../lib/services/mcpConfigEntry';
 import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
 import { mcpConfigSnippet } from './mcp/tools';
 import { applyThemeById } from './themeFloatingServer';
@@ -159,7 +160,9 @@ export function buildStudioGatewayStatus(cwd: string): StudioGatewayStatus {
     mcp: {
       configPath: '.mcp.json',
       configExists: fs.existsSync(mcpConfigPath),
-      hasAtomsystemServer: 'atomsystem' in mcpServers,
+      // Same verdict as doctor: a key that does not launch this
+      // project's server is not a registered server.
+      hasAtomsystemServer: evaluateAtomsystemMcpEntry(mcpServers.atomsystem, cwd).ok,
       configText: JSON.stringify(mcpConfigSnippet(), null, 2),
       command: 'npx atomsystem mcp',
     },

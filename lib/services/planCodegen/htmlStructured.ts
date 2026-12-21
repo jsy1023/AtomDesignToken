@@ -146,7 +146,7 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
       // Inner classes mirror React DropdownMenu (trigger/menu/item/
       // loading/empty); bare summary/ul/button rendered unstyled.
       `${indent}  <summary class="atom-dropdown-trigger">${escapeJsxText(str('trigger') ?? text ?? '메뉴')}</summary>`,
-      `${indent}  <ul class="atom-dropdown-menu" role="menu"${busy ? ' aria-busy="true"' : ''}>`,
+      `${indent}  <ul class="atom-dropdown-menu" role="menu"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${busy ? ' aria-busy="true"' : ''}>`,
       // Items still fetching: a loading row, not the empty message.
       ...(busy && items.length === 0
         ? [`${indent}    <li class="atom-dropdown-loading" role="status" aria-disabled="true">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`] : []),

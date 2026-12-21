@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { McpServer } from '../src/mcp/server';
 import { MCP_RESOURCES, MCP_TOOLS, mergeMcpConfig } from '../src/mcp/tools';
 import { runCli } from './helpers/runCli';
+import { RECIPES } from '../lib/services/recipes';
 
 const REPO = process.cwd();
 let fixture: string;
@@ -133,7 +134,7 @@ describe('MCP tools', () => {
   it('get_project_status reports manifest, components, drift and studio URL', () => {
     const result = callTool(fixture, 'get_project_status');
     const status = result.structuredContent;
-    expect(status.registeredComponentsCount).toBe(43);
+    expect(status.registeredComponentsCount).toBe(52);
     expect(status.contentHash).toMatch(/^[0-9a-f]{64}$/);
     expect(status.studioDefaultUrl).toBe('http://localhost:4000');
     expect(status.manifestDrift).toHaveProperty('ok');
@@ -143,7 +144,7 @@ describe('MCP tools', () => {
 
   it('list_components filters by query/category/installedOnly', () => {
     const all = callTool(fixture, 'list_components').structuredContent;
-    expect(all.total).toBe(43);
+    expect(all.total).toBe(52);
     const buttons = callTool(fixture, 'list_components', { query: 'button' }).structuredContent;
     expect(buttons.components.map((c: any) => c.id)).toContain('button');
     expect(buttons.components[0].installCommand).toMatch(/^npx atomsystem add /);
@@ -173,9 +174,9 @@ describe('MCP tools', () => {
     expect(primary.resolvedValue).toMatch(/^#/);
   });
 
-  it('list_recipes / get_recipe expose the 10 recipes with template + code', () => {
+  it('list_recipes / get_recipe expose every recipe with template + code', () => {
     const list = callTool(fixture, 'list_recipes').structuredContent;
-    expect(list.recipes).toHaveLength(10);
+    expect(list.recipes).toHaveLength(RECIPES.length);
     expect(list.recipes.map((r: any) => r.id)).toContain('login');
     const login = callTool(fixture, 'get_recipe', { id: 'login' }).structuredContent;
     expect(login.templateId).toBe('login');
@@ -293,7 +294,7 @@ describe('MCP resources', () => {
       rpc(fixture, [{ jsonrpc: '2.0', id: 2, method: 'resources/read', params: { uri } }])[0];
     const manifest = read('atomsystem://manifest');
     expect(manifest.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(manifest.result.contents[0].text).components).toHaveLength(43);
+    expect(JSON.parse(manifest.result.contents[0].text).components).toHaveLength(52);
     const tokens = read('atomsystem://tokens');
     expect(JSON.parse(tokens.result.contents[0].text)).toHaveProperty('theme');
     const guidelines = read('atomsystem://guidelines');
@@ -364,7 +365,7 @@ describe('MCP config + CLI', () => {
     expect(run.status).toBe(0);
     const frames = run.stdout.trim().split('\n').map((line) => JSON.parse(line));
     expect(frames).toHaveLength(2);
-    expect(frames[1].result.structuredContent.recipes).toHaveLength(10);
+    expect(frames[1].result.structuredContent.recipes).toHaveLength(RECIPES.length);
     expect(run.stderr).toContain('protocol-only');
     expect(run.stdout).not.toContain('protocol-only');
   });
@@ -380,10 +381,11 @@ describe('MCP prompts + execution tools (Sprint 4)', () => {
   const readTokens = (dir: string) =>
     JSON.parse(fs.readFileSync(path.join(dir, 'tokens/tokens.json'), 'utf-8'));
 
-  it('prompts/list + prompts/get serve the 3 workflow prompts with live context', () => {
+  it('prompts/list + prompts/get serve the 4 workflow prompts with live context', () => {
     const [list] = rpc(fixture, [{ jsonrpc: '2.0', id: 1, method: 'prompts/list' }]);
     expect(list.result.prompts.map((p: any) => p.name)).toEqual([
       'build_screen_from_recipe',
+      'build_homepage',
       'audit_and_fix_hardcoding',
       'switch_project_theme',
     ]);
@@ -405,6 +407,13 @@ describe('MCP prompts + execution tools (Sprint 4)', () => {
     expect(buildText).toContain('"login"');
     expect(buildText).toContain('validate_plan');
     expect(buildText).toContain('install_components');
+
+    const homepage = get('build_homepage', { goal: 'SaaS 홈페이지' });
+    expect(homepage.error).toBeUndefined();
+    const homepageText = homepage.result.messages[0].content.text;
+    expect(homepageText).toContain('landing-saas');
+    expect(homepageText).toContain('slopFindings');
+    expect(homepageText).toContain('exactly one h1');
 
     const audit = get('audit_and_fix_hardcoding', { targetDir: 'src' });
     expect(audit.result.messages[0].content.text).toContain('audit_project');

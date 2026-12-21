@@ -6,6 +6,7 @@ import { compileTokensToCss } from './tokenCompiler';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../lib/services/aiInstructions';
+import { blockedDestinations } from '../lib/services/destinationShape';
 import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
 
 export interface FloatingThemeServerOptions {
@@ -151,24 +152,27 @@ export function applyThemeById(
 ): { name: string; mode: string; manifestRefreshed: boolean } {
   const tokenJsonPath = path.join(cwd, 'tokens', 'tokens.json');
   const cssPath = path.join(cwd, 'css', 'atom-ui.css');
+  // Refuse before writing anything when a destination has the wrong
+  // shape: tokens.json used to be rewritten first, so a directory at
+  // css/atom-ui.css / atom.manifest.json / an AI guide crashed midway
+  // and left the active theme changed while CSS and manifest still
+  // described the old one. The manifest + guides are only rewritten
+  // when a manifest already exists, so only then are they checked.
+  const destinations = ['tokens/tokens.json', 'css/tokens.css', 'css/atom-ui.css'];
+  if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
+    destinations.push(ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS));
+  }
+  const blocked = blockedDestinations(cwd, destinations);
+  if (blocked.length > 0) {
+    throw new Error(
+      `Cannot apply theme; blocked destination(s): ${blocked.join('; ')}. Nothing was written.`,
+    );
+  }
   const doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
   const presets = readThemePresets(doc);
   const selectedPreset = presets[themeId];
   if (!selectedPreset) {
     throw new Error(`Theme "${themeId}" not found.`);
-  }
-
-  // Preflight every destination the resync below will write, before the
-  // theme itself changes: a directory at atom.manifest.json (or an
-  // instruction file) must refuse here, not after tokens.json + CSS
-  // already changed and the manifest is left stale.
-  if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
-    for (const rel of [ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS)]) {
-      const abs = path.join(cwd, rel);
-      if (fs.existsSync(abs) && !fs.statSync(abs).isFile()) {
-        throw new Error(`${rel} exists but is not a regular file; theme was not applied.`);
-      }
-    }
   }
 
   doc.theme = doc.theme || {};

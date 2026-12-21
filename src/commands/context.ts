@@ -6,6 +6,9 @@ import { writeAtomManifest } from '../../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../../lib/services/aiInstructions';
 import type { AtomManifest } from '../../lib/services/atomManifest';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { blockedDestinations } from '../../lib/services/destinationShape';
+
+export { blockedDestinations };
 
 export function getPkgRoot(): string {
   try {
@@ -33,47 +36,16 @@ export const args = process.argv.slice(2);
 export const command = args[0] || 'help';
 export const targetName = args[1];
 
-/** Destination paths (relative to cwd) whose existing shape blocks a
- * file install: an ancestor that is not a directory, or a destination
- * that exists but is not a regular file (a symlink to one counts — it is
- * the user's shared file). Without this, a directory at the destination
- * counted as "already exists, kept your file" while the run claimed
- * success, and a regular file at an ancestor crashed with a raw
- * ENOTDIR stack after earlier files were already written. */
-export function blockedDestinations(cwd: string, relPaths: string[]): string[] {
-  const shapeOf = (abs: string): 'missing' | 'file' | 'directory' | 'other' => {
-    try {
-      fs.lstatSync(abs);
-    } catch {
-      return 'missing';
-    }
-    try {
-      const stat = fs.statSync(abs); // follows symlinks; broken links throw
-      return stat.isFile() ? 'file' : stat.isDirectory() ? 'directory' : 'other';
-    } catch {
-      return 'other';
-    }
-  };
-  const blocked: string[] = [];
-  for (const rel of relPaths) {
-    const parts = rel.split(path.sep);
-    let ancestorBlocked = false;
-    for (let i = 1; i < parts.length; i += 1) {
-      const ancestor = parts.slice(0, i).join(path.sep);
-      const shape = shapeOf(path.join(cwd, ancestor));
-      if (shape !== 'missing' && shape !== 'directory') {
-        blocked.push(`${ancestor} exists but is not a directory`);
-        ancestorBlocked = true;
-        break;
-      }
-    }
-    if (ancestorBlocked) continue;
-    const shape = shapeOf(path.join(cwd, rel));
-    if (shape !== 'missing' && shape !== 'file') {
-      blocked.push(`${rel} exists but is not a regular file`);
-    }
-  }
-  return [...new Set(blocked)];
+/** inquirer rejects with ExitPromptError when the user Ctrl+C's (or the
+ * stdin closes) at a prompt. That is a cancellation, not a crash: callers
+ * report it plainly and exit 130 instead of leaking the raw stack. */
+export function isPromptCancellation(err: unknown): boolean {
+  return err instanceof Error && err.name === 'ExitPromptError';
+}
+
+export function reportPromptCancelled(): void {
+  console.error('\n취소했어요. 아무것도 쓰지 않았습니다.\n');
+  process.exitCode = 130;
 }
 
 /** Write a user-named --out file: refuse (returning the reason) when the

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Link } from '@/i18n/routing';
 import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 import { useI18n } from '@/lib/i18n';
+import { SEARCH_COMPONENTS } from '@/lib/data/siteSearchIndex';
 import { GALLERY_COMPONENTS, GalleryComponent } from '@/lib/data/components';
 import { resolveStudioComponentId } from '@/lib/data/studioData';
 import { useStudioRegistry } from '@/lib/hooks/useStudioRegistry';
@@ -99,7 +100,7 @@ export function DocsSidebar({
           </span>
         </div>
         <Badge variant="neutral" className="font-mono text-xs">
-          {locale === 'ko' ? '43종' : locale === 'ja' ? '43種' : '43'}
+          {locale === 'ko' ? `${SEARCH_COMPONENTS.length}종` : locale === 'ja' ? `${SEARCH_COMPONENTS.length}種` : SEARCH_COMPONENTS.length}
         </Badge>
       </div>
 

@@ -23,11 +23,10 @@ export const COMPONENT_NAME_ALIASES: Record<string, string> = {
   chip: 'badge',
   tag: 'badge',
   divider: 'separator',
+  figure: 'media',
   'text-field': 'input',
   textfield: 'input',
   'icon-button': 'button',
-  stack: 'layout',
-  grid: 'layout',
   // SideMenu.tsx is only a re-export of Sidebar (which itself exports
   // the SideMenu names); it was also registered as a 44th component in
   // the install map while the manifest listed 43, so `list` advertised

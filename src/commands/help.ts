@@ -29,7 +29,7 @@ Core commands:
 
 export const ADVANCED_HELP = `
 Advanced — grouped under check / dev, old names still work as aliases:
-  check manifest|instructions|tokens|bundle|release|feedback [options]
+  check manifest|instructions|tokens|bundle|release|feedback|slop [options]
   dev sync|schema|submit|refactor|analyze|skill|theme|build:tokens|list [options]
 
 All commands:
@@ -41,12 +41,13 @@ All commands:
   mcp [--cwd=<path>]  Built-in MCP server (stdio JSON-RPC): components/tokens/recipes/plan tools, apply_theme/install_components/run_doctor execution tools (dryRun supported), workflow prompts, manifest/tokens/guidelines resources
   mcp --print-config  Print .mcp.json snippet (Cursor / Claude Code / Antigravity)
   mcp --write-config  Create/merge .mcp.json in the project (existing servers kept)
-  plan --check <file>   Validate a composition plan JSON (--json, --manifest=<path>)
+  plan --check <file>   Validate a composition plan JSON + Anti-Slop audit (--json, --homepage, --manifest=<path>)
   plan --code <file>    Emit code from a validated plan (--format=react|html|vue)
   plan --figma <file>   Dry-run Figma assembly report (--synced=id1,id2, --json)
   plan --fix <file>     Auto-fix safe mappings, write fixed plan (--out=<path>, --json)
   plan --diff <a> <b>   Diff two composition plans; exit 1 when different
   check          Manifest drift + AI instructions sync gate
+  check slop [dir...] [--json]  Anti-AI-Slop audit (gradients/glow/decorative shadows/hover lifts/nested cards/cliche copy; alias: check --slop)
   ci init [--force] [--budget=<gzipKB>] [--cwd=<path>] [--json]  Write .github/workflows/atomsystem-guard.yml (check, refactor --check, tokens --contrast, bundle --budget=30); existing different file kept unless --force
   doctor [--fix] [--json] [--cwd=<path>]  Self-diagnosis: tokens/CSS link, tsconfig @/* alias, manifest+AI drift, .mcp.json, component deps, WCAG AA contrast; --fix repairs the mechanical ones
   manifest       Generate atom.manifest.json contract (--check verifies drift)
@@ -99,7 +100,7 @@ export const KNOWN_COMMANDS = [
  * arguments because only check/dev were allowed a second word.
  */
 export const GROUPED_SUBCOMMANDS: Record<string, string[]> = {
-  check: ['manifest', 'instructions', 'tokens', 'bundle', 'release', 'feedback'],
+  check: ['manifest', 'instructions', 'tokens', 'bundle', 'release', 'feedback', 'slop'],
   dev: ['sync', 'schema', 'submit', 'register', 'refactor', 'analyze', 'skill', 'theme', 'build:tokens', 'compile', 'list'],
   ci: ['init'],
   skill: ['install'],
@@ -127,7 +128,7 @@ export const COMMAND_FLAGS: Record<string, { bool: string[]; eq: string[]; space
   register: { bool: [], eq: [], space: [] },
   sync: { bool: [], eq: [], space: [] },
   manifest: { bool: ['--check'], eq: [], space: [] },
-  plan: { bool: ['--check', '--code', '--figma', '--fix', '--diff', '--json'], eq: ['--manifest', '--out', '--synced', '--format'], space: [] },
+  plan: { bool: ['--check', '--code', '--figma', '--fix', '--diff', '--json', '--homepage'], eq: ['--manifest', '--out', '--synced', '--format'], space: [] },
   tokens: { bool: ['--audit', '--cleanup', '--contrast', '--contrast-options', '--export-figma', '--json'], eq: ['--rename', '--out', '--manifest'], space: [] },
   bundle: { bool: ['--json'], eq: ['--manifest', '--budget'], space: [] },
   release: { bool: ['--check', '--json'], eq: ['--migration', '--out'], space: [] },
@@ -137,6 +138,7 @@ export const COMMAND_FLAGS: Record<string, { bool: string[]; eq: string[]; space
   'build:tokens': { bool: [], eq: [], space: [] },
   compile: { bool: [], eq: [], space: [] },
   refactor: { bool: ['--fix', '--check', '--suggest'], eq: [], space: [] },
+  slop: { bool: ['--json'], eq: [], space: [] },
   analyze: { bool: ['--json', '--import', '--write', '--prompt'], eq: [], space: [] },
   skill: { bool: ['--force', '--overwrite'], eq: [], space: [] },
   doctor: { bool: ['--fix', '--json'], eq: ['--cwd'], space: [] },
@@ -350,6 +352,7 @@ const MODE_ONLY_FLAGS: Record<string, Record<string, { requiresAny?: string[]; f
     '--format': { requiresAny: ['--code'] },
     '--manifest': { forbids: ['--diff'] },
     '--json': { forbids: ['--code'] },
+    '--homepage': { requiresAny: ['--check'] },
   },
   tokens: {
     '--out': { requiresAny: ['--cleanup', '--export-figma'] },
@@ -527,6 +530,11 @@ function validateArgs(cmd: string, argv: string[]): boolean {
       return validateCommandFlags(sub, sub === 'instructions' ? [...rest, '--check'] : rest, `check ${sub}`);
     }
     if (sub && !sub.startsWith('-')) return true; // handleCheck reports the unknown target
+    // `check --slop [dir...] [--json]` is the brief's spelling of
+    // `check slop`; validate it against the slop flag spec.
+    if (argv.includes('--slop')) {
+      return validateCommandFlags('slop', argv.slice(1).filter((a) => a !== '--slop'), 'check --slop');
+    }
     return validateCommandFlags('manifest', argv.slice(1), 'check');
   }
   if (cmd === 'dev') {

@@ -2,7 +2,7 @@
 
 <!-- Generated from atom.manifest.json by lib/services/variantMatrix.ts. Do not edit by hand. -->
 
-Registered components: **43** · variant × type × status combinations: **679**
+Registered components: **52** · variant × type × status combinations: **697**
 
 | Component | Variants | Types | Statuses | Slots | Combinations |
 |---|---|---|---|---|---:|
@@ -22,8 +22,13 @@ Registered components: **43** · variant × type × status combinations: **679**
 | `container` Container (컨테이너) | `standard`, `surface`, `compact` | `boxed`, `fluid`, `bordered`, `centered` | — | `default` | 12 |
 | `date-picker` DatePicker (날짜 선택) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `dropdown-menu` DropdownMenu (드롭다운 메뉴) | `default` | `default-type`, `outlined-type` | — | — | 2 |
+| `eyebrow` Eyebrow (아이브로우 라벨) | `default` | `default-type`, `outlined-type` | — | — | 2 |
+| `footer` Footer (사이트 푸터) | `default` | `default-type`, `outlined-type` | — | `default` | 2 |
+| `grid` Grid (반응형 그리드) | `default` | `default-type`, `outlined-type` | — | `default` | 2 |
+| `heading` Heading (헤딩) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `input` Input (입력 필드) | `standard`, `pill-search` | `outlined`, `filled`, `underlined` | `default`, `hover`, `active`, `focus`, `disabled`, `loading` | — | 36 |
 | `layout` Layout & Stack (레이아웃 & 스택) | `balanced`, `dense`, `spacious` | `stack-vertical`, `stack-horizontal`, `grid-3col`, `app-shell` | — | `default` | 12 |
+| `media` Media (미디어 프레임) | `default` | `default-type`, `outlined-type` | — | `default` | 2 |
 | `modal` Modal (모달 다이얼로그) | `standard` | `default-type` | — | `default` | 1 |
 | `nav` Nav & NavItem (유니버설 탐색) | `pills`, `segmented`, `default`, `tabs` | `default-type`, `outlined-type` | — | `default` | 8 |
 | `navbar` Navbar (글로벌 네비게이션) | `default`, `floating` | `default-type`, `outlined-type` | — | `default` | 4 |
@@ -32,16 +37,20 @@ Registered components: **43** · variant × type × status combinations: **679**
 | `progress` Progress (진행 상태 바) | `default`, `success`, `warning`, `primary` | `default-type`, `outlined-type` | — | — | 8 |
 | `radio` Radio (라디오 버튼) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `rating` Rating (별점) | `default` | `default-type`, `outlined-type` | — | — | 2 |
+| `section` Section (홈페이지 섹션) | `default` | `default-type`, `outlined-type` | — | `default` | 2 |
 | `select` Select (선택 상자) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `separator` Separator (구분선) | `horizontal` | `default-type`, `outlined-type` | — | — | 2 |
 | `sheet` Sheet (바텀시트 & 드로어) | `bottom-action`, `side-detail` | `bottom-sheet`, `side-drawer`, `floating-sheet` | — | `default` | 6 |
 | `sidebar` Sidebar & SideMenu (사이드바 / 사이드메뉴) | `default`, `pills`, `bordered`, `floating` | `default-type`, `dark-side`, `dark-sidebar` | — | `default` | 12 |
 | `skeleton` Skeleton (스켈레톤 로더) | `default`, `circle` | `default-type`, `outlined-type` | — | — | 4 |
 | `slider` Slider (범위 슬라이더) | `default` | `default-type`, `outlined-type` | — | — | 2 |
+| `split` Split (비대칭 분할) | `default` | `default-type`, `outlined-type` | — | `default` | 2 |
+| `stack` Stack (스택 레이아웃) | `default` | `default-type`, `outlined-type` | — | `default` | 2 |
 | `stepper` Stepper (단계 표시) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `switch` Switch (토글 스위치) | `brand`, `emerald` | `default-type`, `outlined-type` | — | — | 4 |
 | `table` Table (데이터 테이블) | `standard` | `default-type` | — | — | 1 |
 | `tabs` Tabs (탭 네비게이션) | `underlined`, `pills` | `default-type` | — | `default` | 2 |
+| `text` Text (본문 텍스트) | `default` | `default-type`, `outlined-type` | — | — | 2 |
 | `textarea` Textarea (다중행 입력) | `standard` | `default-type`, `outlined-type` | — | — | 2 |
 | `theme-switcher` ThemeSwitcher (theme-switcher) | `default`, `dropdown`, `pills`, `compact`, `floating` | `standard` | `default`, `hover`, `active`, `focus`, `disabled` | — | 25 |
 | `toast` Toast (토스트 알림) | `info`, `success`, `warning`, `danger`, `action-undo`, `action` | `default-type`, `outlined-type` | `default`, `hover`, `active`, `focus`, `disabled`, `loading` | `default` | 72 |

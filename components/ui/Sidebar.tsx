@@ -14,6 +14,9 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
   size?: SidebarSize;
   width?: string;
   collapsedWidth?: string;
+  /** Internal strings language. Default 'ko'. Names the complementary
+   * landmark when no aria-label/aria-labelledby is given. */
+  locale?: AtomLocale;
 }
 
 export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
@@ -26,6 +29,9 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
       size = 'md',
       width,
       collapsedWidth = '72px',
+      locale,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       className = '',
       style,
       children,
@@ -51,6 +57,8 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
         className={`atom-sidebar atom-sidebar--${activeVar} atom-sidebar--${size} ${typeClass} atom-u-shrink-0 ${
           componentType ? '' : 'atom-u-bg-bg-secondary-40'
         } atom-u-border-e atom-u-border-border-subtle atom-u-flex atom-u-flex-col atom-u-h-full atom-u-transition-width atom-u-duration-200 atom-u-select-none ${className}`}
+        aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).sidebar)}
+        aria-labelledby={ariaLabelledBy}
         {...props}
       >
         {children}

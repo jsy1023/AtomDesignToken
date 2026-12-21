@@ -551,7 +551,7 @@
 
   // src/planOptions.ts
   var PLAN_OPTIONS_EXAMPLE = "ko:\uD55C\uAD6D\uC5B4, ja:\uC77C\uBCF8\uC5B4";
-  function parsePlanOptions(value, noun = "options", example = PLAN_OPTIONS_EXAMPLE, opts) {
+  function parsePlanOptions(value, noun = "options", example = PLAN_OPTIONS_EXAMPLE) {
     if (typeof value !== "string" || !value.trim()) {
       return { options: null, error: `${noun} must be a non-empty string like "${example}"` };
     }
@@ -566,38 +566,7 @@
       const entry = disabled ? trimmed.slice("disabled:".length).trim() : trimmed;
       const colon = entry.indexOf(":");
       const optionValue = (colon === -1 ? entry : entry.slice(0, colon)).trim();
-      let label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
-      let href;
-      if (opts?.allowHref && colon !== -1) {
-        const hrefColon = label.indexOf(":");
-        if (hrefColon !== -1) {
-          const candidate = label.slice(hrefColon + 1).trim();
-          if (!candidate) {
-            return { options: null, error: `${noun} entry "${trimmed}" has an empty href; write "home:\uD648:/" or drop the last colon` };
-          }
-          if (/^(\/|#|\?|\.|https?:|mailto:|tel:)/.test(candidate)) {
-            href = candidate;
-            label = label.slice(0, hrefColon).trim();
-            if (/\s/.test(href)) {
-              return { options: null, error: `${noun} entry "${trimmed}" has a spaced href; write "home:\uD648:/" or drop the last colon` };
-            }
-          }
-        }
-      }
-      let badge;
-      if (opts?.allowBadge) {
-        const bracket = label.match(/^(.*?)\[([^\]]*)\]$/);
-        if (bracket) {
-          badge = bracket[2].trim();
-          if (!badge) {
-            return { options: null, error: `${noun} entry "${trimmed}" has an empty badge; write "alerts:\uC54C\uB9BC[3]" or drop the brackets` };
-          }
-          if (/\s/.test(badge)) {
-            return { options: null, error: `${noun} entry "${trimmed}" has a spaced badge; write "alerts:\uC54C\uB9BC[3]"` };
-          }
-          label = bracket[1].trim();
-        }
-      }
+      const label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
       if (!optionValue || !label) {
         return { options: null, error: `${noun} entry "${trimmed}" needs both sides of the colon, like "${example.split(",")[0].trim()}"` };
       }
@@ -605,13 +574,7 @@
         return { options: null, error: `${noun} repeats "${optionValue}"; each entry needs a distinct value` };
       }
       seen.add(optionValue);
-      options.push({
-        value: optionValue,
-        label,
-        ...disabled ? { disabled: true } : {},
-        ...href ? { href } : {},
-        ...badge ? { badge } : {}
-      });
+      options.push(disabled ? { value: optionValue, label, disabled: true } : { value: optionValue, label });
     }
     return { options, error: null };
   }
@@ -620,35 +583,15 @@
     if (typeof value !== "string" || !value.trim()) {
       return { tabs: null, error: `tabs children must be tab labels like "${PLAN_TABS_EXAMPLE}"` };
     }
-    const segments = [];
-    let depth = 0;
-    let current = "";
-    for (const ch of value) {
-      if (ch === "[") depth += 1;
-      if (ch === "]") depth = Math.max(0, depth - 1);
-      if (ch === "/" && depth === 0) {
-        segments.push(current);
-        current = "";
-      } else {
-        current += ch;
-      }
-    }
-    segments.push(current);
     const tabs = [];
-    for (const segment of segments) {
+    for (const segment of value.split("/")) {
       const trimmed = segment.trim();
       const disabled = trimmed.startsWith("disabled:");
-      const rest = disabled ? trimmed.slice("disabled:".length).trim() : trimmed;
-      const bracket = rest.match(/^(.*?)\[([^\]]*)\]$/);
-      const label = (bracket ? bracket[1] : rest).trim();
-      const href = bracket ? bracket[2].trim() : void 0;
-      if (bracket && !href) {
-        return { tabs: null, error: `tabs tab "${label}" has an empty href in "${value}"; write "\uD504\uB85C\uD544[/settings/profile]" or drop the brackets` };
-      }
+      const label = disabled ? trimmed.slice("disabled:".length).trim() : trimmed;
       if (!label) {
         return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
       }
-      tabs.push({ label, ...href ? { href } : {}, ...disabled ? { disabled: true } : {} });
+      tabs.push(disabled ? { label, disabled: true } : { label });
     }
     if (tabs.every((t) => t.disabled)) {
       return { tabs: null, error: 'every tab is disabled; at least one tab must stay selectable, remove a "disabled:" prefix' };
@@ -682,9 +625,8 @@
     }
     return { points, error: null };
   }
-  var PLAN_TREE_HREF_LIKE = /^(\/|#|\?|\.\.?\/|[a-z][a-z0-9+.-]*:\/\/|mailto:|tel:)/i;
   function parsePlanTreeData(value) {
-    const example = "src:/src > lib:/src/lib, README";
+    const example = "src > components, src > lib, README";
     if (typeof value !== "string" || !value.trim()) {
       return { nodes: null, error: `data must be a non-empty string like "${example}"` };
     }
@@ -700,65 +642,19 @@
       let level = roots;
       let prefix = "";
       for (const part of parts) {
-        const disabled = part.startsWith("disabled:");
-        const entry = disabled ? part.slice("disabled:".length).trim() : part;
-        let label = entry;
-        let href;
-        const colon = entry.indexOf(":");
-        if (colon !== -1) {
-          const rest = entry.slice(colon + 1);
-          if (!rest.trim()) {
-            return {
-              nodes: null,
-              error: `data entry "${part}" has an empty href; write "label:/href" or drop the colon`
-            };
-          }
-          if (PLAN_TREE_HREF_LIKE.test(rest.trim())) {
-            href = rest.trim();
-            label = entry.slice(0, colon).trim();
-            if (!label || /\s/.test(href)) {
-              return {
-                nodes: null,
-                error: `data entry "${part}" has an empty label or spaced href; write "label:/href"`
-              };
-            }
-          }
-        }
-        if (!label) {
-          return {
-            nodes: null,
-            error: `data entry "${segment.trim()}" has an empty path segment; write "${example}"`
-          };
-        }
-        prefix = prefix ? `${prefix}/${label}` : label;
+        prefix = prefix ? `${prefix}/${part}` : part;
         let node = level.find((n) => n.id === prefix);
         if (!node) {
-          node = { id: prefix, label };
+          node = { id: prefix, label: part };
           level.push(node);
         }
-        if (href) {
-          if (node.href && node.href !== href) {
-            return {
-              nodes: null,
-              error: `data node "${prefix}" is given two hrefs ("${node.href}" and "${href}"); keep one`
-            };
-          }
-          node.href = href;
-        }
-        if (disabled) node.disabled = true;
         node.children ?? (node.children = []);
         level = node.children;
       }
     }
     const prune = (nodes) => nodes.map((n) => {
       const children = n.children && n.children.length > 0 ? prune(n.children) : void 0;
-      return {
-        id: n.id,
-        label: n.label,
-        ...n.href ? { href: n.href } : {},
-        ...n.disabled ? { disabled: true } : {},
-        ...children ? { children } : {}
-      };
+      return children ? { id: n.id, label: n.label, children } : { id: n.id, label: n.label };
     });
     return { nodes: prune(roots), error: null };
   }
@@ -862,47 +758,8 @@
     "toggle-group": ["sm", "md"],
     "token-select": ["sm", "md", "lg"]
   };
-  var COMPONENTS_WITH_VARIABLE = /* @__PURE__ */ new Set([
-    "alert",
-    "badge",
-    "button",
-    "card",
-    "input",
-    "navbar",
-    "sheet",
-    "sidebar"
-  ]);
-  var COMPONENTS_WITH_COMPONENT_TYPE = /* @__PURE__ */ new Set([
-    "alert",
-    "badge",
-    "button",
-    "card",
-    "chart",
-    "container",
-    "input",
-    "layout",
-    "offcanvas",
-    "sheet",
-    "sidebar",
-    "theme-switcher",
-    "toast",
-    "token-select",
-    "tree"
-  ]);
-  var GENERIC_COMPONENT_TYPES = /* @__PURE__ */ new Set(["default-type", "outlined-type"]);
-  function componentSupportsVariable(component) {
-    return component.planAxes?.variable ?? COMPONENTS_WITH_VARIABLE.has(component.id);
-  }
-  function componentSupportsComponentType(component) {
-    return component.planAxes?.componentType ?? COMPONENTS_WITH_COMPONENT_TYPE.has(component.id);
-  }
-  function componentPlanSizes(component) {
-    const sizes = component.planAxes?.sizes ?? COMPONENT_SIZES[component.id];
-    return sizes && sizes.length > 0 ? sizes : void 0;
-  }
   var KNOWN_INPUT_TYPES = ["text", "email", "password", "search", "tel", "url", "number", "date", "time", "datetime-local", "month", "week", "file"];
   var KNOWN_BUTTON_TYPES = ["button", "submit", "reset"];
-  var KNOWN_LINK_TARGETS = ["_self", "_blank", "_parent", "_top"];
   var KNOWN_CHART_TYPES = ["line", "bar", "area"];
   var KNOWN_PRESENCES = ["online", "offline", "busy"];
   var KNOWN_ACCORDION_MODES = ["single", "multiple"];
@@ -919,14 +776,11 @@
   var KNOWN_SEMANTIC_ELEMENTS = ["div", "section", "main", "article", "aside", "nav", "header", "footer"];
   var LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
   var NODE_KEYS = ["component", "componentId", "props", "layout", "tokenRefs", "children", "slots", "text"];
-  var REQUEST_KEYS = ["$schema", "id", "name", "title", "description", "layout", "tokenRefs", "root"];
-  var REQUEST_STRING_KEYS = ["$schema", "id", "name", "title", "description"];
   var LAYOUT_ENUMS = {
     direction: ["vertical", "horizontal"],
     align: ["start", "center", "end", "stretch"],
     justify: ["start", "center", "end", "space-between"]
   };
-  var LAYOUT_TOKEN_KEYS = ["gapToken", "paddingToken", "backgroundToken", "radiusToken"];
   function figmaAutoLayoutAlignment(layout) {
     const justify = layout?.justify;
     const align = layout?.align;
@@ -1077,16 +931,9 @@
       const out = {};
       for (const [key, value] of Object.entries(layout)) {
         const keyPath = `${path}.${key}`;
-        if (LAYOUT_TOKEN_KEYS.includes(key)) {
+        if (key.endsWith("Token")) {
           const ref = resolveToken(value, keyPath);
           if (ref) out[key] = ref;
-        } else if (key.endsWith("Token")) {
-          errors.push({
-            path: keyPath,
-            code: "unknown-layout-key",
-            message: `unknown layout token key "${key}"; generated screens can only carry ${LAYOUT_TOKEN_KEYS.join("/")}, so "${key}" would be silently dropped`,
-            suggestion: didYouMean(key, LAYOUT_TOKEN_KEYS) ?? `remove "${key}"`
-          });
         } else if (key in LAYOUT_ENUMS) {
           const resolved = resolveEnum(value, LAYOUT_ENUMS[key], keyPath, key, "layout");
           if (resolved) out[key] = resolved;
@@ -1095,8 +942,8 @@
           errors.push({
             path: keyPath,
             code: label || typeof value === "number" ? "raw-value" : "unknown-layout-key",
-            message: label || typeof value === "number" ? `raw layout value ${JSON.stringify(value)} is not allowed; use a token reference (e.g. "gapToken": "--atom-space-4")` : `unknown layout key "${key}"; use direction/align/justify or ${LAYOUT_TOKEN_KEYS.join("/")}`,
-            suggestion: LAYOUT_TOKEN_KEYS.includes(`${key}Token`) ? `"${key}Token": "--atom-space-4"` : `remove "${key}"`
+            message: label || typeof value === "number" ? `raw layout value ${JSON.stringify(value)} is not allowed; use a token reference (e.g. "${key}Token": "--atom-space-4")` : `unknown layout key "${key}"; use direction/align/justify or a *Token reference`,
+            suggestion: `"${key}Token": "--atom-space-4"`
           });
         }
       }
@@ -1133,53 +980,23 @@
           errors.push({ path: keyPath, code: "invalid-prop-value", message: `prop "${key}" must be a string, number or boolean` });
           continue;
         }
-        if (key === "variant") {
-          const resolved = resolveEnum(value, component.variants, keyPath, "variant", component.id);
-          if (resolved !== null) out[key] = resolved;
-          continue;
-        }
-        if (key === "variable") {
-          if (!componentSupportsVariable(component)) {
-            errors.push({
-              path: keyPath,
-              code: "unknown-variable",
-              message: `${component.id} has no variable prop; use "variant" for its design axis instead of it being silently dropped`,
-              suggestion: typeof value === "string" ? `"variant": ${JSON.stringify(value)}` : void 0
-            });
-            continue;
-          }
+        if (key === "variant" || key === "variable") {
           const resolved = resolveEnum(value, component.variants, keyPath, "variant", component.id);
           if (resolved !== null) out[key] = resolved;
           continue;
         }
         if (key === "componentType" || key === "type") {
-          if (!componentSupportsComponentType(component) || typeof value === "string" && GENERIC_COMPONENT_TYPES.has(value)) {
-            errors.push({
-              path: keyPath,
-              code: "unknown-type",
-              message: `${component.id} has no usable componentType; remove "${key}" instead of it being silently dropped`
-            });
-            continue;
-          }
           const resolved = resolveEnum(value, component.types, keyPath, "type", component.id);
           if (resolved !== null) out[key] = resolved;
           continue;
         }
         if (key === "status") {
-          if (!component.statuses || component.statuses.length === 0) {
-            errors.push({
-              path: keyPath,
-              code: "unknown-status",
-              message: `${component.id} has no status prop; remove "status" instead of it being silently dropped`
-            });
-            continue;
-          }
           const resolved = resolveEnum(value, component.statuses, keyPath, "status", component.id);
           if (resolved !== null) out[key] = resolved;
           continue;
         }
         if (key === "size") {
-          const sizes = componentPlanSizes(component);
+          const sizes = COMPONENT_SIZES[component.id];
           if (!sizes) {
             errors.push({
               path: keyPath,
@@ -1193,11 +1010,8 @@
           continue;
         }
         if (key === "options" || key === "items") {
-          const example = key !== "items" ? PLAN_OPTIONS_EXAMPLE : component.id === "breadcrumb" ? "\uD648:/, \uC124\uC815:/settings, \uD504\uB85C\uD544" : component.id === "accordion" ? "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92" : component.id === "bottom-nav" ? "home:\uD648:/, search:\uAC80\uC0C9:/search" : component.id === "dropdown-menu" ? "profile:\uD504\uB85C\uD544:/profile, logout:\uB85C\uADF8\uC544\uC6C3" : component.id === "stepper" ? "cart:\uC7A5\uBC14\uAD6C\uB2C8:/cart, pay:\uACB0\uC81C:/pay, done:\uC644\uB8CC" : "home:\uD648, search:\uAC80\uC0C9";
-          const parsed = parsePlanOptions(value, key, example, {
-            allowHref: component.id === "bottom-nav" || component.id === "dropdown-menu" || component.id === "stepper" || component.id === "command-palette",
-            allowBadge: component.id === "bottom-nav"
-          });
+          const example = key !== "items" ? PLAN_OPTIONS_EXAMPLE : component.id === "breadcrumb" ? "\uD648:/, \uC124\uC815:/settings, \uD504\uB85C\uD544" : component.id === "accordion" ? "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92" : "home:\uD648, search:\uAC80\uC0C9";
+          const parsed = parsePlanOptions(value, key, example);
           if (parsed.error) {
             errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
           } else if (component.id === "breadcrumb" && parsed.options?.some((o) => o.disabled)) {
@@ -1226,39 +1040,13 @@
           out[key] = value;
           continue;
         }
-        if ((key === "striped" || key === "hoverable") && component.id === "table" || key === "circle" && component.id === "skeleton" || key === "readOnly" || key === "required" || key === "disabled" || key === "autoFocus" || key === "loading" || key === "hidden" || key === "inert" || key === "closeOnBackdrop" || key === "closeOnEscape" || key === "showCloseButton" || (key === "interactive" && component.id === "card" || (key === "gutters" || key === "center") && component.id === "container" || key === "fluid" && component.id === "nav" || (key === "sticky" || key === "bordered") && component.id === "navbar" || key === "collapsed" && component.id === "sidebar" || key === "isIconOnly" && component.id === "button" || (key === "showGrid" || key === "showPoints" || key === "showLabels" || key === "showTooltip") && component.id === "chart" || (key === "showColorSwatch" || key === "showVarId" || key === "showValueBadge") && component.id === "token-select" || key === "showModeBadge" && component.id === "theme-switcher" || (key === "clearable" && (component.id === "input" || component.id === "select" || component.id === "combobox" || component.id === "date-picker" || component.id === "rating" || component.id === "toggle-group" || component.id === "textarea" || component.id === "token-select" || component.id === "calendar") || key === "passwordToggle" && component.id === "input") || key === "autoResize" && component.id === "textarea") || key === "defaultChecked" && (component.id === "switch" || component.id === "checkbox") || key === "indeterminate" && (component.id === "progress" || component.id === "checkbox") || key === "removable" && component.id === "badge") {
+        if ((key === "striped" || key === "hoverable") && component.id === "table" || key === "circle" && component.id === "skeleton" || key === "readOnly" || key === "required" || key === "disabled" || key === "autoFocus" || key === "loading" || key === "hidden" || key === "inert" || key === "closeOnBackdrop" || key === "closeOnEscape" || key === "showCloseButton" || (key === "interactive" && component.id === "card" || (key === "gutters" || key === "center") && component.id === "container" || key === "fluid" && component.id === "nav" || (key === "sticky" || key === "bordered") && component.id === "navbar" || key === "collapsed" && component.id === "sidebar" || key === "isIconOnly" && component.id === "button" || (key === "showGrid" || key === "showPoints" || key === "showLabels" || key === "showTooltip") && component.id === "chart" || (key === "showColorSwatch" || key === "showVarId" || key === "showValueBadge") && component.id === "token-select" || key === "showModeBadge" && component.id === "theme-switcher" || (key === "clearable" && (component.id === "input" || component.id === "select" || component.id === "combobox" || component.id === "date-picker" || component.id === "rating" || component.id === "toggle-group" || component.id === "textarea" || component.id === "token-select" || component.id === "calendar") || key === "passwordToggle" && component.id === "input") || key === "autoResize" && component.id === "textarea") || key === "defaultChecked" && (component.id === "switch" || component.id === "checkbox") || key === "indeterminate" && (component.id === "progress" || component.id === "checkbox")) {
           if (typeof value !== "boolean") {
             errors.push({
               path: keyPath,
               code: "invalid-prop-value",
               message: `prop "${key}" must be true or false`,
               suggestion: `"${key}": true`
-            });
-          } else {
-            out[key] = value;
-          }
-          continue;
-        }
-        if (key === "download" && (component.id === "button" || component.id === "card" || component.id === "badge" || component.id === "avatar")) {
-          if (typeof value !== "boolean" && (typeof value !== "string" || !value.trim())) {
-            errors.push({
-              path: keyPath,
-              code: "invalid-prop-value",
-              message: 'prop "download" must be true or a filename',
-              suggestion: '"download": "report.pdf"'
-            });
-          } else {
-            out[key] = value;
-          }
-          continue;
-        }
-        if (key === "value" && component.id === "button") {
-          if (typeof value !== "string" || !value) {
-            errors.push({
-              path: keyPath,
-              code: "invalid-prop-value",
-              message: 'prop "value" must be the string submitted with "name"',
-              suggestion: '"name": "action", "value": "draft"'
             });
           } else {
             out[key] = value;
@@ -1533,11 +1321,6 @@
           if (resolved !== null) out[key] = resolved;
           continue;
         }
-        if (key === "target") {
-          const resolved = resolveEnum(value, KNOWN_LINK_TARGETS, keyPath, "target", component.id);
-          if (resolved !== null) out[key] = resolved;
-          continue;
-        }
         if (typeof value === "string") {
           if (value.startsWith("--")) {
             const ref = resolveToken(value, keyPath);
@@ -1676,14 +1459,6 @@
             suggestion: `"currentPage": ${totalPages}`
           });
         }
-        if (out.pageHrefTemplate !== void 0 && (typeof out.pageHrefTemplate !== "string" || !out.pageHrefTemplate.includes("{page}"))) {
-          errors.push({
-            path: `${path}.pageHrefTemplate`,
-            code: "invalid-prop-value",
-            message: 'prop "pageHrefTemplate" must contain the "{page}" placeholder',
-            suggestion: '"pageHrefTemplate": "/posts?page={page}"'
-          });
-        }
       }
       if (component.id === "progress") {
         const max = num("max") ?? 100;
@@ -1740,55 +1515,6 @@
             suggestion: '"autoResize": true'
           });
         }
-      }
-      if (component.id === "button" || component.id === "card" || component.id === "badge" || component.id === "avatar") {
-        if (out.href !== void 0) {
-          if (out.buttonType !== void 0 && out.buttonType !== "button") {
-            errors.push({
-              path: `${path}.buttonType`,
-              code: "invalid-prop-value",
-              message: 'prop "buttonType" cannot combine with "href"; a link button does not submit a form',
-              suggestion: '"href": "/guide"'
-            });
-          }
-          for (const key of ["name", "value", "form"]) {
-            if (out[key] !== void 0) {
-              errors.push({
-                path: `${path}.${key}`,
-                code: "invalid-prop-value",
-                message: `prop "${key}" cannot combine with "href"; a link button does not submit a form`,
-                suggestion: '"href": "/guide"'
-              });
-            }
-          }
-        } else {
-          if (out.value !== void 0 && out.name === void 0) {
-            errors.push({
-              path: `${path}.value`,
-              code: "invalid-prop-value",
-              message: 'prop "value" requires "name"; only the name=value pair is submitted',
-              suggestion: '"name": "action", "value": "draft"'
-            });
-          }
-          for (const key of ["target", "rel", "download"]) {
-            if (out[key] !== void 0) {
-              errors.push({
-                path: `${path}.${key}`,
-                code: "invalid-prop-value",
-                message: `prop "${key}" requires "href"`,
-                suggestion: '"href": "/guide", "target": "_blank"'
-              });
-            }
-          }
-        }
-      }
-      if (component.id === "badge" && out.removeLabel !== void 0 && out.removable !== true) {
-        errors.push({
-          path: `${path}.removeLabel`,
-          code: "invalid-prop-value",
-          message: 'prop "removeLabel" requires "removable": true',
-          suggestion: '"removable": true, "removeLabel": "React \uC81C\uAC70"'
-        });
       }
       if (component.id === "input") {
         const min = num("min");
@@ -1879,35 +1605,13 @@
       }
       if (component.id === "stepper") {
         const current = num("current");
-        const items = typeof out.items === "string" ? parsePlanOptions(out.items, "items", void 0, { allowHref: true }).options : null;
-        const steps = items ? items.length : typeof out.children === "string" ? out.children.split("/").map((s) => s.trim()).filter(Boolean).length : 0;
+        const steps = typeof out.children === "string" ? out.children.split("/").map((s) => s.trim()).filter(Boolean).length : 0;
         if (current !== void 0 && steps > 0 && current > steps) {
           errors.push({
             path: `${path}.current`,
             code: "invalid-prop-value",
-            message: `prop "current" (${current}) is beyond the ${steps} steps in "${items ? "items" : "children"}"`,
+            message: `prop "current" (${current}) is beyond the ${steps} steps in "children"`,
             suggestion: `"current": ${steps}`
-          });
-        }
-      }
-      for (const [alias, canonical, code] of [
-        ["type", "componentType", "conflicting-type"],
-        ["variable", "variant", "conflicting-variant"]
-      ]) {
-        if (out[alias] === void 0 || out[canonical] === void 0) continue;
-        if (out[alias] !== out[canonical]) {
-          errors.push({
-            path: `${path}.${alias}`,
-            code,
-            message: `"${alias}" (${JSON.stringify(out[alias])}) and "${canonical}" (${JSON.stringify(out[canonical])}) name different values for the same design axis; keep only "${canonical}"`,
-            suggestion: `remove "${alias}"`
-          });
-        } else {
-          delete out[alias];
-          mappings.push({
-            path: `${path}.${alias}`,
-            code: "axis-alias",
-            message: `"${alias}" duplicates "${canonical}" (${JSON.stringify(out[canonical])}); normalized to "${canonical}" only`
           });
         }
       }
@@ -1940,32 +1644,6 @@
       }
       const component = resolveComponent(node.component ?? node.componentId, path);
       if (!component) return null;
-      if (node.component !== void 0 && node.componentId !== void 0) {
-        const alias = resolveComponent(node.componentId, `${path}.componentId`);
-        if (alias && alias.id !== component.id) {
-          errors.push({
-            path: `${path}.componentId`,
-            code: "conflicting-component-id",
-            message: `"component" is "${component.id}" but "componentId" names "${alias.id}"; keep only one`,
-            suggestion: `remove "componentId", or set "component": "${alias.id}"`
-          });
-        }
-      }
-      if (node.text !== void 0 && typeof node.text !== "string") {
-        errors.push({
-          path: `${path}.text`,
-          code: "invalid-text",
-          message: 'node "text" must be a string (it maps to props.children)',
-          suggestion: '"text": "\uB77C\uBCA8"'
-        });
-      } else if (typeof node.text === "string" && isRecord(node.props) && node.props.children !== void 0) {
-        errors.push({
-          path: `${path}.text`,
-          code: "conflicting-text",
-          message: 'node "text" and props.children both set the label; keep only one',
-          suggestion: 'remove "text", or remove props.children'
-        });
-      }
       usedComponentCounts.set(component.id, (usedComponentCounts.get(component.id) ?? 0) + 1);
       const propsInput = isRecord(node.props) ? { ...node.props } : node.props;
       if (typeof node.text === "string" && isRecord(propsInput ?? {})) {
@@ -2053,41 +1731,6 @@
         if (refs.length > 0) planTokenRefs = [...new Set(refs)];
       }
     }
-    if (hasRoot) {
-      for (const key of Object.keys(req)) {
-        if (!REQUEST_KEYS.includes(key)) {
-          errors.push({
-            path: key,
-            code: "unknown-request-key",
-            message: `unknown request key "${key}"; a plan request is ${REQUEST_KEYS.join("/")} only`,
-            suggestion: didYouMean(key, REQUEST_KEYS) ?? 'remove it, or move node data under "root"'
-          });
-        }
-      }
-      for (const key of REQUEST_STRING_KEYS) {
-        const value = req[key];
-        if (value !== void 0 && (typeof value !== "string" || !value.trim())) {
-          errors.push({
-            path: key,
-            code: `invalid-${key}`,
-            message: `"${key}" must be a non-empty string`,
-            suggestion: `"${key}": "..."`
-          });
-        }
-      }
-      if (typeof req.title === "string" && req.title.trim()) {
-        if (req.name !== void 0) {
-          errors.push({
-            path: "title",
-            code: "invalid-title",
-            message: '"title" and "name" both set the plan name; keep only "name"',
-            suggestion: 'remove "title"'
-          });
-        } else {
-          mappings.push({ path: "title", code: "title-mapped", message: 'request "title" mapped to plan name' });
-        }
-      }
-    }
     const report = {
       ok: errors.length === 0 && Boolean(root),
       errors,
@@ -2100,7 +1743,7 @@
     if (!report.ok || !root) return { plan: null, report };
     const plan = {
       id: typeof req.id === "string" && req.id ? req.id : "composition",
-      name: typeof req.name === "string" && req.name ? req.name : typeof req.title === "string" && req.title.trim() ? req.title : "Composition",
+      name: typeof req.name === "string" && req.name ? req.name : "Composition",
       root
     };
     if (typeof req.description === "string" && req.description) plan.description = req.description;

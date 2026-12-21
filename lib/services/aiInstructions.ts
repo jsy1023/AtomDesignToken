@@ -1,4 +1,5 @@
 import type { AtomManifest } from './atomManifest';
+import { isAddInstallableComponent } from './componentDeps';
 
 /**
  * AI instruction surfaces (AGENTS.md / CLAUDE.md / .cursorrules / GEMINI.md)
@@ -37,6 +38,8 @@ export const AI_DESIGN_RULES: string[] = [
   'If a needed component is not registered below, say so explicitly and stop or ask. Never fake it with custom CSS and never claim an unregistered imitation is an atomsystem component.',
   'Claiming "built with atomsystem" requires evidence: a mapping table of screen element → registered component id → rendered DOM `atom-*` class → installed source file path. Without that mapping, do not make the claim.',
   'Apply page background and surface colors from tokens on the outermost wrapper element itself (not only on `body`/`html`, which hosts may override), and verify the background is visibly distinct from card surfaces.',
+  'Anti-AI-slop (enforced by `npx atomsystem check slop`, `plan --check` and MCP audit_project slopFindings — zero slop errors required): no decorative gradients, no neon glow/glass blur, no decorative shadows or hover lift on non-overlay surfaces (flat solid color, borders, typography, spacing only); never nest a Card inside Card; never repeat the same symmetric 3-column card grid in consecutive sections — vary the layout rhythm (asymmetric Split, spec/metric bar, table, list, accordion); no badge spam (max 2 per card, 5 per section); no cliché placeholder copy ("Revolutionize", "Unleash the power", generic all-in-one claims).',
+  'Homepages/landing pages start from a registered landing recipe (`landing-saas`, `landing-devtool`, `landing-editorial` via `npx atomsystem recipe 홈페이지 --apply`), never from a blank page or a generic card grid. Structure: Navbar -> Hero -> proof/spec -> alternating features -> pricing/interactive -> FAQ/CTA -> Footer, built from Heading/Text/Eyebrow, Media, Section, Split/Grid and Footer with exactly one h1, sections wrapped in Layout as="main", a Footer landmark, and alt text on every Media.',
   'Before reporting a screen complete, actually render it and inspect the result (screenshot and/or rendered DOM class list): confirm styles applied, background color visible, components present with their `atom-*` classes, and interactions working. If you did not render it, say "not rendered/verified" — never report unverified work as complete.',
 ];
 
@@ -77,12 +80,24 @@ export function renderAiInstructions(manifest: AtomManifest): string {
     '',
     `### Registered components (${components.length})`,
     '',
-    '| id | name | installed | props | variants | types | statuses | slots |',
-    '|---|---|---|---|---|---|---|---|',
   ];
+  // Props every component accepts (id, aria-*, tabIndex, variant, …) are
+  // listed once here instead of repeating on every row: the repetition
+  // bloated each instruction file by ~13KB (50 rows) for zero information.
+  const commonProps =
+    components.length > 0
+      ? components[0].props.filter((prop) => components.every((c) => c.props.includes(prop)))
+      : [];
+  if (commonProps.length > 0) {
+    lines.push(`- Common props (every component below also accepts): ${list(commonProps)}`, '');
+  }
+  lines.push(
+    '| id | name | installed | props (component-specific) | variants | types | statuses | slots |',
+    '|---|---|---|---|---|---|---|---|',
+  );
   for (const c of components) {
     lines.push(
-      `| \`${c.id}\` | ${c.name} | ${c.installed ? 'yes' : 'no (add first)'} | ${list(c.props)} | ${list(c.variants)} | ${list(c.types)} | ${list(c.statuses)} | ${list(c.slots)} |`,
+      `| \`${c.id}\` | ${c.name} | ${c.installed ? 'yes' : isAddInstallableComponent(c.id) ? 'no (add first)' : `no (custom: restore ${c.sourcePath ?? `components/ui/${c.id}.tsx`})`} | ${list(c.props.filter((prop) => !commonProps.includes(prop)))} | ${list(c.variants)} | ${list(c.types)} | ${list(c.statuses)} | ${list(c.slots)} |`,
     );
   }
   lines.push('', `### Registered tokens (${manifest.tokens.ids.length})`, '');

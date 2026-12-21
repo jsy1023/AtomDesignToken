@@ -10,7 +10,7 @@ import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync, renderAiInstructions, ups
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
 import { INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags, previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit } from '../../lib/services/initComponentSelection';
 import { componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, args, blockedDestinations, copyFileSafe, refreshManifest, suggestSimilar } from './context';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe, isPromptCancellation, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
 
 const INIT_TEMPLATE_NAMES = ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results'];
 
@@ -131,9 +131,18 @@ export async function handleInit() {
   const force = args.includes('--force') || args.includes('--overwrite');
   // Validate the selection before prompting or writing anything, so a
   // rejected selection leaves the project untouched.
-  const selectedComponents = await resolveInitComponents();
-  if (selectedComponents === null) return;
-  const tailwind = await resolveTailwindChoice();
+  // Both prompts run before anything is written, so Ctrl+C here is a
+  // clean cancellation (exit 130), not a raw ExitPromptError stack.
+  let selectedComponents: string[] | null;
+  let tailwind: boolean;
+  try {
+    selectedComponents = await resolveInitComponents();
+    if (selectedComponents === null) return;
+    tailwind = await resolveTailwindChoice();
+  } catch (err) {
+    if (isPromptCancellation(err)) { reportPromptCancelled(); return; }
+    throw err;
+  }
   const cwd = process.cwd();
 
   // Every file init writes (guides, skill, specs, SSOT, CSS, templates,
@@ -251,7 +260,8 @@ export async function handleInit() {
   if (selectedComponents.length > 0) {
     const preview = previewSelection(selectedComponents);
     console.log(`\n🧩 컴포넌트 ${preview.selected.length}개 선택 (의존성 포함 ${preview.installOrder.length}개 설치)`);
-    for (const id of preview.installOrder) installUiComponent(cwd, id);
+    const visitedInstalls = new Set<string>();
+    for (const id of preview.installOrder) installUiComponent(cwd, id, visitedInstalls);
     warnMissingExternalPackages(cwd, componentSources(preview.installOrder));
   }
   const initPortArg = args.find((a) => a.startsWith('--port='));

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Info, CheckCircle2, AlertTriangle, AlertCircle, Bell, X } from 'lucide-react';
 import { Button } from './Button';
 import { atomLabels, type AtomLocale } from './labels';
@@ -26,6 +26,9 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   icon?: React.ReactNode;
   action?: React.ReactNode;
   onClose?: () => void;
+  /** Show the × button. Default: shown when onClose is wired. true
+   * without onClose self-dismisses; false hides it even with onClose. */
+  showCloseButton?: boolean;
   /** Live region politeness. Defaults: warning/destructive=assertive, others=polite. */
   live?: 'polite' | 'assertive' | 'off';
   /** Internal strings language. Default 'ko'. */
@@ -80,6 +83,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       icon,
       action,
       onClose,
+      showCloseButton,
       live,
       locale,
       children,
@@ -89,6 +93,8 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     },
     ref
   ) => {
+    const [dismissed, setDismissed] = useState(false);
+    if (dismissed) return null;
     const rawTone = (variable || variant || 'info').toLowerCase();
     const activeTone = rawTone === 'danger' || rawTone === 'error' ? 'destructive' : rawTone;
     const toneMeta = TONE_TOKEN_MAP[activeTone] || TONE_TOKEN_MAP.info;
@@ -167,12 +173,12 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
           </div>
         </div>
 
-        {onClose && (
+        {(showCloseButton ?? Boolean(onClose)) && (
           <Button
             variant="ghost"
             size="sm"
             isIconOnly
-            onClick={onClose}
+            onClick={() => { setDismissed(true); onClose?.(); }}
             aria-label={atomLabels(locale).close}
             className="atom-alert-close"
           >

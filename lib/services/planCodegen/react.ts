@@ -2,6 +2,7 @@
 import type { CompositionNode, CompositionPlan } from '../../../packages/figma-plugin/src/compositionPlan';
 import {
   parsePlanChartData,
+  parsePlanFooterColumns,
   parsePlanOptions,
   parsePlanTabLabels,
   parsePlanTable,
@@ -11,7 +12,7 @@ import {
 } from '../../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from '../atomManifest';
 import { LAYOUT_STYLE, componentName, escapeJsxAttr, escapeJsxText, planIdForComment } from './shared';
-import { AT_ALIAS_FIX, missingInstalledComponents, type AtAliasStatus } from './alias';
+import { AT_ALIAS_FIX, formatMissingComponentWarnings, type AtAliasStatus } from './alias';
 
 import {
   SUPPORTS_COMPONENT_TYPE,
@@ -25,11 +26,12 @@ import {
   NO_STYLE,
   NO_CHILDREN,
   EXPORT_NAME,
+  EXPORT_NAME_BY_ID,
 } from './reactSupport';
 
 function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Map<string, string>): string[] {
   const fileName = componentName(node.component, manifest);
-  const name = EXPORT_NAME[fileName] ?? fileName;
+  const name = EXPORT_NAME_BY_ID[node.component] ?? EXPORT_NAME[fileName] ?? fileName;
   // Submit-registered components are scaffolded with every design axis;
   // the manifest records that in planAxes, and it wins over the built-in
   // name tables below (which would silently drop their axes).
@@ -62,8 +64,13 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       // (hand-built plan) falls back to the empty default below.
       const parsed = parsePlanOptions(value);
       if (parsed.options) {
+        // TokenSelect options are TokenOption {id, name, value}, not
+        // the {value, label} choice shape; emitting the choice shape
+        // generated JSX that does not typecheck.
         const items = parsed.options
-          .map((o) => `{ value: ${JSON.stringify(o.value)}, label: ${JSON.stringify(o.label)}${o.disabled ? ', disabled: true' : ''} }`)
+          .map((o) => name === 'TokenSelect'
+            ? `{ id: ${JSON.stringify(o.value)}, name: ${JSON.stringify(o.label)}, value: ${JSON.stringify(o.value)} }`
+            : `{ value: ${JSON.stringify(o.value)}, label: ${JSON.stringify(o.label)}${o.disabled ? ', disabled: true' : ''} }`)
           .join(', ');
         attrs.push(`options={[${items}]}`);
       }
@@ -119,6 +126,19 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
           return `{ ${fields.join(', ')} }`;
         };
         attrs.push(`data={[${parsed.nodes.map(renderTreeNode).join(', ')}]}`);
+      }
+      continue;
+    }
+    if (key === 'columns' && name === 'Footer') {
+      // Plan spelling "제품:기능=/features; 회사:소개=/about" becomes the
+      // structured columns prop; the scalar itself is not valid JSX input.
+      const parsed = parsePlanFooterColumns(value);
+      if (parsed.columns) {
+        const cols = parsed.columns.map((c) => {
+          const links = c.links.map((l) => `{ label: ${JSON.stringify(l.label)}, href: ${JSON.stringify(l.href)} }`).join(', ');
+          return `{ title: ${JSON.stringify(c.title)}, links: [${links}] }`;
+        }).join(', ');
+        attrs.push(`columns={[${cols}]}`);
       }
       continue;
     }
@@ -318,15 +338,19 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       const named = typeof node.props?.defaultValue === 'string'
         ? tabs.findIndex((t) => t.label === node.props!.defaultValue && !t.disabled)
         : -1;
-      const restAttrs = attrs.filter((a) => !a.startsWith('defaultValue='));
+      // The accessible name belongs on the tablist role (TabsList),
+      // not the Tabs wrapper div, which has no role to name.
+      const restAttrs = attrs.filter((a) => !a.startsWith('defaultValue=') && !a.startsWith('aria-label='));
       const attrText = restAttrs.length > 0 ? ` ${restAttrs.join(' ')}` : '';
+      const listName = typeof node.props?.['aria-label'] === 'string'
+        ? ` aria-label="${escapeJsxAttr(node.props['aria-label'])}"` : '';
       // Open on the first selectable tab: defaultValue naming a disabled
       // tab would show its panel behind a trigger nobody can press.
       const firstEnabled = tabs.findIndex((t) => !t.disabled);
       const openIndex = named >= 0 ? named : firstEnabled >= 0 ? firstEnabled : 0;
       return [
         `${indent}<Tabs${attrText} defaultValue="tab-${openIndex + 1}">`,
-        `${indent}  <TabsList>`,
+        `${indent}  <TabsList${listName}>`,
         ...tabs.map((tab, i) => `${indent}    <TabsTrigger value="tab-${i + 1}"${tab.href ? ` href=${JSON.stringify(tab.href)}` : ''}${tab.disabled ? ' disabled' : ''}>${escapeJsxText(tab.label)}</TabsTrigger>`),
         `${indent}  </TabsList>`,
         `${indent}</Tabs>`,
@@ -440,13 +464,10 @@ export function planToReactCode(
   // A date-like id ("2026-login") would emit `export function 2026Login`,
   // which does not compile; prefix digit-leading names.
   const fnName = !fnBase ? 'AtomPlan' : /^[A-Za-z_$]/.test(fnBase) ? fnBase : `Plan${fnBase}`;
-  const missing = missingInstalledComponents(plan, manifest);
   return [
     `// Generated by \`atomsystem plan --code\` from plan ${planIdForComment(plan.id)} (manifest ${manifest.contentHash.slice(0, 12)}).`,
     '// Only registered components/props/tokens; edit the plan, not this file.',
-    ...(missing.length > 0
-      ? [`// ⚠️ Not installed yet: ${missing.join(', ')} — run: npx atomsystem add ${missing.join(' ')}`]
-      : []),
+    ...formatMissingComponentWarnings(plan, manifest, 'en').map((line) => `// ${line}`),
     ...(options?.aliasStatus && options.aliasStatus !== 'ok'
       ? [`// ⚠️ The '@/components/ui/*' imports below need a tsconfig path alias mapping @ to the project root (components install at components/ui): ${AT_ALIAS_FIX}`]
       : []),

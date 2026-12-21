@@ -73,11 +73,14 @@ export interface PaletteTokenTree {
     size: Record<string, TokenLeaf<string>>;
     weight: Record<string, TokenLeaf<string>>;
     scale?: Record<string, TypographyScaleNode>;
+    display?: Record<string, TokenLeaf<string>>;
   };
   layout: {
     container: Record<string, TokenLeaf<string>>;
     gutter: Record<string, TokenLeaf<string>>;
     gap: Record<string, TokenLeaf<string>>;
+    measure?: Record<string, TokenLeaf<string>>;
+    section?: Record<string, TokenLeaf<string>>;
   };
   size?: Record<string, TokenLeaf<string>>;
   breakpoint?: Record<string, TokenLeaf<string>>;

@@ -88,6 +88,9 @@ export interface AtomLabels {
   fontDefaultSuffix: string;
   breadcrumb: string;
   bottomNav: string;
+  footerNav: string;
+  nav: string;
+  sidebar: string;
   badgeCount: (badge: string) => string;
   avatarAlt: string;
   chartLoading: string;
@@ -182,6 +185,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '(기본)',
     breadcrumb: '탐색 경로',
     bottomNav: '하단 탐색',
+    footerNav: '푸터 탐색',
+    nav: '탐색',
+    sidebar: '사이드바',
     badgeCount: (badge) => (/^\d+$/.test(badge) ? `새 알림 ${badge}개` : badge),
     avatarAlt: '아바타',
     chartLoading: '차트 불러오는 중…',
@@ -269,6 +275,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '(default)',
     breadcrumb: 'Breadcrumb',
     bottomNav: 'Bottom navigation',
+    footerNav: 'Footer navigation',
+    nav: 'Navigation',
+    sidebar: 'Sidebar',
     badgeCount: (badge) => (/^\d+$/.test(badge) ? `${badge} new notifications` : badge),
     avatarAlt: 'Avatar',
     chartLoading: 'Loading chart…',
@@ -356,6 +365,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '（デフォルト）',
     breadcrumb: 'パンくずリスト',
     bottomNav: '下部ナビゲーション',
+    footerNav: 'フッターナビゲーション',
+    nav: 'ナビゲーション',
+    sidebar: 'サイドバー',
     badgeCount: (badge) => (/^\d+$/.test(badge) ? `新着${badge}件` : badge),
     avatarAlt: 'アバター',
     chartLoading: 'チャートを読み込み中…',

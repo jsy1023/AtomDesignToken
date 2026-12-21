@@ -31,6 +31,9 @@ describe('template examples', () => {
     expect([...byId.keys()].sort()).toEqual([
       'ai-chat',
       'dashboard',
+      'landing-devtool',
+      'landing-editorial',
+      'landing-saas',
       'list-detail',
       'login',
       'mobile-detail-form',

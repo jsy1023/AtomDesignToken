@@ -112,6 +112,9 @@
   --atom-font-body-1: var(--atom-font-weight-regular) var(--atom-typography-sm)/1.5 var(--atom-font-sans);
   --atom-font-body-2: var(--atom-font-weight-medium) var(--atom-typography-xs)/1.5 var(--atom-font-sans);
   --atom-font-mono-scale: var(--atom-font-weight-medium) 11px/1.6 var(--atom-font-mono);
+  --atom-typography-display-sm: clamp(2rem, 1.5rem + 2.5vw, 2.75rem);
+  --atom-typography-display-md: clamp(2.5rem, 1.75rem + 3.75vw, 3.75rem);
+  --atom-typography-display-lg: clamp(3rem, 2rem + 5vw, 4.5rem);
   --atom-container-sm: 640px;
   --atom-container-md: 768px;
   --atom-container-lg: 1024px;
@@ -121,6 +124,12 @@
   --atom-layout-gutter: 16px;
   --atom-layout-gutter-lg: 24px;
   --atom-layout-gap: 32px;
+  --atom-measure-narrow: 45ch;
+  --atom-measure-base: 65ch;
+  --atom-measure-wide: 75ch;
+  --atom-space-section-sm: 48px;
+  --atom-space-section-md: 80px;
+  --atom-space-section-lg: 112px;
   --atom-breakpoint-sm: 640px;
   --atom-breakpoint-md: 768px;
   --atom-breakpoint-lg: 1024px;
@@ -6095,6 +6104,54 @@
   --atom-command-palette-default-color: var(--atom-palette-gray-200);
 }
 
+[data-component="heading"][data-variable="default"],
+.atom-heading--default {
+  --atom-heading-default-textColor: var(--atom-text-primary);
+}
+
+[data-component="text"][data-variable="default"],
+.atom-text--default {
+  --atom-text-default-textColor: var(--atom-text-primary);
+}
+
+[data-component="eyebrow"][data-variable="default"],
+.atom-eyebrow--default {
+  --atom-eyebrow-default-textColor: var(--atom-text-secondary);
+}
+
+[data-component="media"][data-variable="default"],
+.atom-media--default {
+  --atom-media-default-borderColor: var(--atom-border-subtle);
+  --atom-media-default-background: var(--atom-bg-secondary);
+}
+
+[data-component="footer"][data-variable="default"],
+.atom-footer--default {
+  --atom-footer-default-borderColor: var(--atom-border-subtle);
+  --atom-footer-default-textColor: var(--atom-text-primary);
+}
+
+[data-component="section"][data-variable="default"],
+.atom-section--default {
+  --atom-section-default-background: var(--atom-bg-secondary);
+  --atom-section-default-borderColor: var(--atom-border-subtle);
+}
+
+[data-component="split"][data-variable="default"],
+.atom-split--default {
+  --atom-split-default-gap: var(--atom-palette-gray-200);
+}
+
+[data-component="grid"][data-variable="default"],
+.atom-grid--default {
+  --atom-grid-default-gap: var(--atom-palette-gray-200);
+}
+
+[data-component="stack"][data-variable="default"],
+.atom-stack--default {
+  --atom-stack-default-gap: var(--atom-palette-gray-200);
+}
+
 /* === Universal Component Classes === */
 
 /* Native hidden must win over display utilities (.atom-u-flex etc.
@@ -6123,6 +6180,11 @@
 .atom-container-xl { max-width: var(--atom-container-xl); }
 .atom-container-2xl { max-width: var(--atom-container-2xl); }
 .atom-container-full { max-width: var(--atom-container-full); }
+/* gutters={false} / center={false}: drop the base gutter padding and
+   auto margins. Placed after the gutter media query so the override
+   wins at every width; variant panel padding below still applies. */
+.atom-container-no-gutters { padding-inline-start: 0; padding-inline-end: 0; }
+.atom-container-no-center { margin-inline-start: 0; margin-inline-end: 0; }
 /* Registered variants: the atom-container--<variant> class only sets scoped
    token vars in the shipped bundle; consume them so variant="surface"
    paints the bordered panel in a consumer project. Inline padding still
@@ -6173,6 +6235,8 @@
   line-height: 1.25;
   letter-spacing: -0.025em;
   color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .atom-h2, .atom-title-2 {
   font-size: var(--atom-typography-xl);
@@ -6180,6 +6244,8 @@
   line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .atom-h3, .atom-title-3 {
   font-size: 1.0625rem;
@@ -6187,6 +6253,8 @@
   line-height: 1.35;
   letter-spacing: -0.015em;
   color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .atom-h4 {
   font-size: 0.9375rem;
@@ -6210,12 +6278,93 @@
   font-size: var(--atom-typography-base);
   line-height: 1.5;
   color: var(--atom-text-primary);
+  text-wrap: pretty;
 }
 .atom-body-2 {
   font-size: var(--atom-typography-sm);
   line-height: 1.45;
   color: var(--atom-text-secondary);
+  text-wrap: pretty;
 }
+
+/* Homepage display scale: fluid clamp tokens, tight leading, Korean
+   word units kept whole. Semantic level (h1/h2) stays in markup; these
+   classes only carry the visual size. */
+.atom-display-sm {
+  font-size: var(--atom-typography-display-sm);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.atom-display-md {
+  font-size: var(--atom-typography-display-md);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.atom-display-lg {
+  font-size: var(--atom-typography-display-lg);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+/* Readable line-length caps for homepage copy. */
+.atom-measure-narrow { max-width: var(--atom-measure-narrow); }
+.atom-measure-base { max-width: var(--atom-measure-base); }
+.atom-measure-wide { max-width: var(--atom-measure-wide); }
+
+/* Typography primitives (Heading/Text/Eyebrow): the components compose
+   these with the display/heading/measure classes above. Margins are
+   zeroed so section rhythm comes from layout spacing tokens, never from
+   UA paragraph/heading margins. Tone/align rules come last so an
+   explicit tone wins over the size class color at equal specificity. */
+.atom-heading { margin: 0; }
+.atom-text { margin: 0; text-wrap: pretty; word-break: keep-all; }
+.atom-text-lead {
+  font-size: var(--atom-typography-lg);
+  line-height: 1.6;
+  color: var(--atom-text-secondary);
+}
+.atom-text-body {
+  font-size: var(--atom-typography-base);
+  line-height: 1.6;
+  color: var(--atom-text-primary);
+}
+.atom-text-small {
+  font-size: var(--atom-typography-sm);
+  line-height: 1.55;
+  color: var(--atom-text-secondary);
+}
+.atom-text-caption {
+  font-size: var(--atom-typography-xs);
+  line-height: 1.5;
+  color: var(--atom-text-muted);
+}
+.atom-eyebrow {
+  margin: 0;
+  font-size: var(--atom-typography-xs);
+  font-weight: var(--atom-font-weight-semibold);
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--atom-text-secondary);
+  word-break: keep-all;
+}
+.atom-tone-primary { color: var(--atom-text-primary); }
+.atom-tone-secondary { color: var(--atom-text-secondary); }
+.atom-tone-muted { color: var(--atom-text-muted); }
+.atom-tone-inverse { color: var(--atom-text-inverse); }
+.atom-text-align-center { text-align: center; }
+.atom-text-align-end { text-align: end; }
 
 
 /* Registered types (manifest): boxed/fluid cap the width (the doubled
@@ -6724,6 +6873,11 @@
 .atom-token-select-trigger.atom-token-select--outlined, .atom-token-select--outlined .atom-input { background: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
 .atom-token-select-trigger.atom-token-select--filled, .atom-token-select--filled .atom-input { background: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
 .atom-token-select-trigger.atom-token-select--subtle, .atom-token-select--subtle .atom-input { background: transparent; border-color: transparent; }
+/* Static token-select markup is a native input carrying the trigger
+   class plus size height utilities; drop the generic input min-height
+   (2.375rem) so sm/md heights actually shrink, and size the box the
+   way the React trigger button is sized. */
+.atom-input.atom-token-select-trigger { box-sizing: border-box; min-height: 0; }
 @media (hover: hover) and (pointer: fine) {
   .atom-input:hover:not(:disabled):not(:focus) {
     border-color: var(--atom-border-strong);
@@ -7545,7 +7699,8 @@ a.atom-badge[aria-disabled="true"] {
   outline: 2px solid var(--atom-color-primary);
   outline-offset: -2px;
 }
-.atom-accordion-trigger:disabled {
+.atom-accordion-trigger:disabled,
+.atom-accordion-trigger[aria-disabled="true"] {
   color: var(--atom-text-tertiary, var(--atom-text-secondary));
   cursor: not-allowed;
 }
@@ -8052,6 +8207,9 @@ a.atom-tree-link:focus-visible { outline: 2px solid var(--atom-color-primary); o
   height: auto;
   display: block;
 }
+/* Static markup carries disabled as aria-disabled (figure has no
+   disabled attribute); mirror the React opacity/pointer-events. */
+.atom-chart[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 /* Registered variants: consume the scoped token vars (stroke/fill/grid
    colors ride the SVG through the component; frame vars apply here). */
 .atom-chart.atom-chart--primary { border-radius: var(--atom-chart-primary-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-primary-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-primary-strokeColor, var(--atom-color-primary)); --atom-chart-variant-fill: var(--atom-chart-primary-fillColor, var(--atom-color-primary)); --atom-chart-variant-grid: var(--atom-chart-primary-gridColor, var(--atom-border-subtle)); }
@@ -8113,8 +8271,21 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
   .atom-tabs-trigger:disabled:hover { color: var(--atom-text-muted); }
 }
 .atom-tabs-content { padding: var(--atom-space-4); border-radius: var(--atom-radius-md); background: var(--atom-bg-primary); border: 1px solid var(--atom-border-subtle); font-size: var(--atom-typography-sm); line-height: 1.625; }
-.atom-bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; width: 100%; }
-.atom-bottom-nav-item { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; }
+/* BottomNav bar/item paint: React BottomNav sets these as inline
+   styles, so static HTML/Vue markup needs the same rules in shipped
+   CSS. The variant classes in tokens.css only define scoped vars
+   nothing consumes; alias them to generic names here (fallbacks
+   mirror the React variant token map). */
+.atom-bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; width: 100%; max-width: var(--atom-container-md, 430px); gap: var(--atom-space-2); padding: var(--atom-space-3); padding-bottom: calc(var(--atom-space-3) + env(safe-area-inset-bottom)); background: var(--atom-bg-primary); border-top: 1px solid var(--atom-border-subtle); box-sizing: border-box; z-index: 40; }
+.atom-bottom-nav--default { --atom-bottom-nav-textColor: var(--atom-bottom-nav-default-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-default-activeBackground, var(--atom-border-subtle)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-default-activeText, var(--atom-text-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-default-borderRadius, var(--atom-radius-sm)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-default-paddingX, var(--atom-space-3)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-default-paddingY, var(--atom-space-1)); }
+.atom-bottom-nav--pills { --atom-bottom-nav-textColor: var(--atom-bottom-nav-pills-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-pills-activeBackground, var(--atom-color-primary)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-pills-activeText, var(--atom-bg-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-pills-borderRadius, var(--atom-radius-full)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-pills-paddingX, var(--atom-space-3)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-pills-paddingY, var(--atom-space-1)); }
+.atom-bottom-nav--segmented { --atom-bottom-nav-textColor: var(--atom-bottom-nav-segmented-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-segmented-activeBackground, var(--atom-color-primary)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-segmented-activeText, var(--atom-bg-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-segmented-borderRadius, var(--atom-radius-sm)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-segmented-paddingX, var(--atom-space-3)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-segmented-paddingY, var(--atom-space-1)); }
+.atom-bottom-nav--tabs { --atom-bottom-nav-textColor: var(--atom-bottom-nav-tabs-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-tabs-activeBackground, var(--atom-bg-primary)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-tabs-activeText, var(--atom-color-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-tabs-borderRadius, var(--atom-radius-none)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-tabs-paddingX, var(--atom-space-4)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-tabs-paddingY, var(--atom-space-2)); }
+.atom-bottom-nav-item { display: flex; flex: 1; min-width: 0; min-height: 44px; flex-direction: column; align-items: center; justify-content: center; gap: var(--atom-space-1); color: var(--atom-bottom-nav-textColor, var(--atom-text-secondary)); background: transparent; border: none; border-radius: var(--atom-bottom-nav-borderRadius, var(--atom-radius-sm)); padding: var(--atom-bottom-nav-paddingY, var(--atom-space-1)) var(--atom-bottom-nav-paddingX, var(--atom-space-3)); font-size: var(--atom-typography-sm); font-weight: var(--atom-font-weight-regular); text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.atom-bottom-nav-item[aria-current="page"] { color: var(--atom-bottom-nav-activeText, var(--atom-text-primary)); background: var(--atom-bottom-nav-activeBackground, var(--atom-border-subtle)); font-weight: var(--atom-font-weight-semibold); }
+.atom-bottom-nav--tabs .atom-bottom-nav-item { border-bottom: 2px solid transparent; }
+.atom-bottom-nav--tabs .atom-bottom-nav-item[aria-current="page"] { border-bottom-color: var(--atom-bottom-nav-activeText, var(--atom-color-primary)); }
+.atom-bottom-nav-item[aria-disabled="true"] { opacity: 0.48; cursor: not-allowed; }
 .atom-bottom-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .atom-bottom-nav-label-row { display: inline-flex; align-items: center; gap: var(--atom-space-1); max-width: 100%; min-width: 0; }
 .atom-bottom-nav-badge { flex-shrink: 0; min-width: var(--atom-space-4); padding: 0 var(--atom-space-1); border-radius: var(--atom-radius-full); background: var(--atom-color-danger); color: var(--atom-text-inverse); font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); line-height: 1.5; text-align: center; }
@@ -8154,6 +8325,19 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-icon-4 { width: 1rem; height: 1rem; flex-shrink: 0; }
 .atom-icon-3-5 { width: 0.875rem; height: 0.875rem; }
 .atom-alert-layout { width: 100%; border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); padding: var(--atom-space-4); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--atom-space-3); transition: all var(--atom-duration-fast); }
+/* Alert tone/type paint: React Alert sets these as inline styles, so
+   static HTML/Vue markup needs the same rules in shipped CSS. The tone
+   classes in tokens.css only define scoped vars nothing consumes. */
+.atom-alert--info { --atom-alert-tone: var(--atom-color-info); }
+.atom-alert--success { --atom-alert-tone: var(--atom-color-success); }
+.atom-alert--warning { --atom-alert-tone: var(--atom-color-warning); }
+.atom-alert--destructive { --atom-alert-tone: var(--atom-color-danger); }
+.atom-alert--neutral { --atom-alert-tone: var(--atom-text-primary); }
+.atom-alert--type-soft { background-color: color-mix(in srgb, var(--atom-alert-tone, var(--atom-color-info)) 10%, var(--atom-bg-primary)); border-color: color-mix(in srgb, var(--atom-alert-tone, var(--atom-color-info)) 28%, transparent); color: var(--atom-text-primary); }
+.atom-alert--type-outlined { background-color: var(--atom-bg-primary); border-color: var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-primary); }
+.atom-alert--type-solid { background-color: var(--atom-alert-tone, var(--atom-color-info)); border-color: var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-on-primary); }
+.atom-alert--neutral.atom-alert--type-solid { color: var(--atom-bg-primary); }
+.atom-alert--type-accent-border { background-color: var(--atom-bg-secondary); border-color: var(--atom-border-subtle); border-inline-start: var(--atom-space-1) solid var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-primary); }
 .atom-alert-main { display: flex; align-items: flex-start; gap: var(--atom-space-2-5); min-width: 0; flex: 1; }
 .atom-alert-icon { margin-top: 0.125rem; flex-shrink: 0; }
 .atom-alert-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--atom-space-1); }
@@ -8202,7 +8386,14 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-section-sm { padding-top: var(--atom-space-4); padding-bottom: var(--atom-space-4); }
 .atom-section-md { padding-top: var(--atom-space-8); padding-bottom: var(--atom-space-8); }
 .atom-section-lg { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); }
-@media (min-width: 640px) { .atom-section-sm { padding-top: var(--atom-space-6); padding-bottom: var(--atom-space-6); } .atom-section-md { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); } .atom-section-lg { padding-top: var(--atom-space-16); padding-bottom: var(--atom-space-16); } }
+@media (min-width: 640px) { .atom-section-sm { padding-top: var(--atom-space-section-sm); padding-bottom: var(--atom-space-section-sm); } .atom-section-md { padding-top: var(--atom-space-section-md); padding-bottom: var(--atom-space-section-md); } .atom-section-lg { padding-top: var(--atom-space-section-lg); padding-bottom: var(--atom-space-section-lg); } }
+.atom-section-surface-primary { background: var(--atom-bg-primary); color: var(--atom-text-primary); }
+.atom-section-surface-secondary { background: var(--atom-bg-secondary); color: var(--atom-text-primary); }
+.atom-section-surface-subtle { background: var(--atom-bg-muted); color: var(--atom-text-primary); }
+.atom-section-surface-inverse { background: var(--atom-text-primary); color: var(--atom-text-inverse); }
+.atom-section-bordered { border-top: 1px solid var(--atom-border-subtle); border-bottom: 1px solid var(--atom-border-subtle); }
+.atom-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) { .atom-split-50-50 { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr); } .atom-split-40-60 { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); } .atom-split-60-40 { grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); } .atom-split-45-55 { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); } }
 .atom-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: calc(var(--atom-space-4) + env(safe-area-inset-top)) calc(var(--atom-space-4) + env(safe-area-inset-right)) calc(var(--atom-space-4) + env(safe-area-inset-bottom)) calc(var(--atom-space-4) + env(safe-area-inset-left)); background: var(--atom-overlay-backdrop, rgb(0 0 0 / 0.5)); }
 .atom-modal-panel { width: 100%; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; padding: var(--atom-space-6); background: var(--atom-bg-surface); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-lg); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); position: relative; animation: atom-modal-in var(--atom-duration-fast) var(--atom-ease-enter); }
 @keyframes atom-modal-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
@@ -9152,6 +9343,122 @@ html:has(.atom-bottom-nav) {
   word-break: keep-all;
 }
 
+/* Media/Figure frame: fixed aspect screenshot/photo frame with an
+   optional caption. Flat surface only — semantic border token when
+   bordered, no shadow/gradient. The figure margin is zeroed so section
+   rhythm comes from layout spacing tokens, never UA figure margins. */
+.atom-media-figure { margin: 0; }
+.atom-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--atom-radius-lg);
+  background-color: var(--atom-bg-secondary);
+}
+.atom-media-bordered { border: 1px solid var(--atom-border-subtle); }
+.atom-media-aspect-16-9 { aspect-ratio: 16 / 9; }
+.atom-media-aspect-4-3 { aspect-ratio: 4 / 3; }
+.atom-media-aspect-1-1 { aspect-ratio: 1 / 1; }
+.atom-media-aspect-21-9 { aspect-ratio: 21 / 9; }
+.atom-media-aspect-auto { aspect-ratio: auto; }
+.atom-media-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.atom-media-aspect-auto .atom-media-img { height: auto; }
+.atom-media-caption {
+  margin-top: var(--atom-space-3);
+  font-size: var(--atom-typography-sm);
+  line-height: 1.55;
+  color: var(--atom-text-secondary);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
+/* Homepage footer: brand block, link columns, legal line. One column
+   on mobile; from the md breakpoint the brand sits beside the link
+   columns, which wrap by available width. Flat: top border, solid
+   surface, type and spacing tokens only. */
+.atom-footer {
+  border-top: 1px solid var(--atom-border-subtle);
+  background-color: var(--atom-bg-primary);
+  color: var(--atom-text-primary);
+  padding-block: var(--atom-space-section-sm);
+}
+.atom-footer-main {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--atom-space-8);
+}
+@media (min-width: 768px) {
+  .atom-footer-main { grid-template-columns: 2fr 3fr; }
+}
+.atom-footer-brand-block {
+  min-width: 0;
+}
+.atom-footer-brand {
+  margin: 0;
+  font-size: var(--atom-typography-lg);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.atom-footer-description {
+  margin: var(--atom-space-3) 0 0;
+  max-width: var(--atom-measure-narrow);
+  font-size: var(--atom-typography-sm);
+  line-height: 1.55;
+  color: var(--atom-text-secondary);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+.atom-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--atom-space-16) * 2), 1fr));
+  gap: var(--atom-space-8);
+}
+.atom-footer-column {
+  min-width: 0;
+}
+.atom-footer-column-title {
+  margin: 0 0 var(--atom-space-3);
+  font-size: var(--atom-typography-sm);
+  font-weight: var(--atom-font-weight-semibold);
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.atom-footer-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--atom-space-2);
+}
+.atom-footer-link {
+  font-size: var(--atom-typography-sm);
+  line-height: 1.5;
+  color: var(--atom-text-secondary);
+  text-decoration: none;
+  word-break: keep-all;
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-footer-link:hover { color: var(--atom-text-primary); }
+}
+.atom-footer-bottom {
+  margin-top: var(--atom-space-8);
+  padding-top: var(--atom-space-6);
+  border-top: 1px solid var(--atom-border-subtle);
+}
+.atom-footer-copyright {
+  margin: 0;
+  font-size: var(--atom-typography-sm);
+  line-height: 1.5;
+  color: var(--atom-text-secondary);
+  word-break: keep-all;
+}
+
 /* === Studio Registered Component Styles Start === */
 /* Component: textarea */
 .atom-textarea.atom-textarea--standard,
@@ -9817,5 +10124,56 @@ html:has(.atom-bottom-nav) {
   color: var(--atom-bottom-nav-tabs-textColor, var(--atom-palette-gray-600));
   border-radius: var(--atom-bottom-nav-tabs-borderRadius, var(--atom-radius-none));
   padding: var(--atom-bottom-nav-tabs-paddingY, var(--atom-space-2)) var(--atom-bottom-nav-tabs-paddingX, var(--atom-space-4));
+}
+
+/* Component: heading */
+.atom-heading.atom-heading--default,
+.atom-heading[data-variable="default"],
+[data-component="heading"][data-variable="default"] {
+  color: var(--atom-heading-default-textColor, var(--atom-palette-gray-900));
+}
+
+/* Component: text */
+.atom-text.atom-text--default,
+.atom-text[data-variable="default"],
+[data-component="text"][data-variable="default"] {
+  color: var(--atom-text-default-textColor, var(--atom-palette-gray-900));
+}
+
+/* Component: eyebrow */
+.atom-eyebrow.atom-eyebrow--default,
+.atom-eyebrow[data-variable="default"],
+[data-component="eyebrow"][data-variable="default"] {
+  color: var(--atom-eyebrow-default-textColor, var(--atom-palette-gray-700));
+}
+
+/* Component: media */
+.atom-media.atom-media--default,
+.atom-media[data-variable="default"],
+[data-component="media"][data-variable="default"] {
+  background-color: var(--atom-media-default-background, var(--atom-palette-gray-100));
+  border-color: var(--atom-media-default-borderColor, var(--atom-palette-gray-200));
+  border-style: solid;
+  border-width: 1px;
+}
+
+/* Component: footer */
+.atom-footer.atom-footer--default,
+.atom-footer[data-variable="default"],
+[data-component="footer"][data-variable="default"] {
+  color: var(--atom-footer-default-textColor, var(--atom-palette-gray-900));
+  border-color: var(--atom-footer-default-borderColor, var(--atom-palette-gray-200));
+  border-style: solid;
+  border-width: 1px;
+}
+
+/* Component: section */
+.atom-section.atom-section--default,
+.atom-section[data-variable="default"],
+[data-component="section"][data-variable="default"] {
+  background-color: var(--atom-section-default-background, var(--atom-palette-gray-50));
+  border-color: var(--atom-section-default-borderColor, var(--atom-palette-gray-200));
+  border-style: solid;
+  border-width: 1px;
 }
 /* === Studio Registered Component Styles End === */

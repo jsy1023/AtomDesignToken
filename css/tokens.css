@@ -112,6 +112,9 @@
   --atom-font-body-1: var(--atom-font-weight-regular) var(--atom-typography-sm)/1.5 var(--atom-font-sans);
   --atom-font-body-2: var(--atom-font-weight-medium) var(--atom-typography-xs)/1.5 var(--atom-font-sans);
   --atom-font-mono-scale: var(--atom-font-weight-medium) 11px/1.6 var(--atom-font-mono);
+  --atom-typography-display-sm: clamp(2rem, 1.5rem + 2.5vw, 2.75rem);
+  --atom-typography-display-md: clamp(2.5rem, 1.75rem + 3.75vw, 3.75rem);
+  --atom-typography-display-lg: clamp(3rem, 2rem + 5vw, 4.5rem);
   --atom-container-sm: 640px;
   --atom-container-md: 768px;
   --atom-container-lg: 1024px;
@@ -121,6 +124,12 @@
   --atom-layout-gutter: 16px;
   --atom-layout-gutter-lg: 24px;
   --atom-layout-gap: 32px;
+  --atom-measure-narrow: 45ch;
+  --atom-measure-base: 65ch;
+  --atom-measure-wide: 75ch;
+  --atom-space-section-sm: 48px;
+  --atom-space-section-md: 80px;
+  --atom-space-section-lg: 112px;
   --atom-breakpoint-sm: 640px;
   --atom-breakpoint-md: 768px;
   --atom-breakpoint-lg: 1024px;
@@ -6093,4 +6102,52 @@
 [data-component="command-palette"][data-variable="default"],
 .atom-command-palette--default {
   --atom-command-palette-default-color: var(--atom-palette-gray-200);
+}
+
+[data-component="heading"][data-variable="default"],
+.atom-heading--default {
+  --atom-heading-default-textColor: var(--atom-text-primary);
+}
+
+[data-component="text"][data-variable="default"],
+.atom-text--default {
+  --atom-text-default-textColor: var(--atom-text-primary);
+}
+
+[data-component="eyebrow"][data-variable="default"],
+.atom-eyebrow--default {
+  --atom-eyebrow-default-textColor: var(--atom-text-secondary);
+}
+
+[data-component="media"][data-variable="default"],
+.atom-media--default {
+  --atom-media-default-borderColor: var(--atom-border-subtle);
+  --atom-media-default-background: var(--atom-bg-secondary);
+}
+
+[data-component="footer"][data-variable="default"],
+.atom-footer--default {
+  --atom-footer-default-borderColor: var(--atom-border-subtle);
+  --atom-footer-default-textColor: var(--atom-text-primary);
+}
+
+[data-component="section"][data-variable="default"],
+.atom-section--default {
+  --atom-section-default-background: var(--atom-bg-secondary);
+  --atom-section-default-borderColor: var(--atom-border-subtle);
+}
+
+[data-component="split"][data-variable="default"],
+.atom-split--default {
+  --atom-split-default-gap: var(--atom-palette-gray-200);
+}
+
+[data-component="grid"][data-variable="default"],
+.atom-grid--default {
+  --atom-grid-default-gap: var(--atom-palette-gray-200);
+}
+
+[data-component="stack"][data-variable="default"],
+.atom-stack--default {
+  --atom-stack-default-gap: var(--atom-palette-gray-200);
 }

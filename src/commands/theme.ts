@@ -3,7 +3,7 @@ import path from 'path';
 import inquirer from 'inquirer';
 import { applyThemeById, readThemePresets, startFloatingThemeServer } from '../themeFloatingServer';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
-import { args } from './context';
+import { args, isPromptCancellation, reportPromptCancelled } from './context';
 
 export async function handleTheme(targetArg?: string) {
   const cwd = process.cwd();
@@ -86,6 +86,17 @@ export async function handleTheme(targetArg?: string) {
     return;
   }
 
+  // --cli is the interactive picker; without a TTY (agent/CI shell) it
+  // rendered the list and died with a raw ExitPromptError stack. Refuse
+  // before prompting and name the non-interactive route, like init's
+  // isTTY guard. Nothing is written either way.
+  if (!process.stdin.isTTY) {
+    console.error('\n❌ theme --cli needs an interactive terminal.');
+    console.error('  ↳ Non-interactive: npx atomsystem theme --list, then npx atomsystem theme --set=<id>\n');
+    process.exitCode = 2;
+    return;
+  }
+
   const choices = presetEntries.map(([id, preset]) => {
     const isCurrent = id === activeThemeId;
     const modeTag = preset.mode === 'dark' ? '🌙 dark' : '☀️ light';
@@ -96,15 +107,21 @@ export async function handleTheme(targetArg?: string) {
     };
   });
 
-  const answer = await inquirer.prompt<{ themeId: string }>([
-    {
-      type: 'list',
-      name: 'themeId',
-      message: '프로젝트 전체에 적용할 테마를 선택하세요 (Select a theme):',
-      default: activeThemeId,
-      choices,
-    },
-  ]);
+  let answer: { themeId: string };
+  try {
+    answer = await inquirer.prompt<{ themeId: string }>([
+      {
+        type: 'list',
+        name: 'themeId',
+        message: '프로젝트 전체에 적용할 테마를 선택하세요 (Select a theme):',
+        default: activeThemeId,
+        choices,
+      },
+    ]);
+  } catch (err) {
+    if (isPromptCancellation(err)) { reportPromptCancelled(); return; }
+    throw err;
+  }
 
   try {
     const applied = applyThemeById(cwd, answer.themeId);

@@ -6,8 +6,8 @@ import path from 'path';
 import { BLOCK_MAP, COMPONENT_MAP, resolveAddName, transitiveComponentDeps } from '../../../lib/services/componentDeps';
 import { runDoctor, runDoctorChecks } from '../../../lib/services/doctor';
 import { ensureLocalCssLinked } from '../../cssLinker';
-import { installUiComponent } from '../../commands/add';
-import { PKG_ROOT, refreshManifest } from '../../commands/context';
+import { componentDestinations, installUiComponent } from '../../commands/add';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, refreshManifest } from '../../commands/context';
 import { applyGatewayTheme } from '../../studioGateway';
 import { JUDGMENT_LOG_RELATIVE_PATH, appendJudgment, formatJudgmentLines, readJudgmentLog, summarizeJudgments } from '../../../lib/services/judgmentFeedback';
 import { McpToolError, requireString, optionalString, optionalStringArray, assertPathInsideProject, targetRoot, quiet, themePresets , type ToolHandler } from './shared';
@@ -86,6 +86,19 @@ export const executionHandlers: Record<string, ToolHandler> = {
       before: statusOf(id),
       action: statusOf(id) === 'missing' ? 'install' : force ? 'overwrite' : 'keep',
     }));
+    // Same pre-write destination check as CLI add / studio install: a
+    // directory at a component path counted as "kept" behind success,
+    // and a directory at atom.manifest.json died with a raw EISDIR
+    // after earlier components were already installed.
+    const blocked = blockedDestinations(root, [
+      ...componentDestinations(requested),
+      ...REFRESH_MANIFEST_DESTINATIONS,
+    ]);
+    if (blocked.length > 0) {
+      throw new McpToolError(
+        `Cannot install: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`,
+      );
+    }
     if (dryRun) {
       return { dryRun: true, requested, installOrder, plan, wouldWrite: plan.filter((p) => p.action !== 'keep').map((p) => p.file) };
     }
