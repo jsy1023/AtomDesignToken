@@ -453,6 +453,12 @@ export function parsePlanFooterColumns(
       if (!label || !href || /\s/.test(href)) {
         return { columns: null, error: `columns link "${link}" needs both sides of "=", like "기능=/features"` };
       }
+      // Generated HTML/Vue preserves href verbatim, so executable schemes
+      // (javascript:, data:, vbscript:) must never reach an anchor.
+      const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(href)?.[1]?.toLowerCase();
+      if (scheme && !['http', 'https', 'mailto', 'tel'].includes(scheme)) {
+        return { columns: null, error: `columns link "${link}" uses a disallowed URL scheme "${scheme}:"; use http(s), mailto, tel, or a relative path` };
+      }
       links.push({ label, href });
     }
     columns.push({ title, links });

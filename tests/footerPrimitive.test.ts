@@ -112,6 +112,10 @@ describe('Footer primitive', () => {
     expect(bad({ columns: 42 }).ok).toBe(false);
     expect(bad({ brand: 42 }).ok).toBe(false);
     expect(bad({ copyright: '' }).ok).toBe(false);
+    // Executable schemes must not reach generated anchor hrefs.
+    expect(bad({ columns: '제품:기능=javascript:alert(1)' }).ok).toBe(false);
+    expect(bad({ columns: '제품:기능=data:text/html;base64,PHNjcmlwdD4=' }).ok).toBe(false);
+    expect(bad({ columns: '제품:기능=https://example.com/features' }).ok).toBe(true);
     expect(bad({ brand: 'AtomSystem', columns: COLUMNS }).ok).toBe(true);
   });
 });
