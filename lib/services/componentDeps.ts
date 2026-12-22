@@ -90,9 +90,9 @@ export const SUPPORT_MODULES = ['keyboardNav.ts', 'formReset.ts', 'fieldFocus.ts
 export const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
   'realtime-chart': { file: 'RealtimeChartBlock.tsx', deps: ['card', 'button'] },
   'interactive-chat': { file: 'InteractiveChatBlock.tsx', deps: ['card', 'input', 'button'] },
-  'pricing-table': { file: 'PricingPlanBlock.tsx', deps: ['card', 'button', 'badge'] },
-  'card-list': { file: 'CardListBlock.tsx', deps: ['card', 'input', 'button', 'badge'] },
-  'interactive-slider': { file: 'SliderShowcaseBlock.tsx', deps: ['card', 'button', 'slider'] },
+  'pricing-table': { file: 'PricingPlanBlock.tsx', deps: ['card', 'button', 'badge', 'section'] },
+  'card-list': { file: 'CardListBlock.tsx', deps: ['card', 'input', 'button', 'badge', 'section'] },
+  'interactive-slider': { file: 'SliderShowcaseBlock.tsx', deps: ['card', 'button', 'slider', 'section'] },
   'metric-stats': { file: 'MetricStatsBlock.tsx', deps: ['card'] },
   'file-explorer': { file: 'FileExplorerBlock.tsx', deps: ['card', 'button', 'badge'] },
 };

@@ -10,7 +10,7 @@ import {
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
 import { escapeJsxAttr, escapeJsxText } from './shared';
-import { splitLabels, type HtmlNodeContext } from './htmlShared';
+import { newTabHint, nextGeneratedId, splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
   const { node, depth, ctx, indent, id, props, text, childNodes, attrs, str, label, helperText, error, fieldId, messageId, describedBy, controlAttrs, wrapField, options, renderChildrenAt } = c;
@@ -44,7 +44,8 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       const busyAttr = busy ? ' aria-busy="true"' : '';
       const iconAttr = props.isIconOnly === true ? ' data-icon-only="true"' : '';
       const nameAttr = str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : '';
-      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${nameAttr}${disclosureAttr}${busyAttr}${iconAttr}>${escapeJsxText(text ?? '')}</a>`];
+      const hint = !off && target === '_blank' ? newTabHint(str('locale')) : '';
+      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${nameAttr}${disclosureAttr}${busyAttr}${iconAttr}>${escapeJsxText(text ?? '')}${hint}</a>`];
     }
     const type = str('buttonType') ?? 'button';
     // Loading disables the React Button too (no double submit); static
@@ -217,7 +218,8 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       const nameAttr = str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : '';
       const currentAttr = typeof props['aria-current'] === 'boolean' || str('aria-current')
         ? ` aria-current="${escapeJsxAttr(String(props['aria-current']))}"` : '';
-      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${nameAttr}${currentAttr}>${inner}${presence}</a>`];
+      const hint = !off && target === '_blank' ? newTabHint(str('locale')) : '';
+      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${nameAttr}${currentAttr}>${inner}${presence}${hint}</a>`];
     }
     const nameAttr = str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : '';
     const currentAttr = typeof props['aria-current'] === 'boolean' || str('aria-current')
@@ -414,11 +416,23 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
   if (id === 'command-palette') {
     const items = parsePlanOptions(props.items, 'items', undefined, { allowHref: true }).options ?? [];
     const busy = props.loading === true;
+    // React renders a combobox search input above the listbox, with
+    // the plan placeholder (locale default otherwise) and the dialog
+    // named by aria-label / the locale palette name — static markup
+    // shipped only the list, so there was nothing to type into and
+    // the placeholder doubled as the dialog name.
+    const locale = str('locale');
+    const placeholder = str('placeholder')
+      ?? (locale === 'en' ? 'Search commands…' : locale === 'ja' ? 'コマンドを検索…' : '명령 검색…');
+    const dialogLabel = str('aria-label')
+      ?? (locale === 'en' ? 'Command palette' : locale === 'ja' ? 'コマンドパレット' : '명령 팔레트');
+    const listId = nextGeneratedId(ctx, 'atom-command-list');
     return [
-      `${indent}<div ${attrs.join(' ')} role="dialog" aria-label="${escapeJsxAttr(str('aria-label') ?? str('placeholder') ?? '명령 검색')}">`,
+      `${indent}<div ${attrs.join(' ')} role="dialog" aria-modal="true" aria-label="${escapeJsxAttr(dialogLabel)}">`,
+      `${indent}  <input class="atom-command-palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="${listId}" aria-label="${escapeJsxAttr(placeholder)}" placeholder="${escapeJsxAttr(placeholder)}" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" enterkeyhint="go" />`,
       // Inner classes mirror React CommandPalette (list/item/loading/
       // empty); bare <li> rows rendered unstyled.
-      `${indent}  <ul class="atom-command-palette-list" role="listbox"${busy ? ' aria-busy="true"' : ''}>`,
+      `${indent}  <ul id="${listId}" class="atom-command-palette-list" role="listbox"${busy ? ' aria-busy="true"' : ''}>`,
       ...(busy
         ? [`${indent}    <li class="atom-command-palette-loading" role="status">${escapeJsxText(str('loadingText') ?? '명령 불러오는 중…')}</li>`]
         : items.map((o) => o.href
@@ -444,7 +458,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     const calError = str('error');
     const calHelp = str('helperText');
     return [
-      `${indent}<div ${[...attrs, ...range].join(' ')} role="group"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${props.required === true ? ' aria-required="true"' : ''}${calError ? ' aria-invalid="true"' : ''}>`,
+      `${indent}<div ${[...attrs, ...range].join(' ')} role="group"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${props.required === true ? ' aria-required="true"' : ''}${calError ? ' aria-invalid="true"' : ''}${describedBy ? ` aria-describedby="${escapeJsxAttr(describedBy)}"` : ''}>`,
       ...(str('name')
         ? [`${indent}  <input type="hidden" name="${escapeJsxAttr(str('name')!)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(selected ?? '')}" />`]
         : []),
@@ -452,9 +466,9 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
         ? [`${indent}  <time datetime="${escapeJsxAttr(selected)}" aria-current="date">${escapeJsxText(selected)}</time>`]
         : []),
       ...(calError
-        ? [`${indent}  <span class="atom-field-error">${escapeJsxText(calError)}</span>`]
+        ? [`${indent}  <span class="atom-field-error" id="${escapeJsxAttr(messageId!)}">${escapeJsxText(calError)}</span>`]
         : calHelp
-          ? [`${indent}  <span class="atom-field-help">${escapeJsxText(calHelp)}</span>`]
+          ? [`${indent}  <span class="atom-field-help" id="${escapeJsxAttr(messageId!)}">${escapeJsxText(calHelp)}</span>`]
           : []),
       `${indent}</div>`,
     ];

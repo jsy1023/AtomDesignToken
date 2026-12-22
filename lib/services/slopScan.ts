@@ -44,8 +44,19 @@ function collectFiles(root: string, target: string, out: string[]): void {
 
 /** Audit the given files/directories (paths relative to `root` in findings). */
 export function scanSlopTargets(root: string, targets: string[]): SlopScanResult {
-  const files: string[] = [];
-  for (const target of targets) collectFiles(root, path.resolve(root, target), files);
+  const collected: string[] = [];
+  for (const target of targets) collectFiles(root, path.resolve(root, target), collected);
+  // Duplicate or overlapping targets (`app app`, `app app/page.tsx`)
+  // name the same file more than once; audit it once so findings and
+  // the scanned count match the project on disk.
+  const seen = new Set<string>();
+  const files = collected.filter((file) => {
+    let key = path.resolve(file);
+    try { key = fs.realpathSync(file); } catch { /* keep resolved path */ }
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const findings: SlopFinding[] = [];
   for (const file of files.sort()) {
     const rel = path.relative(root, file) || path.basename(file);

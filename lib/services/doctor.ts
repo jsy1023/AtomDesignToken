@@ -3,7 +3,7 @@ import path from 'path';
 import { AI_INSTRUCTION_TARGETS, aiInstructionsStatus, refreshAiInstructions, renderAiInstructions, upsertAiInstructions } from './aiInstructions';
 import { checkManifestDrift, readAtomManifest, writeAtomManifest } from './atomManifest';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, blockComponentImports, siblingComponentImports, supportModuleImports } from './componentDeps';
-import { loadProjectRegistry } from './studioRegistryServer';
+import { findMalformedSsotFiles, loadProjectRegistry } from './studioRegistryServer';
 import { auditTokenContrast } from './tokenContrast';
 import { isUnifiedTokensDocument } from '../tokens';
 import { hasAtomCssImport } from './cssImportLink';
@@ -855,7 +855,10 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
     }
   }
 
-  if ((needs('manifest-drift') || fixed.length > 0) && blockedShape(cwd, 'atom.manifest.json') === null) {
+  // A malformed SSOT loads as baseline defaults; regenerating here
+  // would drop the user's custom tokens from the manifest/guides.
+  // The checks already fail on it — leave both files untouched.
+  if ((needs('manifest-drift') || fixed.length > 0) && blockedShape(cwd, 'atom.manifest.json') === null && findMalformedSsotFiles(cwd).length === 0) {
     // Any repair above (SSOT/CSS copy, component install) changes hashed
     // files, so regenerate the manifest + instruction blocks last. A
     // shape-wrong manifest/instruction path is reported by the check;

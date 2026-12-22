@@ -12,7 +12,7 @@ import {
 } from '../../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from '../atomManifest';
 import { escapeJsxAttr, escapeJsxText, planIdForComment } from './shared';
-import { HTML_ELEMENT, HTML_FORM_CONTROLS, HTML_NO_TEXT, htmlClasses, htmlLayoutStyle, type HtmlContext, type HtmlNodeContext } from './htmlShared';
+import { HTML_ELEMENT, HTML_FORM_CONTROLS, HTML_NO_TEXT, htmlClasses, htmlLayoutStyle, newTabHint, nextGeneratedId, type HtmlContext, type HtmlNodeContext } from './htmlShared';
 import { renderHtmlFormControl } from './htmlForm';
 import { renderHtmlDisplay } from './htmlDisplay';
 import { renderHtmlStructured } from './htmlStructured';
@@ -37,15 +37,15 @@ function renderHtmlNode(
     styleAttrIndex = attrs.length;
     attrs.push(`style="${escapeJsxAttr(style)}"`);
   }
-  // Descriptive aria references survive into static markup: a Calendar
-  // pointing at the booking-rules text beside it, a Tree named by the
-  // heading above it. Form controls merge the external describedby with
-  // their helper/error message id in controlAttrs instead, so the base
-  // attrs carry it only for non-form roots (no duplicate attribute).
+  // Descriptive aria references survive into static markup: a Tree
+  // named by the heading above it. Form controls and Calendar merge
+  // the external describedby with their helper/error message id
+  // instead, so the base attrs carry it only for other roots (no
+  // duplicate attribute).
   if (typeof props['aria-labelledby'] === 'string') {
     attrs.push(`aria-labelledby="${escapeJsxAttr(props['aria-labelledby'])}"`);
   }
-  if (typeof props['aria-describedby'] === 'string' && !HTML_FORM_CONTROLS.has(id)) {
+  if (typeof props['aria-describedby'] === 'string' && !HTML_FORM_CONTROLS.has(id) && id !== 'calendar') {
     attrs.push(`aria-describedby="${escapeJsxAttr(props['aria-describedby'])}"`);
   }
   // The rest of the descriptive aria set survives the same way:
@@ -155,21 +155,22 @@ function renderHtmlNode(
       attrs.push(`data-width="${escapeJsxAttr(width)}"`);
     }
   }
-  if (id === 'navbar' && typeof props['aria-label'] === 'string') {
-    attrs.push(`aria-label="${escapeJsxAttr(props['aria-label'])}"`);
-  }
   // Nav/Sidebar landmarks carry the React locale default name when the
   // plan does not name them (components/ui/labels.ts); a bare <nav> or
-  // <aside> is indistinguishable from the page's other landmarks.
-  if ((id === 'nav' || id === 'sidebar') && typeof props['aria-labelledby'] !== 'string') {
+  // <aside> is indistinguishable from the page's other landmarks. An
+  // explicit aria-label is appended once by the generic container
+  // emitter below, so pre-pushing it here (as navbar/nav/sidebar used
+  // to) emitted the attribute twice — invalid HTML, and a Vue
+  // template compile error.
+  if ((id === 'nav' || id === 'sidebar')
+    && typeof props['aria-label'] !== 'string'
+    && typeof props['aria-labelledby'] !== 'string') {
     const LANDMARK_DEFAULTS: Record<string, Record<string, string>> = {
       nav: { ko: '탐색', en: 'Navigation', ja: 'ナビゲーション' },
       sidebar: { ko: '사이드바', en: 'Sidebar', ja: 'サイドバー' },
     };
     const locale = typeof props.locale === 'string' ? props.locale : 'ko';
-    const name = typeof props['aria-label'] === 'string'
-      ? props['aria-label']
-      : LANDMARK_DEFAULTS[id][locale] ?? LANDMARK_DEFAULTS[id].ko;
+    const name = LANDMARK_DEFAULTS[id][locale] ?? LANDMARK_DEFAULTS[id].ko;
     attrs.push(`aria-label="${escapeJsxAttr(name)}"`);
   }
   // Display toggles with no static-markup equivalent must still survive:
@@ -186,6 +187,18 @@ function renderHtmlNode(
     // requirement must survive for whoever wires the chart.
     for (const [key, attr] of [['strokeColor', 'data-stroke-color'], ['fillColor', 'data-fill-color'], ['gridColor', 'data-grid-color']] as const) {
       if (typeof props[key] === 'string') attrs.push(`${attr}="${escapeJsxAttr(props[key] as string)}"`);
+    }
+    // React Chart sizes its surface with style height (default 200);
+    // a plan height must size the static figure the same way, merged
+    // into the layout style attribute when one exists.
+    if (typeof props.height === 'number') {
+      if (styleAttrIndex >= 0) {
+        attrs[styleAttrIndex] = attrs[styleAttrIndex].replace(
+          /"$/, `; height:${props.height}px"`,
+        );
+      } else {
+        attrs.push(`style="height:${props.height}px"`);
+      }
     }
   }
   // ThemeSwitcher initial/display state has no static-markup behavior,
@@ -215,18 +228,34 @@ function renderHtmlNode(
   const label = str('label') ?? (HTML_FORM_CONTROLS.has(id) ? text : null);
   const helperText = str('helperText');
   const error = str('error');
+  // Checkbox description is visible text under the label (React
+  // atom-checkbox-description), not a tooltip: it needs its own
+  // element and a describedby slot like the message.
+  const description = id === 'checkbox' ? str('description') : null;
   let fieldId: string | null = null;
   if (HTML_FORM_CONTROLS.has(id) && typeof props.id === 'string') {
     // The plan id wins over a generated one: external labels,
     // error-summary links, and aria-describedby in sibling nodes point
     // at it, and React codegen already emits it as-is.
     fieldId = props.id;
-  } else if (HTML_FORM_CONTROLS.has(id) && (label || helperText || error)) {
-    ctx.fieldSeq += 1;
-    fieldId = `atom-field-${ctx.fieldSeq}`;
+  } else if (HTML_FORM_CONTROLS.has(id) && (label || helperText || error || description)) {
+    fieldId = nextGeneratedId(ctx, 'atom-field', [
+      ...(error || helperText ? ['-message'] : []),
+      ...(description ? ['-description'] : []),
+      ...(id === 'token-select' && typeof props.options === 'string' && props.options ? ['-options'] : []),
+    ]);
   }
-  const messageId = fieldId && (error || helperText) ? `${fieldId}-message` : null;
-  const describedBy = [str('aria-describedby'), messageId].filter(Boolean).join(' ') || null;
+  // Calendar is not a form control, but its error/helperText is the
+  // same field message (React Calendar: atom-calendar-<uid>-message
+  // merged into the group aria-describedby). Without an id here the
+  // static message was unreferenced: aria-invalid with no announced
+  // reason. Plan id wins; otherwise generate a collision-free base.
+  const calendarMessageId = id === 'calendar' && (error || helperText)
+    ? `${typeof props.id === 'string' ? props.id : nextGeneratedId(ctx, 'atom-calendar', ['-message'])}-message`
+    : null;
+  const messageId = fieldId && (error || helperText) ? `${fieldId}-message` : calendarMessageId;
+  const descriptionId = fieldId && description ? `${fieldId}-description` : null;
+  const describedBy = [str('aria-describedby'), descriptionId, messageId].filter(Boolean).join(' ') || null;
 
   const controlAttrs = (): string[] => {
     const out: string[] = [];
@@ -261,6 +290,9 @@ function renderHtmlNode(
       lines.push(`${indent}<label class="atom-field-label" for="${escapeJsxAttr(fieldId)}">${escapeJsxText(label)}${props.required === true ? ' <span aria-hidden="true">*</span>' : ''}</label>`);
     }
     lines.push(...controlLines);
+    if (description && descriptionId) {
+      lines.push(`${indent}<p class="atom-checkbox-description" id="${escapeJsxAttr(descriptionId)}">${escapeJsxText(description)}</p>`);
+    }
     if (error || helperText) {
       lines.push(`${indent}<p class="${error ? 'atom-field-error' : 'atom-field-help'}" id="${escapeJsxAttr(messageId!)}">${escapeJsxText((error ?? helperText)!)}</p>`);
     }
@@ -330,8 +362,22 @@ function renderHtmlNode(
   const currentAttr = (id === 'card' || id === 'badge')
     && (typeof props['aria-current'] === 'boolean' || str('aria-current'))
     ? ` aria-current="${escapeJsxAttr(String(props['aria-current']))}"` : '';
+  // Dialogs ship their trigger: React Modal/Sheet/Offcanvas render a
+  // trigger Button (aria-haspopup=dialog) beside the panel, but static
+  // markup dropped the plan trigger label, leaving a dialog nothing
+  // can open. Wire aria-controls to the dialog id (generated when the
+  // plan has none, avoiding ids the plan already claimed).
+  const isDialog = id === 'modal' || id === 'sheet' || id === 'offcanvas';
+  const dialogTrigger = isDialog ? str('trigger') : null;
+  let dialogId = isDialog && typeof props.id === 'string' ? props.id : null;
+  if (dialogTrigger && !dialogId) {
+    dialogId = nextGeneratedId(ctx, `atom-${id}`);
+    attrs.push(`id="${escapeJsxAttr(dialogId)}"`);
+  }
   const open = `${indent}<${tag} ${attrs.join(' ')}${cardLinkAttrs}${role}${ariaLabel ? ` aria-label="${escapeJsxAttr(ariaLabel)}"` : ''}${badgeRemovableLink ? '' : currentAttr}>`;
-  const lines = [open];
+  const lines = dialogTrigger
+    ? [`${indent}<button type="button" class="atom-btn atom-btn-primary" aria-haspopup="dialog" aria-expanded="false" aria-controls="${escapeJsxAttr(dialogId!)}">${escapeJsxText(dialogTrigger)}</button>`, open]
+    : [open];
   if ((id === 'alert' || id === 'toast' || id === 'modal' || id === 'sheet' || id === 'offcanvas') && str('title')) {
     lines.push(`${indent}  <p class="atom-${id}-title">${escapeJsxText(str('title')!)}</p>`);
   }
@@ -348,6 +394,22 @@ function renderHtmlNode(
     const locale = str('locale');
     const label = locale === 'en' ? 'Close' : locale === 'ja' ? '閉じる' : '닫기';
     lines.push(`${indent}  <button type="button" class="atom-alert-close" aria-label="${label}"><span aria-hidden="true">×</span></button>`);
+  }
+  if (isDialog && props.showCloseButton !== false) {
+    // Dialogs show their close button by default in React
+    // (showCloseButton=true), so static markup must carry the real
+    // button unless opted out; label mirrors atomLabels(locale).close.
+    const locale = str('locale');
+    const label = locale === 'en' ? 'Close' : locale === 'ja' ? '閉じる' : '닫기';
+    lines.push(`${indent}  <button type="button" class="atom-${id}-close" aria-label="${label}"><span aria-hidden="true">×</span></button>`);
+  }
+  if (id === 'toast' && props.showCloseButton !== false) {
+    // Toast shows its close button by default in React (unlike alert),
+    // so static markup must carry the real button unless opted out;
+    // the label mirrors atomLabels(locale).notificationClose.
+    const locale = str('locale');
+    const label = locale === 'en' ? 'Dismiss notification' : locale === 'ja' ? '通知を閉じる' : '알림 닫기';
+    lines.push(`${indent}  <button type="button" class="atom-toast-close" aria-label="${label}"><span aria-hidden="true">×</span></button>`);
   }
   if (id === 'tooltip' && str('content')) {
     // Mirror React Tooltip: bubble class + position class (default top)
@@ -367,7 +429,8 @@ function renderHtmlNode(
     const linkAttrs = props.disabled === true
       ? ' aria-disabled="true" tabindex="-1"'
       : ` href="${escapeJsxAttr(String(props.href))}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}`;
-    lines.push(`${indent}  <a class="atom-badge-link"${linkAttrs}${currentAttr}>${escapeJsxText(text)}</a>`);
+    const hint = props.disabled !== true && target === '_blank' ? newTabHint(str('locale')) : '';
+    lines.push(`${indent}  <a class="atom-badge-link"${linkAttrs}${currentAttr}>${escapeJsxText(text)}${hint}</a>`);
   } else if (text && !HTML_NO_TEXT.has(id)) lines.push(`${indent}  ${escapeJsxText(text)}`);
   if (id === 'badge' && props.removable === true) {
     // Removable chip: the × button is real markup (wire its click to
@@ -380,6 +443,9 @@ function renderHtmlNode(
     lines.push(`${indent}  <button type="button" class="atom-badge-remove" aria-label="${escapeJsxAttr(label)}"${props.disabled === true ? ' disabled' : ''}><span aria-hidden="true">×</span></button>`);
   }
   for (const child of childNodes) lines.push(...renderHtmlNode(child, depth + 1, ctx));
+  if (cardHref !== null && props.disabled !== true && str('target') === '_blank') {
+    lines.push(`${indent}  ${newTabHint(str('locale'))}`);
+  }
   lines.push(`${indent}</${tag}>`);
   return lines;
 }
@@ -391,15 +457,29 @@ function planHeaderComment(plan: CompositionPlan, manifest: AtomManifest, format
   ];
 }
 
+/** Ids the plan itself claims, so generated ids never reuse one. */
+function planClaimedIds(node: CompositionNode, into = new Set<string>()): Set<string> {
+  if (typeof node.props?.id === 'string' && node.props.id) into.add(node.props.id);
+  for (const child of node.children ?? []) planClaimedIds(child, into);
+  for (const slot of Object.values(node.slots ?? {})) {
+    for (const child of slot) planClaimedIds(child, into);
+  }
+  return into;
+}
+
+function htmlContext(plan: CompositionPlan): HtmlContext {
+  return { fieldSeq: 0, usedIds: planClaimedIds(plan.root) };
+}
+
 /** Emits pure semantic HTML (.atom-* classes) from a validated plan. */
 export function planToHtmlCode(plan: CompositionPlan, manifest: AtomManifest): string {
-  const body = renderHtmlNode(plan.root, 0, { fieldSeq: 0 });
+  const body = renderHtmlNode(plan.root, 0, htmlContext(plan));
   return [...planHeaderComment(plan, manifest, 'html'), ...body, ''].join('\n');
 }
 
 /** Emits a Vue 3 single-file component from a validated plan. */
 export function planToVueCode(plan: CompositionPlan, manifest: AtomManifest): string {
-  const body = renderHtmlNode(plan.root, 1, { fieldSeq: 0 });
+  const body = renderHtmlNode(plan.root, 1, htmlContext(plan));
   return [
     ...planHeaderComment(plan, manifest, 'vue'),
     '<script setup lang="ts">',

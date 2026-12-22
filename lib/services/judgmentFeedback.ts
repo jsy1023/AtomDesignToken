@@ -85,7 +85,8 @@ export function summarizeJudgments(
 
   // Evidence counts judgments, not tag mentions: a duplicated tag inside
   // one judgment must not reach the proposal threshold by itself.
-  const unique = (values?: string[]) => [...new Set(values ?? [])];
+  const unique = (values?: string[]) =>
+    [...new Set((values ?? []).map((v) => v.trim()).filter(Boolean))];
   const rejectionReasons = countBy(rejected.flatMap((j) => unique(j.reasons))).map(
     ({ key, count }) => ({ reason: key, count })
   );
@@ -235,7 +236,11 @@ export function parseJudgments(input: unknown): { judgments: Judgment[]; errors:
         errors.push(`[${i}] ${field}는 비어 있지 않은 문자열 배열이어야 합니다`);
         continue;
       }
-      tags[field] = [...new Set(value as string[])];
+      // Trim before dedupe: " spacing-too-tight " and "spacing-too-tight"
+      // are the same signal, but stored raw they counted as two one-off
+      // reasons and never reached the proposal threshold (subject/note
+      // were already trimmed on the MCP path, tags were not).
+      tags[field] = [...new Set((value as string[]).map((x) => x.trim()))];
     }
     for (const field of ['note', 'recordedAt'] as const) {
       if (j[field] !== undefined && typeof j[field] !== 'string') {
@@ -244,14 +249,14 @@ export function parseJudgments(input: unknown): { judgments: Judgment[]; errors:
     }
     if (errors.length > before) return;
     judgments.push({
-      subject: j.subject as string,
+      subject: (j.subject as string).trim(),
       decision: j.decision as JudgmentDecision,
       reasons: tags.reasons,
       components: tags.components,
       tokens: tags.tokens,
       errorCodes: tags.errorCodes,
-      note: j.note as string | undefined,
-      recordedAt: j.recordedAt as string | undefined,
+      note: typeof j.note === 'string' && j.note.trim() ? j.note.trim() : undefined,
+      recordedAt: typeof j.recordedAt === 'string' ? j.recordedAt.trim() : undefined,
     });
   });
   return { judgments, errors };

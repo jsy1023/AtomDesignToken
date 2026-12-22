@@ -5,7 +5,7 @@ import {
   CI_GUARD_REL_PATH,
   writeCiGuardWorkflow,
 } from '../../lib/services/ciGuard';
-import { args, blockedDestinations } from './context';
+import { args, blockedDestinations, emitJsonCliError } from './context';
 
 /**
  * `atomsystem ci init [--force] [--budget=<gzipKB>] [--cwd=<path>] [--json]`
@@ -19,6 +19,7 @@ import { args, blockedDestinations } from './context';
 export function handleCi() {
   const sub = args[1];
   if (sub !== 'init') {
+    emitJsonCliError(`Unknown ci command${sub && !sub.startsWith('-') ? ` "${sub}"` : ''}. 사용법: npx atomsystem ci init [--force] [--budget=<gzipKB>] [--cwd=<path>] [--json]`);
     console.error(
       `\n❌ Unknown ci command${sub && !sub.startsWith('-') ? ` "${sub}"` : ''}.` +
         '\n  ↳ 사용법: npx atomsystem ci init [--force] [--budget=<gzipKB>] [--cwd=<path>] [--json]\n',
@@ -29,6 +30,7 @@ export function handleCi() {
   const cwdArg = args.find((a) => a.startsWith('--cwd='));
   const cwd = cwdArg ? path.resolve(cwdArg.slice('--cwd='.length)) : process.cwd();
   if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) {
+    emitJsonCliError(`ci project directory not found: ${cwd}`);
     console.error(`\n❌ ci project directory not found: ${cwd}\n  ↳ 사용법: npx atomsystem ci init [--cwd=<path>]\n`);
     process.exitCode = 2;
     return;
@@ -38,6 +40,7 @@ export function handleCi() {
     ? Number(budgetArg.slice('--budget='.length))
     : CI_GUARD_DEFAULT_BUDGET_KB;
   if (!Number.isFinite(budgetKb) || budgetKb <= 0) {
+    emitJsonCliError(`--budget 값은 양수 KB여야 합니다: ${budgetArg} (예: --budget=30)`);
     console.error(`\n❌ --budget 값은 양수 KB여야 합니다: ${budgetArg} (예: --budget=30)\n`);
     process.exitCode = 2;
     return;
@@ -47,6 +50,7 @@ export function handleCi() {
   // ENOTDIR/EISDIR stack instead of naming the blocking path.
   const blocked = blockedDestinations(cwd, [path.join(...CI_GUARD_REL_PATH.split('/'))]);
   if (blocked.length > 0) {
+    emitJsonCliError('Cannot install the CI guard workflow; blocked destination(s). Nothing was written.', { blocked });
     console.error(`\n❌ Cannot install the CI guard workflow; blocked destination(s):`);
     blocked.forEach((entry) => console.error(`  - ${entry}`));
     console.error('   Move or remove the blocking path(s), then run "npx atomsystem ci init" again. Nothing was written.\n');

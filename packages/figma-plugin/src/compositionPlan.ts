@@ -39,6 +39,7 @@ import {
   parsePlanTabLabels,
   parsePlanTable,
   parsePlanTreeData,
+  planHrefSchemeError,
   PLAN_OPTIONS_EXAMPLE,
   PLAN_TABS_EXAMPLE,
   PLAN_TABLE_COLUMNS_EXAMPLE,
@@ -290,6 +291,10 @@ export function validateCompositionRequest(
   const mappings: CompositionIssue[] = [];
   const usedComponentCounts = new Map<string, number>();
   const usedTokens = new Set<string>();
+  // Node ids are anchor/label targets emitted verbatim by every codegen
+  // format; two nodes sharing one ship duplicate id attributes and every
+  // #anchor / label for= / aria reference resolves to the first only.
+  const seenNodeIds = new Map<string, string>();
   let nodeCount = 0;
 
   const manifestResult = validateAtomManifest(manifestInput, options);
@@ -621,6 +626,18 @@ export function validateCompositionRequest(
         });
         if (parsed.error) {
           errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
+        } else if (component.id === 'breadcrumb'
+          && parsed.options?.some((o) => o.label !== o.value && planHrefSchemeError(o.label, 'href'))) {
+          // Breadcrumb "홈:/" puts the href in the label slot; generated
+          // anchors preserve it verbatim, so the scheme allowlist applies
+          // here too, not only to the direct href prop.
+          const bad = parsed.options.find((o) => o.label !== o.value && planHrefSchemeError(o.label, 'href'))!;
+          errors.push({
+            path: keyPath,
+            code: `invalid-${key}`,
+            message: planHrefSchemeError(bad.label, `breadcrumb entry "${bad.value}:${bad.label}"`)!,
+            suggestion: `"${key}": "${example}"`,
+          });
         } else if ((component.id === 'breadcrumb' || component.id === 'token-select') && parsed.options?.some((o) => o.disabled)) {
           // Breadcrumb items and TokenOption have no disabled state;
           // accepting the marker would silently drop it in the
@@ -1443,6 +1460,83 @@ export function validateCompositionRequest(
         });
       }
     }
+    // Id-reference coherence: selectedId/active/openIds name entries
+    // generated from data/items, like defaultExpandedIds above. A
+    // reference to a missing or disabled entry validated, then the
+    // generated screen silently showed nothing selected/current/open
+    // (tree node ids are paths — "src/lib", not "lib").
+    if (component.id === 'tree' && typeof out.selectedId === 'string') {
+      const parsed = parsePlanTreeData(out.data);
+      const byId = new Map<string, boolean>();
+      const walk = (nodes: typeof parsed.nodes) => {
+        for (const node of nodes ?? []) {
+          byId.set(node.id, Boolean(node.disabled));
+          walk(node.children ?? null);
+        }
+      };
+      walk(parsed.nodes);
+      const disabled = byId.get(out.selectedId);
+      if (disabled === undefined || disabled) {
+        // "lib" almost always means the node labelled lib — suggest
+        // its full path id before falling back to the first node.
+        const firstEnabled = [...byId].find(
+          ([id, d]) => !d && id.split('/').pop() === out.selectedId,
+        )?.[0] ?? [...byId].find(([, d]) => !d)?.[0];
+        errors.push({
+          path: `${path}.selectedId`,
+          code: 'invalid-prop-value',
+          message: disabled
+            ? `prop "selectedId" ("${out.selectedId}") names a disabled tree node`
+            : `prop "selectedId" ("${out.selectedId}") is not a node id in "data" (ids are paths like "src/lib")`,
+          suggestion: `"selectedId": "${firstEnabled ?? 'src'}"`,
+        });
+      }
+    }
+    if (component.id === 'bottom-nav' && typeof out.active === 'string') {
+      const parsed = typeof out.items === 'string'
+        ? parsePlanOptions(out.items, 'items', undefined, { allowHref: true, allowBadge: true })
+        : null;
+      const match = parsed?.options?.find((o) => o.value === out.active);
+      if (!match || match.disabled) {
+        errors.push({
+          path: `${path}.active`,
+          code: 'invalid-prop-value',
+          message: match
+            ? `prop "active" ("${out.active}") names a disabled bottom-nav item`
+            : `prop "active" ("${out.active}") is not one of the "items" ids`,
+          suggestion: `"active": "${parsed?.options?.find((o) => !o.disabled)?.value ?? 'home'}"`,
+        });
+      }
+    }
+    if (component.id === 'accordion' && typeof out.openIds === 'string') {
+      const parsed = typeof out.items === 'string'
+        ? parsePlanOptions(out.items, 'items')
+        : null;
+      const count = parsed?.options?.length ?? 0;
+      const ids = out.openIds.split(',').filter(Boolean);
+      const beyond = ids.filter((id) => Number(id.slice('item-'.length)) > count);
+      if (count === 0 || beyond.length > 0) {
+        errors.push({
+          path: `${path}.openIds`,
+          code: 'invalid-prop-value',
+          message: count === 0
+            ? 'prop "openIds" needs accordion "items" to name'
+            : `prop "openIds" names item(s) beyond the ${count} accordion items: ${beyond.join(', ')}`,
+          suggestion: count === 0
+            ? '"items": "제목:내용, 제목2:내용2", "openIds": "item-1"'
+            : `"openIds": "item-${count}"`,
+        });
+      } else if (out.mode !== 'multiple' && ids.length > 1) {
+        // Single mode (the default) opens only the first id; the rest
+        // would silently stay closed in the generated screen.
+        errors.push({
+          path: `${path}.openIds`,
+          code: 'invalid-prop-value',
+          message: `prop "openIds" names ${ids.length} items but accordion mode is "single" (only the first opens)`,
+          suggestion: '"mode": "multiple"',
+        });
+      }
+    }
     // Numeric coherence: each number can be valid on its own while the
     // combination is unusable — the components clamp silently, so the
     // generated screen would show a different page/value/range than the
@@ -1471,6 +1565,17 @@ export function validateCompositionRequest(
           message: 'prop "pageHrefTemplate" must contain the "{page}" placeholder',
           suggestion: '"pageHrefTemplate": "/posts?page={page}"',
         });
+      }
+      if (typeof out.pageHrefTemplate === 'string') {
+        const schemeError = planHrefSchemeError(out.pageHrefTemplate, 'prop "pageHrefTemplate"');
+        if (schemeError) {
+          errors.push({
+            path: `${path}.pageHrefTemplate`,
+            code: 'invalid-prop-value',
+            message: schemeError,
+            suggestion: '"pageHrefTemplate": "/posts?page={page}"',
+          });
+        }
       }
     }
     if (component.id === 'progress') {
@@ -1529,6 +1634,19 @@ export function validateCompositionRequest(
           code: 'invalid-prop-value',
           message: 'prop "autoResize" cannot be false when "maxRows" is set (maxRows implies auto-resize)',
           suggestion: '"autoResize": true',
+        });
+      }
+    }
+    if (typeof out.href === 'string') {
+      // Link button/card/badge/avatar: generated HTML/Vue anchors carry
+      // href verbatim, so executable schemes are refused at the gate.
+      const schemeError = planHrefSchemeError(out.href, 'prop "href"');
+      if (schemeError) {
+        errors.push({
+          path: `${path}.href`,
+          code: 'invalid-prop-value',
+          message: schemeError,
+          suggestion: '"href": "/guide"',
         });
       }
     }
@@ -1825,6 +1943,53 @@ export function validateCompositionRequest(
         (isRecord(node.slots) && Object.values(node.slots).some((v) => Array.isArray(v) && v.length > 0)),
     );
     if (props) out.props = props;
+    if (props && typeof props.id === 'string' && props.id) {
+      const idPath = `${path}.props.id`;
+      const firstUse = seenNodeIds.get(props.id);
+      if (firstUse) {
+        errors.push({
+          path: idPath,
+          code: 'duplicate-id',
+          message: `duplicate id "${props.id}"; already used at ${firstUse} — ids are anchor/label targets and must be unique in the plan`,
+          suggestion: `rename one of them, e.g. "${props.id}-2"`,
+        });
+      } else {
+        seenNodeIds.set(props.id, idPath);
+      }
+      // Derived elements claim ids of their own: a field with
+      // error/helperText emits "<id>-message" for its message element
+      // (HTML/Vue codegen, React form controls), and a token-select
+      // with options emits "<id>-options" for its datalist. Reserve
+      // both so no other node can claim the same id.
+      const derivedIds: Array<[string, string]> = [];
+      if (typeof props.error === 'string' || typeof props.helperText === 'string') {
+        derivedIds.push([`${props.id}-message`, 'field message element']);
+      }
+      if (component.id === 'token-select' && typeof props.options === 'string' && props.options) {
+        derivedIds.push([`${props.id}-options`, 'token datalist']);
+      }
+      // React Checkbox derives "<id>-description" / "<id>-error"
+      // elements (HTML/Vue emit the description too); reserve both.
+      if (component.id === 'checkbox' && typeof props.description === 'string' && props.description) {
+        derivedIds.push([`${props.id}-description`, 'checkbox description element']);
+      }
+      if (component.id === 'checkbox' && typeof props.error === 'string' && props.error) {
+        derivedIds.push([`${props.id}-error`, 'checkbox error element']);
+      }
+      for (const [derivedId, what] of derivedIds) {
+        const derivedFirstUse = seenNodeIds.get(derivedId);
+        if (derivedFirstUse && derivedFirstUse !== idPath) {
+          errors.push({
+            path: idPath,
+            code: 'duplicate-id',
+            message: `duplicate id "${derivedId}"; the ${what} for "${props.id}" claims it, but it is already used at ${derivedFirstUse}`,
+            suggestion: `rename the node at ${derivedFirstUse}`,
+          });
+        } else if (!derivedFirstUse) {
+          seenNodeIds.set(derivedId, idPath);
+        }
+      }
+    }
     const layout = validateLayout(node.layout, `${path}.layout`);
     if (layout) out.layout = layout;
     if (node.tokenRefs !== undefined) {

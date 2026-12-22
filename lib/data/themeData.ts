@@ -68,6 +68,29 @@ const CORE_STUDIO_THEMES: StudioTheme[] = atomTokens.theme.toStudioThemes();
 export const INITIAL_STUDIO_THEMES: StudioTheme[] = [...CORE_STUDIO_THEMES];
 
 /**
+ * Starter brand presets offered by the onboarding wizard. Only the theme
+ * id and label live here — the swatch color is derived from the theme
+ * itself (see starterPresetSwatchColor) so the dot the user picks can
+ * never drift from the color that actually gets applied.
+ */
+export const STARTER_BRAND_PRESETS = [
+  { id: 'ocean-blue', name: 'Ocean Blue', descKo: '깔끔한 블루', descEn: 'Clean modern blue' },
+  { id: 'emerald-eco', name: 'Emerald Eco', descKo: '신뢰감 있는 그린/민트', descEn: 'Fresh emerald & mint' },
+  { id: 'violet-tech', name: 'Modern Violet', descKo: '크리에이티브 바이올렛', descEn: 'Creative violet accent' },
+  { id: 'midnight-black', name: 'Midnight Black', descKo: '모노크롬 다크 베이스', descEn: 'Monochrome dark base' },
+] as const;
+
+/**
+ * Swatch color for a starter preset: the theme's primary for light
+ * themes, its background for dark themes (whose primary may match a
+ * light preset's, e.g. midnight-black shares ocean-blue's blue).
+ */
+export function starterPresetSwatchColor(theme: StudioTheme | undefined): string {
+  if (!theme) return 'var(--accent-primary)';
+  return theme.mode === 'dark' ? theme.colors.bgPrimary : theme.colors.primary;
+}
+
+/**
  * 팔레트 토큰 목록의 최신 값을 기반으로 테마 색상을 실시간 해석(Resolve)합니다.
  * 팔레트 관리자에서 색상 값이 수정되면 테마 색상도 즉시 연동됩니다.
  */

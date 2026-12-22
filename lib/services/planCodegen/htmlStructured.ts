@@ -9,7 +9,7 @@ import {
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
 import { escapeJsxAttr, escapeJsxText } from './shared';
-import { splitLabels, type HtmlNodeContext } from './htmlShared';
+import { nextGeneratedId, splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
   const { node, depth, ctx, indent, id, props, text, childNodes, attrs, str, label, helperText, error, fieldId, messageId, describedBy, controlAttrs, wrapField, options } = c;
@@ -75,41 +75,49 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
     return lines;
   }
   if (id === 'pagination') {
-    const total = typeof props.totalPages === 'number' ? props.totalPages : 5;
-    const current = typeof props.currentPage === 'number' ? props.currentPage : 1;
+    const total = typeof props.totalPages === 'number' && Number.isFinite(props.totalPages)
+      ? Math.max(Math.floor(props.totalPages), 1) : 5;
+    const current = typeof props.currentPage === 'number' && Number.isFinite(props.currentPage)
+      ? Math.min(Math.max(Math.floor(props.currentPage), 1), total) : 1;
     const navLabel = str('aria-label') ?? ({ ko: '페이지 네비게이션', en: 'Pagination', ja: 'ページネーション' } as Record<string, string>)[str('locale') ?? 'ko'] ?? '페이지 네비게이션';
     const template = str('pageHrefTemplate');
-    if (!template) {
-      return [
-        `${indent}<nav ${attrs.join(' ')} aria-label="${escapeJsxAttr(navLabel)}">`,
-        // Same button classes as the pageHrefTemplate branch below;
-        // bare anchors rendered as plain inline links.
-        ...Array.from({ length: total }, (_, i) =>
-          `${indent}  <a class="atom-pagination-btn${i + 1 === current ? ' atom-pagination-active' : ''}" href="#"${i + 1 === current ? ' aria-current="page"' : ''}>${i + 1}</a>`),
-        `${indent}</nav>`,
-      ];
-    }
-    // Link pagination: substitute the page number into every {page},
-    // and prev/next at the boundaries are href-less disabled anchors
-    // (anchors have no disabled attribute), like the React component.
     const labels = ({
       ko: { prev: '이전', prevPage: '이전 페이지', next: '다음', nextPage: '다음 페이지', page: (p: number) => `${p} 페이지` },
       en: { prev: 'Previous', prevPage: 'Previous page', next: 'Next', nextPage: 'Next page', page: (p: number) => `Page ${p}` },
       ja: { prev: '前へ', prevPage: '前のページ', next: '次へ', nextPage: '次のページ', page: (p: number) => `${p}ページ` },
     } as Record<string, { prev: string; prevPage: string; next: string; nextPage: string; page: (p: number) => string }>)[str('locale') ?? 'ko']
       ?? { prev: '이전', prevPage: '이전 페이지', next: '다음', nextPage: '다음 페이지', page: (p: number) => `${p} 페이지` };
-    const hrefFor = (page: number) => escapeJsxAttr(template.split('{page}').join(String(page)));
+    // Same window as React paginationItems: first, last, current ± 1,
+    // ellipsis where pages are skipped — rendering every page made a
+    // 1,000-page plan emit 1,000 controls.
+    const windowed: Array<number | 'ellipsis'> = total <= 7
+      ? Array.from({ length: total }, (_, i) => i + 1)
+      : [1, current - 1, current, current + 1, total]
+        .filter((p, i, all) => p >= 1 && p <= total && all.indexOf(p) === i)
+        .sort((a, b) => a - b)
+        .flatMap((p, i, pages) => (i > 0 && p - pages[i - 1] > 1 ? ['ellipsis' as const, p] : [p]));
+    // With pageHrefTemplate the controls are links (prev/next at the
+    // boundaries are href-less disabled anchors, like React); without
+    // it React is button mode, so the static controls are buttons —
+    // href="#" anchors navigated to the top of the page. Prev/next and
+    // per-page aria-labels exist in both modes.
+    const hrefFor = (page: number) => escapeJsxAttr((template ?? '').split('{page}').join(String(page)));
     const control = (page: number, content: string, ariaLabelText: string, disabled: boolean, active = false) => {
       const cls = active ? 'atom-pagination-btn atom-pagination-active' : 'atom-pagination-btn';
+      const currentAttr = active ? ' aria-current="page"' : '';
+      if (!template) {
+        return `${indent}  <button type="button" class="${cls}"${currentAttr} aria-label="${escapeJsxAttr(ariaLabelText)}"${disabled ? ' disabled' : ''}>${content}</button>`;
+      }
       return disabled
         ? `${indent}  <a class="${cls}" aria-label="${escapeJsxAttr(ariaLabelText)}" aria-disabled="true" tabindex="-1">${content}</a>`
-        : `${indent}  <a class="${cls}" href="${hrefFor(page)}"${active ? ' aria-current="page"' : ''} aria-label="${escapeJsxAttr(ariaLabelText)}">${content}</a>`;
+        : `${indent}  <a class="${cls}" href="${hrefFor(page)}"${currentAttr} aria-label="${escapeJsxAttr(ariaLabelText)}">${content}</a>`;
     };
     return [
       `${indent}<nav ${attrs.join(' ')} aria-label="${escapeJsxAttr(navLabel)}">`,
       control(current - 1, `&lt; ${escapeJsxText(labels.prev)}`, labels.prevPage, current <= 1),
-      ...Array.from({ length: total }, (_, i) =>
-        control(i + 1, String(i + 1), labels.page(i + 1), false, i + 1 === current)),
+      ...windowed.map((item) => item === 'ellipsis'
+        ? `${indent}  <span class="atom-pagination-ellipsis" aria-hidden="true">…</span>`
+        : control(item, String(item), labels.page(item), false, item === current)),
       control(current + 1, `${escapeJsxText(labels.next)} &gt;`, labels.nextPage, current >= total),
       `${indent}</nav>`,
     ];
@@ -126,10 +134,22 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
     }
     const items = parsedItems
       ?? [{ value: text ?? '항목', label: text ?? '항목' }];
+    // React Accordion defaults to single mode: opening one item closes
+    // the others, and only the first openId starts open. A shared
+    // <details name> group is the native equivalent; without it every
+    // static item could stay open at once. The group name is unique
+    // per accordion instance so separate accordions never close each
+    // other.
+    const single = str('mode') !== 'multiple';
+    const groupName = single
+      ? (typeof props.id === 'string' ? props.id : nextGeneratedId(ctx, 'atom-accordion'))
+      : null;
+    const openIds = (str('openIds') ?? '').split(',').map((v) => v.trim());
+    const firstOpen = items.findIndex((_, i) => openIds.includes(`item-${i + 1}`));
     return [
       `${indent}<div ${attrs.join(' ')}${busy ? ' aria-busy="true"' : ''}>`,
       ...items.flatMap((item, i) => [
-        `${indent}  <details class="atom-accordion-item"${(str('openIds') ?? '').split(',').map((v) => v.trim()).includes(`item-${i + 1}`) ? ' open' : ''}>`,
+        `${indent}  <details class="atom-accordion-item"${groupName ? ` name="${escapeJsxAttr(groupName)}"` : ''}${openIds.includes(`item-${i + 1}`) && (!single || i === firstOpen) ? ' open' : ''}>`,
         `${indent}    <summary class="atom-accordion-trigger"${item.disabled ? ' aria-disabled="true"' : ''}>${escapeJsxText(item.value)}</summary>`,
         ...(item.label !== item.value
           ? [`${indent}    <div class="atom-accordion-content">${escapeJsxText(item.label)}</div>`] : []),

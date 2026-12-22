@@ -93,6 +93,50 @@ function parseNum(val, fallback) {
   return isNaN(num) ? fallback : num;
 }
 
+// Extracted brand grays and the fallbacks below often sit below WCAG AA on
+// the theme's own backgrounds (e.g. #8b95a1 secondary on white is 3.04:1,
+// #b0b8c1 muted is 2.01:1); applying such a theme makes secondary labels
+// unreadable. Blend the hue toward black or white — whichever reaches the
+// target with the smaller shift — until it passes on both backgrounds.
+function hexChannels(hex) {
+  const clean = String(hex).replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [0, 2, 4].map((i) => parseInt(clean.slice(i, i + 2), 16));
+}
+
+function relativeLuminance([r, g, b]) {
+  const [lr, lg, lb] = [r, g, b].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+}
+
+function contrastRatio(a, b) {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function ensureTextContrast(hex, backgrounds, target) {
+  const rgb = hexChannels(hex);
+  const bgs = backgrounds.map(hexChannels).filter(Boolean);
+  if (!rgb || bgs.length === 0) return hex;
+  if (bgs.every((bg) => contrastRatio(rgb, bg) >= target)) return hex;
+  let best = null;
+  for (const end of [[0, 0, 0], [255, 255, 255]]) {
+    for (let step = 1; step <= 100; step++) {
+      const t = step / 100;
+      const blended = rgb.map((v, i) => Math.round(v + (end[i] - v) * t));
+      if (bgs.every((bg) => contrastRatio(blended, bg) >= target)) {
+        if (!best || t < best.t) best = { t, blended };
+        break;
+      }
+    }
+  }
+  if (!best) return hex;
+  return `#${best.blended.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
 function classifyCategory(id) {
   const ai = ['claude', 'cohere', 'elevenlabs', 'minimax', 'mistral.ai', 'ollama', 'opencode.ai', 'replicate', 'runwayml', 'together.ai', 'voltagent', 'x.ai'];
   const dev = ['cursor', 'expo', 'lovable', 'raycast', 'superhuman', 'vercel', 'warp', 'linear.app', 'figma', 'framer', 'mintlify', 'sanity', 'sentry', 'webflow'];
@@ -176,20 +220,31 @@ function main() {
       colors['canvas-soft'] ||
       (isDark ? '#23262d' : '#f8f9fa');
 
-    const textPrimary = colors.ink || colors.body || colors['text-primary'] || (isDark ? '#f0f2f5' : '#191f28');
-    const textSecondary =
+    const textBackgrounds = [bgPrimary, bgSecondary];
+    const textPrimary = ensureTextContrast(
+      colors.ink || colors.body || colors['text-primary'] || (isDark ? '#f0f2f5' : '#191f28'),
+      textBackgrounds,
+      4.5,
+    );
+    const textSecondary = ensureTextContrast(
       colors['ink-muted'] ||
-      colors['ink-secondary'] ||
-      colors['body-muted'] ||
-      colors['muted'] ||
-      (isDark ? '#9aa1b1' : '#8b95a1');
+        colors['ink-secondary'] ||
+        colors['body-muted'] ||
+        colors['muted'] ||
+        (isDark ? '#9aa1b1' : '#8b95a1'),
+      textBackgrounds,
+      4.5,
+    );
 
-    const textMuted =
+    const textMuted = ensureTextContrast(
       colors['ink-subtle'] ||
-      colors['ink-mute-2'] ||
-      colors['ink-tertiary'] ||
-      colors['faint'] ||
-      (isDark ? '#5c6470' : '#b0b8c1');
+        colors['ink-mute-2'] ||
+        colors['ink-tertiary'] ||
+        colors['faint'] ||
+        (isDark ? '#5c6470' : '#b0b8c1'),
+      textBackgrounds,
+      3,
+    );
 
     const borderSubtle =
       colors.hairline ||

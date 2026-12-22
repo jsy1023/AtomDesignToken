@@ -29,7 +29,30 @@ export const HTML_NO_TEXT = new Set([
 ]);
 const SAFE_CLASS_VALUE = /^[a-z0-9][a-z0-9-]*$/i;
 
-export interface HtmlContext { fieldSeq: number }
+export interface HtmlContext { fieldSeq: number; usedIds: Set<string> }
+
+/**
+ * Next generated id (`<prefix>-<n>`) that neither the plan nor an
+ * earlier generated element claims. A plan may legitimately name a
+ * section "atom-field-1"; the first unlabeled field must not reuse it
+ * (duplicate id attributes, label for= resolving to the section).
+ * `reservedSuffixes` also keeps derived ids ("<id>-message") unique.
+ */
+export function nextGeneratedId(
+  ctx: HtmlContext, prefix: string, reservedSuffixes: string[] = [],
+): string {
+  let candidate: string;
+  do {
+    ctx.fieldSeq += 1;
+    candidate = `${prefix}-${ctx.fieldSeq}`;
+  } while (
+    ctx.usedIds.has(candidate)
+    || reservedSuffixes.some((suffix) => ctx.usedIds.has(`${candidate}${suffix}`))
+  );
+  ctx.usedIds.add(candidate);
+  for (const suffix of reservedSuffixes) ctx.usedIds.add(`${candidate}${suffix}`);
+  return candidate;
+}
 
 export function htmlClasses(node: CompositionNode): string {
   const classes = [`atom-${node.component}`];
@@ -350,6 +373,19 @@ export function htmlLayoutStyle(node: CompositionNode): string | null {
     entries.push(`justify-content: ${alignMap[layout.justify]}`);
   }
   return entries.length > 0 ? entries.join('; ') : null;
+}
+
+/**
+ * Screen-reader new-tab warning for static anchors, mirroring the React
+ * components' atomLabels(locale).opensInNewTab span. Callers emit it
+ * only for a live target="_blank" link (disabled/loading links drop
+ * href, so they never open a tab).
+ */
+export function newTabHint(locale: string | null): string {
+  const label = locale === 'en' ? '(opens in new tab)'
+    : locale === 'ja' ? '(新しいタブで開く)'
+    : '(새 탭에서 열림)';
+  return `<span class="atom-sr-only"> ${label}</span>`;
 }
 
 export function splitLabels(text: string | null): string[] {

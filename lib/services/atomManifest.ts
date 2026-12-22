@@ -187,7 +187,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // name the panel a filter button opens, aria-haspopup its popup kind,
   // aria-pressed a toggle's state, aria-current the current-page CTA.
   // React Button spreads native attrs, but plans rejected all five.
-  button: ['buttonType', 'form', 'name', 'value', 'disabled', 'loading', 'isIconOnly', 'aria-label', 'aria-expanded', 'aria-controls', 'aria-haspopup', 'aria-pressed', 'aria-current', 'href', 'target', 'rel', 'download'],
+  button: ['buttonType', 'form', 'name', 'value', 'disabled', 'loading', 'isIconOnly', 'aria-label', 'aria-expanded', 'aria-controls', 'aria-haspopup', 'aria-pressed', 'aria-current', 'href', 'target', 'rel', 'download', 'locale'],
   // Input constraints/keyboard hints: without minLength/pattern/
   // inputMode/enterKeyHint and numeric min/max/step a plan could not
   // express an OTP numeric keypad, a password minimum, or a bounded
@@ -258,7 +258,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // (children "전체 / 완료", defaultValue "완료" — codegen maps it to
   // the generated tab-N value); tree defaultExpandedIds is a comma
   // list of node ids from `data` ("src,docs") to start expanded.
-  tabs: ['defaultValue', 'aria-label'],
+  tabs: ['defaultValue', 'aria-label', 'locale'],
   tree: ['data', 'selectedId', 'defaultExpandedIds', 'emptyText', 'loading', 'loadingText', 'aria-label', 'locale'],
   'command-palette': ['items', 'placeholder', 'emptyText', 'loading', 'loadingText', 'closeOnBackdrop', 'closeOnEscape', 'aria-label', 'locale'],
   breadcrumb: ['items', 'aria-label', 'locale', 'separator'],
@@ -295,7 +295,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   // or a thumbnail, which alt/children alone cannot describe.
   // href makes the card a real link (detail-page navigation); without it
   // a plan card could only be a dead surface or a fake button.
-  card: ['interactive', 'href', 'target', 'rel', 'download', 'disabled', 'aria-label', 'aria-current'],
+  card: ['interactive', 'href', 'target', 'rel', 'download', 'disabled', 'aria-label', 'aria-current', 'locale'],
   // href makes the badge a real link (tag/topic chip → filtered list);
   // without it a plan badge could only be a dead label.
   // removable makes the badge a filter chip with a × remove button;
@@ -309,7 +309,7 @@ export const COMPONENT_CONTENT_PROPS: Record<string, string[]> = {
   container: ['as', 'gutters', 'center', 'aria-label'],
   layout: ['as', 'aria-label'],
   nav: ['orientation', 'fluid', 'aria-label', 'locale'],
-  navbar: ['sticky', 'bordered', 'aria-label'],
+  navbar: ['sticky', 'bordered', 'aria-label', 'locale'],
   // Sidebar widths are CSS length strings ("20rem", "var(--…)") in
   // React; without them a plan sidebar always reverted to 260px/72px.
   sidebar: ['collapsed', 'width', 'collapsedWidth', 'aria-label', 'locale'],
@@ -615,24 +615,46 @@ function readTemplateFile(
   }
 }
 
+// Template files are hand-edited JSON, so every field is untrusted at
+// runtime despite the static types. Shape-wrong values (tokenRefs or
+// children as a string, layout as a string) must surface as named
+// template errors, never as a raw TypeError stack from manifest
+// generation — and never silently pass either.
+const isTemplateRecord = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+
 function collectTemplateRefs(
   node: TemplateNode | undefined,
   componentRefs: Set<string>,
   tokenRefs: Set<string>
 ): void {
-  if (!node || typeof node !== 'object') return;
+  if (!isTemplateRecord(node)) return;
   if (typeof node.component === 'string') componentRefs.add(node.component);
-  (node.tokenRefs || []).forEach((ref) => tokenRefs.add(ref));
-  for (const [key, value] of Object.entries(node.layout || {})) {
-    if (key.endsWith('Token') && typeof value === 'string') tokenRefs.add(value);
+  if (Array.isArray(node.tokenRefs)) {
+    for (const ref of node.tokenRefs) {
+      if (typeof ref === 'string') tokenRefs.add(ref);
+    }
   }
-  for (const value of Object.values(node.props || {})) {
-    if (typeof value === 'string' && value.startsWith('--')) tokenRefs.add(value);
+  if (isTemplateRecord(node.layout)) {
+    for (const [key, value] of Object.entries(node.layout)) {
+      if (key.endsWith('Token') && typeof value === 'string') tokenRefs.add(value);
+    }
   }
-  (node.children || []).forEach((child) => collectTemplateRefs(child, componentRefs, tokenRefs));
-  Object.values(node.slots || {}).forEach((slotNodes) =>
-    (slotNodes || []).forEach((child) => collectTemplateRefs(child, componentRefs, tokenRefs))
-  );
+  if (isTemplateRecord(node.props)) {
+    for (const value of Object.values(node.props)) {
+      if (typeof value === 'string' && value.startsWith('--')) tokenRefs.add(value);
+    }
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) collectTemplateRefs(child, componentRefs, tokenRefs);
+  }
+  if (isTemplateRecord(node.slots)) {
+    for (const slotNodes of Object.values(node.slots)) {
+      if (Array.isArray(slotNodes)) {
+        for (const child of slotNodes) collectTemplateRefs(child, componentRefs, tokenRefs);
+      }
+    }
+  }
 }
 
 /**
@@ -682,14 +704,35 @@ export function validateTemplate(
       errors.push(`${relPath}: ${where} references unknown token "${ref}"${tokenHint(ref)}`);
     }
   };
-  const checkLayout = (layout: Record<string, unknown> | undefined, where: string) => {
-    for (const [key, value] of Object.entries(layout || {})) {
+  const checkLayout = (layout: unknown, where: string) => {
+    if (layout === undefined) return;
+    if (!isTemplateRecord(layout)) {
+      errors.push(`${relPath}: ${where}.layout must be an object`);
+      return;
+    }
+    for (const [key, value] of Object.entries(layout)) {
       if (key.endsWith('Token')) checkToken(value, `${where}.layout.${key}`, true);
     }
   };
+  const checkTokenRefs = (refs: unknown, where: string) => {
+    if (refs === undefined) return;
+    if (!Array.isArray(refs)) {
+      errors.push(`${relPath}: ${where}.tokenRefs must be an array of token ids`);
+      return;
+    }
+    refs.forEach((ref) => checkToken(ref, `${where}.tokenRefs`, true));
+  };
+  const nodeList = (value: unknown, where: string): TemplateNode[] => {
+    if (value === undefined) return [];
+    if (!Array.isArray(value)) {
+      errors.push(`${relPath}: ${where} must be an array of nodes`);
+      return [];
+    }
+    return value as TemplateNode[];
+  };
 
   checkLayout(template.layout, template.id);
-  (template.tokenRefs || []).forEach((ref) => checkToken(ref, `${template.id}.tokenRefs`, true));
+  checkTokenRefs(template.tokenRefs, template.id);
 
   const visit = (node: TemplateNode, where: string) => {
     if (!node || typeof node.component !== 'string') {
@@ -705,7 +748,10 @@ export function validateTemplate(
       errors.push(`${relPath}: ${where} references unknown component "${node.component}"${hint}`);
     } else {
       const allowedProps = new Set([...component.props, ...COMMON_COMPONENT_PROPS]);
-      for (const [key, value] of Object.entries(node.props || {})) {
+      if (node.props !== undefined && !isTemplateRecord(node.props)) {
+        errors.push(`${relPath}: ${where}.props must be an object`);
+      }
+      for (const [key, value] of Object.entries(isTemplateRecord(node.props) ? node.props : {})) {
         if (!allowedProps.has(key)) {
           const near = didYouMean(key, allowedProps);
           errors.push(
@@ -748,23 +794,30 @@ export function validateTemplate(
       }
     }
     checkLayout(node.layout, where);
-    (node.tokenRefs || []).forEach((ref) => checkToken(ref, `${where}.tokenRefs`, true));
+    checkTokenRefs(node.tokenRefs, where);
+    const children = nodeList(node.children, `${where}.children`);
+    const slots: Record<string, unknown> = isTemplateRecord(node.slots) ? node.slots : {};
+    if (node.slots !== undefined && !isTemplateRecord(node.slots)) {
+      errors.push(`${relPath}: ${where}.slots must be an object`);
+    }
     const registeredSlots = component?.slots ?? [];
-    if (component && (node.children || []).length > 0 && !registeredSlots.includes('default')) {
+    if (component && children.length > 0 && !registeredSlots.includes('default')) {
       errors.push(
         `${relPath}: ${where} (${node.component}) has no default slot for children (registered slots: ${registeredSlots.join(', ') || 'none'}); use props.children for text`
       );
     }
-    for (const slot of Object.keys(node.slots || {})) {
+    for (const slot of Object.keys(slots)) {
       if (component && !registeredSlots.includes(slot)) {
         errors.push(
           `${relPath}: ${where} (${node.component}) uses unknown slot "${slot}"${didYouMean(slot, registeredSlots) ? `; ${didYouMean(slot, registeredSlots)}` : ''} (registered slots: ${registeredSlots.join(', ') || 'none'})`
         );
       }
     }
-    (node.children || []).forEach((child, i) => visit(child, `${where}.children[${i}]`));
-    for (const [slot, slotNodes] of Object.entries(node.slots || {})) {
-      (slotNodes || []).forEach((child, i) => visit(child, `${where}.slots.${slot}[${i}]`));
+    children.forEach((child, i) => visit(child, `${where}.children[${i}]`));
+    for (const [slot, slotNodes] of Object.entries(slots)) {
+      nodeList(slotNodes, `${where}.slots.${slot}`).forEach((child, i) =>
+        visit(child, `${where}.slots.${slot}[${i}]`)
+      );
     }
   };
 
@@ -882,14 +935,20 @@ export function buildAtomManifest(
     }
     templateErrors.push(...validateTemplate(template, components, tokenIds, relPath));
     const componentRefs = new Set<string>();
-    const tokenRefs = new Set<string>(template.tokenRefs || []);
-    for (const [key, value] of Object.entries(template.layout || {})) {
-      if (key.endsWith('Token') && typeof value === 'string') tokenRefs.add(value);
+    const tokenRefs = new Set<string>(
+      Array.isArray(template.tokenRefs)
+        ? template.tokenRefs.filter((ref): ref is string => typeof ref === 'string')
+        : []
+    );
+    if (isTemplateRecord(template.layout)) {
+      for (const [key, value] of Object.entries(template.layout)) {
+        if (key.endsWith('Token') && typeof value === 'string') tokenRefs.add(value);
+      }
     }
     collectTemplateRefs(template.root, componentRefs, tokenRefs);
     templates.push({
       id: template.id,
-      name: template.name || template.id,
+      name: typeof template.name === 'string' && template.name ? template.name : template.id,
       path: relPath,
       hash: hashFileIfExists(path.join(cwd, relPath)) || '',
       componentRefs: [...componentRefs].sort(),

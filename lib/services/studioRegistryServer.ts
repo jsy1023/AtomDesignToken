@@ -174,7 +174,8 @@ function readExistingBaseDocument(cwd: string): UnifiedTokensDocument {
 /**
  * SSOT files that exist with content but cannot be read back: unparseable
  * JSON (merge-conflict markers, a truncated edit) or JSON that is not a
- * unified tokens document. Reads fall back to the baseline registry so
+ * unified tokens document (or, for the legacy registry, not a
+ * well-typed registry object). Reads fall back to the baseline registry so
  * studio/doctor can still report, but writes must refuse — saving would
  * overwrite the broken-but-recoverable file with defaults and silently
  * destroy the user's custom tokens/theme. A malformed legacy registry
@@ -203,8 +204,28 @@ export function findMalformedSsotFiles(cwd: string): string[] {
 
   const legacyRaw = readNonEmpty(LEGACY_REGISTRY_REL_PATH);
   if (legacyRaw !== null) {
+    // Same shape check as the SSOT: valid JSON that is not a registry
+    // (`[]`, `{"components":"x"}`) used to load as baseline defaults, so
+    // sync/save wrote a default tokens.json and silently dropped the
+    // legacy components/theme. Partial registries (missing fields) still
+    // bootstrap; only wrong-typed fields count as malformed.
     try {
-      JSON.parse(legacyRaw);
+      const parsed: unknown = JSON.parse(legacyRaw);
+      const isRecord = (v: unknown): v is Record<string, unknown> =>
+        typeof v === 'object' && v !== null && !Array.isArray(v);
+      if (!isRecord(parsed)) return ['tokens/studio.registry.json'];
+      for (const field of ['components', 'statusTokens', 'paletteVariables', 'themes'] as const) {
+        const value = parsed[field];
+        if (value !== undefined && (!Array.isArray(value) || value.some((entry) => !isRecord(entry)))) {
+          return ['tokens/studio.registry.json'];
+        }
+      }
+      for (const field of ['$schema', 'version', 'updatedAt', 'activeThemeId'] as const) {
+        const value = parsed[field];
+        if (value !== undefined && typeof value !== 'string') {
+          return ['tokens/studio.registry.json'];
+        }
+      }
       return [];
     } catch {
       return ['tokens/studio.registry.json'];
@@ -435,6 +456,13 @@ export function saveProjectRegistry(
   registry: StudioRegistry,
   options?: { tokensJson?: string; cssString?: string }
 ): { filesWritten: string[]; registry: StudioRegistry; templateErrors: string[] } {
+  // Malformed on-disk SSOT first: a registry loaded from a shape-wrong
+  // legacy file carries its wrong-typed entries, and the shape guard
+  // below would blame the payload instead of naming the file to fix.
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length > 0) {
+    throw new Error(malformedSsotMessage(malformedFiles));
+  }
   // Shape guard: a caller-supplied registry (POST /api/studio/save) that is
   // `{}`/`[]`/wrong-typed used to normalize to zero components + defaults
   // and overwrite the SSOT behind a success response, and a shape-wrong
@@ -463,10 +491,6 @@ export function saveProjectRegistry(
     if (!isUnifiedTokensDocument(parsed)) {
       throw new Error('Invalid tokensJson: expected the unified tokens shape (palette.color/spacing/radius, theme.semantic/presets, components). tokens/tokens.json was not changed.');
     }
-  }
-  const malformedFiles = findMalformedSsotFiles(cwd);
-  if (malformedFiles.length > 0) {
-    throw new Error(malformedSsotMessage(malformedFiles));
   }
   const blocked = blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS);
   if (blocked.length > 0) {

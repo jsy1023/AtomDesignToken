@@ -68,6 +68,43 @@ export function isBreakingItem(category: string, item: string): boolean {
   return BREAKING_KEYWORDS.some((k) => lower.includes(k));
 }
 
+const SEMVER_PATTERN = /^v?\d+\.\d+\.\d+$/i;
+
+function normalizeVersion(value: string): string {
+  const trimmed = value.trim();
+  return /^unreleased$/i.test(trimmed) ? 'Unreleased' : trimmed.replace(/^v/i, '');
+}
+
+/**
+ * Parse a `--migration=<from>..<to>` range. Anything that is not a real
+ * forward range used to produce an empty guide with exit 0 — a typo'd
+ * version (`banana..xyz`), a reversed range, or a third `..extra`
+ * segment all reported "breaking 후보 없음", the exact false reassurance
+ * a migration guide must never give. Surrounding spaces and a leading
+ * `v` are normalized like the other CLI id inputs.
+ */
+export function parseMigrationRange(
+  raw: string
+): { from: string; to: string } | { error: string } {
+  const parts = raw.split('..');
+  if (parts.length !== 2) {
+    return { error: `--migration 범위는 <from>..<to> 형식이어야 합니다: "${raw}"` };
+  }
+  const [fromRaw, toRaw] = parts.map((p) => p.trim());
+  if (!SEMVER_PATTERN.test(fromRaw)) {
+    return { error: `--migration 시작 버전은 x.y.z 형식이어야 합니다: "${fromRaw}"` };
+  }
+  if (!SEMVER_PATTERN.test(toRaw) && !/^unreleased$/i.test(toRaw)) {
+    return { error: `--migration 도착 버전은 x.y.z 또는 unreleased여야 합니다: "${toRaw}"` };
+  }
+  const from = normalizeVersion(fromRaw);
+  const to = normalizeVersion(toRaw);
+  if (compareVersions(from, to) >= 0) {
+    return { error: `--migration 범위는 낮은 버전에서 높은 버전으로 가야 합니다: ${from}..${to}` };
+  }
+  return { from, to };
+}
+
 /**
  * Build the migration guide for crossing from `from` (exclusive) to
  * `to` (inclusive). `to` may be 'Unreleased' for the next release.
@@ -76,8 +113,8 @@ export function generateMigrationGuide(
   changelogMarkdown: string,
   range: { from: string; to: string }
 ): MigrationGuide {
-  const from = range.from.replace(/^v/, '');
-  const to = /^unreleased$/i.test(range.to) ? 'Unreleased' : range.to.replace(/^v/, '');
+  const from = normalizeVersion(range.from);
+  const to = normalizeVersion(range.to);
   const sections = parseChangelog(changelogMarkdown)
     .filter((s) => compareVersions(s.version, from) > 0 && compareVersions(s.version, to) <= 0)
     // Oldest first: the order a user actually crosses them.

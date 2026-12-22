@@ -9,7 +9,7 @@ import {
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
 import { escapeJsxAttr, escapeJsxText } from './shared';
-import { splitLabels, type HtmlNodeContext } from './htmlShared';
+import { nextGeneratedId, splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
   const { node, depth, ctx, indent, id, props, text, childNodes, attrs, str, label, helperText, error, fieldId, messageId, describedBy, controlAttrs, wrapField, options } = c;
@@ -68,7 +68,7 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     // instead of dropping them (React emits the TokenOption array).
     const tokenOptions = id === 'token-select' ? options() : [];
     const datalistId = tokenOptions.length > 0
-      ? fieldId ? `${fieldId}-options` : `atom-token-options-${ctx.fieldSeq += 1}`
+      ? fieldId ? `${fieldId}-options` : nextGeneratedId(ctx, 'atom-token-options')
       : null;
     const listAttr = datalistId ? [`list="${escapeJsxAttr(datalistId)}"`] : [];
     const datalistLines = datalistId ? [
@@ -175,13 +175,20 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
     const rootAttrs = [...attrs];
     rootAttrs[0] = rootAttrs[0].replace('atom-radio', 'atom-radio-group');
     const groupDisabled = props.disabled === true;
+    // Group message/aria wiring mirrors React RadioGroup: the error
+    // text, invalid marking, describedby merge, and the group name
+    // must survive into static markup, not just single controls.
+    const groupMessage = (error || helperText) && messageId
+      ? [`${indent}  <p class="${error ? 'atom-field-error' : 'atom-field-help'}" id="${escapeJsxAttr(messageId)}">${escapeJsxText((error ?? helperText)!)}</p>`]
+      : [];
     const lines = [
-      `${indent}<fieldset ${rootAttrs.join(' ')}${props.required === true ? ' aria-required="true"' : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
+      `${indent}<fieldset ${rootAttrs.join(' ')}${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${props.required === true ? ' aria-required="true"' : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}${error ? ' aria-invalid="true"' : ''}${describedBy ? ` aria-describedby="${escapeJsxAttr(describedBy)}"` : ''}>`,
       ...(label ? [`${indent}  <legend class="atom-field-label">${escapeJsxText(label)}</legend>`] : []),
       ...options().map((o, i) => {
         const optionDisabled = groupDisabled || o.disabled;
-        return `${indent}  <label class="atom-radio-label${optionDisabled ? ' atom-radio-label-disabled' : ''}"><input class="atom-radio" type="radio" name="${escapeJsxAttr(name)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(o.value)}"${optionDisabled ? ' disabled' : ''}${str('defaultValue') === o.value ? ' checked' : ''}${props.autoFocus === true && !groupDisabled && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''} /><span class="atom-radio-text"><span class="atom-radio-title">${escapeJsxText(o.label)}</span></span></label>`;
+        return `${indent}  <label class="atom-radio-label${optionDisabled ? ' atom-radio-label-disabled' : ''}"><input class="atom-radio" type="radio" name="${escapeJsxAttr(name)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(o.value)}"${props.required === true ? ' required' : ''}${optionDisabled ? ' disabled' : ''}${str('defaultValue') === o.value ? ' checked' : ''}${props.autoFocus === true && !groupDisabled && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''} /><span class="atom-radio-text"><span class="atom-radio-title">${escapeJsxText(o.label)}</span></span></label>`;
       }),
+      ...groupMessage,
       `${indent}</fieldset>`,
     ];
     return lines;
@@ -191,27 +198,39 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
   const groupHiddenInput = str('name')
     ? [`${indent}  <input type="hidden" name="${escapeJsxAttr(str('name')!)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(String(props.defaultValue ?? ''))}" />`]
     : [];
+  // Same group-message contract as radio: error/helper text with
+  // aria-invalid/describedby/required on the group root (React
+  // ToggleGroup/Rating), instead of dropping the message.
+  const buttonGroupMessage = (error || helperText) && messageId
+    ? [`${indent}<p class="${error ? 'atom-field-error' : 'atom-field-help'}" id="${escapeJsxAttr(messageId)}">${escapeJsxText((error ?? helperText)!)}</p>`]
+    : [];
+  const buttonGroupAria = `${props.required === true ? ' aria-required="true"' : ''}${error ? ' aria-invalid="true"' : ''}${describedBy ? ` aria-describedby="${escapeJsxAttr(describedBy)}"` : ''}`;
   if (id === 'toggle-group') {
     const lines = [
-      `${indent}<div ${attrs.join(' ')} role="group"${(str('aria-label') ?? label) ? ` aria-label="${escapeJsxAttr((str('aria-label') ?? label)!)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
+      `${indent}<div ${attrs.join(' ')} role="group"${(str('aria-label') ?? label) ? ` aria-label="${escapeJsxAttr((str('aria-label') ?? label)!)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}${buttonGroupAria}>`,
       ...groupHiddenInput,
       // Inner classes mirror React ToggleGroup (item/active); bare
       // buttons rendered as plain browser buttons inside the segment bar.
       ...options().map((o, i) => `${indent}  <button type="button" class="atom-toggle-group-item${str('defaultValue') === o.value ? ' atom-toggle-group-active' : ''}" aria-pressed="${str('defaultValue') === o.value ? 'true' : 'false'}" data-value="${escapeJsxAttr(o.value)}"${props.disabled === true || o.disabled ? ' disabled' : ''}${props.autoFocus === true && props.disabled !== true && i === options().findIndex((x) => !x.disabled) ? ' autofocus' : ''}>${escapeJsxText(o.label)}</button>`),
       `${indent}</div>`,
+      ...buttonGroupMessage,
     ];
     return lines;
   }
   if (id === 'rating') {
     const max = typeof props.max === 'number' ? props.max : 5;
     const lines = [
-      `${indent}<div ${attrs.join(' ')} role="radiogroup"${(str('aria-label') ?? label) ? ` aria-label="${escapeJsxAttr((str('aria-label') ?? label)!)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}>`,
+      `${indent}<div ${attrs.join(' ')} role="radiogroup"${(str('aria-label') ?? label) ? ` aria-label="${escapeJsxAttr((str('aria-label') ?? label)!)}"` : ''}${props.readOnly === true ? ' aria-readonly="true"' : ''}${buttonGroupAria}>`,
       ...groupHiddenInput,
       // Inner classes mirror React Rating (star/filled); bare buttons
       // rendered as plain text stars with no filled state.
       ...Array.from({ length: max }, (_, i) =>
         `${indent}  <button type="button" class="atom-rating-star${typeof props.defaultValue === 'number' && i < props.defaultValue ? ' atom-rating-filled' : ''}" role="radio" aria-checked="${props.defaultValue === i + 1 ? 'true' : 'false'}" aria-label="${i + 1} / ${max}"${props.disabled === true ? ' disabled' : ''}${props.autoFocus === true && props.disabled !== true && i === (typeof props.defaultValue === 'number' && props.defaultValue > 0 ? props.defaultValue - 1 : 0) ? ' autofocus' : ''}>★</button>`),
       `${indent}</div>`,
+      // React Rating shows the label + score beside the stars; the
+      // label was only an aria-label in static markup.
+      ...(label ? [`${indent}<span class="atom-rating-label">${escapeJsxText(label)}${props.required === true ? ' <span aria-hidden="true">*</span>' : ''} ${typeof props.defaultValue === 'number' ? props.defaultValue : 0}/${max}</span>`] : []),
+      ...buttonGroupMessage,
     ];
     return lines;
   }

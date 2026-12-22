@@ -31,6 +31,27 @@ export interface PlanOption {
 
 export const PLAN_OPTIONS_EXAMPLE = 'ko:한국어, ja:일본어';
 
+// Generated HTML/Vue preserves href verbatim, so executable schemes
+// (javascript:, data:, vbscript:) must never reach an anchor. Every plan
+// href spelling shares this allowlist: http(s), mailto, tel, or a
+// relative reference. Browsers strip tab/LF/CR anywhere in a URL and
+// leading C0 controls/space before parsing the scheme, so the check
+// normalizes the same way ("java\tscript:" is still javascript:).
+export function disallowedPlanHrefScheme(href: string): string | null {
+  const compact = href.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '');
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(compact)?.[1]?.toLowerCase();
+  if (!scheme || ['http', 'https', 'mailto', 'tel'].includes(scheme)) return null;
+  return scheme;
+}
+
+export function planHrefSchemeError(href: string, subject: string): string | null {
+  const scheme = disallowedPlanHrefScheme(href);
+  return scheme
+    ? `${subject} uses a disallowed URL scheme "${scheme}:"; use http(s), mailto, tel, or a relative path`
+    : null;
+}
+
+
 export function parsePlanOptions(
   value: unknown,
   noun = 'options',
@@ -155,6 +176,10 @@ export function parsePlanTabLabels(
     if (bracket && !href) {
       return { tabs: null, error: `tabs tab "${label}" has an empty href in "${value}"; write "프로필[/settings/profile]" or drop the brackets` };
     }
+    if (href) {
+      const schemeError = planHrefSchemeError(href, `tabs tab "${label}" href`);
+      if (schemeError) return { tabs: null, error: schemeError };
+    }
     if (!label) {
       return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
     }
@@ -257,6 +282,8 @@ export function parsePlanTreeData(
           };
         }
         if (PLAN_TREE_HREF_LIKE.test(rest.trim())) {
+          const schemeError = planHrefSchemeError(rest.trim(), `data entry "${part}" href`);
+          if (schemeError) return { nodes: null, error: schemeError };
           href = rest.trim();
           label = entry.slice(0, colon).trim();
           if (!label || /\s/.test(href)) {
@@ -453,12 +480,8 @@ export function parsePlanFooterColumns(
       if (!label || !href || /\s/.test(href)) {
         return { columns: null, error: `columns link "${link}" needs both sides of "=", like "기능=/features"` };
       }
-      // Generated HTML/Vue preserves href verbatim, so executable schemes
-      // (javascript:, data:, vbscript:) must never reach an anchor.
-      const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(href)?.[1]?.toLowerCase();
-      if (scheme && !['http', 'https', 'mailto', 'tel'].includes(scheme)) {
-        return { columns: null, error: `columns link "${link}" uses a disallowed URL scheme "${scheme}:"; use http(s), mailto, tel, or a relative path` };
-      }
+      const schemeError = planHrefSchemeError(href, `columns link "${link}"`);
+      if (schemeError) return { columns: null, error: schemeError };
       links.push({ label, href });
     }
     columns.push({ title, links });

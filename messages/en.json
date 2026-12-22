@@ -1411,5 +1411,23 @@
     },
     "formatLabel": "Code format",
     "copyCodeLabel": "Copy generated code"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This address may have moved or been removed. Start again from one of these pages.",
+    "home": "Go home",
+    "components": "Browse components",
+    "guide": "Read the guide"
+  },
+  "errorPage": {
+    "eyebrow": "Error",
+    "title": "Something went wrong",
+    "description": "An error occurred while loading this page. Try again or go back home.",
+    "retry": "Try again",
+    "home": "Go home"
+  },
+  "accessibility": {
+    "skipToContent": "Skip to main content",
+    "opensInNewTab": "(opens in new tab)"
   }
 }

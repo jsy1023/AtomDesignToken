@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { loadProjectRegistry } from '../../lib/services/studioRegistryServer';
+import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../../lib/services/studioRegistryServer';
 import { writeAtomManifest } from '../../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../../lib/services/aiInstructions';
 import type { AtomManifest } from '../../lib/services/atomManifest';
@@ -36,6 +36,50 @@ export const args = process.argv.slice(2);
 export const command = args[0] || 'help';
 export const targetName = args[1];
 
+/**
+ * Central validation errors (unknown command/flag, bad flag value)
+ * printed only to stderr, leaving stdout empty under --json while
+ * handler reports emit {ok:false,error} there. An agent appending
+ * --json uniformly must get one parseable object even when it
+ * mistypes; the human stderr line stays for terminal users.
+ */
+export function emitJsonCliError(error: string, extra: Record<string, unknown> = {}): void {
+  if (args.includes('--json')) {
+    console.log(JSON.stringify({ ok: false, error, ...extra }, null, 2));
+  }
+}
+
+/**
+ * `--cwd=<path>` for project commands: doctor/ci/mcp always accepted it
+ * (they resolve it themselves), but init/add/recipe/check/theme and the
+ * rest rejected it as an unknown flag, so an agent or CI job at a
+ * monorepo root could diagnose a subproject yet not initialize or gate
+ * it without a shell cd. Applied centrally before dispatch: the command
+ * runs as if started in that directory, relative file arguments
+ * included. Returns false (exit 2, nothing ran) when the directory does
+ * not exist, matching doctor/ci/mcp. Those three are excluded here —
+ * they parse --cwd themselves and a chdir first would resolve a
+ * relative value twice.
+ */
+export function applyCwdFlag(): boolean {
+  if (['mcp', 'doctor', 'ci', 'postinstall', 'help', '-h', '--help'].includes(command)) return true;
+  const cwdArg = args.find((a) => a.startsWith('--cwd='));
+  if (!cwdArg) return true;
+  const target = path.resolve(cwdArg.slice('--cwd='.length));
+  let isDirectory = false;
+  try { isDirectory = fs.statSync(target).isDirectory(); } catch { /* missing */ }
+  if (!isDirectory) {
+    const error = `${command} project directory not found: ${target}`;
+    console.error(`\n❌ ${error}`);
+    console.error(`  ↳ 사용법: npx atomsystem ${command} --cwd=<existing project directory>\n`);
+    emitJsonCliError(error);
+    process.exitCode = 2;
+    return false;
+  }
+  process.chdir(target);
+  return true;
+}
+
 /** inquirer rejects with ExitPromptError when the user Ctrl+C's (or the
  * stdin closes) at a prompt. That is a cancellation, not a crash: callers
  * report it plainly and exit 130 instead of leaking the raw stack. */
@@ -64,6 +108,34 @@ export function writeOutFile(cwd: string, absPath: string, content: string): str
   } catch (err: any) {
     return `${absPath}: ${err.message}`;
   }
+}
+
+/** `--out=-` is the stdout convention (mirroring `plan --check -` for
+ * stdin): the payload goes to stdout alone so it can be piped onward,
+ * instead of creating a file literally named `-` in the cwd. Callers
+ * must keep human summaries off stdout in that case. Returns the error
+ * reason like writeOutFile, or null on success. */
+export function isStdoutOut(outValue: string): boolean {
+  return outValue === '-';
+}
+
+/** Read all of stdin as text for a `-` file argument (mirroring
+ * `plan --check -`), so generated JSON can be piped straight in instead
+ * of written to a temp file first. Throws with a pipe example when stdin
+ * is a terminal, where reading would block waiting for typed input. */
+export function readStdinText(example: string): string {
+  if (process.stdin.isTTY) {
+    throw new Error(`stdin이 터미널입니다 — JSON을 파이프로 전달하세요 (예: ${example})`);
+  }
+  return fs.readFileSync(0, 'utf-8');
+}
+
+export function writeOutTarget(cwd: string, outValue: string, content: string): string | null {
+  if (isStdoutOut(outValue)) {
+    process.stdout.write(content.endsWith('\n') ? content : content + '\n');
+    return null;
+  }
+  return writeOutFile(cwd, path.resolve(cwd, outValue), content);
 }
 
 export function copyFileSafe(src: string, dest: string, label: string, opts: { keepExisting?: boolean; seedEmpty?: boolean } = {}): boolean {
@@ -102,11 +174,29 @@ export const REFRESH_MANIFEST_DESTINATIONS: string[] = [
   ...Object.values(AI_INSTRUCTION_TARGETS),
 ];
 
-export function refreshManifest(cwd: string, port?: number, tailwind?: boolean): { manifest: AtomManifest; templateErrors: string[] } {
-  const { registry } = loadProjectRegistry(cwd);
+/** Writers that regenerate atom.manifest.json (add, recipe --apply,
+ * init, skill install) load the registry with a baseline fallback, so
+ * a malformed SSOT would silently drop the user's custom tokens from
+ * the manifest and AI guides behind a success message. Refuse before
+ * writing anything; the broken file stays recoverable. Returns true
+ * when the caller must stop (exit code 2 already set). */
+export function refuseMalformedSsot(cwd: string, detail: string): boolean {
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length === 0) return false;
+  console.error(`\n❌ ${malformedSsotMessage(malformedFiles)}`);
+  console.error(`   ${detail}\n`);
+  process.exitCode = 2;
+  return true;
+}
+
+export function refreshManifest(cwd: string, port?: number, tailwind?: boolean): { manifest: AtomManifest; templateErrors: string[]; specErrors: Array<{ file: string; errors: string[] }>; instructionsUpdated: string[] } {
+  const { registry, specErrors } = loadProjectRegistry(cwd);
   const result = writeAtomManifest(cwd, registry, { ...(port ? { port } : {}), ...(tailwind !== undefined ? { tailwind } : {}) });
   console.log(`  ✓ Manifest (atom.manifest.json) -> ${result.relPath}`);
   result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
+  specErrors.forEach((e) =>
+    e.errors.forEach((err) => console.log(`  ⚠ Invalid spec ${e.file}: ${err} (component not registered)`))
+  );
   // The generated AI instruction block embeds the manifest hash, so any
   // manifest rewrite (add, block add, token build) stales it. Refresh the
   // instruction files that already exist in the same step, otherwise the
@@ -121,7 +211,25 @@ export function refreshManifest(cwd: string, port?: number, tailwind?: boolean):
     (file, content) => fs.writeFileSync(path.join(cwd, file), content),
   ).filter((status) => status.updated);
   updated.forEach((status) => console.log(`  ✓ AI Instructions (${status.file}) -> regenerated block`));
-  return { manifest: result.manifest, templateErrors: result.templateErrors };
+  return { manifest: result.manifest, templateErrors: result.templateErrors, specErrors, instructionsUpdated: updated.map((status) => status.file) };
+}
+
+/**
+ * A regenerated manifest drops malformed templates and invalid
+ * *.atom.json specs. `manifest`/`sync` exit 1 for that; the other
+ * writers going through refreshManifest (add, recipe --apply, init,
+ * build:tokens) used to exit 0 behind a success message, so the
+ * dropped template/component vanished silently. CLI callers pass the
+ * refresh result here so the verdict matches; MCP install reports the
+ * errors in its result instead of touching the server's exit code.
+ */
+export function failOnRegistryErrors(result: {
+  templateErrors: string[];
+  specErrors: Array<{ file: string; errors: string[] }>;
+}): void {
+  if (result.templateErrors.length > 0 || result.specErrors.length > 0) {
+    process.exitCode = 1;
+  }
 }
 
 /** Closest registered name by edit distance, for actionable "did you mean" errors. */
@@ -153,5 +261,9 @@ export function unknownNameError(kind: string, name: string, candidates: string[
   const near = nearestName(name, candidates);
   console.error(`\n❌ Unknown ${kind} "${name}".${near ? ` Did you mean "${near}"?` : ''}`);
   console.error(`  ↳ ${usage}\n`);
+  emitJsonCliError(
+    `Unknown ${kind} "${name}".${near ? ` Did you mean "${near}"?` : ''}`,
+    near ? { suggestion: near } : {},
+  );
   process.exitCode = 2;
 }

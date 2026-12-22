@@ -1764,7 +1764,7 @@ export function TextareaDemo() {
     propsSpec: [
       { name: 'sticky', type: 'boolean', defaultValue: 'false', description: '상단 고정 스티키 활성화 여부' },
       { name: 'bordered', type: 'boolean', defaultValue: 'true', description: '하단 테두리 구분선 표시 여부' },
-      { name: 'blur', type: 'boolean', defaultValue: 'false', description: '반투명 배경 블러(backdrop-blur) 적용' },
+      { name: 'blur', type: 'boolean', defaultValue: 'false', description: '반투명(95%) 배경 적용 (블러 없음)' },
       { name: 'mobileMenu', type: 'ReactNode', defaultValue: '-', description: 'NavbarMobileMenu 등 모바일 메뉴 영역 (토글의 controlsId와 id를 맞춤)' },
       { name: 'NavbarLink.active', type: 'boolean', defaultValue: 'false', description: '현재 페이지 링크 표시 (aria-current="page" 자동 부여)' },
       { name: 'NavbarLink.disabled', type: 'boolean', defaultValue: 'false', description: '준비 중 링크 비활성 (href 제거·탭 순서 제외·aria-disabled)' },
@@ -1778,7 +1778,7 @@ export function TextareaDemo() {
     ],
     usagePatterns: [
       'sticky 속성을 활성화하여 긴 스크롤 페이지에서도 항상 상단에 고정합니다.',
-      'backdrop-blur와 조합하여 스크롤 시 세련된 글래스모피즘 효과를 연출합니다.'
+      'blur 속성으로 반투명 배경을 적용해 스크롤 콘텐츠와 보더로 구분합니다.'
     ],
     dosAndDonts: [
       {
