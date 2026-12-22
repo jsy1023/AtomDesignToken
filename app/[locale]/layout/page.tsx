@@ -58,7 +58,7 @@ export default function LayoutGuidePage() {
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors font-sans">
       <Header brandColor={brandColor} />
 
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 flex flex-col gap-10">
+      <main id="main-content" tabIndex={-1} className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 flex flex-col gap-10">
         {/* Hero Section */}
         <section className="space-y-3 border-b border-(--border-subtle) pb-6">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-(--text-muted)">

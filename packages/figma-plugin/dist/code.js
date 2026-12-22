@@ -455,11 +455,10 @@
     chip: "badge",
     tag: "badge",
     divider: "separator",
+    figure: "media",
     "text-field": "input",
     textfield: "input",
     "icon-button": "button",
-    stack: "layout",
-    grid: "layout",
     // SideMenu.tsx is only a re-export of Sidebar (which itself exports
     // the SideMenu names); it was also registered as a 44th component in
     // the install map while the manifest listed 43, so `list` advertised
@@ -551,6 +550,16 @@
 
   // src/planOptions.ts
   var PLAN_OPTIONS_EXAMPLE = "ko:\uD55C\uAD6D\uC5B4, ja:\uC77C\uBCF8\uC5B4";
+  function disallowedPlanHrefScheme(href) {
+    const compact = href.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, "");
+    const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(compact)?.[1]?.toLowerCase();
+    if (!scheme || ["http", "https", "mailto", "tel"].includes(scheme)) return null;
+    return scheme;
+  }
+  function planHrefSchemeError(href, subject) {
+    const scheme = disallowedPlanHrefScheme(href);
+    return scheme ? `${subject} uses a disallowed URL scheme "${scheme}:"; use http(s), mailto, tel, or a relative path` : null;
+  }
   function parsePlanOptions(value, noun = "options", example = PLAN_OPTIONS_EXAMPLE, opts) {
     if (typeof value !== "string" || !value.trim()) {
       return { options: null, error: `${noun} must be a non-empty string like "${example}"` };
@@ -645,6 +654,10 @@
       if (bracket && !href) {
         return { tabs: null, error: `tabs tab "${label}" has an empty href in "${value}"; write "\uD504\uB85C\uD544[/settings/profile]" or drop the brackets` };
       }
+      if (href) {
+        const schemeError = planHrefSchemeError(href, `tabs tab "${label}" href`);
+        if (schemeError) return { tabs: null, error: schemeError };
+      }
       if (!label) {
         return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
       }
@@ -714,6 +727,8 @@
             };
           }
           if (PLAN_TREE_HREF_LIKE.test(rest.trim())) {
+            const schemeError = planHrefSchemeError(rest.trim(), `data entry "${part}" href`);
+            if (schemeError) return { nodes: null, error: schemeError };
             href = rest.trim();
             label = entry.slice(0, colon).trim();
             if (!label || /\s/.test(href)) {
@@ -837,6 +852,40 @@
     const date = new Date(y, m - 1, d);
     return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
   }
+  var PLAN_FOOTER_COLUMNS_EXAMPLE = "\uC81C\uD488:\uAE30\uB2A5=/features,\uAC00\uACA9=/pricing; \uD68C\uC0AC:\uC18C\uAC1C=/about,\uCC44\uC6A9=/careers";
+  function parsePlanFooterColumns(value) {
+    if (typeof value !== "string" || !value.trim()) {
+      return { columns: null, error: `columns must be a non-empty string like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
+    }
+    const columns = [];
+    for (const group of value.split(";")) {
+      const trimmed = group.trim();
+      if (!trimmed) {
+        return { columns: null, error: `columns has an empty group in "${value}"; separate groups with ";" like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
+      }
+      const colon = trimmed.indexOf(":");
+      const title = (colon === -1 ? "" : trimmed.slice(0, colon)).trim();
+      const rest = colon === -1 ? "" : trimmed.slice(colon + 1).trim();
+      if (!title || !rest) {
+        return { columns: null, error: `columns group "${trimmed}" needs a title and links, like "\uC81C\uD488:\uAE30\uB2A5=/features"` };
+      }
+      const links = [];
+      for (const entry of rest.split(",")) {
+        const link = entry.trim();
+        const eq = link.indexOf("=");
+        const label = (eq === -1 ? "" : link.slice(0, eq)).trim();
+        const href = (eq === -1 ? "" : link.slice(eq + 1)).trim();
+        if (!label || !href || /\s/.test(href)) {
+          return { columns: null, error: `columns link "${link}" needs both sides of "=", like "\uAE30\uB2A5=/features"` };
+        }
+        const schemeError = planHrefSchemeError(href, `columns link "${link}"`);
+        if (schemeError) return { columns: null, error: schemeError };
+        links.push({ label, href });
+      }
+      columns.push({ title, links });
+    }
+    return { columns, error: null };
+  }
 
   // src/compositionPlan.ts
   var COMMON_PROPS = [
@@ -860,7 +909,11 @@
     sidebar: ["sm", "md", "lg"],
     "theme-switcher": ["sm", "md", "lg"],
     "toggle-group": ["sm", "md"],
-    "token-select": ["sm", "md", "lg"]
+    "token-select": ["sm", "md", "lg"],
+    // Typography sizes are visual scale names, not sm/md/lg: Heading maps
+    // onto the display/heading classes, Text onto lead/body/small/caption.
+    heading: ["display-lg", "display-md", "display-sm", "h1", "h2", "h3", "h4"],
+    text: ["lead", "body", "small", "caption"]
   };
   var COMPONENTS_WITH_VARIABLE = /* @__PURE__ */ new Set([
     "alert",
@@ -916,6 +969,20 @@
   var KNOWN_TOOLTIP_POSITIONS = ["top", "bottom"];
   var KNOWN_OFFCANVAS_PLACEMENTS = ["left", "right", "top", "bottom"];
   var KNOWN_LIVE = ["polite", "assertive", "off"];
+  var KNOWN_ARIA_RELEVANT = ["text", "additions", "removals", "all", "additions removals", "additions text", "removals additions", "removals text", "text additions", "text removals"];
+  var KNOWN_HEADING_LEVELS = ["h1", "h2", "h3", "h4"];
+  var KNOWN_TEXT_ELEMENTS = ["p", "span"];
+  var KNOWN_MEASURES = ["narrow", "base", "wide", "none"];
+  var KNOWN_TEXT_TONES = ["primary", "secondary", "muted", "inverse"];
+  var KNOWN_TEXT_ALIGNS = ["start", "center", "end"];
+  var KNOWN_MEDIA_ASPECTS = ["16/9", "4/3", "1/1", "21/9", "auto"];
+  var KNOWN_SECTION_SURFACES = ["primary", "secondary", "subtle", "inverse"];
+  var KNOWN_SECTION_SPACINGS = ["none", "sm", "md", "lg"];
+  var KNOWN_SPLIT_RATIOS = ["50-50", "40-60", "60-40", "45-55"];
+  var KNOWN_SPLIT_ALIGNS = ["start", "center", "end", "stretch"];
+  var KNOWN_SPLIT_GAPS = ["1", "2", "3", "4", "6", "8", "12"];
+  var KNOWN_STACK_DIRECTIONS = ["vertical", "horizontal"];
+  var KNOWN_STACK_JUSTIFIES = ["start", "center", "end", "between", "around"];
   var KNOWN_SEMANTIC_ELEMENTS = ["div", "section", "main", "article", "aside", "nav", "header", "footer"];
   var LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
   var NODE_KEYS = ["component", "componentId", "props", "layout", "tokenRefs", "children", "slots", "text"];
@@ -959,6 +1026,7 @@
     const mappings = [];
     const usedComponentCounts = /* @__PURE__ */ new Map();
     const usedTokens = /* @__PURE__ */ new Set();
+    const seenNodeIds = /* @__PURE__ */ new Map();
     let nodeCount = 0;
     const manifestResult = validateAtomManifest(manifestInput, options);
     if (!manifestResult.ok || !manifestResult.manifest) {
@@ -1102,7 +1170,7 @@
       }
       return Object.keys(out).length > 0 ? out : void 0;
     };
-    const validateProps = (props, component, path) => {
+    const validateProps = (props, component, path, hasChildNodes = false) => {
       if (props === void 0) return void 0;
       if (!isRecord(props)) {
         errors.push({ path, code: "invalid-props", message: "props must be an object" });
@@ -1112,6 +1180,26 @@
       const out = {};
       for (const [key, value] of Object.entries(props)) {
         const keyPath = `${path}.${key}`;
+        if (key.startsWith("data-")) {
+          if (!/^data-[a-z][a-z0-9-]*$/.test(key) || key === "data-atom-component") {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `"${key}" is not a usable data attribute name (lowercase data-*; data-atom-component is reserved)`,
+              suggestion: '"data-testid": "save-button"'
+            });
+          } else if (typeof value === "string" ? !value : typeof value !== "number" && typeof value !== "boolean") {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a non-empty string, number or boolean`,
+              suggestion: `"${key}": "value"`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
         if (!allowed.has(key)) {
           errors.push({
             path: keyPath,
@@ -1193,18 +1281,26 @@
           continue;
         }
         if (key === "options" || key === "items") {
-          const example = key !== "items" ? PLAN_OPTIONS_EXAMPLE : component.id === "breadcrumb" ? "\uD648:/, \uC124\uC815:/settings, \uD504\uB85C\uD544" : component.id === "accordion" ? "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92" : component.id === "bottom-nav" ? "home:\uD648:/, search:\uAC80\uC0C9:/search" : component.id === "dropdown-menu" ? "profile:\uD504\uB85C\uD544:/profile, logout:\uB85C\uADF8\uC544\uC6C3" : component.id === "stepper" ? "cart:\uC7A5\uBC14\uAD6C\uB2C8:/cart, pay:\uACB0\uC81C:/pay, done:\uC644\uB8CC" : "home:\uD648, search:\uAC80\uC0C9";
+          const example = key !== "items" ? component.id === "token-select" ? "--atom-color-primary:Primary, --atom-spacing-4:Spacing 4" : PLAN_OPTIONS_EXAMPLE : component.id === "breadcrumb" ? "\uD648:/, \uC124\uC815:/settings, \uD504\uB85C\uD544" : component.id === "accordion" ? "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92" : component.id === "bottom-nav" ? "home:\uD648:/, search:\uAC80\uC0C9:/search" : component.id === "dropdown-menu" ? "profile:\uD504\uB85C\uD544:/profile, logout:\uB85C\uADF8\uC544\uC6C3" : component.id === "stepper" ? "cart:\uC7A5\uBC14\uAD6C\uB2C8:/cart, pay:\uACB0\uC81C:/pay, done:\uC644\uB8CC" : "home:\uD648, search:\uAC80\uC0C9";
           const parsed = parsePlanOptions(value, key, example, {
             allowHref: component.id === "bottom-nav" || component.id === "dropdown-menu" || component.id === "stepper" || component.id === "command-palette",
             allowBadge: component.id === "bottom-nav"
           });
           if (parsed.error) {
             errors.push({ path: keyPath, code: `invalid-${key}`, message: parsed.error, suggestion: `"${key}": "${example}"` });
-          } else if (component.id === "breadcrumb" && parsed.options?.some((o) => o.disabled)) {
+          } else if (component.id === "breadcrumb" && parsed.options?.some((o) => o.label !== o.value && planHrefSchemeError(o.label, "href"))) {
+            const bad = parsed.options.find((o) => o.label !== o.value && planHrefSchemeError(o.label, "href"));
             errors.push({
               path: keyPath,
               code: `invalid-${key}`,
-              message: 'breadcrumb items cannot be disabled; remove the "disabled:" prefix',
+              message: planHrefSchemeError(bad.label, `breadcrumb entry "${bad.value}:${bad.label}"`),
+              suggestion: `"${key}": "${example}"`
+            });
+          } else if ((component.id === "breadcrumb" || component.id === "token-select") && parsed.options?.some((o) => o.disabled)) {
+            errors.push({
+              path: keyPath,
+              code: `invalid-${key}`,
+              message: `${component.id} ${key} cannot be disabled; remove the "disabled:" prefix`,
               suggestion: `"${key}": "${example}"`
             });
           } else {
@@ -1222,17 +1318,52 @@
           }
           continue;
         }
+        if (key === "columns" && component.id === "footer") {
+          const parsed = parsePlanFooterColumns(value);
+          if (parsed.error) {
+            errors.push({ path: keyPath, code: "invalid-prop-value", message: parsed.error, suggestion: `"columns": "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if ((key === "brand" || key === "description" || key === "copyright") && component.id === "footer") {
+          if (typeof value !== "string" || !value.trim()) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a non-empty string`,
+              suggestion: key === "brand" ? '"brand": "AtomSystem"' : key === "copyright" ? '"copyright": "\xA9 2026 AtomSystem"' : '"description": "\uD1A0\uD070\uC5D0\uC11C \uCEF4\uD3EC\uB10C\uD2B8\uAE4C\uC9C0"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
         if ((key === "columns" || key === "rows") && component.id === "table") {
           out[key] = value;
           continue;
         }
-        if ((key === "striped" || key === "hoverable") && component.id === "table" || key === "circle" && component.id === "skeleton" || key === "readOnly" || key === "required" || key === "disabled" || key === "autoFocus" || key === "loading" || key === "hidden" || key === "inert" || key === "closeOnBackdrop" || key === "closeOnEscape" || key === "showCloseButton" || (key === "interactive" && component.id === "card" || (key === "gutters" || key === "center") && component.id === "container" || key === "fluid" && component.id === "nav" || (key === "sticky" || key === "bordered") && component.id === "navbar" || key === "collapsed" && component.id === "sidebar" || key === "isIconOnly" && component.id === "button" || (key === "showGrid" || key === "showPoints" || key === "showLabels" || key === "showTooltip") && component.id === "chart" || (key === "showColorSwatch" || key === "showVarId" || key === "showValueBadge") && component.id === "token-select" || key === "showModeBadge" && component.id === "theme-switcher" || (key === "clearable" && (component.id === "input" || component.id === "select" || component.id === "combobox" || component.id === "date-picker" || component.id === "rating" || component.id === "toggle-group" || component.id === "textarea" || component.id === "token-select" || component.id === "calendar") || key === "passwordToggle" && component.id === "input") || key === "autoResize" && component.id === "textarea") || key === "defaultChecked" && (component.id === "switch" || component.id === "checkbox") || key === "indeterminate" && (component.id === "progress" || component.id === "checkbox") || key === "removable" && component.id === "badge") {
+        if ((key === "striped" || key === "hoverable") && component.id === "table" || key === "circle" && component.id === "skeleton" || key === "readOnly" || key === "required" || key === "disabled" || key === "autoFocus" || key === "loading" || key === "hidden" || key === "inert" || key === "aria-hidden" || key === "aria-atomic" || (key === "aria-expanded" || key === "aria-pressed") && component.id === "button" || key === "closeOnBackdrop" || key === "closeOnEscape" || key === "showCloseButton" || (key === "interactive" && component.id === "card" || (key === "gutters" || key === "center") && component.id === "container" || key === "fluid" && component.id === "nav" || (key === "sticky" || key === "bordered") && component.id === "navbar" || key === "wrap" && component.id === "stack" || key === "bordered" && (component.id === "media" || component.id === "section") || key === "collapsed" && component.id === "sidebar" || key === "isIconOnly" && component.id === "button" || (key === "showGrid" || key === "showPoints" || key === "showLabels" || key === "showTooltip") && component.id === "chart" || (key === "showColorSwatch" || key === "showVarId" || key === "showValueBadge") && component.id === "token-select" || key === "showModeBadge" && component.id === "theme-switcher" || (key === "clearable" && (component.id === "input" || component.id === "select" || component.id === "combobox" || component.id === "date-picker" || component.id === "rating" || component.id === "toggle-group" || component.id === "textarea" || component.id === "token-select" || component.id === "calendar") || key === "passwordToggle" && component.id === "input") || key === "autoResize" && component.id === "textarea") || key === "defaultChecked" && (component.id === "switch" || component.id === "checkbox") || key === "indeterminate" && (component.id === "progress" || component.id === "checkbox") || key === "removable" && component.id === "badge") {
           if (typeof value !== "boolean") {
             errors.push({
               path: keyPath,
               code: "invalid-prop-value",
               message: `prop "${key}" must be true or false`,
               suggestion: `"${key}": true`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "tabIndex") {
+          if (value !== -1 && value !== 0) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "tabIndex" must be -1 or 0',
+              suggestion: '"tabIndex": 0'
             });
           } else {
             out[key] = value;
@@ -1278,6 +1409,45 @@
           }
           continue;
         }
+        if (key === "aria-controls" && component.id === "button") {
+          if (typeof value !== "string" || !value.trim()) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "aria-controls" must be the id of the controlled panel',
+              suggestion: '"aria-controls": "filter-panel"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "aria-haspopup" && component.id === "button") {
+          if (!["true", "false", "menu", "listbox", "tree", "grid", "dialog"].includes(value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "aria-haspopup" must be menu, listbox, tree, grid, dialog, true, or false',
+              suggestion: '"aria-haspopup": "dialog"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "aria-current" && ["button", "badge", "card", "avatar"].includes(component.id)) {
+          if (typeof value !== "boolean" && !["page", "step", "location", "date", "time"].includes(value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "aria-current" must be page, step, location, date, time, true, or false',
+              suggestion: '"aria-current": "page"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
         if (key === "lang") {
           if (typeof value !== "string" || !LANG_PATTERN.test(value)) {
             errors.push({
@@ -1291,8 +1461,8 @@
           }
           continue;
         }
-        if (key === "chartType" || key === "presence" || key === "mode" || key === "locale" || key === "dir" || key === "inputMode" || key === "enterKeyHint" || key === "autoCapitalize" || key === "autoCorrect" || key === "position" && component.id === "tooltip" || key === "placement" && component.id === "offcanvas" || key === "live" && (component.id === "alert" || component.id === "toast") || key === "orientation" && (component.id === "separator" || component.id === "nav") || key === "as" && (component.id === "container" || component.id === "layout")) {
-          const known = key === "chartType" ? KNOWN_CHART_TYPES : key === "presence" ? KNOWN_PRESENCES : key === "locale" ? KNOWN_LOCALES : key === "dir" ? KNOWN_DIRS : key === "inputMode" ? KNOWN_INPUT_MODES : key === "enterKeyHint" ? KNOWN_ENTER_KEY_HINTS : key === "autoCapitalize" ? KNOWN_AUTO_CAPITALIZE : key === "autoCorrect" ? KNOWN_AUTO_CORRECT : key === "position" ? KNOWN_TOOLTIP_POSITIONS : key === "placement" ? KNOWN_OFFCANVAS_PLACEMENTS : key === "live" ? KNOWN_LIVE : key === "orientation" ? KNOWN_ORIENTATIONS : key === "as" ? KNOWN_SEMANTIC_ELEMENTS : KNOWN_ACCORDION_MODES;
+        if (key === "chartType" || key === "presence" || key === "mode" || key === "locale" || key === "dir" || key === "inputMode" || key === "enterKeyHint" || key === "autoCapitalize" || key === "autoCorrect" || key === "position" && component.id === "tooltip" || key === "placement" && component.id === "offcanvas" || key === "live" && (component.id === "alert" || component.id === "toast") || key === "aria-live" || key === "aria-relevant" || key === "orientation" && (component.id === "separator" || component.id === "nav") || key === "as" && (component.id === "container" || component.id === "layout" || component.id === "heading" || component.id === "text" || component.id === "eyebrow") || key === "measure" && (component.id === "heading" || component.id === "text" || component.id === "eyebrow") || key === "tone" && (component.id === "heading" || component.id === "text" || component.id === "eyebrow") || key === "align" && (component.id === "heading" || component.id === "text" || component.id === "eyebrow") || key === "aspect" && component.id === "media" || key === "surface" && component.id === "section" || key === "spacing" && component.id === "section" || key === "ratio" && component.id === "split" || key === "gap" && (component.id === "split" || component.id === "grid" || component.id === "stack") || key === "align" && (component.id === "split" || component.id === "stack") || key === "direction" && component.id === "stack" || key === "justify" && component.id === "stack") {
+          const known = key === "chartType" ? KNOWN_CHART_TYPES : key === "presence" ? KNOWN_PRESENCES : key === "locale" ? KNOWN_LOCALES : key === "dir" ? KNOWN_DIRS : key === "inputMode" ? KNOWN_INPUT_MODES : key === "enterKeyHint" ? KNOWN_ENTER_KEY_HINTS : key === "autoCapitalize" ? KNOWN_AUTO_CAPITALIZE : key === "autoCorrect" ? KNOWN_AUTO_CORRECT : key === "position" ? KNOWN_TOOLTIP_POSITIONS : key === "placement" ? KNOWN_OFFCANVAS_PLACEMENTS : key === "live" || key === "aria-live" ? KNOWN_LIVE : key === "aria-relevant" ? KNOWN_ARIA_RELEVANT : key === "orientation" ? KNOWN_ORIENTATIONS : key === "measure" ? KNOWN_MEASURES : key === "tone" ? KNOWN_TEXT_TONES : key === "align" ? component.id === "split" || component.id === "stack" ? KNOWN_SPLIT_ALIGNS : KNOWN_TEXT_ALIGNS : key === "aspect" ? KNOWN_MEDIA_ASPECTS : key === "surface" ? KNOWN_SECTION_SURFACES : key === "spacing" ? KNOWN_SECTION_SPACINGS : key === "ratio" ? KNOWN_SPLIT_RATIOS : key === "direction" ? KNOWN_STACK_DIRECTIONS : key === "justify" ? KNOWN_STACK_JUSTIFIES : key === "gap" ? KNOWN_SPLIT_GAPS : key === "as" ? component.id === "heading" ? KNOWN_HEADING_LEVELS : component.id === "text" || component.id === "eyebrow" ? KNOWN_TEXT_ELEMENTS : KNOWN_SEMANTIC_ELEMENTS : KNOWN_ACCORDION_MODES;
           const resolved = resolveEnum(value, known, keyPath, key, component.id);
           if (resolved !== null) out[key] = resolved;
           continue;
@@ -1493,6 +1663,19 @@
           }
           continue;
         }
+        if (key === "cols" && component.id === "grid") {
+          if (typeof value !== "number" || ![1, 2, 3, 4, 6, 12].includes(value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: 'prop "cols" must be one of 1, 2, 3, 4, 6, 12',
+              suggestion: '"cols": 3'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
         if (key === "totalPages" || key === "currentPage" || key === "current" || key === "value" || key === "defaultValue" && (component.id === "slider" || component.id === "rating") || (key === "height" || key === "width") && (component.id === "chart" || component.id === "skeleton") || key === "max" && ["progress", "slider", "rating", "input"].includes(component.id) || key === "min" && (component.id === "slider" || component.id === "input") || key === "step" && (component.id === "slider" || component.id === "input") || (key === "rows" || key === "maxRows") && component.id === "textarea" || (key === "maxLength" || key === "minLength") && (component.id === "textarea" || component.id === "input") || key === "duration" && component.id === "toast") {
           const min = key === "current" || key === "value" || key === "defaultValue" || key === "duration" ? 0 : 1;
           const integer = key !== "value" && key !== "max" && key !== "min" && key !== "step" && key !== "duration" && !(key === "defaultValue" && component.id === "slider");
@@ -1536,6 +1719,32 @@
         if (key === "target") {
           const resolved = resolveEnum(value, KNOWN_LINK_TARGETS, keyPath, "target", component.id);
           if (resolved !== null) out[key] = resolved;
+          continue;
+        }
+        if ((key === "src" || key === "alt" || key === "caption") && component.id === "media") {
+          if (typeof value !== "string" || key !== "alt" && !value.trim()) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: key === "alt" ? 'prop "alt" must be the image alternative text ("" for decorative)' : `prop "${key}" must be a non-empty string`,
+              suggestion: key === "src" ? '"src": "/shots/dashboard.png"' : key === "alt" ? '"alt": "\uB300\uC2DC\uBCF4\uB4DC \uD654\uBA74"' : '"caption": "\uC2E4\uC2DC\uAC04 \uB300\uC2DC\uBCF4\uB4DC"'
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        if (key === "aria-details" || key === "aria-errormessage" || key === "aria-roledescription" || key === "aria-keyshortcuts") {
+          if (typeof value !== "string" || !value.trim()) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a non-empty string`,
+              suggestion: key === "aria-keyshortcuts" ? '"aria-keyshortcuts": "Alt+K"' : `"${key}": "details-1"`
+            });
+          } else {
+            out[key] = value;
+          }
           continue;
         }
         if (typeof value === "string") {
@@ -1602,6 +1811,34 @@
           suggestion: '"orientation": "horizontal"'
         });
       }
+      if (component.id === "media") {
+        if (out.src !== void 0 && out.alt === void 0) {
+          errors.push({
+            path: `${path}.alt`,
+            code: "invalid-prop-value",
+            message: 'prop "alt" is required with "src" (use "" for a decorative image)',
+            suggestion: '"alt": "\uB300\uC2DC\uBCF4\uB4DC \uD654\uBA74"'
+          });
+        }
+        if (out.src !== void 0 && hasChildNodes) {
+          errors.push({
+            path: `${path}.src`,
+            code: "invalid-prop-value",
+            message: 'prop "src" replaces media child nodes; use one or the other',
+            suggestion: 'remove "src" to render the child nodes in the frame'
+          });
+        }
+        for (const key of ["alt", "caption"]) {
+          if (out.src === void 0 && out[key] !== void 0 && !(key === "caption" && hasChildNodes)) {
+            errors.push({
+              path: `${path}.${key}`,
+              code: "invalid-prop-value",
+              message: `prop "${key}" needs "src" to describe`,
+              suggestion: '"src": "/shots/dashboard.png"'
+            });
+          }
+        }
+      }
       if (component.id === "table" && (out.columns !== void 0 || out.rows !== void 0)) {
         const parsed = parsePlanTable(out.columns, out.rows);
         if (parsed.error) {
@@ -1664,6 +1901,62 @@
           });
         }
       }
+      if (component.id === "tree" && typeof out.selectedId === "string") {
+        const parsed = parsePlanTreeData(out.data);
+        const byId2 = /* @__PURE__ */ new Map();
+        const walk = (nodes) => {
+          for (const node of nodes ?? []) {
+            byId2.set(node.id, Boolean(node.disabled));
+            walk(node.children ?? null);
+          }
+        };
+        walk(parsed.nodes);
+        const disabled = byId2.get(out.selectedId);
+        if (disabled === void 0 || disabled) {
+          const firstEnabled = [...byId2].find(
+            ([id, d]) => !d && id.split("/").pop() === out.selectedId
+          )?.[0] ?? [...byId2].find(([, d]) => !d)?.[0];
+          errors.push({
+            path: `${path}.selectedId`,
+            code: "invalid-prop-value",
+            message: disabled ? `prop "selectedId" ("${out.selectedId}") names a disabled tree node` : `prop "selectedId" ("${out.selectedId}") is not a node id in "data" (ids are paths like "src/lib")`,
+            suggestion: `"selectedId": "${firstEnabled ?? "src"}"`
+          });
+        }
+      }
+      if (component.id === "bottom-nav" && typeof out.active === "string") {
+        const parsed = typeof out.items === "string" ? parsePlanOptions(out.items, "items", void 0, { allowHref: true, allowBadge: true }) : null;
+        const match = parsed?.options?.find((o) => o.value === out.active);
+        if (!match || match.disabled) {
+          errors.push({
+            path: `${path}.active`,
+            code: "invalid-prop-value",
+            message: match ? `prop "active" ("${out.active}") names a disabled bottom-nav item` : `prop "active" ("${out.active}") is not one of the "items" ids`,
+            suggestion: `"active": "${parsed?.options?.find((o) => !o.disabled)?.value ?? "home"}"`
+          });
+        }
+      }
+      if (component.id === "accordion" && typeof out.openIds === "string") {
+        const parsed = typeof out.items === "string" ? parsePlanOptions(out.items, "items") : null;
+        const count = parsed?.options?.length ?? 0;
+        const ids = out.openIds.split(",").filter(Boolean);
+        const beyond = ids.filter((id) => Number(id.slice("item-".length)) > count);
+        if (count === 0 || beyond.length > 0) {
+          errors.push({
+            path: `${path}.openIds`,
+            code: "invalid-prop-value",
+            message: count === 0 ? 'prop "openIds" needs accordion "items" to name' : `prop "openIds" names item(s) beyond the ${count} accordion items: ${beyond.join(", ")}`,
+            suggestion: count === 0 ? '"items": "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92", "openIds": "item-1"' : `"openIds": "item-${count}"`
+          });
+        } else if (out.mode !== "multiple" && ids.length > 1) {
+          errors.push({
+            path: `${path}.openIds`,
+            code: "invalid-prop-value",
+            message: `prop "openIds" names ${ids.length} items but accordion mode is "single" (only the first opens)`,
+            suggestion: '"mode": "multiple"'
+          });
+        }
+      }
       const num = (key) => typeof out[key] === "number" ? out[key] : void 0;
       if (component.id === "pagination") {
         const totalPages = num("totalPages") ?? 5;
@@ -1683,6 +1976,17 @@
             message: 'prop "pageHrefTemplate" must contain the "{page}" placeholder',
             suggestion: '"pageHrefTemplate": "/posts?page={page}"'
           });
+        }
+        if (typeof out.pageHrefTemplate === "string") {
+          const schemeError = planHrefSchemeError(out.pageHrefTemplate, 'prop "pageHrefTemplate"');
+          if (schemeError) {
+            errors.push({
+              path: `${path}.pageHrefTemplate`,
+              code: "invalid-prop-value",
+              message: schemeError,
+              suggestion: '"pageHrefTemplate": "/posts?page={page}"'
+            });
+          }
         }
       }
       if (component.id === "progress") {
@@ -1738,6 +2042,17 @@
             code: "invalid-prop-value",
             message: 'prop "autoResize" cannot be false when "maxRows" is set (maxRows implies auto-resize)',
             suggestion: '"autoResize": true'
+          });
+        }
+      }
+      if (typeof out.href === "string") {
+        const schemeError = planHrefSchemeError(out.href, 'prop "href"');
+        if (schemeError) {
+          errors.push({
+            path: `${path}.href`,
+            code: "invalid-prop-value",
+            message: schemeError,
+            suggestion: '"href": "/guide"'
           });
         }
       }
@@ -1840,7 +2155,7 @@
           });
         }
       }
-      if (["select", "radio", "toggle-group"].includes(component.id) && typeof out.defaultValue === "string" && typeof out.options === "string") {
+      if (["select", "radio", "toggle-group", "token-select"].includes(component.id) && typeof out.defaultValue === "string" && typeof out.options === "string") {
         const parsed = parsePlanOptions(out.options, "options");
         const match = parsed.options?.find((o) => o.value === out.defaultValue);
         if (!match || match.disabled) {
@@ -1980,8 +2295,53 @@
     };
     const finishNode = (component, propsInput, node, path, depth) => {
       const out = { component: component.id };
-      const props = validateProps(propsInput, component, `${path}.props`);
+      const props = validateProps(
+        propsInput,
+        component,
+        `${path}.props`,
+        Array.isArray(node.children) && node.children.length > 0 || isRecord(node.slots) && Object.values(node.slots).some((v) => Array.isArray(v) && v.length > 0)
+      );
       if (props) out.props = props;
+      if (props && typeof props.id === "string" && props.id) {
+        const idPath = `${path}.props.id`;
+        const firstUse = seenNodeIds.get(props.id);
+        if (firstUse) {
+          errors.push({
+            path: idPath,
+            code: "duplicate-id",
+            message: `duplicate id "${props.id}"; already used at ${firstUse} \u2014 ids are anchor/label targets and must be unique in the plan`,
+            suggestion: `rename one of them, e.g. "${props.id}-2"`
+          });
+        } else {
+          seenNodeIds.set(props.id, idPath);
+        }
+        const derivedIds = [];
+        if (typeof props.error === "string" || typeof props.helperText === "string") {
+          derivedIds.push([`${props.id}-message`, "field message element"]);
+        }
+        if (component.id === "token-select" && typeof props.options === "string" && props.options) {
+          derivedIds.push([`${props.id}-options`, "token datalist"]);
+        }
+        if (component.id === "checkbox" && typeof props.description === "string" && props.description) {
+          derivedIds.push([`${props.id}-description`, "checkbox description element"]);
+        }
+        if (component.id === "checkbox" && typeof props.error === "string" && props.error) {
+          derivedIds.push([`${props.id}-error`, "checkbox error element"]);
+        }
+        for (const [derivedId, what] of derivedIds) {
+          const derivedFirstUse = seenNodeIds.get(derivedId);
+          if (derivedFirstUse && derivedFirstUse !== idPath) {
+            errors.push({
+              path: idPath,
+              code: "duplicate-id",
+              message: `duplicate id "${derivedId}"; the ${what} for "${props.id}" claims it, but it is already used at ${derivedFirstUse}`,
+              suggestion: `rename the node at ${derivedFirstUse}`
+            });
+          } else if (!derivedFirstUse) {
+            seenNodeIds.set(derivedId, idPath);
+          }
+        }
+      }
       const layout = validateLayout(node.layout, `${path}.layout`);
       if (layout) out.layout = layout;
       if (node.tokenRefs !== void 0) {

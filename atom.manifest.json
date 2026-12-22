@@ -82,6 +82,9 @@
       "--atom-layout-gap",
       "--atom-layout-gutter",
       "--atom-layout-gutter-lg",
+      "--atom-measure-base",
+      "--atom-measure-narrow",
+      "--atom-measure-wide",
       "--atom-palette-amber-100",
       "--atom-palette-amber-200",
       "--atom-palette-amber-300",
@@ -170,6 +173,9 @@
       "--atom-space-5",
       "--atom-space-6",
       "--atom-space-8",
+      "--atom-space-section-lg",
+      "--atom-space-section-md",
+      "--atom-space-section-sm",
       "--atom-text-inverse",
       "--atom-text-muted",
       "--atom-text-on-primary",
@@ -179,6 +185,9 @@
       "--atom-typography-3xl",
       "--atom-typography-4xl",
       "--atom-typography-base",
+      "--atom-typography-display-lg",
+      "--atom-typography-display-md",
+      "--atom-typography-display-sm",
       "--atom-typography-lg",
       "--atom-typography-sm",
       "--atom-typography-xl",
@@ -204,10 +213,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -272,19 +290,29 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Alert.tsx",
       "installed": true,
-      "sourceHash": "a2f37a04f7119594620262a95680dd6892233b4ffed1fd2c860a415dff2dbd22",
+      "sourceHash": "0f931d5b3e2c183ddcf0de7892ae97587bb330ab470c9a9edf6cf854ed2c191d",
       "props": [
         "title",
         "description",
         "live",
+        "showCloseButton",
         "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -361,6 +389,7 @@
         }
       },
       "tokenRefs": [
+        "--atom-bg-primary",
         "--atom-border-subtle",
         "--atom-color-danger",
         "--atom-color-danger-subtle",
@@ -396,7 +425,7 @@
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "6b00d56cd08f3bd4dc15f5b68ea73f6c137f7502fb3ce7a5b3b8e3d132dfdd50",
+      "tokenValueHash": "d3620ef7092c3808635a1f95c4cdaa0d9772d1ba0912eca3b0f9493e85b453ff",
       "figma": {
         "componentSetName": "Alert",
         "variantProperties": {
@@ -422,7 +451,7 @@
       "category": "Data",
       "sourcePath": "components/ui/Avatar.tsx",
       "installed": true,
-      "sourceHash": "d51cfa49d6a9c09f9ccf7c280c8117c3dcc495c77617e5e893a8685a62d84841",
+      "sourceHash": "9e16724058f505e0043d921874eab1f24e89e617c05e03ecf47e71a3682c397b",
       "props": [
         "src",
         "alt",
@@ -434,13 +463,24 @@
         "rel",
         "download",
         "disabled",
+        "aria-label",
+        "aria-current",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -509,7 +549,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Badge.tsx",
       "installed": true,
-      "sourceHash": "aa97537a8c162fdf4cf7ea7fe0c8ce4a7bb54c6b3697df8ae3f7da386e850784",
+      "sourceHash": "bc3b1c6514af8ab36231259b9caa5d092641453001c77fed3b5f6f64c87d4c55",
       "props": [
         "href",
         "target",
@@ -519,13 +559,24 @@
         "removable",
         "removeLabel",
         "locale",
+        "aria-label",
+        "aria-current",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -672,10 +723,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -737,6 +797,7 @@
         "--atom-color-danger",
         "--atom-color-primary",
         "--atom-container-md",
+        "--atom-font-weight-regular",
         "--atom-font-weight-semibold",
         "--atom-palette-gray-200",
         "--atom-palette-gray-600",
@@ -756,7 +817,7 @@
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "70e2b51f9e8b80b82d6b58a2e64b902e16e879d09263548eaa14ee72e2189677",
+      "tokenValueHash": "6412caf57617cf15d5799a25f2a82540cafb781abbc8472b1a40eed65069688d",
       "figma": {
         "componentSetName": "BottomNav",
         "variantProperties": {
@@ -779,7 +840,7 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Breadcrumb.tsx",
       "installed": true,
-      "sourceHash": "5643c08bb822ca30ae18752c3dbecd52ba309f8ee023f2811c18c9ea99ec57c2",
+      "sourceHash": "19b925b11b7a2ea8b145292de616bf8f63bc1e6fc5b7e1e79fdc5d8cf1bb0647",
       "props": [
         "items",
         "aria-label",
@@ -788,10 +849,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -850,7 +920,7 @@
       "category": "Form",
       "sourcePath": "components/ui/Button.tsx",
       "installed": true,
-      "sourceHash": "dc7d56495b104648cf4bb8ea487a049a1c946bbf939a0653f5d2d612c5e8d20c",
+      "sourceHash": "80ff731545d9e094de953be74843996a68c8c5884016ce9cec9225da52d76233",
       "props": [
         "buttonType",
         "form",
@@ -859,17 +929,33 @@
         "disabled",
         "loading",
         "isIconOnly",
+        "aria-label",
+        "aria-expanded",
+        "aria-controls",
+        "aria-haspopup",
+        "aria-pressed",
+        "aria-current",
         "href",
         "target",
         "rel",
         "download",
+        "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1045,10 +1131,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1123,7 +1218,7 @@
       "category": "Layout",
       "sourcePath": "components/ui/Card.tsx",
       "installed": true,
-      "sourceHash": "7b195b2bb1855498ab02167974c8fc481db9f20d192642d9d43d389b75473d45",
+      "sourceHash": "e2d05bcf95e0b7168655fda6898f4c063a300611168b9e39b14d1dbad066cab0",
       "props": [
         "interactive",
         "href",
@@ -1131,13 +1226,25 @@
         "rel",
         "download",
         "disabled",
+        "aria-label",
+        "aria-current",
+        "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1251,10 +1358,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1401,6 +1517,7 @@
       "props": [
         "defaultChecked",
         "label",
+        "aria-label",
         "description",
         "name",
         "form",
@@ -1414,10 +1531,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1515,10 +1641,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1582,7 +1717,7 @@
       "category": "Overlay",
       "sourcePath": "components/ui/CommandPalette.tsx",
       "installed": true,
-      "sourceHash": "207f83fe7cb6da86e86773e84869d473f5a0790f1750633b0d750aaf4c38d400",
+      "sourceHash": "85cce98995a04d937ebf24d07547c372b7e578a5c60d6a5f6908a3dc6e816bb9",
       "props": [
         "items",
         "placeholder",
@@ -1591,14 +1726,24 @@
         "loadingText",
         "closeOnBackdrop",
         "closeOnEscape",
+        "aria-label",
         "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1669,13 +1814,23 @@
         "as",
         "gutters",
         "center",
+        "aria-label",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1797,10 +1952,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1863,21 +2027,31 @@
       "category": "Navigation",
       "sourcePath": "components/ui/DropdownMenu.tsx",
       "installed": true,
-      "sourceHash": "5e1c4e6e184079295759f945e32b77a5627807b5c6d8651f467e8c749c59a8ae",
+      "sourceHash": "fe99f7350596510b2647e654b7ffec3f4425117ef1f1f3ff55536061b2fe7cfc",
       "props": [
         "trigger",
         "items",
         "emptyText",
         "loading",
         "loadingText",
+        "aria-label",
         "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -1932,6 +2106,364 @@
       }
     },
     {
+      "id": "eyebrow",
+      "name": "Eyebrow (아이브로우 라벨)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Typography.tsx",
+      "installed": true,
+      "sourceHash": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
+      "props": [
+        "as",
+        "measure",
+        "align",
+        "tone",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "textColor": "--atom-palette-gray-700"
+        }
+      },
+      "tokenRefs": [
+        "--atom-font-weight-bold",
+        "--atom-font-weight-semibold",
+        "--atom-measure-base",
+        "--atom-measure-narrow",
+        "--atom-measure-wide",
+        "--atom-palette-gray-700",
+        "--atom-palette-gray-900",
+        "--atom-text-inverse",
+        "--atom-text-muted",
+        "--atom-text-primary",
+        "--atom-text-secondary",
+        "--atom-typography-base",
+        "--atom-typography-display-lg",
+        "--atom-typography-display-md",
+        "--atom-typography-display-sm",
+        "--atom-typography-lg",
+        "--atom-typography-sm",
+        "--atom-typography-xl",
+        "--atom-typography-xs"
+      ],
+      "tokenValueHash": "0f03fce79e60bbb45c6ae55bc8fb924fd1fbebf4f36852a42c5bb069ff58c8d7",
+      "figma": {
+        "componentSetName": "Eyebrow",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "footer",
+      "name": "Footer (사이트 푸터)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Footer.tsx",
+      "installed": true,
+      "sourceHash": "5b464aac010f6e179ab17bc24030b2a0f859e561aa118e61a6235dba3efd5664",
+      "props": [
+        "brand",
+        "description",
+        "columns",
+        "copyright",
+        "aria-label",
+        "locale",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [
+        "default"
+      ],
+      "tokenBindings": {
+        "default": {
+          "borderColor": "--atom-palette-gray-200",
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-bg-primary",
+        "--atom-border-subtle",
+        "--atom-font-weight-bold",
+        "--atom-font-weight-semibold",
+        "--atom-measure-narrow",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-900",
+        "--atom-space-16",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-6",
+        "--atom-space-8",
+        "--atom-space-section-sm",
+        "--atom-text-primary",
+        "--atom-text-secondary",
+        "--atom-typography-lg",
+        "--atom-typography-sm"
+      ],
+      "tokenValueHash": "2cb7a7cae520bfba9077ca26810a9537795a5ba93c3abc1a9253f6d579a8db3d",
+      "figma": {
+        "componentSetName": "Footer",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grid",
+      "name": "Grid (반응형 그리드)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Layout.tsx",
+      "installed": true,
+      "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
+      "props": [
+        "cols",
+        "gap",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [
+        "default"
+      ],
+      "tokenBindings": {
+        "default": {
+          "gap": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-bg-muted",
+        "--atom-bg-primary",
+        "--atom-border-strong",
+        "--atom-border-subtle",
+        "--atom-duration-fast",
+        "--atom-font-sans",
+        "--atom-layout-gap",
+        "--atom-palette-blue-200",
+        "--atom-palette-blue-50",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-radius-lg",
+        "--atom-radius-md",
+        "--atom-radius-sm",
+        "--atom-space-1",
+        "--atom-space-12",
+        "--atom-space-16",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6",
+        "--atom-space-8",
+        "--atom-space-section-lg",
+        "--atom-space-section-md",
+        "--atom-space-section-sm",
+        "--atom-text-inverse",
+        "--atom-text-primary"
+      ],
+      "tokenValueHash": "bf7cc4a2fa34c9235af808136f74919b14837c6307c6ad5a43a709cfad34fc1d",
+      "figma": {
+        "componentSetName": "Grid",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "heading",
+      "name": "Heading (헤딩)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Typography.tsx",
+      "installed": true,
+      "sourceHash": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
+      "props": [
+        "as",
+        "measure",
+        "align",
+        "tone",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-font-weight-bold",
+        "--atom-font-weight-semibold",
+        "--atom-measure-base",
+        "--atom-measure-narrow",
+        "--atom-measure-wide",
+        "--atom-palette-gray-700",
+        "--atom-palette-gray-900",
+        "--atom-text-inverse",
+        "--atom-text-muted",
+        "--atom-text-primary",
+        "--atom-text-secondary",
+        "--atom-typography-base",
+        "--atom-typography-display-lg",
+        "--atom-typography-display-md",
+        "--atom-typography-display-sm",
+        "--atom-typography-lg",
+        "--atom-typography-sm",
+        "--atom-typography-xl",
+        "--atom-typography-xs"
+      ],
+      "tokenValueHash": "0f03fce79e60bbb45c6ae55bc8fb924fd1fbebf4f36852a42c5bb069ff58c8d7",
+      "figma": {
+        "componentSetName": "Heading",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "input",
       "name": "Input (입력 필드)",
       "category": "Form",
@@ -1941,6 +2473,7 @@
       "props": [
         "defaultValue",
         "label",
+        "aria-label",
         "placeholder",
         "name",
         "form",
@@ -1971,10 +2504,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2074,16 +2616,26 @@
       "category": "Layout",
       "sourcePath": "components/ui/Layout.tsx",
       "installed": true,
-      "sourceHash": "a2dc61687712f39b14fd7216586758ff363d2233a0be0e8b0511269496fbc082",
+      "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
       "props": [
         "as",
+        "aria-label",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2135,6 +2687,7 @@
         }
       },
       "tokenRefs": [
+        "--atom-bg-muted",
         "--atom-bg-primary",
         "--atom-border-strong",
         "--atom-border-subtle",
@@ -2160,9 +2713,13 @@
         "--atom-space-4",
         "--atom-space-6",
         "--atom-space-8",
+        "--atom-space-section-lg",
+        "--atom-space-section-md",
+        "--atom-space-section-sm",
+        "--atom-text-inverse",
         "--atom-text-primary"
       ],
-      "tokenValueHash": "97b568981fa631c4bee68e6b813a491526154b1c13b8eb7b31bc21fedf158b04",
+      "tokenValueHash": "bfb58e9bc5b93a9cac10fc882ce06f88efa4b273b7aaac0c198055c1cc9020a3",
       "figma": {
         "componentSetName": "Layout",
         "variantProperties": {
@@ -2181,26 +2738,114 @@
       }
     },
     {
+      "id": "media",
+      "name": "Media (미디어 프레임)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Media.tsx",
+      "installed": true,
+      "sourceHash": "d2c61cebe0b608bed6d6bb7e41c3f21173119a23ae4a277beaeaf6b4a87f9a59",
+      "props": [
+        "src",
+        "alt",
+        "caption",
+        "aspect",
+        "bordered",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [
+        "default"
+      ],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-gray-100",
+          "borderColor": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-border-subtle",
+        "--atom-palette-gray-100",
+        "--atom-palette-gray-200",
+        "--atom-radius-lg",
+        "--atom-space-3",
+        "--atom-text-secondary",
+        "--atom-typography-sm"
+      ],
+      "tokenValueHash": "e158210d044b8f0bf8262ad41bb11abaf6c2acabbdb190fc527ed773c54aa08f",
+      "figma": {
+        "componentSetName": "Media",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "modal",
       "name": "Modal (모달 다이얼로그)",
       "category": "Feedback",
       "sourcePath": "components/ui/Modal.tsx",
       "installed": true,
-      "sourceHash": "44f67e8e5efc972c08cd5509d85fbec1cd485ec4ad0d753a7994fc53f9978b1b",
+      "sourceHash": "6b7c0325cce5a92322f653307cb828bf085acb40d1c6c7446c06e6c932832ea6",
       "props": [
         "title",
         "trigger",
         "aria-label",
         "closeOnBackdrop",
         "closeOnEscape",
+        "showCloseButton",
         "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2266,18 +2911,28 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Nav.tsx",
       "installed": true,
-      "sourceHash": "618c3a8b13da37990f5ee1674ad3862377417f5c1e7ab418918b0db9b6f2b2d5",
+      "sourceHash": "5ceca6087322bec812780afaa886a54b498a9ee51f0894c4c411253cb4e834d0",
       "props": [
         "orientation",
         "fluid",
         "aria-label",
+        "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2388,18 +3043,28 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Navbar.tsx",
       "installed": true,
-      "sourceHash": "5c6357d22528dda0c7be80cb459d96b0eace6162d331062726822b6f02af1f46",
+      "sourceHash": "c1d22da13fc7cef6e8dd436b2d6685776c3247acc01e4c226d422933154151fd",
       "props": [
         "sticky",
         "bordered",
         "aria-label",
+        "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2487,7 +3152,7 @@
       "category": "Layout",
       "sourcePath": "components/ui/Offcanvas.tsx",
       "installed": true,
-      "sourceHash": "c0c0b15b1095cdb70d0b4911d97284b0014480986d8376b66238e5387c24852c",
+      "sourceHash": "cdc60fccbb810d11fadd718f688f64ccfdc2717b1dce79d99dec635642bb3a65",
       "props": [
         "title",
         "trigger",
@@ -2501,10 +3166,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2636,10 +3310,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2723,10 +3406,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2822,10 +3514,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2889,10 +3590,11 @@
       "category": "Forms",
       "sourcePath": "components/ui/Rating.tsx",
       "installed": true,
-      "sourceHash": "7db6ffc6873fa6cba3c88f201698246c530872175a0936acd4ddc2c345892db8",
+      "sourceHash": "2c0ef20ee31e3abd99c178b5d8c886132b3cccf32413312ba63aec444f2c9875",
       "props": [
         "defaultValue",
         "label",
+        "aria-label",
         "name",
         "form",
         "max",
@@ -2907,10 +3609,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -2966,6 +3677,106 @@
       }
     },
     {
+      "id": "section",
+      "name": "Section (홈페이지 섹션)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Layout.tsx",
+      "installed": true,
+      "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
+      "props": [
+        "surface",
+        "bordered",
+        "spacing",
+        "aria-label",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [
+        "default"
+      ],
+      "tokenBindings": {
+        "default": {
+          "background": "--atom-palette-gray-50",
+          "borderColor": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-bg-muted",
+        "--atom-bg-primary",
+        "--atom-border-strong",
+        "--atom-border-subtle",
+        "--atom-duration-fast",
+        "--atom-font-sans",
+        "--atom-layout-gap",
+        "--atom-palette-blue-200",
+        "--atom-palette-blue-50",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-radius-lg",
+        "--atom-radius-md",
+        "--atom-radius-sm",
+        "--atom-space-1",
+        "--atom-space-12",
+        "--atom-space-16",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6",
+        "--atom-space-8",
+        "--atom-space-section-lg",
+        "--atom-space-section-md",
+        "--atom-space-section-sm",
+        "--atom-text-inverse",
+        "--atom-text-primary"
+      ],
+      "tokenValueHash": "bf7cc4a2fa34c9235af808136f74919b14837c6307c6ad5a43a709cfad34fc1d",
+      "figma": {
+        "componentSetName": "Section",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "select",
       "name": "Select (선택 상자)",
       "category": "Form",
@@ -2994,10 +3805,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3078,10 +3898,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3134,21 +3963,31 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Sheet.tsx",
       "installed": true,
-      "sourceHash": "2909cdf6daed0604d610ce2923366dc2111e71aa4014a55784584ae6d591f83e",
+      "sourceHash": "787bb944cf060909dffb3c0ddc08c9942169f59bb7110bb786d135536e4ec90f",
       "props": [
         "title",
         "trigger",
         "aria-label",
         "closeOnBackdrop",
         "closeOnEscape",
+        "showCloseButton",
         "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3236,19 +4075,29 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Sidebar.tsx",
       "installed": true,
-      "sourceHash": "a87d8f63804b5446f2ccac3e41d48778ed8eb16da26b6f03f686d7fa6226a1a8",
+      "sourceHash": "acfeb9521f0fd4f23c61a610072ed54e00c07aa9b997b79bebfd1860428e4b95",
       "props": [
         "collapsed",
         "width",
         "collapsedWidth",
         "aria-label",
+        "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3378,10 +4227,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3457,10 +4315,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3515,12 +4382,210 @@
       }
     },
     {
+      "id": "split",
+      "name": "Split (비대칭 분할)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Layout.tsx",
+      "installed": true,
+      "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
+      "props": [
+        "ratio",
+        "gap",
+        "align",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [
+        "default"
+      ],
+      "tokenBindings": {
+        "default": {
+          "gap": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-bg-muted",
+        "--atom-bg-primary",
+        "--atom-border-strong",
+        "--atom-border-subtle",
+        "--atom-duration-fast",
+        "--atom-font-sans",
+        "--atom-layout-gap",
+        "--atom-palette-blue-200",
+        "--atom-palette-blue-50",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-radius-lg",
+        "--atom-radius-md",
+        "--atom-radius-sm",
+        "--atom-space-1",
+        "--atom-space-12",
+        "--atom-space-16",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6",
+        "--atom-space-8",
+        "--atom-space-section-lg",
+        "--atom-space-section-md",
+        "--atom-space-section-sm",
+        "--atom-text-inverse",
+        "--atom-text-primary"
+      ],
+      "tokenValueHash": "bf7cc4a2fa34c9235af808136f74919b14837c6307c6ad5a43a709cfad34fc1d",
+      "figma": {
+        "componentSetName": "Split",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stack",
+      "name": "Stack (스택 레이아웃)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Layout.tsx",
+      "installed": true,
+      "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
+      "props": [
+        "direction",
+        "gap",
+        "align",
+        "justify",
+        "wrap",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [
+        "default"
+      ],
+      "tokenBindings": {
+        "default": {
+          "gap": "--atom-palette-gray-200"
+        }
+      },
+      "tokenRefs": [
+        "--atom-bg-muted",
+        "--atom-bg-primary",
+        "--atom-border-strong",
+        "--atom-border-subtle",
+        "--atom-duration-fast",
+        "--atom-font-sans",
+        "--atom-layout-gap",
+        "--atom-palette-blue-200",
+        "--atom-palette-blue-50",
+        "--atom-palette-gray-200",
+        "--atom-palette-gray-300",
+        "--atom-palette-gray-50",
+        "--atom-palette-gray-800",
+        "--atom-palette-gray-900",
+        "--atom-radius-lg",
+        "--atom-radius-md",
+        "--atom-radius-sm",
+        "--atom-space-1",
+        "--atom-space-12",
+        "--atom-space-16",
+        "--atom-space-2",
+        "--atom-space-3",
+        "--atom-space-4",
+        "--atom-space-6",
+        "--atom-space-8",
+        "--atom-space-section-lg",
+        "--atom-space-section-md",
+        "--atom-space-section-sm",
+        "--atom-text-inverse",
+        "--atom-text-primary"
+      ],
+      "tokenValueHash": "bf7cc4a2fa34c9235af808136f74919b14837c6307c6ad5a43a709cfad34fc1d",
+      "figma": {
+        "componentSetName": "Stack",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "stepper",
       "name": "Stepper (단계 표시)",
       "category": "Navigation",
       "sourcePath": "components/ui/Stepper.tsx",
       "installed": true,
-      "sourceHash": "764c14f89a8cfa05910c255bed649726ba8fcfae444e9356d627b3bbf55c80e6",
+      "sourceHash": "248548c2f55d8d98a30616e62a92e4335a2ec36e47e7bf247aaa15bd91072412",
       "props": [
         "items",
         "current",
@@ -3529,10 +4594,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3608,10 +4682,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3701,10 +4784,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3769,16 +4861,27 @@
       "category": "Navigation",
       "sourcePath": "components/ui/Tabs.tsx",
       "installed": true,
-      "sourceHash": "3a718b94de304ab528b7d7ecdaf2487c90332105896d7d7cb8d4edc5be740d4f",
+      "sourceHash": "a25017785d674a2abaaf35a18af148d327937fb570d8976699da093d0197ac57",
       "props": [
         "defaultValue",
+        "aria-label",
+        "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3851,6 +4954,92 @@
       }
     },
     {
+      "id": "text",
+      "name": "Text (본문 텍스트)",
+      "category": "Layout",
+      "sourcePath": "components/ui/Typography.tsx",
+      "installed": true,
+      "sourceHash": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
+      "props": [
+        "as",
+        "measure",
+        "align",
+        "tone",
+        "id",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
+        "lang",
+        "dir",
+        "hidden",
+        "inert",
+        "tabIndex",
+        "variant",
+        "variable",
+        "componentType",
+        "type",
+        "size",
+        "status",
+        "children",
+        "className"
+      ],
+      "variants": [
+        "default"
+      ],
+      "types": [
+        "default-type",
+        "outlined-type"
+      ],
+      "statuses": [],
+      "slots": [],
+      "tokenBindings": {
+        "default": {
+          "textColor": "--atom-palette-gray-900"
+        }
+      },
+      "tokenRefs": [
+        "--atom-font-weight-bold",
+        "--atom-font-weight-semibold",
+        "--atom-measure-base",
+        "--atom-measure-narrow",
+        "--atom-measure-wide",
+        "--atom-palette-gray-700",
+        "--atom-palette-gray-900",
+        "--atom-text-inverse",
+        "--atom-text-muted",
+        "--atom-text-primary",
+        "--atom-text-secondary",
+        "--atom-typography-base",
+        "--atom-typography-display-lg",
+        "--atom-typography-display-md",
+        "--atom-typography-display-sm",
+        "--atom-typography-lg",
+        "--atom-typography-sm",
+        "--atom-typography-xl",
+        "--atom-typography-xs"
+      ],
+      "tokenValueHash": "0f03fce79e60bbb45c6ae55bc8fb924fd1fbebf4f36852a42c5bb069ff58c8d7",
+      "figma": {
+        "componentSetName": "Text",
+        "variantProperties": {
+          "variant": [
+            "default"
+          ],
+          "type": [
+            "default-type",
+            "outlined-type"
+          ]
+        }
+      }
+    },
+    {
       "id": "textarea",
       "name": "Textarea (다중행 입력)",
       "category": "Form",
@@ -3860,6 +5049,7 @@
       "props": [
         "defaultValue",
         "label",
+        "aria-label",
         "placeholder",
         "name",
         "form",
@@ -3885,10 +5075,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -3967,10 +5166,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -4094,10 +5302,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -4258,10 +5475,11 @@
       "category": "Forms",
       "sourcePath": "components/ui/ToggleGroup.tsx",
       "installed": true,
-      "sourceHash": "3b05b71a2119f4aac6034ea1f10f4323682f101a51d531e85a90675664c45199",
+      "sourceHash": "29ec2d41b1bf6bca65559fa69fd15222cff7329f8086054ffd4ccc665b4930a4",
       "props": [
         "defaultValue",
         "label",
+        "aria-label",
         "name",
         "form",
         "required",
@@ -4276,10 +5494,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -4341,7 +5568,7 @@
       "category": "Form",
       "sourcePath": "components/ui/TokenSelect.tsx",
       "installed": true,
-      "sourceHash": "970e1a5fff5a285b13d936b4a13a0418a03a2249b9a0af0b842478a26df044e2",
+      "sourceHash": "946c75524c8d12339df6c4de52de3393106d6780f4a11baf6c2a1e35c5388e2a",
       "props": [
         "defaultValue",
         "label",
@@ -4357,6 +5584,7 @@
         "readOnly",
         "autoFocus",
         "clearable",
+        "options",
         "helperText",
         "error",
         "locale",
@@ -4366,10 +5594,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -4476,10 +5713,19 @@
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -4545,7 +5791,7 @@
       "category": "Data",
       "sourcePath": "components/ui/Tree.tsx",
       "installed": true,
-      "sourceHash": "55b8ee28e3dd2b393b68085a6eb11f87c13b2692d2a5e0443d0e5472c4eca732",
+      "sourceHash": "7389dd5469f72274a900f8d9e6bf38631ef2886cb43007dc5989c2b77907cd40",
       "props": [
         "data",
         "selectedId",
@@ -4553,14 +5799,24 @@
         "emptyText",
         "loading",
         "loadingText",
+        "aria-label",
         "locale",
         "id",
         "aria-describedby",
         "aria-labelledby",
+        "aria-details",
+        "aria-errormessage",
+        "aria-hidden",
+        "aria-live",
+        "aria-atomic",
+        "aria-relevant",
+        "aria-roledescription",
+        "aria-keyshortcuts",
         "lang",
         "dir",
         "hidden",
         "inert",
+        "tabIndex",
         "variant",
         "variable",
         "componentType",
@@ -4869,6 +6125,1109 @@
           "props": {
             "componentType": "boxed",
             "variant": "standard"
+          }
+        }
+      }
+    },
+    {
+      "id": "landing-devtool",
+      "name": "Landing Devtool (개발자 도구 랜딩)",
+      "path": "templates/landing-devtool.template.json",
+      "hash": "043efbfe37910c5f0fd5cfee2169d30fff9ce51e9badd69c171007b3b9fe27ab",
+      "componentRefs": [
+        "accordion",
+        "button",
+        "eyebrow",
+        "footer",
+        "heading",
+        "layout",
+        "media",
+        "navbar",
+        "section",
+        "split",
+        "table",
+        "text"
+      ],
+      "tokenRefs": [
+        "--atom-space-4"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "Developer-tool landing homepage: navbar, spec-sheet hero with install command, architecture split, code comparison, benchmark table, FAQ accordion, docs CTA and footer. No monotone 3-card sections; passes the Anti-Slop audit with zero findings (`npx atomsystem plan --check templates/landing-devtool.template.json`).",
+        "id": "landing-devtool",
+        "layout": {
+          "gapToken": "--atom-space-4"
+        },
+        "name": "Landing Devtool (개발자 도구 랜딩)",
+        "root": {
+          "children": [
+            {
+              "children": [
+                {
+                  "component": "text",
+                  "props": {
+                    "children": "로그레일",
+                    "size": "body"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "문서",
+                    "componentType": "ghost",
+                    "href": "/docs",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "벤치마크",
+                    "componentType": "ghost",
+                    "href": "/benchmarks",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "저장소",
+                    "componentType": "ghost",
+                    "href": "/repository",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "설치",
+                    "componentType": "solid",
+                    "href": "/docs/install",
+                    "variant": "primary"
+                  }
+                }
+              ],
+              "component": "navbar",
+              "props": {
+                "aria-label": "주 메뉴",
+                "bordered": true,
+                "sticky": true
+              }
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "component": "eyebrow",
+                              "props": {
+                                "children": "로컬 로그 검색 CLI"
+                              }
+                            },
+                            {
+                              "component": "heading",
+                              "props": {
+                                "as": "h1",
+                                "children": "흩어진 로그 파일을 한 번의 질의로 검색합니다",
+                                "size": "display-md"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "로그레일은 서비스별 로그 파일을 로컬 인덱스로 묶어, 시간 범위와 필드 조건을 함께 거는 검색을 터미널에서 바로 실행합니다.",
+                                "measure": "base",
+                                "size": "lead",
+                                "tone": "secondary"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "$ npx lograil init ./logs",
+                                "size": "body"
+                              }
+                            },
+                            {
+                              "component": "button",
+                              "props": {
+                                "children": "문서에서 시작하기",
+                                "componentType": "solid",
+                                "href": "/docs",
+                                "size": "lg",
+                                "variant": "primary"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "Node 20 이상 · macOS, Linux, Windows · 설치 파일 4.2MB",
+                                "size": "small",
+                                "tone": "muted"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        },
+                        {
+                          "component": "table",
+                          "props": {
+                            "caption": "스펙 시트",
+                            "columns": "항목,값",
+                            "rows": "런타임,Node 20 이상; 인덱스 크기,원본의 약 18%; 지원 형식,JSON Lines와 일반 텍스트; 라이선스,MIT",
+                            "striped": true
+                          }
+                        }
+                      ],
+                      "component": "split",
+                      "props": {
+                        "align": "center",
+                        "gap": "8",
+                        "ratio": "60-40"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "component": "media",
+                          "props": {
+                            "alt": "수집, 정규화, 인덱스, 질의로 이어지는 로그레일 아키텍처 다이어그램",
+                            "aspect": "4/3",
+                            "bordered": true,
+                            "caption": "파일을 옮기지 않고 로컬에서 인덱싱합니다.",
+                            "src": "/images/lograil-architecture.png"
+                          }
+                        },
+                        {
+                          "children": [
+                            {
+                              "component": "eyebrow",
+                              "props": {
+                                "children": "아키텍처"
+                              }
+                            },
+                            {
+                              "component": "heading",
+                              "props": {
+                                "as": "h2",
+                                "children": "수집부터 질의까지 로컬에서 끝납니다",
+                                "size": "h2"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "수집기가 파일 변경을 감시하고, 정규화 단계가 서비스마다 다른 타임스탬프와 레벨 표기를 하나로 맞춘 뒤, 역인덱스에 저장합니다. 질의는 인덱스만 읽으므로 원본 파일이 커져도 응답 시간이 일정합니다.",
+                                "measure": "base",
+                                "size": "body",
+                                "tone": "secondary"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "수집 → 정규화 → 인덱스 → 질의",
+                                "size": "small",
+                                "tone": "muted"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        }
+                      ],
+                      "component": "split",
+                      "props": {
+                        "align": "center",
+                        "gap": "8",
+                        "ratio": "40-60"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "bordered": true,
+                    "spacing": "md",
+                    "surface": "secondary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "as": "h2",
+                        "children": "같은 질문, 짧아진 명령",
+                        "size": "h2"
+                      }
+                    },
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "component": "heading",
+                              "props": {
+                                "as": "h3",
+                                "children": "기존 방식",
+                                "size": "h3"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "$ grep -r timeout ./logs | grep api | wc -l",
+                                "size": "body"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "파일 전체를 매번 다시 읽고, 시간 범위와 필드 조건은 파이프를 이어 붙여 흉내 냅니다.",
+                                "measure": "base",
+                                "size": "body",
+                                "tone": "secondary"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        },
+                        {
+                          "children": [
+                            {
+                              "component": "heading",
+                              "props": {
+                                "as": "h3",
+                                "children": "로그레일",
+                                "size": "h3"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "$ lograil query service=api level>=warn timeout --since 1h",
+                                "size": "body"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "조건을 한 명령에 선언하면 인덱스가 해당 구간만 읽어 건수와 원본 위치를 함께 돌려줍니다.",
+                                "measure": "base",
+                                "size": "body",
+                                "tone": "secondary"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        }
+                      ],
+                      "component": "split",
+                      "props": {
+                        "align": "start",
+                        "gap": "8",
+                        "ratio": "50-50"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "as": "h2",
+                        "children": "벤치마크",
+                        "size": "h2"
+                      }
+                    },
+                    {
+                      "component": "table",
+                      "props": {
+                        "caption": "로그 2.4GB, 파일 118개, 같은 노트북에서 5회 평균",
+                        "columns": "작업,grep,로그레일",
+                        "hoverable": true,
+                        "rows": "키워드 검색,6.8초,0.04초; 시간 범위 집계,11.2초,0.09초; 필드 조건 검색,지원 없음,0.06초"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "bordered": true,
+                    "spacing": "md",
+                    "surface": "secondary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "as": "h2",
+                        "children": "자주 묻는 질문",
+                        "size": "h2"
+                      }
+                    },
+                    {
+                      "component": "accordion",
+                      "props": {
+                        "items": "로그 원본이 바뀌면 어떻게 되나요:파일 변경을 감시해 바뀐 구간만 다시 인덱싱하므로 원본은 그대로 둡니다, 인덱스는 어디에 저장되나요:프로젝트 폴더의 .lograil 디렉터리에 저장되며 지워도 다음 실행 때 다시 만듭니다, CI에서도 쓸 수 있나요:질의 결과를 JSON으로 출력하는 옵션이 있어 파이프라인 단계에서 그대로 사용할 수 있습니다"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "md",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "align": "center",
+                        "as": "h2",
+                        "children": "지금 로그 폴더에서 첫 질의를 실행해 보세요",
+                        "size": "h2",
+                        "tone": "inverse"
+                      }
+                    },
+                    {
+                      "component": "text",
+                      "props": {
+                        "align": "center",
+                        "children": "$ npx lograil init ./logs",
+                        "size": "lead",
+                        "tone": "inverse"
+                      }
+                    },
+                    {
+                      "component": "button",
+                      "props": {
+                        "children": "문서에서 시작하기",
+                        "componentType": "solid",
+                        "href": "/docs",
+                        "size": "lg",
+                        "variant": "primary"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "inverse"
+                  }
+                }
+              ],
+              "component": "layout",
+              "props": {
+                "as": "main",
+                "componentType": "stack-vertical"
+              }
+            },
+            {
+              "component": "footer",
+              "props": {
+                "brand": "로그레일",
+                "columns": "제품:문서=/docs,벤치마크=/benchmarks; 지원:문의=/contact,변경 기록=/changelog; 회사:소개=/about,저장소=/repository",
+                "copyright": "© 2026 로그레일",
+                "description": "흩어진 로그 파일을 한 번의 질의로 검색하는 로컬 CLI"
+              }
+            }
+          ],
+          "component": "layout",
+          "props": {
+            "componentType": "stack-vertical",
+            "variant": "balanced"
+          }
+        }
+      }
+    },
+    {
+      "id": "landing-editorial",
+      "name": "Landing Editorial (브랜드 소개 페이지)",
+      "path": "templates/landing-editorial.template.json",
+      "hash": "8342a35722f18ca6cbb91353a678f475ae4674acda0943dc77888f8bef3d7cde",
+      "componentRefs": [
+        "button",
+        "eyebrow",
+        "footer",
+        "heading",
+        "layout",
+        "media",
+        "navbar",
+        "section",
+        "split",
+        "text"
+      ],
+      "tokenRefs": [
+        "--atom-space-4"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "Editorial brand homepage: minimal navbar, large display-type hero, full-width media figure, two-column story split, quote band, simple CTA and footer. No monotone 3-card sections; passes the Anti-Slop audit with zero findings (`npx atomsystem plan --check templates/landing-editorial.template.json`).",
+        "id": "landing-editorial",
+        "layout": {
+          "gapToken": "--atom-space-4"
+        },
+        "name": "Landing Editorial (브랜드 소개 페이지)",
+        "root": {
+          "children": [
+            {
+              "children": [
+                {
+                  "component": "text",
+                  "props": {
+                    "children": "한지공방",
+                    "size": "body"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "이야기",
+                    "componentType": "ghost",
+                    "href": "/story",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "제품",
+                    "componentType": "ghost",
+                    "href": "/products",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "문의",
+                    "componentType": "outline",
+                    "href": "/contact",
+                    "variant": "secondary"
+                  }
+                }
+              ],
+              "component": "navbar",
+              "props": {
+                "aria-label": "주 메뉴",
+                "bordered": true
+              }
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "component": "eyebrow",
+                      "props": {
+                        "children": "수제 종이 공방"
+                      }
+                    },
+                    {
+                      "component": "heading",
+                      "props": {
+                        "as": "h1",
+                        "children": "한 장의 종이가 닿기까지, 사흘의 손길",
+                        "size": "display-lg"
+                      }
+                    },
+                    {
+                      "component": "text",
+                      "props": {
+                        "children": "닥나무 껍질을 삶고 두드리고 말리는 과정을 생략하지 않습니다. 그래서 한 장마다 결이 다르고, 그 다름이 그대로 기록이 됩니다.",
+                        "measure": "base",
+                        "size": "lead",
+                        "tone": "secondary"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "media",
+                      "props": {
+                        "alt": "햇빛 아래 말리는 한지 여러 장",
+                        "aspect": "21/9",
+                        "bordered": true,
+                        "caption": "겨울 오전, 공방 마당에서 말리는 종이. 날씨가 나쁘면 그날 작업은 쉽니다.",
+                        "src": "/images/hanji-drying.jpg"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "bordered": true,
+                    "spacing": "md",
+                    "surface": "secondary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "component": "eyebrow",
+                              "props": {
+                                "children": "만드는 사람들"
+                              }
+                            },
+                            {
+                              "component": "heading",
+                              "props": {
+                                "as": "h2",
+                                "children": "세 대째 같은 자리에서",
+                                "size": "h2"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        },
+                        {
+                          "children": [
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "할아버지가 처음 가마를 놓은 자리에서 지금도 종이를 뜹니다. 기계로 찍어 내면 하루면 끝날 일을 사흘에 걸쳐 하는 이유는 단순합니다. 손으로 뜬 종이는 잉크를 머금는 방식부터 다르기 때문입니다.",
+                                "measure": "base",
+                                "size": "body",
+                                "tone": "secondary"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "주문 제작은 한 달에 스무 장까지만 받습니다. 그 이상은 결을 확인할 시간이 없어서입니다.",
+                                "measure": "base",
+                                "size": "body",
+                                "tone": "secondary"
+                              }
+                            },
+                            {
+                              "component": "button",
+                              "props": {
+                                "children": "공방 이야기 읽기",
+                                "componentType": "outline",
+                                "href": "/story",
+                                "variant": "secondary"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        }
+                      ],
+                      "component": "split",
+                      "props": {
+                        "align": "start",
+                        "gap": "8",
+                        "ratio": "40-60"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "align": "center",
+                        "as": "h2",
+                        "children": "“이 종이에 쓴 편지는 받는 사람도 천천히 읽게 됩니다.”",
+                        "size": "h2"
+                      }
+                    },
+                    {
+                      "component": "text",
+                      "props": {
+                        "align": "center",
+                        "children": "— 서점 운영자, 3년째 주문 제작 의뢰 중",
+                        "size": "small",
+                        "tone": "muted"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "bordered": true,
+                    "spacing": "md",
+                    "surface": "subtle"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "align": "center",
+                        "as": "h2",
+                        "children": "다음 제작 일정은 2월입니다",
+                        "size": "h2",
+                        "tone": "inverse"
+                      }
+                    },
+                    {
+                      "component": "text",
+                      "props": {
+                        "align": "center",
+                        "children": "용도와 장수를 알려 주시면 가능한 일정과 견적을 회신합니다.",
+                        "size": "lead",
+                        "tone": "inverse"
+                      }
+                    },
+                    {
+                      "component": "button",
+                      "props": {
+                        "children": "제작 문의하기",
+                        "componentType": "solid",
+                        "href": "/contact",
+                        "size": "lg",
+                        "variant": "primary"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "inverse"
+                  }
+                }
+              ],
+              "component": "layout",
+              "props": {
+                "as": "main",
+                "componentType": "stack-vertical"
+              }
+            },
+            {
+              "component": "footer",
+              "props": {
+                "brand": "한지공방",
+                "columns": "공방:이야기=/story,제품=/products; 안내:주문 제작=/order,문의=/contact",
+                "copyright": "© 2026 한지공방",
+                "description": "세 대째 손으로 뜨는 한지 공방"
+              }
+            }
+          ],
+          "component": "layout",
+          "props": {
+            "componentType": "stack-vertical",
+            "variant": "balanced"
+          }
+        }
+      }
+    },
+    {
+      "id": "landing-saas",
+      "name": "Landing SaaS (SaaS 홈페이지)",
+      "path": "templates/landing-saas.template.json",
+      "hash": "3149187100973781e61eebb075795d5d74add118273f6e6fc94afd732f3face5",
+      "componentRefs": [
+        "accordion",
+        "button",
+        "eyebrow",
+        "footer",
+        "heading",
+        "layout",
+        "media",
+        "navbar",
+        "section",
+        "split",
+        "table",
+        "text"
+      ],
+      "tokenRefs": [
+        "--atom-space-4"
+      ],
+      "plan": {
+        "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+        "description": "SaaS landing homepage: navbar, asymmetric split hero with product media, spec table, alternating feature split, pricing table, FAQ accordion, CTA band and footer. No monotone 3-card sections; passes the Anti-Slop audit with zero findings (`npx atomsystem plan --check templates/landing-saas.template.json`).",
+        "id": "landing-saas",
+        "layout": {
+          "gapToken": "--atom-space-4"
+        },
+        "name": "Landing SaaS (SaaS 홈페이지)",
+        "root": {
+          "children": [
+            {
+              "children": [
+                {
+                  "component": "text",
+                  "props": {
+                    "children": "워크플로",
+                    "size": "body"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "기능",
+                    "componentType": "ghost",
+                    "href": "/features",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "요금제",
+                    "componentType": "ghost",
+                    "href": "/pricing",
+                    "variant": "secondary"
+                  }
+                },
+                {
+                  "component": "button",
+                  "props": {
+                    "children": "무료로 시작",
+                    "componentType": "solid",
+                    "href": "/signup",
+                    "variant": "primary"
+                  }
+                }
+              ],
+              "component": "navbar",
+              "props": {
+                "aria-label": "주 메뉴",
+                "bordered": true,
+                "sticky": true
+              }
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "component": "eyebrow",
+                              "props": {
+                                "children": "업무 자동화"
+                              }
+                            },
+                            {
+                              "component": "heading",
+                              "props": {
+                                "as": "h1",
+                                "children": "반복 업무를 규칙으로 바꾸는 팀 워크플로",
+                                "size": "display-md"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "승인, 알림, 보고서 작성을 한곳에서 정의하면 실행 기록이 그대로 남아 감사와 인수인계가 쉬워집니다.",
+                                "measure": "base",
+                                "size": "lead",
+                                "tone": "secondary"
+                              }
+                            },
+                            {
+                              "component": "button",
+                              "props": {
+                                "children": "14일 무료 체험",
+                                "componentType": "solid",
+                                "href": "/signup",
+                                "size": "lg",
+                                "variant": "primary"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "카드 등록 없이 시작 · 언제든 해지",
+                                "size": "small",
+                                "tone": "muted"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        },
+                        {
+                          "component": "media",
+                          "props": {
+                            "alt": "워크플로 실행 기록 대시보드 화면",
+                            "aspect": "4/3",
+                            "bordered": true,
+                            "caption": "실행 기록과 승인 상태가 한 화면에 남습니다.",
+                            "src": "/images/product-dashboard.png"
+                          }
+                        }
+                      ],
+                      "component": "split",
+                      "props": {
+                        "align": "center",
+                        "gap": "8",
+                        "ratio": "45-55"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "as": "h2",
+                        "children": "숫자로 확인하는 운영 지표",
+                        "size": "h2"
+                      }
+                    },
+                    {
+                      "component": "table",
+                      "props": {
+                        "caption": "도입 고객 42곳의 3개월 평균",
+                        "columns": "지표,도입 전,도입 후",
+                        "rows": "승인 소요 시간,평균 2.1일,평균 4시간; 주간 보고서 작성,담당자 3명 수작업,자동 생성; 누락된 알림,월 17건,월 1건",
+                        "striped": true
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "bordered": true,
+                    "spacing": "md",
+                    "surface": "secondary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "component": "media",
+                          "props": {
+                            "alt": "단계별 승인 규칙을 편집하는 화면",
+                            "aspect": "4/3",
+                            "bordered": true,
+                            "caption": "조건과 담당자를 단계마다 지정합니다.",
+                            "src": "/images/workflow-editor.png"
+                          }
+                        },
+                        {
+                          "children": [
+                            {
+                              "component": "eyebrow",
+                              "props": {
+                                "children": "규칙 편집"
+                              }
+                            },
+                            {
+                              "component": "heading",
+                              "props": {
+                                "as": "h2",
+                                "children": "코드 없이 승인 단계를 바꿉니다",
+                                "size": "h2"
+                              }
+                            },
+                            {
+                              "component": "text",
+                              "props": {
+                                "children": "금액 구간, 부서, 휴가 중 대결자를 조건으로 걸어 두면 담당자가 바뀌어도 규칙은 그대로 동작합니다.",
+                                "measure": "base",
+                                "size": "body",
+                                "tone": "secondary"
+                              }
+                            },
+                            {
+                              "component": "button",
+                              "props": {
+                                "children": "편집 화면 보기",
+                                "componentType": "outline",
+                                "href": "/features/editor",
+                                "variant": "secondary"
+                              }
+                            }
+                          ],
+                          "component": "layout",
+                          "props": {
+                            "componentType": "stack-vertical"
+                          }
+                        }
+                      ],
+                      "component": "split",
+                      "props": {
+                        "align": "center",
+                        "gap": "8",
+                        "ratio": "60-40"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "as": "h2",
+                        "children": "요금제",
+                        "size": "h2"
+                      }
+                    },
+                    {
+                      "component": "table",
+                      "props": {
+                        "caption": "연간 결제 시 2개월 무료",
+                        "columns": "플랜,월 요금,포함 내용",
+                        "hoverable": true,
+                        "rows": "베이직,월 9000원,워크플로 10개와 실행 기록 90일; 프로,월 19000원,워크플로 무제한과 감사 로그; 팀,월 49000원,프로 전체와 부서별 권한"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "bordered": true,
+                    "spacing": "md",
+                    "surface": "secondary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "as": "h2",
+                        "children": "자주 묻는 질문",
+                        "size": "h2"
+                      }
+                    },
+                    {
+                      "component": "accordion",
+                      "props": {
+                        "items": "기존 도구와 연동되나요:슬랙과 이메일 알림을 기본 제공하고 REST API로 사내 시스템과 연결할 수 있습니다, 데이터는 어디에 저장되나요:국내 리전에 암호화해 저장하며 매일 백업합니다, 해지하면 기록은 어떻게 되나요:해지 후 30일 동안 실행 기록을 내려받을 수 있습니다"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "md",
+                    "surface": "primary"
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "component": "heading",
+                      "props": {
+                        "align": "center",
+                        "as": "h2",
+                        "children": "이번 주 업무부터 규칙으로 바꿔 보세요",
+                        "size": "h2",
+                        "tone": "inverse"
+                      }
+                    },
+                    {
+                      "component": "text",
+                      "props": {
+                        "align": "center",
+                        "children": "템플릿 12종으로 첫 워크플로를 10분 안에 만들 수 있습니다.",
+                        "size": "lead",
+                        "tone": "inverse"
+                      }
+                    },
+                    {
+                      "component": "button",
+                      "props": {
+                        "children": "무료로 시작",
+                        "componentType": "solid",
+                        "href": "/signup",
+                        "size": "lg",
+                        "variant": "primary"
+                      }
+                    }
+                  ],
+                  "component": "section",
+                  "props": {
+                    "spacing": "lg",
+                    "surface": "inverse"
+                  }
+                }
+              ],
+              "component": "layout",
+              "props": {
+                "as": "main",
+                "componentType": "stack-vertical"
+              }
+            },
+            {
+              "component": "footer",
+              "props": {
+                "brand": "워크플로",
+                "columns": "제품:기능=/features,요금제=/pricing; 회사:소개=/about,채용=/careers; 지원:문서=/docs,문의=/contact",
+                "copyright": "© 2026 워크플로",
+                "description": "반복 업무를 규칙으로 바꾸는 팀 워크플로"
+              }
+            }
+          ],
+          "component": "layout",
+          "props": {
+            "componentType": "stack-vertical",
+            "variant": "balanced"
           }
         }
       }
@@ -5637,7 +7996,7 @@
       "id": "pricing",
       "name": "Pricing (요금제)",
       "path": "templates/pricing.template.json",
-      "hash": "7ce548d4d4ba2d9808d9d9a0a96369bb2ea7c7b50fa1244e998cfcf87a53b69d",
+      "hash": "aa1925f86a5b0790358158afde32176a7042d7304a9bef06f6ed6ef28564200a",
       "componentRefs": [
         "alert",
         "badge",
@@ -5697,7 +8056,7 @@
                     "componentType": "soft",
                     "variant": "info",
                     "title": "무료",
-                    "description": "토큰·컴포넌트 43종, 템플릿 10종"
+                    "description": "토큰·컴포넌트 47종, 템플릿 10종"
                   }
                 },
                 {
@@ -6183,61 +8542,67 @@
   ],
   "hashes": {
     "components/ui/Accordion.tsx": "0592dd7dc9cdafb1e989b4d9d80c0171708255feb5b182886f46424d48d5776f",
-    "components/ui/Alert.tsx": "a2f37a04f7119594620262a95680dd6892233b4ffed1fd2c860a415dff2dbd22",
-    "components/ui/Avatar.tsx": "d51cfa49d6a9c09f9ccf7c280c8117c3dcc495c77617e5e893a8685a62d84841",
-    "components/ui/Badge.tsx": "aa97537a8c162fdf4cf7ea7fe0c8ce4a7bb54c6b3697df8ae3f7da386e850784",
+    "components/ui/Alert.tsx": "0f931d5b3e2c183ddcf0de7892ae97587bb330ab470c9a9edf6cf854ed2c191d",
+    "components/ui/Avatar.tsx": "9e16724058f505e0043d921874eab1f24e89e617c05e03ecf47e71a3682c397b",
+    "components/ui/Badge.tsx": "bc3b1c6514af8ab36231259b9caa5d092641453001c77fed3b5f6f64c87d4c55",
     "components/ui/BottomNav.tsx": "70e4cc3f5c2c8a7f9f5729612a22baf5ac0f354091e05db8fc63bc56c5086611",
-    "components/ui/Breadcrumb.tsx": "5643c08bb822ca30ae18752c3dbecd52ba309f8ee023f2811c18c9ea99ec57c2",
-    "components/ui/Button.tsx": "dc7d56495b104648cf4bb8ea487a049a1c946bbf939a0653f5d2d612c5e8d20c",
+    "components/ui/Breadcrumb.tsx": "19b925b11b7a2ea8b145292de616bf8f63bc1e6fc5b7e1e79fdc5d8cf1bb0647",
+    "components/ui/Button.tsx": "80ff731545d9e094de953be74843996a68c8c5884016ce9cec9225da52d76233",
     "components/ui/Calendar.tsx": "e63b9a3e68be31eba29342501fc84f9fdb304971913b89d525b7a44b76422e69",
-    "components/ui/Card.tsx": "7b195b2bb1855498ab02167974c8fc481db9f20d192642d9d43d389b75473d45",
+    "components/ui/Card.tsx": "e2d05bcf95e0b7168655fda6898f4c063a300611168b9e39b14d1dbad066cab0",
     "components/ui/Chart.tsx": "254febb48f37a45d00f4403b16aff22bbaa6e18171157c058e6c51992d71a895",
     "components/ui/Checkbox.tsx": "7e27d406721d48a9c3406b4988e297c000848fa45e808a14daa5e5ac0ec811b2",
     "components/ui/Combobox.tsx": "92ceb7141123ce93844dadb3813086ee90b12bc8868287c7c334a1d56f5ea71d",
-    "components/ui/CommandPalette.tsx": "207f83fe7cb6da86e86773e84869d473f5a0790f1750633b0d750aaf4c38d400",
+    "components/ui/CommandPalette.tsx": "85cce98995a04d937ebf24d07547c372b7e578a5c60d6a5f6908a3dc6e816bb9",
     "components/ui/Container.tsx": "5112bb2323b85710aae88ff0f914ce536119826331e465f0dcf6d93f08fb9170",
     "components/ui/DatePicker.tsx": "ac924e9db6d2c2a98992d02e80bebc683380a7c4c8a059feb5c5ad21af3e1b7a",
-    "components/ui/DropdownMenu.tsx": "5e1c4e6e184079295759f945e32b77a5627807b5c6d8651f467e8c749c59a8ae",
+    "components/ui/DropdownMenu.tsx": "fe99f7350596510b2647e654b7ffec3f4425117ef1f1f3ff55536061b2fe7cfc",
+    "components/ui/Footer.tsx": "5b464aac010f6e179ab17bc24030b2a0f859e561aa118e61a6235dba3efd5664",
     "components/ui/Input.tsx": "9f001cbe1208d9013a812ce754ae3f99f789a5b657aec55230cfbe3f413a2538",
-    "components/ui/Layout.tsx": "a2dc61687712f39b14fd7216586758ff363d2233a0be0e8b0511269496fbc082",
-    "components/ui/Modal.tsx": "44f67e8e5efc972c08cd5509d85fbec1cd485ec4ad0d753a7994fc53f9978b1b",
-    "components/ui/Nav.tsx": "618c3a8b13da37990f5ee1674ad3862377417f5c1e7ab418918b0db9b6f2b2d5",
-    "components/ui/Navbar.tsx": "5c6357d22528dda0c7be80cb459d96b0eace6162d331062726822b6f02af1f46",
-    "components/ui/Offcanvas.tsx": "c0c0b15b1095cdb70d0b4911d97284b0014480986d8376b66238e5387c24852c",
+    "components/ui/Layout.tsx": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
+    "components/ui/Media.tsx": "d2c61cebe0b608bed6d6bb7e41c3f21173119a23ae4a277beaeaf6b4a87f9a59",
+    "components/ui/Modal.tsx": "6b7c0325cce5a92322f653307cb828bf085acb40d1c6c7446c06e6c932832ea6",
+    "components/ui/Nav.tsx": "5ceca6087322bec812780afaa886a54b498a9ee51f0894c4c411253cb4e834d0",
+    "components/ui/Navbar.tsx": "c1d22da13fc7cef6e8dd436b2d6685776c3247acc01e4c226d422933154151fd",
+    "components/ui/Offcanvas.tsx": "cdc60fccbb810d11fadd718f688f64ccfdc2717b1dce79d99dec635642bb3a65",
     "components/ui/Pagination.tsx": "df0774f64b02b8ccd5147f82158cf183295786d40aa1e00b2428818dfe84e1b7",
     "components/ui/Progress.tsx": "295bcb8a022a39d704d0bff4f0d21182555475d99bbaaef21a1d0d16893b3da9",
     "components/ui/Radio.tsx": "7ccaa34c47e27fe3c9ce60777973b1a3cc7d9b3ae4b239e851f23f7a6a0d03cb",
-    "components/ui/Rating.tsx": "7db6ffc6873fa6cba3c88f201698246c530872175a0936acd4ddc2c345892db8",
+    "components/ui/Rating.tsx": "2c0ef20ee31e3abd99c178b5d8c886132b3cccf32413312ba63aec444f2c9875",
     "components/ui/Select.tsx": "36e89bcb0ecd5e0c29e244b79ceb0d250107a30726de3e11e62bbe16c5b317f5",
     "components/ui/Separator.tsx": "080505b26eeb74454fed73cacbcd3782bbcb35a6dc1645093a920c9950d769e5",
-    "components/ui/Sheet.tsx": "2909cdf6daed0604d610ce2923366dc2111e71aa4014a55784584ae6d591f83e",
-    "components/ui/Sidebar.tsx": "a87d8f63804b5446f2ccac3e41d48778ed8eb16da26b6f03f686d7fa6226a1a8",
+    "components/ui/Sheet.tsx": "787bb944cf060909dffb3c0ddc08c9942169f59bb7110bb786d135536e4ec90f",
+    "components/ui/Sidebar.tsx": "acfeb9521f0fd4f23c61a610072ed54e00c07aa9b997b79bebfd1860428e4b95",
     "components/ui/Skeleton.tsx": "8e50d0355b814b120355cdb53ac081f79365702bea8b1cf2ec9f16f49d4e828b",
     "components/ui/Slider.tsx": "0dbde8f96f3d994fecde1da5c40d8f1f5de36f144618ba297ba9d3a2a432c359",
-    "components/ui/Stepper.tsx": "764c14f89a8cfa05910c255bed649726ba8fcfae444e9356d627b3bbf55c80e6",
+    "components/ui/Stepper.tsx": "248548c2f55d8d98a30616e62a92e4335a2ec36e47e7bf247aaa15bd91072412",
     "components/ui/Switch.tsx": "b0d0ddc03746a1a05a39d442e0a7105bb39f93462fb92552a8483fe652557e15",
     "components/ui/Table.tsx": "347268da66e022bbbc143639659defd39942b4977b482e14256c6264668f0794",
-    "components/ui/Tabs.tsx": "3a718b94de304ab528b7d7ecdaf2487c90332105896d7d7cb8d4edc5be740d4f",
+    "components/ui/Tabs.tsx": "a25017785d674a2abaaf35a18af148d327937fb570d8976699da093d0197ac57",
     "components/ui/Textarea.tsx": "56d1e05e403327179749b3373129522a85ef9f7e1d0037c7acb2f701d544d113",
     "components/ui/ThemeSwitcher.tsx": "e58586150692c63780660abc8776e4c98db4b57d286a1f2683c874922fa75f38",
     "components/ui/Toast.tsx": "e4210bf4aff6e3b3563b723fc5687768ca069f3317272e8adf68f74966bd6464",
-    "components/ui/ToggleGroup.tsx": "3b05b71a2119f4aac6034ea1f10f4323682f101a51d531e85a90675664c45199",
-    "components/ui/TokenSelect.tsx": "970e1a5fff5a285b13d936b4a13a0418a03a2249b9a0af0b842478a26df044e2",
+    "components/ui/ToggleGroup.tsx": "29ec2d41b1bf6bca65559fa69fd15222cff7329f8086054ffd4ccc665b4930a4",
+    "components/ui/TokenSelect.tsx": "946c75524c8d12339df6c4de52de3393106d6780f4a11baf6c2a1e35c5388e2a",
     "components/ui/Tooltip.tsx": "a3341dbb2efa6b1585437ede8b4e0b93bdb52a5e38f7ebe1109791205082ee1e",
-    "components/ui/Tree.tsx": "55b8ee28e3dd2b393b68085a6eb11f87c13b2692d2a5e0443d0e5472c4eca732",
-    "css/atom-ui.css": "89afb18bdc635a1780a71845c56f4d2e3fa46e9aad0c21e0b90af8c58bd425ca",
-    "css/tokens.css": "f88da0f96832f11f24648a4b87ca36bf434a57eb1844e875e33aab7f4e09f565",
+    "components/ui/Tree.tsx": "7389dd5469f72274a900f8d9e6bf38631ef2886cb43007dc5989c2b77907cd40",
+    "components/ui/Typography.tsx": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
+    "css/atom-ui.css": "0af8e809aed692e13dd09a698617732e4528a2dffea283b776b64d7ade0bb048",
+    "css/tokens.css": "91d73c5cb6a9c1718b9cc7624503a14bc1db0e5d67ad18f7af07a99dcd898053",
     "templates/ai-chat.template.json": "5268b957d98a1d333ffe9e5f9c743b1786d8d6c170dcc9a1097973af35b4f409",
     "templates/dashboard.template.json": "b8fa1358f1e0b121702ee09095e092110c830271501f5cef4bd462d290e106f2",
+    "templates/landing-devtool.template.json": "043efbfe37910c5f0fd5cfee2169d30fff9ce51e9badd69c171007b3b9fe27ab",
+    "templates/landing-editorial.template.json": "8342a35722f18ca6cbb91353a678f475ae4674acda0943dc77888f8bef3d7cde",
+    "templates/landing-saas.template.json": "3149187100973781e61eebb075795d5d74add118273f6e6fc94afd732f3face5",
     "templates/list-detail.template.json": "fa5ab4db93fb8ac1d6543343018055e35ad766230e89b4983c462fc530e03bb8",
     "templates/login.template.json": "a54b61153c9ca1273bc028f1684725f0b214071039df54d3ee1023ad83ea473c",
     "templates/mobile-detail-form.template.json": "21a16569269397c116866c3079e6c31476c5db18eb09b2b5b5fba73595aa072d",
     "templates/mobile-list.template.json": "640087262db49b713d3dfcba11169b0d874a13fcae21b2a06611da4e65f8c3c8",
     "templates/onboarding-wizard.template.json": "a5f06d74d205d679712c46979471df74cf4324fc9976bf01da5c7eee5864a45d",
-    "templates/pricing.template.json": "7ce548d4d4ba2d9808d9d9a0a96369bb2ea7c7b50fa1244e998cfcf87a53b69d",
+    "templates/pricing.template.json": "aa1925f86a5b0790358158afde32176a7042d7304a9bef06f6ed6ef28564200a",
     "templates/search-results.template.json": "a7799e44a1508ae92f726e5fd896068a398220b931e275d7ab945bfe515a52f3",
     "templates/settings.template.json": "89d69685e2eabf67651c223caf26a2dfa07ee1fe7c91a445cac7eb9de66c166e",
-    "tokens/tokens.json": "1dcb8eb8e4b6323e2f7cd154be4e8b8a56a0c4bb8595112ea35499b4e7f7d575"
+    "tokens/tokens.json": "55c4ec2122e213e968ba1716d98985dda88f494bc5ca60a55a875c56ccb20897"
   },
-  "contentHash": "fb1b3954fde4dd543adbbe3a4bbb5dedcd9e6de71438753345eaca0403fef62a"
+  "contentHash": "304aea65179eaf4828f37456cfe80db13a6c4a9be6ae7f62b61a17ad4be4c326"
 }

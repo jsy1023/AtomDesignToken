@@ -78,12 +78,12 @@ export function ThemeWorkbench({
               <h1 className="text-lg font-bold tracking-tight text-(--text-primary) truncate">
                 {formatLocaleText(activeTheme.name, locale)}
               </h1>
-              <Badge variant="neutral" className="font-mono uppercase text-[10px]">
+              <Badge variant="neutral" className="font-mono uppercase text-xs">
                 {activeTheme.mode}
               </Badge>
               <Badge
                 variant={isSavedDefault ? 'success' : 'warning'}
-                className="text-[10px]"
+                className="text-xs"
               >
                 {isSavedDefault
                   ? isKo
@@ -98,7 +98,7 @@ export function ThemeWorkbench({
               {activeTheme.description}
             </p>
             {!isSavedDefault && (
-              <p className="text-[11px] text-(--text-muted)">
+              <p className="text-xs text-(--text-muted)">
                 {isKo
                   ? '오른쪽 버튼으로 저장하면 실제 앱·홈페이지(css/atom-ui.css)의 배포 기본 테마로 반영됩니다.'
                   : 'Save to apply this theme as the deployed default in css/atom-ui.css and tokens/tokens.json.'}
@@ -193,7 +193,7 @@ export function ThemeWorkbench({
                 <Sliders className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{isKo ? '브랜드 포인트 컬러' : 'Brand Accent Color'}</span>
               </span>
-              <span className="text-[11px] font-mono text-(--text-muted)">
+              <span className="text-xs font-mono text-(--text-muted)">
                 {activeTheme.colors.primary}
               </span>
             </div>
@@ -227,7 +227,7 @@ export function ThemeWorkbench({
               <span className="text-xs font-bold text-(--text-primary)">
                 {isKo ? '모서리 곡률 (Radius)' : 'Corner Radius'}
               </span>
-              <span className="text-[11px] font-mono text-(--text-muted)">
+              <span className="text-xs font-mono text-(--text-muted)">
                 {activeTheme.borderRadius}
               </span>
             </div>
@@ -254,14 +254,14 @@ export function ThemeWorkbench({
         <div className="space-y-3 pb-6 border-b border-(--border-subtle)">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-(--text-primary) flex items-center gap-1.5">
+              <h2 className="text-sm font-bold text-(--text-primary) flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-(--accent-primary)" />
                 <span>
                   {isKo
                     ? '컴포넌트별 기본 Type 설정'
                     : 'Default Component Types for This Theme'}
                 </span>
-              </h3>
+              </h2>
               <p className="text-xs text-(--text-secondary) mt-0.5">
                 {isKo
                   ? '여기서 고른 Type이 이 테마의 기본 디자인으로 즉시 적용됩니다. (코드 수정 불필요)'
@@ -284,7 +284,7 @@ export function ThemeWorkbench({
                     <span className="text-xs font-semibold text-(--text-primary) truncate">
                       {formatLocaleText(comp.name, locale)}
                     </span>
-                    <span className="text-[10px] font-mono text-(--text-muted) shrink-0">
+                    <span className="text-xs font-mono text-(--text-muted) shrink-0">
                       {types.length}
                     </span>
                   </div>
@@ -313,7 +313,7 @@ export function ThemeWorkbench({
             <span className="text-xs font-bold text-(--text-primary)">
               {isKo ? '실시간 화면 미리보기' : 'Live Theme Preview'}
             </span>
-            <span className="text-[11px] font-mono text-(--text-muted)">
+            <span className="text-xs font-mono text-(--text-muted)">
               {activeTheme.colors.bgPrimary} · {activeTheme.colors.primary}
             </span>
           </div>
@@ -349,14 +349,14 @@ export function ThemeWorkbench({
                   color: onPrimaryColor(activeTheme.colors.primary),
                   borderRadius: activeTheme.borderRadius,
                 }}
-                className="px-2.5 py-1.5 text-[11px] font-semibold"
+                className="px-2.5 py-1.5 text-xs font-semibold"
               >
                 {isKo ? '대시보드' : 'Dashboard'}
               </div>
-              <div className="px-2.5 py-1 text-[11px] opacity-75">
+              <div className="px-2.5 py-1 text-xs opacity-75">
                 {isKo ? '컴포넌트' : 'Components'}
               </div>
-              <div className="px-2.5 py-1 text-[11px] opacity-75">
+              <div className="px-2.5 py-1 text-xs opacity-75">
                 {isKo ? '설정' : 'Settings'}
               </div>
             </div>
@@ -383,7 +383,7 @@ export function ThemeWorkbench({
                     color: activeTheme.colors.primary,
                     borderRadius: activeTheme.borderRadius,
                   }}
-                  className="text-[10px] font-mono font-bold px-2 py-0.5 shrink-0"
+                  className="text-xs font-mono font-bold px-2 py-0.5 shrink-0"
                 >
                   LIVE
                 </span>

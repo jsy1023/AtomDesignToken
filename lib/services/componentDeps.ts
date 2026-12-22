@@ -59,6 +59,17 @@ export const COMPONENT_MAP: Record<string, string> = {
   'toggle-group': 'ToggleGroup.tsx',
   'combobox': 'Combobox.tsx',
   'command-palette': 'CommandPalette.tsx',
+  // Heading/Text/Eyebrow share one source file; each id installs it.
+  heading: 'Typography.tsx',
+  text: 'Typography.tsx',
+  eyebrow: 'Typography.tsx',
+  media: 'Media.tsx',
+  footer: 'Footer.tsx',
+  // Section/Split share Layout.tsx with the layout shell; each id installs it.
+  section: 'Layout.tsx',
+  split: 'Layout.tsx',
+  grid: 'Layout.tsx',
+  stack: 'Layout.tsx',
 };
 
 /** Direct sibling-component dependencies, keyed by component id. */
@@ -79,9 +90,9 @@ export const SUPPORT_MODULES = ['keyboardNav.ts', 'formReset.ts', 'fieldFocus.ts
 export const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
   'realtime-chart': { file: 'RealtimeChartBlock.tsx', deps: ['card', 'button'] },
   'interactive-chat': { file: 'InteractiveChatBlock.tsx', deps: ['card', 'input', 'button'] },
-  'pricing-table': { file: 'PricingPlanBlock.tsx', deps: ['card', 'button', 'badge'] },
-  'card-list': { file: 'CardListBlock.tsx', deps: ['card', 'input', 'button', 'badge'] },
-  'interactive-slider': { file: 'SliderShowcaseBlock.tsx', deps: ['card', 'button', 'slider'] },
+  'pricing-table': { file: 'PricingPlanBlock.tsx', deps: ['card', 'button', 'badge', 'section'] },
+  'card-list': { file: 'CardListBlock.tsx', deps: ['card', 'input', 'button', 'badge', 'section'] },
+  'interactive-slider': { file: 'SliderShowcaseBlock.tsx', deps: ['card', 'button', 'slider', 'section'] },
   'metric-stats': { file: 'MetricStatsBlock.tsx', deps: ['card'] },
   'file-explorer': { file: 'FileExplorerBlock.tsx', deps: ['card', 'button', 'badge'] },
 };
@@ -89,6 +100,15 @@ export const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
 const FILE_TO_ID = new Map(
   Object.entries(COMPONENT_MAP).map(([id, file]) => [file.replace(/\.tsx$/, ''), id]),
 );
+// Export names that differ from their file: a block importing { Heading }
+// from '../ui' depends on the heading install, not on a Typography id.
+FILE_TO_ID.set('Heading', 'heading');
+FILE_TO_ID.set('Text', 'text');
+FILE_TO_ID.set('Eyebrow', 'eyebrow');
+FILE_TO_ID.set('Section', 'section');
+FILE_TO_ID.set('Split', 'split');
+FILE_TO_ID.set('Grid', 'grid');
+FILE_TO_ID.set('Stack', 'stack');
 
 /**
  * Common names people (and AI agents) type for a registered component
@@ -123,6 +143,17 @@ export function resolveAddName(input: string): ResolvedAddName | null {
   if (name === input.trim()) return { name, kind: 'exact' };
   const kebab = normalizeComponentNameInput(input);
   return { name, kind: COMPONENT_ALIASES[kebab] === name ? 'alias' : 'normalized' };
+}
+
+/**
+ * Whether `atomsystem add <id>` can install this component. Custom
+ * components registered via sync/submit live in the SSOT/manifest but
+ * not in COMPONENT_MAP, so guidance for a missing custom source file
+ * must point at restoring the file, never at an add command that
+ * fails with "Unknown item".
+ */
+export function isAddInstallableComponent(id: string): boolean {
+  return id in COMPONENT_MAP;
 }
 
 /** Sibling component ids imported by a ui component source (`./Button`). */

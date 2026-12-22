@@ -102,7 +102,7 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
         </div>
 
         {/* 2. Main Content Area */}
-        <main className="atom-u-flex-1 atom-u-p-5 atom-u-sm-p-8 atom-u-lg-p-10 atom-u-overflow-y-auto atom-u-max-w-5xl">
+        <main id="main-content" tabIndex={-1} className="atom-u-flex-1 atom-u-p-5 atom-u-sm-p-8 atom-u-lg-p-10 atom-u-overflow-y-auto atom-u-max-w-5xl">
           {/* Breadcrumb */}
           <div className="atom-u-flex atom-u-items-center atom-u-gap-1-5 atom-u-text-xs atom-u-text-text-secondary atom-u-mb-4">
             <Link href="/blocks" className="atom-u-hover-text-text-primary atom-u-transition-colors">

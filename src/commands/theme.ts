@@ -3,15 +3,22 @@ import path from 'path';
 import inquirer from 'inquirer';
 import { applyThemeById, readThemePresets, startFloatingThemeServer } from '../themeFloatingServer';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
-import { args } from './context';
+import { args, isPromptCancellation, reportPromptCancelled } from './context';
 
 export async function handleTheme(targetArg?: string) {
+  const json = args.includes('--json');
+  // In --json mode stdout carries exactly one JSON object; the human
+  // log stays on stderr (same contract as init/add/build:tokens).
+  const failJson = (error: string, extra: Record<string, unknown> = {}) => {
+    if (json) console.log(JSON.stringify({ ok: false, error, ...extra }, null, 2));
+  };
   const cwd = process.cwd();
   const tokenJsonPath = path.join(cwd, 'tokens', 'tokens.json');
   const cssPath = path.join(cwd, 'css', 'atom-ui.css');
 
   if (!fs.existsSync(tokenJsonPath)) {
     console.error(`\n❌ tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.\n`);
+    failJson(`tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.`);
     process.exitCode = 2;
     return;
   }
@@ -21,6 +28,7 @@ export async function handleTheme(targetArg?: string) {
     doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
   } catch (err: any) {
     console.error(`\n❌ Failed to parse tokens/tokens.json: ${err.message}\n`);
+    failJson(`Failed to parse tokens/tokens.json: ${err.message}`);
     process.exitCode = 2;
     return;
   }
@@ -30,12 +38,14 @@ export async function handleTheme(targetArg?: string) {
     presets = readThemePresets(doc);
   } catch (err: any) {
     console.error(`\n❌ ${err.message}\n`);
+    failJson(err.message);
     process.exitCode = 2;
     return;
   }
   const presetEntries = Object.entries(presets);
   if (presetEntries.length === 0) {
     console.error('\n❌ No theme presets found in tokens/tokens.json (theme.presets).\n');
+    failJson('No theme presets found in tokens/tokens.json (theme.presets).');
     process.exitCode = 2;
     return;
   }
@@ -43,6 +53,18 @@ export async function handleTheme(targetArg?: string) {
   const activeThemeId: string = doc?.theme?.activeThemeId || presetEntries[0][0];
 
   if (args.includes('--list')) {
+    if (args.includes('--json')) {
+      console.log(JSON.stringify({
+        activeThemeId,
+        themes: presetEntries.map(([id, preset]) => ({
+          id,
+          name: preset.name || id,
+          mode: preset.mode || 'light',
+          active: id === activeThemeId,
+        })),
+      }, null, 2));
+      return;
+    }
     console.log('\n🎨 Available AtomSystem Themes:\n');
     for (const [id, preset] of presetEntries) {
       const marker = id === activeThemeId ? '★ [Active]' : '  ';
@@ -58,21 +80,40 @@ export async function handleTheme(targetArg?: string) {
   if (directId) {
     try {
       const applied = applyThemeById(cwd, directId);
-      console.log(`\n🎨 Theme applied: ${applied.name} (${directId}, ${applied.mode})`);
-      console.log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
-      console.log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
-      if (applied.manifestRefreshed) console.log('   ✓ Resynced atom.manifest.json + AI instructions');
-      console.log('');
+      const log = json ? console.error : console.log;
+      log(`\n🎨 Theme applied: ${applied.name} (${applied.id}, ${applied.mode})`);
+      log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
+      log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
+      if (applied.manifestRefreshed) log('   ✓ Resynced atom.manifest.json + AI instructions');
+      log('');
+      if (json) {
+        console.log(JSON.stringify({
+          ok: true,
+          theme: { id: applied.id, name: applied.name, mode: applied.mode },
+          previousThemeId: activeThemeId,
+          filesWritten: [
+            path.relative(cwd, tokenJsonPath),
+            path.relative(cwd, cssPath),
+            ...(applied.manifestRefreshed ? ['atom.manifest.json'] : []),
+          ],
+          manifestRefreshed: applied.manifestRefreshed,
+        }, null, 2));
+      }
     } catch (err: any) {
       // The did-you-mean + theme list only helps when the id itself is
       // unknown; appending it to a malformed-file or compile error for an
       // id that exists sends the user chasing a typo that is not there.
-      if (presets[directId] === undefined) {
+      if (!presetEntries.some(([id]) => id.toLowerCase() === directId.toLowerCase())) {
         const near = nearestName(directId, presetEntries.map(([id]) => id));
         console.error(`\n❌ ${err.message}${near ? ` Did you mean "${near}"?` : ''}`);
         console.error(`  ↳ Available themes: ${presetEntries.map(([id]) => id).join(' | ')} (npx atomsystem theme --list)\n`);
+        failJson(err.message, {
+          ...(near ? { suggestion: near } : {}),
+          availableThemeIds: presetEntries.map(([id]) => id),
+        });
       } else {
         console.error(`\n❌ ${err.message}\n`);
+        failJson(err.message);
       }
       process.exitCode = 2;
     }
@@ -86,6 +127,18 @@ export async function handleTheme(targetArg?: string) {
     return;
   }
 
+  // --cli is the interactive picker; without a TTY (agent/CI shell) it
+  // rendered the list and died with a raw ExitPromptError stack. Refuse
+  // before prompting and name the non-interactive route, like init's
+  // isTTY guard. Nothing is written either way.
+  if (!process.stdin.isTTY) {
+    failJson('theme --cli needs an interactive terminal.');
+    console.error('\n❌ theme --cli needs an interactive terminal.');
+    console.error('  ↳ Non-interactive: npx atomsystem theme --list, then npx atomsystem theme --set=<id>\n');
+    process.exitCode = 2;
+    return;
+  }
+
   const choices = presetEntries.map(([id, preset]) => {
     const isCurrent = id === activeThemeId;
     const modeTag = preset.mode === 'dark' ? '🌙 dark' : '☀️ light';
@@ -96,24 +149,46 @@ export async function handleTheme(targetArg?: string) {
     };
   });
 
-  const answer = await inquirer.prompt<{ themeId: string }>([
-    {
-      type: 'list',
-      name: 'themeId',
-      message: '프로젝트 전체에 적용할 테마를 선택하세요 (Select a theme):',
-      default: activeThemeId,
-      choices,
-    },
-  ]);
+  let answer: { themeId: string };
+  try {
+    answer = await inquirer.prompt<{ themeId: string }>([
+      {
+        type: 'list',
+        name: 'themeId',
+        message: '프로젝트 전체에 적용할 테마를 선택하세요 (Select a theme):',
+        default: activeThemeId,
+        choices,
+      },
+    ]);
+  } catch (err) {
+    if (isPromptCancellation(err)) { reportPromptCancelled(); return; }
+    throw err;
+  }
 
   try {
     const applied = applyThemeById(cwd, answer.themeId);
-    console.log(`\n🎨 Theme applied: ${applied.name} (${answer.themeId}, ${applied.mode})`);
-    console.log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
-    console.log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
-    if (applied.manifestRefreshed) console.log('   ✓ Resynced atom.manifest.json + AI instructions');
-    console.log('');
+    const log = json ? console.error : console.log;
+    log(`\n🎨 Theme applied: ${applied.name} (${answer.themeId}, ${applied.mode})`);
+    log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
+    log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
+    if (applied.manifestRefreshed) log('   ✓ Resynced atom.manifest.json + AI instructions');
+    log('');
+    if (json) {
+      console.log(JSON.stringify({
+        ok: true,
+        theme: { id: applied.id, name: applied.name, mode: applied.mode },
+        previousThemeId: activeThemeId,
+        filesWritten: [
+          path.relative(cwd, tokenJsonPath),
+          path.relative(cwd, cssPath),
+          ...(applied.manifestRefreshed ? ['atom.manifest.json'] : []),
+        ],
+        manifestRefreshed: applied.manifestRefreshed,
+      }, null, 2));
+    }
   } catch (err: any) {
+    failJson(err.message);
     console.error(`\n❌ ${err.message}\n`);
+    process.exitCode = 2;
   }
 }

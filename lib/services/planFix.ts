@@ -88,9 +88,32 @@ export function fixCompositionPlan(
   options?: ValidateAtomManifestOptions,
 ): PlanFixResult {
   const fixes: PlanFix[] = [];
-  const components = manifest.components ?? [];
+  // The manifest is untrusted at the CLI boundary (raw JSON.parse of a
+  // project file): {"components":"x"} or {"components":[null]} used to
+  // crash here with a raw TypeError before re-validation could report
+  // invalid-manifest like `plan --check` does. Normalize to the shape
+  // the fixer reads; anything dropped is still named by the
+  // re-validation report below, never silently treated as registered.
+  const stringArray = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  const rawManifest: Record<string, unknown> = isRecord(manifest) ? manifest : {};
+  const components = (Array.isArray(rawManifest.components) ? rawManifest.components : [])
+    .filter((c): c is Record<string, unknown> => isRecord(c) && typeof c.id === 'string' && !!c.id)
+    .map((c) => ({
+      ...c,
+      id: c.id as string,
+      props: stringArray(c.props),
+      variants: stringArray(c.variants),
+      types: stringArray(c.types),
+      statuses: stringArray(c.statuses),
+      slots: stringArray(c.slots),
+      planAxes: isRecord(c.planAxes) && Array.isArray(c.planAxes.sizes)
+        ? { ...c.planAxes, sizes: stringArray(c.planAxes.sizes) }
+        : undefined,
+    })) as unknown as ManifestComponent[];
   const byId = new Map(components.map((c) => [c.id, c]));
-  const knownTokens = new Set(manifest.tokens?.ids ?? []);
+  const rawTokens = isRecord(rawManifest.tokens) ? rawManifest.tokens : {};
+  const knownTokens = new Set(stringArray(rawTokens.ids));
   const clone: unknown = JSON.parse(JSON.stringify(request ?? null));
 
   const fixToken = (raw: unknown, path: string): unknown => {

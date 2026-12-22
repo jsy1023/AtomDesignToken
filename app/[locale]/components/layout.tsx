@@ -25,7 +25,7 @@ export default function ComponentsLayout({
       <Header brandColor={brandColor} />
 
       {/* Main 3-Column Documentation Container */}
-      <main className="max-w-7xl w-full mx-auto px-6 py-8 flex-1 flex gap-8 items-start">
+      <main id="main-content" tabIndex={-1} className="max-w-7xl w-full mx-auto px-6 py-8 flex-1 flex gap-8 items-start">
         {/* 1. Left Column: Components Sidebar (Persisted across component page transitions) */}
         <DocsSidebar activeId={activeId} />
 

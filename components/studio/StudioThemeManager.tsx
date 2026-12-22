@@ -13,6 +13,7 @@ import { ThemeListPane } from './themeManager/ThemeListPane';
 import { ThemeWorkbench } from './themeManager/ThemeWorkbench';
 import {
   CORE_TYPE_COMPONENT_IDS,
+  MODE_SURFACE_PALETTE,
   QuickBrandSwatch,
   ThemeModeFilter,
 } from './themeManager/themeManagerConstants';
@@ -131,25 +132,26 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
   const handleToggleActiveMode = () => {
     if (!activeTheme) return;
     const nextDark = activeTheme.mode !== 'dark';
+    const surface = MODE_SURFACE_PALETTE[nextDark ? 'dark' : 'light'];
     handleQuickPatchActiveTheme({
       mode: nextDark ? 'dark' : 'light',
       paletteBindings: {
         ...(activeTheme.paletteBindings || {}),
-        bgPrimary: nextDark ? '--atom-palette-gray-950' : '--atom-palette-white',
-        bgSecondary: nextDark ? '--atom-palette-gray-900' : '--atom-palette-gray-50',
-        textPrimary: nextDark ? '--atom-palette-gray-50' : '--atom-palette-gray-900',
-        textSecondary: nextDark ? '--atom-palette-gray-400' : '--atom-palette-gray-700',
-        borderSubtle: nextDark ? '--atom-palette-gray-800' : '--atom-palette-gray-200',
-        borderStrong: nextDark ? '--atom-palette-gray-700' : '--atom-palette-gray-300',
+        bgPrimary: surface.bgPrimary.token,
+        bgSecondary: surface.bgSecondary.token,
+        textPrimary: surface.textPrimary.token,
+        textSecondary: surface.textSecondary.token,
+        borderSubtle: surface.borderSubtle.token,
+        borderStrong: surface.borderStrong.token,
       },
       colors: {
         ...activeTheme.colors,
-        bgPrimary: nextDark ? '#0a0a0a' : '#ffffff',
-        bgSecondary: nextDark ? '#141414' : '#f8fafc',
-        textPrimary: nextDark ? '#f4f4f5' : '#0f172a',
-        textSecondary: nextDark ? '#a1a1aa' : '#475569',
-        borderSubtle: nextDark ? '#27272a' : '#e2e8f0',
-        borderStrong: nextDark ? '#3f3f46' : '#cbd5e1',
+        bgPrimary: surface.bgPrimary.hex,
+        bgSecondary: surface.bgSecondary.hex,
+        textPrimary: surface.textPrimary.hex,
+        textSecondary: surface.textSecondary.hex,
+        borderSubtle: surface.borderSubtle.hex,
+        borderStrong: surface.borderStrong.hex,
       },
     });
   };

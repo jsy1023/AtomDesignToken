@@ -9,7 +9,8 @@ import {
 } from '../lib/services/atomManifest';
 import { aiInstructionsStatus, refreshAiInstructions } from '../lib/services/aiInstructions';
 import { runDoctorChecks, type DoctorCheck } from '../lib/services/doctor';
-import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
+import { evaluateAtomsystemMcpEntry } from '../lib/services/mcpConfigEntry';
+import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../lib/services/studioRegistryServer';
 import { mcpConfigSnippet } from './mcp/tools';
 import { applyThemeById } from './themeFloatingServer';
 
@@ -38,6 +39,7 @@ export interface StudioGatewayStatus {
   ssot: {
     tokensPath: string;
     tokensExists: boolean;
+    malformedSsotFiles: string[];
     cssPath: string;
     cssExists: boolean;
     manifestPath: string;
@@ -126,6 +128,7 @@ export function buildStudioGatewayStatus(cwd: string): StudioGatewayStatus {
     ssot: {
       tokensPath: paths.tokensRelPath,
       tokensExists: fs.existsSync(path.join(cwd, paths.tokensRelPath)),
+      malformedSsotFiles: findMalformedSsotFiles(cwd),
       cssPath: paths.cssRelPath,
       cssExists: fs.existsSync(path.join(cwd, paths.cssRelPath)),
       manifestPath: ATOM_MANIFEST_REL_PATH,
@@ -159,7 +162,9 @@ export function buildStudioGatewayStatus(cwd: string): StudioGatewayStatus {
     mcp: {
       configPath: '.mcp.json',
       configExists: fs.existsSync(mcpConfigPath),
-      hasAtomsystemServer: 'atomsystem' in mcpServers,
+      // Same verdict as doctor: a key that does not launch this
+      // project's server is not a registered server.
+      hasAtomsystemServer: evaluateAtomsystemMcpEntry(mcpServers.atomsystem, cwd).ok,
       configText: JSON.stringify(mcpConfigSnippet(), null, 2),
       command: 'npx atomsystem mcp',
     },
@@ -187,6 +192,15 @@ export function applyGatewayTheme(
   cwd: string,
   themeId: string
 ): { themeId: string; name: string; mode: string; status: StudioGatewayStatus } {
+  // Unlike applyThemeById (which only resyncs an existing manifest),
+  // the gateway always regenerates atom.manifest.json + AI guides, so
+  // a malformed SSOT must refuse here even without a manifest yet.
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length > 0) {
+    throw new Error(
+      `${malformedSsotMessage(malformedFiles)} Nothing was written; the theme was not applied and atom.manifest.json was not regenerated from defaults.`,
+    );
+  }
   const applied = applyThemeById(cwd, themeId);
   const { registry } = loadProjectRegistry(cwd);
   writeAtomManifest(cwd, registry);

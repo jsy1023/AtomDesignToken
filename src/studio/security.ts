@@ -38,18 +38,21 @@ export function applyCorsHeaders(
 
 export function readRequestBody(req: http.IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
-    let body = '';
+    const chunks: Buffer[] = [];
     let bytes = 0;
     req.on('data', (chunk: Buffer | string) => {
-      bytes += typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length;
+      const buffer = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+      bytes += buffer.length;
       if (bytes > MAX_BODY_BYTES) {
         req.destroy();
         reject(new Error('Payload too large'));
         return;
       }
-      body += chunk;
+      chunks.push(buffer);
     });
-    req.on('end', () => resolve(body));
+    // Decode once at the end: per-chunk string concatenation corrupts
+    // multibyte characters split across chunk boundaries.
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
     req.on('error', reject);
   });
 }

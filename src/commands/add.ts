@@ -3,7 +3,8 @@ import path from 'path';
 import { ensureUiBarrelExport } from '../../lib/services/componentScaffold';
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, resolveAddName, supportModuleImports } from '../../lib/services/componentDeps';
-import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, refreshManifest, suggestSimilar } from './context';
+import { missingExternalPackages } from '../../lib/services/externalPackages';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, failOnRegistryErrors, refuseMalformedSsot, refreshManifest, suggestSimilar } from './context';
 
 export function installUiComponent(
   cwd: string,
@@ -21,6 +22,14 @@ export function installUiComponent(
   for (const dep of COMPONENT_DEPS[compKey] || []) {
     installUiComponent(cwd, dep, visited, force);
   }
+
+  // Several ids share one file (heading/text/eyebrow -> Typography.tsx,
+  // section/grid/split -> Layout.tsx). Within one run the shared file is
+  // installed once; later ids must not re-report the copy this run just
+  // wrote as the user's pre-existing file.
+  const fileMarker = `file:${fileName}`;
+  if (visited.has(fileMarker)) return 'kept';
+  visited.add(fileMarker);
 
   const src = path.join(PKG_ROOT, 'components', 'ui', fileName);
   const uiDir = path.join(cwd, 'components', 'ui');
@@ -43,6 +52,7 @@ export function installUiComponent(
   // adding another one that depends on it) must not silently discard
   // those edits; only --force overwrites.
   const keptExisting = !force && fs.existsSync(dest);
+  if (keptExisting) visited.add(`kept:${fileName}`);
   if (keptExisting) {
     console.log(`  ↷ Component (${fileName}) -> ${path.relative(cwd, dest)} (already exists, kept your file; use --force to overwrite)`);
   } else {
@@ -74,58 +84,13 @@ export function usesTailwindUtilities(src: string): boolean {
   return /className=(?:"[^"]*(?<![\w-])(?:flex|grid|px-|py-|bg-|text-(?:xs|sm|base|lg)|items-|justify-|gap-|absolute|relative|fixed)\b[^"]*"|\{`[^`]*(?<![\w-])(?:flex|grid|px-|py-|bg-|items-|justify-|gap-)\b[^`]*`\})/.test(src);
 }
 
-/** Bare package specifiers a copied source file imports (e.g. lucide-react,
- * next-intl). Relative imports and react/react-dom (the host framework) are
- * not the user's to install separately. Repo-internal `../../lib/...`
- * imports (ThemeSwitcher) are rewritten to the public 'atomsystem' package
- * when copied into a user project, so they count as an atomsystem
- * dependency: `npx atomsystem add theme-switcher` does not install the
- * package, and without this the first build fails with "Cannot find module
- * 'atomsystem'" and no hint from `add`. */
-export function externalPackageImports(src: string): string[] {
-  const pkgs = new Set<string>();
-  for (const match of src.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)) {
-    const spec = match[1];
-    if (/^\.\.\/\.\.\/lib\//.test(spec)) {
-      pkgs.add('atomsystem');
-      continue;
-    }
-    if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('node:')) continue;
-    const parts = spec.split('/');
-    const pkg = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
-    if (pkg === 'react' || pkg === 'react-dom') continue;
-    pkgs.add(pkg);
-  }
-  return [...pkgs].sort();
-}
-
-/** External packages imported by the given sources but not declared in the
- * project package.json. Copied components/blocks keep their imports, so an
- * undeclared package only surfaces as a build-time "Cannot find module"
- * long after `add` reported success. */
-export function missingExternalPackages(cwd: string, sources: string[]): string[] {
-  let declared = new Set<string>();
-  try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf-8'));
-    declared = new Set([
-      ...Object.keys(pkg.dependencies ?? {}),
-      ...Object.keys(pkg.devDependencies ?? {}),
-    ]);
-    // Inside the atomsystem repo itself the lib imports are not rewritten
-    // and the package is not a dependency of itself.
-    if (pkg.name === 'atomsystem') declared.add('atomsystem');
-  } catch { /* no package.json: everything imported is missing */ }
-  return [...new Set(sources.flatMap(externalPackageImports))]
-    .filter((pkg) => !declared.has(pkg))
-    .sort();
-}
-
-export function warnMissingExternalPackages(cwd: string, sources: string[]) {
+export function warnMissingExternalPackages(cwd: string, sources: string[]): string[] {
   const missing = missingExternalPackages(cwd, sources);
   if (missing.length > 0) {
     console.log(`  ⚠ 설치되지 않은 패키지를 import합니다: ${missing.join(', ')}`);
     console.log(`     빌드 전에 설치하세요: npm install ${missing.join(' ')}`);
   }
+  return missing;
 }
 
 /** Packaged sources for a component plus its transitive sibling deps. */
@@ -182,12 +147,66 @@ function refuseBlockedAdd(cwd: string, normalized: string, dests: string[]): boo
   return true;
 }
 
-export function handleAdd(name?: string, force = false) {
+/** Machine-readable outcome of one `add` item (`add --json`). */
+export interface AddItemResult {
+  requested: string;
+  name: string;
+  kind?: 'component' | 'block';
+  status: 'installed' | 'kept' | 'error';
+  file?: string;
+  suggestion?: string;
+  error?: string;
+  missingPackages?: string[];
+  warnings?: string[];
+  templateErrors?: string[];
+  specErrors?: Array<{ file: string; errors: string[] }>;
+}
+
+/** Install every named item once. The same item named twice in one
+ * invocation — including under another spelling or alias (`add dialog
+ * modal`, `add Button button.tsx`) — is one request; re-processing it
+ * would report the file this run just wrote as the user's pre-existing
+ * file ("already installed, kept") and regenerate the manifest again. */
+export function handleAddMany(names: string[], force = false, json = false) {
+  const items: AddItemResult[] = [];
+  let error: string | undefined;
+  // In --json mode stdout carries exactly one JSON object; the human
+  // install log (per-file ✓/↷ lines, manifest refresh, catalog on
+  // error) moves to stderr instead of being dropped.
+  const log = console.log;
+  if (json) console.log = (...args: unknown[]) => console.error(...args);
+  try {
+    if (names.length === 0) {
+      error = handleAdd(undefined, force).error;
+    } else {
+      const seen = new Set<string>();
+      // One visited set for the whole invocation: a dependency or shared
+      // file installed for an earlier name (modal -> Button.tsx,
+      // heading -> Typography.tsx for text) is this run's own copy, not a
+      // pre-existing user file to report as kept.
+      const visited = new Set<string>();
+      for (const name of names) {
+        const key = resolveAddName(name)?.name ?? name.toLowerCase().trim();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        items.push(handleAdd(name, force, visited));
+      }
+    }
+  } finally {
+    console.log = log;
+  }
+  if (json) {
+    const ok = !process.exitCode && items.every((item) => item.status !== 'error');
+    console.log(JSON.stringify({ ok, items, ...(error ? { error } : {}) }, null, 2));
+  }
+}
+
+export function handleAdd(name?: string, force = false, visited = new Set<string>()): AddItemResult {
   if (!name) {
     console.error('\n❌ Please specify an item to add. Example: npx atomsystem add button\n');
     process.exitCode = 2;
     handleList();
-    return;
+    return { requested: '', name: '', status: 'error', error: 'Please specify an item to add. Example: npx atomsystem add button' };
   }
 
   const cwd = process.cwd();
@@ -202,25 +221,49 @@ export function handleAdd(name?: string, force = false) {
     console.log(`  ℹ "${name.trim()}" resolved to registered name "${normalized}".`);
   }
 
+  // Installing regenerates the manifest from the SSOT; a malformed
+  // SSOT falls back to baseline defaults and would drop custom tokens.
+  if ((COMPONENT_MAP[normalized] || BLOCK_MAP[normalized]) &&
+      refuseMalformedSsot(cwd, `Nothing was installed; "${normalized}" was not added and atom.manifest.json was not regenerated from defaults.`)) {
+    return { requested: name, name: normalized, status: 'error', error: 'malformed SSOT; nothing was installed' };
+  }
+
   // 1. Check if it's a component
   if (COMPONENT_MAP[normalized]) {
-    if (refuseBlockedAdd(cwd, normalized, [...componentDestinations([normalized]), ...REFRESH_MANIFEST_DESTINATIONS])) return;
-    const fileName = COMPONENT_MAP[normalized];
-    const installResult = installUiComponent(cwd, normalized, new Set(), force);
-    if (installResult) {
-      if (readAtomManifest(cwd)?.styling?.tailwind === false) {
-        const src = fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', fileName), 'utf-8');
-        console.log(usesTailwindUtilities(src)
-          ? `  ⚠ No-Tailwind mode: ${normalized} still uses Tailwind utilities; layout may need Tailwind or manual CSS.`
-          : `  ℹ No-Tailwind mode: ${normalized} renders with atom CSS only.`);
-      }
-      warnMissingExternalPackages(cwd, componentSources([normalized]));
-      refreshManifest(cwd);
-      console.log(installResult === 'kept'
-        ? `\nℹ ${normalized} is already installed — your components/ui/${fileName} was kept. Re-run with --force to overwrite it with the packaged version.\n`
-        : `\n✅ Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)\n`);
+    if (refuseBlockedAdd(cwd, normalized, [...componentDestinations([normalized]), ...REFRESH_MANIFEST_DESTINATIONS])) {
+      return { requested: name, name: normalized, kind: 'component', status: 'error', error: 'blocked destination; nothing was written' };
     }
-    return;
+    const fileName = COMPONENT_MAP[normalized];
+    const installedThisRun = visited.has(`file:${fileName}`) && !visited.has(`kept:${fileName}`);
+    const installResult = installUiComponent(cwd, normalized, visited, force);
+    if (!installResult) {
+      return { requested: name, name: normalized, kind: 'component', status: 'error', error: 'source component file not found' };
+    }
+    const warnings: string[] = [];
+    if (readAtomManifest(cwd)?.styling?.tailwind === false) {
+      const src = fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', fileName), 'utf-8');
+      const usesUtilities = usesTailwindUtilities(src);
+      const note = usesUtilities
+        ? `No-Tailwind mode: ${normalized} still uses Tailwind utilities; layout may need Tailwind or manual CSS.`
+        : `No-Tailwind mode: ${normalized} renders with atom CSS only.`;
+      warnings.push(note);
+      console.log(`  ${usesUtilities ? '⚠' : 'ℹ'} ${note}`);
+    }
+    const missingPackages = warnMissingExternalPackages(cwd, componentSources([normalized]));
+    const refreshed = refreshManifest(cwd);
+    failOnRegistryErrors(refreshed);
+    const kept = installResult === 'kept' && !installedThisRun;
+    console.log(kept
+      ? `\nℹ ${normalized} is already installed — your components/ui/${fileName} was kept. Re-run with --force to overwrite it with the packaged version.\n`
+      : `\n✅ Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)\n`);
+    return {
+      requested: name, name: normalized, kind: 'component',
+      status: kept ? 'kept' : 'installed', file: `components/ui/${fileName}`,
+      ...(missingPackages.length ? { missingPackages } : {}),
+      ...(warnings.length ? { warnings } : {}),
+      ...(refreshed.templateErrors.length ? { templateErrors: refreshed.templateErrors } : {}),
+      ...(refreshed.specErrors.length ? { specErrors: refreshed.specErrors } : {}),
+    };
   }
 
   // 2. Check if it's a block
@@ -230,18 +273,21 @@ export function handleAdd(name?: string, force = false) {
       ...componentDestinations(deps),
       path.join('components', 'blocks', file),
       ...REFRESH_MANIFEST_DESTINATIONS,
-    ])) return;
+    ])) {
+      return { requested: name, name: normalized, kind: 'block', status: 'error', error: 'blocked destination; nothing was written' };
+    }
     console.log(`\n📦 Adding block "${normalized}" and its dependent components...\n`);
 
     // Copy dependencies first (Component-First rule)
     deps.forEach((dep) => {
-      installUiComponent(cwd, dep, new Set(), force);
+      installUiComponent(cwd, dep, visited, force);
     });
 
     // Copy block file
     const srcBlock = path.join(PKG_ROOT, 'components', 'blocks', file);
     const destBlock = path.join(cwd, 'components', 'blocks', file);
     if (fs.existsSync(srcBlock)) {
+      const warnings: string[] = [];
       const copied = copyFileSafe(srcBlock, destBlock, `Block (${file})`, { keepExisting: !force });
       if (readAtomManifest(cwd)?.styling?.tailwind === false) {
         // Packaged blocks are atom CSS only today; keep scanning the
@@ -256,32 +302,65 @@ export function handleAdd(name?: string, force = false) {
             );
           }).map((dep) => COMPONENT_MAP[dep]),
         ];
-        console.log(tailwindFiles.length > 0
-          ? `  ⚠ No-Tailwind mode: ${normalized} still uses Tailwind utilities (${tailwindFiles.join(', ')}); layout may need Tailwind or manual CSS.`
-          : `  ℹ No-Tailwind mode: ${normalized} renders with atom CSS only.`);
+        const note = tailwindFiles.length > 0
+          ? `No-Tailwind mode: ${normalized} still uses Tailwind utilities (${tailwindFiles.join(', ')}); layout may need Tailwind or manual CSS.`
+          : `No-Tailwind mode: ${normalized} renders with atom CSS only.`;
+        warnings.push(note);
+        console.log(`  ${tailwindFiles.length > 0 ? '⚠' : 'ℹ'} ${note}`);
       }
-      warnMissingExternalPackages(cwd, [
+      const missingPackages = warnMissingExternalPackages(cwd, [
         fs.readFileSync(srcBlock, 'utf-8'),
         ...componentSources(deps),
       ]);
-      refreshManifest(cwd);
+      const refreshed = refreshManifest(cwd);
+      failOnRegistryErrors(refreshed);
       console.log(copied
         ? `\n✅ Block "${normalized}" successfully added to components/blocks/${file}\n`
         : `\nℹ Block "${normalized}" is already installed — your components/blocks/${file} was kept. Re-run with --force to overwrite it with the packaged version.\n`);
-    } else {
-      console.error(`\n❌ Source block file not found: ${srcBlock}\n`);
+      return {
+        requested: name, name: normalized, kind: 'block',
+        status: copied ? 'installed' : 'kept', file: `components/blocks/${file}`,
+        ...(missingPackages.length ? { missingPackages } : {}),
+        ...(warnings.length ? { warnings } : {}),
+        ...(refreshed.templateErrors.length ? { templateErrors: refreshed.templateErrors } : {}),
+        ...(refreshed.specErrors.length ? { specErrors: refreshed.specErrors } : {}),
+      };
     }
-    return;
+    console.error(`\n❌ Source block file not found: ${srcBlock}\n`);
+    return { requested: name, name: normalized, kind: 'block', status: 'error', error: 'source block file not found' };
   }
 
   const suggestion = suggestSimilar(normalized, [...Object.keys(COMPONENT_MAP), ...Object.keys(BLOCK_MAP)]);
   console.error(`\n❌ Unknown item: "${name}".${suggestion ? ` Did you mean "${suggestion}"? Try: npx atomsystem add ${suggestion}` : ''}`);
   process.exitCode = 2;
   handleList();
+  return {
+    requested: name, name: normalized, status: 'error',
+    error: `Unknown item: "${name}"`,
+    ...(suggestion ? { suggestion } : {}),
+  };
 }
 
-export function handleList() {
+const BLOCK_DESCRIPTIONS: Record<string, string> = {
+  'realtime-chart': 'Live streaming candlestick/line chart',
+  'interactive-chat': 'AI chatbot feed with suggestions',
+  'pricing-table': 'Monthly/annual tier pricing table',
+  'card-list': 'Responsive grid & list filter',
+  'interactive-slider': 'Cost simulation calculator & carousel',
+  'metric-stats': '4 KPI executive metric cards',
+  'file-explorer': 'Hierarchical directory tree explorer',
+};
+
+export function handleList(json = false) {
   const compKeys = Object.keys(COMPONENT_MAP).sort();
+  const blocks = Object.keys(BLOCK_MAP).map((id) => ({
+    id,
+    description: BLOCK_DESCRIPTIONS[id] ?? '',
+  }));
+  if (json) {
+    console.log(JSON.stringify({ components: compKeys, blocks }, null, 2));
+    return;
+  }
   const compLines: string[] = [];
   for (let i = 0; i < compKeys.length; i += 4) {
     compLines.push('  ' + compKeys.slice(i, i + 4).map((k) => k.padEnd(18)).join(''));
@@ -291,14 +370,8 @@ export function handleList() {
 Available UI Components (${compKeys.length}):
 ${compLines.join('\n')}
 
-Available Design Blocks (${Object.keys(BLOCK_MAP).length}):
-  - realtime-chart      (Live streaming candlestick/line chart)
-  - interactive-chat    (AI chatbot feed with suggestions)
-  - pricing-table       (Monthly/annual tier pricing table)
-  - card-list           (Responsive grid & list filter)
-  - interactive-slider  (Cost simulation calculator & carousel)
-  - metric-stats        (4 KPI executive metric cards)
-  - file-explorer       (Hierarchical directory tree explorer)
+Available Design Blocks (${blocks.length}):
+${blocks.map((b) => `  - ${b.id.padEnd(20)}(${b.description})`).join('\n')}
 
 Install any item:
   npx atomsystem add <item-name>

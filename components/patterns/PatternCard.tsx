@@ -17,11 +17,11 @@ export function PatternCard({ pattern, onSelect }: PatternCardProps) {
   return (
     <div
       onClick={() => onSelect(pattern.id)}
-      className="group cursor-pointer rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80  hover:border-(--accent-primary)/80 dark:hover:border-(--accent-primary)/80 p-4 transition-all duration-300-blue-500/5 hover:-translate-y-1 flex flex-col justify-between"
+      className="group cursor-pointer rounded-2xl bg-(--bg-primary) border border-(--border-subtle)/80 hover:border-(--accent-primary)/80 dark:hover:border-(--accent-primary)/80 p-4 transition-colors duration-300 flex flex-col justify-between"
     >
       <div>
         {/* 1. Wireframe Graphic Section */}
-        <div className="mb-4 overflow-hidden rounded-xl bg-(--bg-secondary)/60 /60 p-1 group-hover:ring-2 group-hover:ring-blue-500/20 transition-all">
+        <div className="mb-4 overflow-hidden rounded-xl bg-(--bg-secondary)/60 p-1 group-hover:ring-2 group-hover:ring-(--accent-primary)/20 transition-all">
           <WireframeGraphic wireframeType={pattern.wireframeType} platform={pattern.platform} />
         </div>
 
@@ -30,15 +30,15 @@ export function PatternCard({ pattern, onSelect }: PatternCardProps) {
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
               isWeb
-                ? 'bg-(--accent-primary)/10  text-(--accent-primary) dark:text-(--accent-primary) border-(--accent-primary)/20/80 dark:border-blue-800'
-                : 'bg-emerald-50 dark:bg-emerald-950/60 text-(--atom-color-success) dark:text-(--atom-color-success) border-emerald-200/80 dark:border-emerald-800'
+                ? 'bg-(--accent-primary)/10 text-(--accent-primary) border-(--accent-primary)/30'
+                : 'bg-(--atom-color-success-subtle) text-(--atom-color-success) border-(--atom-color-success)/30'
             }`}
           >
             {isWeb ? <Monitor className="w-3.5 h-3.5" /> : <Smartphone className="w-3.5 h-3.5" />}
             <span>{isWeb ? 'WEB' : '모바일'}</span>
           </span>
 
-          <span className="text-[11px] font-semibold text-(--text-secondary) dark:text-(--text-muted)">
+          <span className="text-xs font-semibold text-(--text-secondary) dark:text-(--text-muted)">
             {pattern.categoryName}
           </span>
         </div>
@@ -55,9 +55,9 @@ export function PatternCard({ pattern, onSelect }: PatternCardProps) {
       </div>
 
       {/* 5. Footer: Recommended Components & Action CTA */}
-      <div className="pt-3 border-t border-neutral-100 /80 flex items-center justify-between mt-auto">
+      <div className="pt-3 border-t border-(--border-subtle) flex items-center justify-between mt-auto">
         <div className="flex items-center gap-1 overflow-hidden">
-          <span className="text-[10px] font-medium text-(--text-muted) dark:text-(--text-secondary) mr-1 flex items-center gap-0.5">
+          <span className="text-xs font-medium text-(--text-muted) dark:text-(--text-secondary) mr-1 flex items-center gap-0.5">
             <Layers className="w-3 h-3" />
             권장:
           </span>
@@ -65,13 +65,13 @@ export function PatternCard({ pattern, onSelect }: PatternCardProps) {
             {pattern.recommendedComponentIds.slice(0, 3).map((comp) => (
               <span
                 key={comp}
-                className="text-[10px] px-1.5 py-0.5 rounded bg-(--bg-secondary)  text-(--text-secondary)  font-mono"
+                className="text-xs px-1.5 py-0.5 rounded bg-(--bg-secondary)  text-(--text-secondary)  font-mono"
               >
                 {comp}
               </span>
             ))}
             {pattern.recommendedComponentIds.length > 3 && (
-              <span className="text-[10px] text-(--text-muted)">+{pattern.recommendedComponentIds.length - 3}</span>
+              <span className="text-xs text-(--text-muted)">+{pattern.recommendedComponentIds.length - 3}</span>
             )}
           </div>
         </div>

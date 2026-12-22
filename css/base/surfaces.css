@@ -417,7 +417,8 @@ a.atom-badge[aria-disabled="true"] {
   outline: 2px solid var(--atom-color-primary);
   outline-offset: -2px;
 }
-.atom-accordion-trigger:disabled {
+.atom-accordion-trigger:disabled,
+.atom-accordion-trigger[aria-disabled="true"] {
   color: var(--atom-text-tertiary, var(--atom-text-secondary));
   cursor: not-allowed;
 }
@@ -924,6 +925,9 @@ a.atom-tree-link:focus-visible { outline: 2px solid var(--atom-color-primary); o
   height: auto;
   display: block;
 }
+/* Static markup carries disabled as aria-disabled (figure has no
+   disabled attribute); mirror the React opacity/pointer-events. */
+.atom-chart[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 /* Registered variants: consume the scoped token vars (stroke/fill/grid
    colors ride the SVG through the component; frame vars apply here). */
 .atom-chart.atom-chart--primary { border-radius: var(--atom-chart-primary-borderRadius, var(--atom-radius-md)); padding: var(--atom-chart-primary-padding, var(--atom-space-2)); --atom-chart-variant-stroke: var(--atom-chart-primary-strokeColor, var(--atom-color-primary)); --atom-chart-variant-fill: var(--atom-chart-primary-fillColor, var(--atom-color-primary)); --atom-chart-variant-grid: var(--atom-chart-primary-gridColor, var(--atom-border-subtle)); }
@@ -985,8 +989,21 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
   .atom-tabs-trigger:disabled:hover { color: var(--atom-text-muted); }
 }
 .atom-tabs-content { padding: var(--atom-space-4); border-radius: var(--atom-radius-md); background: var(--atom-bg-primary); border: 1px solid var(--atom-border-subtle); font-size: var(--atom-typography-sm); line-height: 1.625; }
-.atom-bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; width: 100%; }
-.atom-bottom-nav-item { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; }
+/* BottomNav bar/item paint: React BottomNav sets these as inline
+   styles, so static HTML/Vue markup needs the same rules in shipped
+   CSS. The variant classes in tokens.css only define scoped vars
+   nothing consumes; alias them to generic names here (fallbacks
+   mirror the React variant token map). */
+.atom-bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; width: 100%; max-width: var(--atom-container-md, 430px); gap: var(--atom-space-2); padding: var(--atom-space-3); padding-bottom: calc(var(--atom-space-3) + env(safe-area-inset-bottom)); background: var(--atom-bg-primary); border-top: 1px solid var(--atom-border-subtle); box-sizing: border-box; z-index: 40; }
+.atom-bottom-nav--default { --atom-bottom-nav-textColor: var(--atom-bottom-nav-default-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-default-activeBackground, var(--atom-border-subtle)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-default-activeText, var(--atom-text-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-default-borderRadius, var(--atom-radius-sm)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-default-paddingX, var(--atom-space-3)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-default-paddingY, var(--atom-space-1)); }
+.atom-bottom-nav--pills { --atom-bottom-nav-textColor: var(--atom-bottom-nav-pills-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-pills-activeBackground, var(--atom-color-primary)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-pills-activeText, var(--atom-bg-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-pills-borderRadius, var(--atom-radius-full)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-pills-paddingX, var(--atom-space-3)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-pills-paddingY, var(--atom-space-1)); }
+.atom-bottom-nav--segmented { --atom-bottom-nav-textColor: var(--atom-bottom-nav-segmented-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-segmented-activeBackground, var(--atom-color-primary)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-segmented-activeText, var(--atom-bg-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-segmented-borderRadius, var(--atom-radius-sm)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-segmented-paddingX, var(--atom-space-3)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-segmented-paddingY, var(--atom-space-1)); }
+.atom-bottom-nav--tabs { --atom-bottom-nav-textColor: var(--atom-bottom-nav-tabs-textColor, var(--atom-text-secondary)); --atom-bottom-nav-activeBackground: var(--atom-bottom-nav-tabs-activeBackground, var(--atom-bg-primary)); --atom-bottom-nav-activeText: var(--atom-bottom-nav-tabs-activeText, var(--atom-color-primary)); --atom-bottom-nav-borderRadius: var(--atom-bottom-nav-tabs-borderRadius, var(--atom-radius-none)); --atom-bottom-nav-paddingX: var(--atom-bottom-nav-tabs-paddingX, var(--atom-space-4)); --atom-bottom-nav-paddingY: var(--atom-bottom-nav-tabs-paddingY, var(--atom-space-2)); }
+.atom-bottom-nav-item { display: flex; flex: 1; min-width: 0; min-height: 44px; flex-direction: column; align-items: center; justify-content: center; gap: var(--atom-space-1); color: var(--atom-bottom-nav-textColor, var(--atom-text-secondary)); background: transparent; border: none; border-radius: var(--atom-bottom-nav-borderRadius, var(--atom-radius-sm)); padding: var(--atom-bottom-nav-paddingY, var(--atom-space-1)) var(--atom-bottom-nav-paddingX, var(--atom-space-3)); font-size: var(--atom-typography-sm); font-weight: var(--atom-font-weight-regular); text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.atom-bottom-nav-item[aria-current="page"] { color: var(--atom-bottom-nav-activeText, var(--atom-text-primary)); background: var(--atom-bottom-nav-activeBackground, var(--atom-border-subtle)); font-weight: var(--atom-font-weight-semibold); }
+.atom-bottom-nav--tabs .atom-bottom-nav-item { border-bottom: 2px solid transparent; }
+.atom-bottom-nav--tabs .atom-bottom-nav-item[aria-current="page"] { border-bottom-color: var(--atom-bottom-nav-activeText, var(--atom-color-primary)); }
+.atom-bottom-nav-item[aria-disabled="true"] { opacity: 0.48; cursor: not-allowed; }
 .atom-bottom-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .atom-bottom-nav-label-row { display: inline-flex; align-items: center; gap: var(--atom-space-1); max-width: 100%; min-width: 0; }
 .atom-bottom-nav-badge { flex-shrink: 0; min-width: var(--atom-space-4); padding: 0 var(--atom-space-1); border-radius: var(--atom-radius-full); background: var(--atom-color-danger); color: var(--atom-text-inverse); font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); line-height: 1.5; text-align: center; }
@@ -1026,15 +1043,28 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-icon-4 { width: 1rem; height: 1rem; flex-shrink: 0; }
 .atom-icon-3-5 { width: 0.875rem; height: 0.875rem; }
 .atom-alert-layout { width: 100%; border-radius: var(--atom-radius-md); border: 1px solid var(--atom-border-subtle); padding: var(--atom-space-4); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--atom-space-3); transition: all var(--atom-duration-fast); }
+/* Alert tone/type paint: React Alert sets these as inline styles, so
+   static HTML/Vue markup needs the same rules in shipped CSS. The tone
+   classes in tokens.css only define scoped vars nothing consumes. */
+.atom-alert--info { --atom-alert-tone: var(--atom-color-info); }
+.atom-alert--success { --atom-alert-tone: var(--atom-color-success); }
+.atom-alert--warning { --atom-alert-tone: var(--atom-color-warning); }
+.atom-alert--destructive { --atom-alert-tone: var(--atom-color-danger); }
+.atom-alert--neutral { --atom-alert-tone: var(--atom-text-primary); }
+.atom-alert--type-soft { background-color: color-mix(in srgb, var(--atom-alert-tone, var(--atom-color-info)) 10%, var(--atom-bg-primary)); border-color: color-mix(in srgb, var(--atom-alert-tone, var(--atom-color-info)) 28%, transparent); color: var(--atom-text-primary); }
+.atom-alert--type-outlined { background-color: var(--atom-bg-primary); border-color: var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-primary); }
+.atom-alert--type-solid { background-color: var(--atom-alert-tone, var(--atom-color-info)); border-color: var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-on-primary); }
+.atom-alert--neutral.atom-alert--type-solid { color: var(--atom-bg-primary); }
+.atom-alert--type-accent-border { background-color: var(--atom-bg-secondary); border-color: var(--atom-border-subtle); border-inline-start: var(--atom-space-1) solid var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-primary); }
 .atom-alert-main { display: flex; align-items: flex-start; gap: var(--atom-space-2-5); min-width: 0; flex: 1; }
 .atom-alert-icon { margin-top: 0.125rem; flex-shrink: 0; }
 .atom-alert-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--atom-space-1); }
 .atom-alert-title { font-weight: var(--atom-font-weight-bold); font-size: var(--atom-typography-sm); line-height: 1.375; color: inherit; }
 .atom-alert-body { font-size: var(--atom-typography-xs); line-height: 1.625; opacity: 0.9; color: inherit; }
 .atom-alert-action { padding-top: var(--atom-space-1-5); }
-.atom-alert-close { height: 1.5rem; width: 1.5rem; padding: 0; flex-shrink: 0; color: inherit; opacity: 0.7; }
+.atom-alert-close, .atom-toast-close, .atom-sheet-close, .atom-offcanvas-close { height: 1.5rem; width: 1.5rem; padding: 0; flex-shrink: 0; color: inherit; opacity: 0.7; }
 @media (hover: hover) and (pointer: fine) {
-  .atom-alert-close:hover { opacity: 1; }
+  .atom-alert-close:hover, .atom-toast-close:hover, .atom-sheet-close:hover, .atom-offcanvas-close:hover { opacity: 1; }
 }
 .atom-layout { min-height: 100vh; min-height: 100dvh; background: var(--atom-bg-primary); color: var(--atom-text-primary); display: flex; flex-direction: column; font-family: var(--atom-font-sans); transition: background-color var(--atom-duration-fast), color var(--atom-duration-fast); }
 /* Registered variants: consume the scoped density token vars so
@@ -1074,7 +1104,14 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-section-sm { padding-top: var(--atom-space-4); padding-bottom: var(--atom-space-4); }
 .atom-section-md { padding-top: var(--atom-space-8); padding-bottom: var(--atom-space-8); }
 .atom-section-lg { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); }
-@media (min-width: var(--atom-breakpoint-sm)) { .atom-section-sm { padding-top: var(--atom-space-6); padding-bottom: var(--atom-space-6); } .atom-section-md { padding-top: var(--atom-space-12); padding-bottom: var(--atom-space-12); } .atom-section-lg { padding-top: var(--atom-space-16); padding-bottom: var(--atom-space-16); } }
+@media (min-width: var(--atom-breakpoint-sm)) { .atom-section-sm { padding-top: var(--atom-space-section-sm); padding-bottom: var(--atom-space-section-sm); } .atom-section-md { padding-top: var(--atom-space-section-md); padding-bottom: var(--atom-space-section-md); } .atom-section-lg { padding-top: var(--atom-space-section-lg); padding-bottom: var(--atom-space-section-lg); } }
+.atom-section-surface-primary { background: var(--atom-bg-primary); color: var(--atom-text-primary); }
+.atom-section-surface-secondary { background: var(--atom-bg-secondary); color: var(--atom-text-primary); }
+.atom-section-surface-subtle { background: var(--atom-bg-muted); color: var(--atom-text-primary); }
+.atom-section-surface-inverse { background: var(--atom-text-primary); color: var(--atom-text-inverse); }
+.atom-section-bordered { border-top: 1px solid var(--atom-border-subtle); border-bottom: 1px solid var(--atom-border-subtle); }
+.atom-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: var(--atom-breakpoint-md)) { .atom-split-50-50 { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr); } .atom-split-40-60 { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); } .atom-split-60-40 { grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); } .atom-split-45-55 { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); } }
 .atom-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: calc(var(--atom-space-4) + env(safe-area-inset-top)) calc(var(--atom-space-4) + env(safe-area-inset-right)) calc(var(--atom-space-4) + env(safe-area-inset-bottom)) calc(var(--atom-space-4) + env(safe-area-inset-left)); background: var(--atom-overlay-backdrop, rgb(0 0 0 / 0.5)); }
 .atom-modal-panel { width: 100%; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; padding: var(--atom-space-6); background: var(--atom-bg-surface); border: 1px solid var(--atom-border-subtle); border-radius: var(--atom-radius-lg); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); position: relative; animation: atom-modal-in var(--atom-duration-fast) var(--atom-ease-enter); }
 @keyframes atom-modal-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
@@ -1719,7 +1756,10 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 .atom-pagination-btn:focus-visible,
 .atom-bottom-nav-item:focus-visible,
 .atom-alert-close:focus-visible,
+.atom-toast-close:focus-visible,
 .atom-modal-close:focus-visible,
+.atom-sheet-close:focus-visible,
+.atom-offcanvas-close:focus-visible,
 .atom-dropdown-trigger:focus-visible,
 .atom-dropdown-item:focus-visible,
 .atom-select-option:focus-visible,
@@ -1743,7 +1783,10 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 .atom-pagination-btn:active:not(:disabled):not([aria-disabled="true"]),
 .atom-bottom-nav-item:active:not(:disabled):not([aria-disabled="true"]),
 .atom-alert-close:active:not(:disabled):not([aria-disabled="true"]),
+.atom-toast-close:active:not(:disabled):not([aria-disabled="true"]),
 .atom-modal-close:active:not(:disabled):not([aria-disabled="true"]),
+.atom-sheet-close:active:not(:disabled):not([aria-disabled="true"]),
+.atom-offcanvas-close:active:not(:disabled):not([aria-disabled="true"]),
 .atom-dropdown-trigger:active:not(:disabled):not([aria-disabled="true"]),
 .atom-dropdown-item:active:not(:disabled):not([aria-disabled="true"]),
 .atom-select-option:active:not(:disabled):not([aria-disabled="true"]),
@@ -1925,6 +1968,36 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
   .atom-native-select {
     font-size: max(16px, var(--atom-typography-sm, 0.875rem));
   }
+  /* Touch targets: desktop sizes (Button sm 28px / md 36px, input 38px,
+     menu and option rows ~32px) are below the 44px platform guideline,
+     so taps hit neighbouring controls. On coarse pointers only, raise
+     primary controls to 2.75rem; larger sizes already exceed it and
+     fine-pointer layouts keep the compact design sizes. */
+  .atom-btn,
+  .atom-input,
+  .atom-native-select,
+  .atom-combobox-input,
+  .atom-date-picker-input,
+  .atom-token-select-trigger,
+  .atom-tabs-trigger,
+  .atom-pagination-btn,
+  .atom-bottom-nav-item,
+  .atom-accordion-trigger,
+  .atom-dropdown-item,
+  .atom-select-option,
+  .atom-combobox-option,
+  .atom-command-palette-item,
+  .atom-tree-node,
+  .atom-calendar-day,
+  .atom-calendar-nav-btn,
+  .atom-toggle-group-item {
+    min-height: 2.75rem;
+  }
+  .atom-pagination-btn,
+  .atom-calendar-day,
+  .atom-calendar-nav-btn {
+    min-width: 2.75rem;
+  }
 }
 
 /* Long unbroken text: URLs, emails, file paths, error codes and token ids
@@ -2021,5 +2094,121 @@ html:has(.atom-bottom-nav) {
 .atom-h3:lang(ko),
 .atom-body-1:lang(ko),
 .atom-body-2:lang(ko) {
+  word-break: keep-all;
+}
+
+/* Media/Figure frame: fixed aspect screenshot/photo frame with an
+   optional caption. Flat surface only — semantic border token when
+   bordered, no shadow/gradient. The figure margin is zeroed so section
+   rhythm comes from layout spacing tokens, never UA figure margins. */
+.atom-media-figure { margin: 0; }
+.atom-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--atom-radius-lg);
+  background-color: var(--atom-bg-secondary);
+}
+.atom-media-bordered { border: 1px solid var(--atom-border-subtle); }
+.atom-media-aspect-16-9 { aspect-ratio: 16 / 9; }
+.atom-media-aspect-4-3 { aspect-ratio: 4 / 3; }
+.atom-media-aspect-1-1 { aspect-ratio: 1 / 1; }
+.atom-media-aspect-21-9 { aspect-ratio: 21 / 9; }
+.atom-media-aspect-auto { aspect-ratio: auto; }
+.atom-media-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.atom-media-aspect-auto .atom-media-img { height: auto; }
+.atom-media-caption {
+  margin-top: var(--atom-space-3);
+  font-size: var(--atom-typography-sm);
+  line-height: 1.55;
+  color: var(--atom-text-secondary);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
+/* Homepage footer: brand block, link columns, legal line. One column
+   on mobile; from the md breakpoint the brand sits beside the link
+   columns, which wrap by available width. Flat: top border, solid
+   surface, type and spacing tokens only. */
+.atom-footer {
+  border-top: 1px solid var(--atom-border-subtle);
+  background-color: var(--atom-bg-primary);
+  color: var(--atom-text-primary);
+  padding-block: var(--atom-space-section-sm);
+}
+.atom-footer-main {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--atom-space-8);
+}
+@media (min-width: var(--atom-breakpoint-md)) {
+  .atom-footer-main { grid-template-columns: 2fr 3fr; }
+}
+.atom-footer-brand-block {
+  min-width: 0;
+}
+.atom-footer-brand {
+  margin: 0;
+  font-size: var(--atom-typography-lg);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.atom-footer-description {
+  margin: var(--atom-space-3) 0 0;
+  max-width: var(--atom-measure-narrow);
+  font-size: var(--atom-typography-sm);
+  line-height: 1.55;
+  color: var(--atom-text-secondary);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+.atom-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--atom-space-16) * 2), 1fr));
+  gap: var(--atom-space-8);
+}
+.atom-footer-column {
+  min-width: 0;
+}
+.atom-footer-column-title {
+  margin: 0 0 var(--atom-space-3);
+  font-size: var(--atom-typography-sm);
+  font-weight: var(--atom-font-weight-semibold);
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.atom-footer-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--atom-space-2);
+}
+.atom-footer-link {
+  font-size: var(--atom-typography-sm);
+  line-height: 1.5;
+  color: var(--atom-text-secondary);
+  text-decoration: none;
+  word-break: keep-all;
+}
+@media (hover: hover) and (pointer: fine) {
+  .atom-footer-link:hover { color: var(--atom-text-primary); }
+}
+.atom-footer-bottom {
+  margin-top: var(--atom-space-8);
+  padding-top: var(--atom-space-6);
+  border-top: 1px solid var(--atom-border-subtle);
+}
+.atom-footer-copyright {
+  margin: 0;
+  font-size: var(--atom-typography-sm);
+  line-height: 1.5;
+  color: var(--atom-text-secondary);
   word-break: keep-all;
 }

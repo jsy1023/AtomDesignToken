@@ -6,7 +6,8 @@ import { compileTokensToCss } from './tokenCompiler';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../lib/services/aiInstructions';
-import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
+import { blockedDestinations } from '../lib/services/destinationShape';
+import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../lib/services/studioRegistryServer';
 
 export interface FloatingThemeServerOptions {
   port?: number;
@@ -148,31 +149,55 @@ function readThemesFromTokens(tokenJsonPath: string): {
 export function applyThemeById(
   cwd: string,
   themeId: string
-): { name: string; mode: string; manifestRefreshed: boolean } {
+): { id: string; name: string; mode: string; manifestRefreshed: boolean } {
   const tokenJsonPath = path.join(cwd, 'tokens', 'tokens.json');
   const cssPath = path.join(cwd, 'css', 'atom-ui.css');
+  // Refuse before writing anything when a destination has the wrong
+  // shape: tokens.json used to be rewritten first, so a directory at
+  // css/atom-ui.css / atom.manifest.json / an AI guide crashed midway
+  // and left the active theme changed while CSS and manifest still
+  // described the old one. The manifest + guides are only rewritten
+  // when a manifest already exists, so only then are they checked.
+  const destinations = ['tokens/tokens.json', 'css/tokens.css', 'css/atom-ui.css'];
+  if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
+    destinations.push(ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS));
+  }
+  const blocked = blockedDestinations(cwd, destinations);
+  if (blocked.length > 0) {
+    throw new Error(
+      `Cannot apply theme; blocked destination(s): ${blocked.join('; ')}. Nothing was written.`,
+    );
+  }
+  // A shape-broken SSOT (presets intact, palette broken) used to apply
+  // cleanly: CSS recompiled from the broken doc and, when a manifest
+  // exists, the manifest + AI guides resynced from the baseline
+  // registry, dropping custom tokens. Refuse before any write, like
+  // the other manifest-regenerating writers. A bare tokens-only
+  // project (no manifest yet) keeps working: nothing is resynced.
+  if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
+    const malformedFiles = findMalformedSsotFiles(cwd);
+    if (malformedFiles.length > 0) {
+      throw new Error(
+        `${malformedSsotMessage(malformedFiles)} Nothing was written; the theme was not applied and atom.manifest.json was not regenerated from defaults.`,
+      );
+    }
+  }
   const doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
   const presets = readThemePresets(doc);
-  const selectedPreset = presets[themeId];
-  if (!selectedPreset) {
+  // Theme ids resolve like MCP apply_theme and CLI add/recipe ids:
+  // trim + case-fold to the registered preset id, which is what gets
+  // stored as activeThemeId.
+  const canonicalId =
+    themeId in presets
+      ? themeId
+      : Object.keys(presets).find((id) => id.toLowerCase() === themeId.trim().toLowerCase());
+  const selectedPreset = canonicalId ? presets[canonicalId] : undefined;
+  if (!canonicalId || !selectedPreset) {
     throw new Error(`Theme "${themeId}" not found.`);
   }
 
-  // Preflight every destination the resync below will write, before the
-  // theme itself changes: a directory at atom.manifest.json (or an
-  // instruction file) must refuse here, not after tokens.json + CSS
-  // already changed and the manifest is left stale.
-  if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
-    for (const rel of [ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS)]) {
-      const abs = path.join(cwd, rel);
-      if (fs.existsSync(abs) && !fs.statSync(abs).isFile()) {
-        throw new Error(`${rel} exists but is not a regular file; theme was not applied.`);
-      }
-    }
-  }
-
   doc.theme = doc.theme || {};
-  doc.theme.activeThemeId = themeId;
+  doc.theme.activeThemeId = canonicalId;
   doc.updatedAt = new Date().toISOString();
   // Compile before writing so a compile failure leaves tokens.json and
   // the CSS bundle in their previous, consistent state.
@@ -200,7 +225,7 @@ export function applyThemeById(
     manifestRefreshed = true;
   }
 
-  return { name: selectedPreset.name || themeId, mode: selectedPreset.mode || 'light', manifestRefreshed };
+  return { id: canonicalId, name: selectedPreset.name || canonicalId, mode: selectedPreset.mode || 'light', manifestRefreshed };
 }
 
 function getFloatingInjectScript(port: number): string {

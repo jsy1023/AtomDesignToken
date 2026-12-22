@@ -1,0 +1,421 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "Developer-tool landing homepage: navbar, spec-sheet hero with install command, architecture split, code comparison, benchmark table, FAQ accordion, docs CTA and footer. No monotone 3-card sections; passes the Anti-Slop audit with zero findings (`npx atomsystem plan --check templates/landing-devtool.template.json`).",
+    "id": "landing-devtool",
+    "layout": {
+        "gapToken": "--atom-space-4"
+    },
+    "name": "Landing Devtool (개발자 도구 랜딩)",
+    "root": {
+        "children": [
+            {
+                "children": [
+                    {
+                        "component": "text",
+                        "props": {
+                            "children": "로그레일",
+                            "size": "body"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "문서",
+                            "componentType": "ghost",
+                            "href": "/docs",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "벤치마크",
+                            "componentType": "ghost",
+                            "href": "/benchmarks",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "저장소",
+                            "componentType": "ghost",
+                            "href": "/repository",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "설치",
+                            "componentType": "solid",
+                            "href": "/docs/install",
+                            "variant": "primary"
+                        }
+                    }
+                ],
+                "component": "navbar",
+                "props": {
+                    "aria-label": "주 메뉴",
+                    "bordered": true,
+                    "sticky": true
+                }
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "eyebrow",
+                                                "props": {
+                                                    "children": "로컬 로그 검색 CLI"
+                                                }
+                                            },
+                                            {
+                                                "component": "heading",
+                                                "props": {
+                                                    "as": "h1",
+                                                    "children": "흩어진 로그 파일을 한 번의 질의로 검색합니다",
+                                                    "size": "display-md"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "로그레일은 서비스별 로그 파일을 로컬 인덱스로 묶어, 시간 범위와 필드 조건을 함께 거는 검색을 터미널에서 바로 실행합니다.",
+                                                    "measure": "base",
+                                                    "size": "lead",
+                                                    "tone": "secondary"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "$ npx lograil init ./logs",
+                                                    "size": "body"
+                                                }
+                                            },
+                                            {
+                                                "component": "button",
+                                                "props": {
+                                                    "children": "문서에서 시작하기",
+                                                    "componentType": "solid",
+                                                    "href": "/docs",
+                                                    "size": "lg",
+                                                    "variant": "primary"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "Node 20 이상 · macOS, Linux, Windows · 설치 파일 4.2MB",
+                                                    "size": "small",
+                                                    "tone": "muted"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    },
+                                    {
+                                        "component": "table",
+                                        "props": {
+                                            "caption": "스펙 시트",
+                                            "columns": "항목,값",
+                                            "rows": "런타임,Node 20 이상; 인덱스 크기,원본의 약 18%; 지원 형식,JSON Lines와 일반 텍스트; 라이선스,MIT",
+                                            "striped": true
+                                        }
+                                    }
+                                ],
+                                "component": "split",
+                                "props": {
+                                    "align": "center",
+                                    "gap": "8",
+                                    "ratio": "60-40"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "component": "media",
+                                        "props": {
+                                            "alt": "수집, 정규화, 인덱스, 질의로 이어지는 로그레일 아키텍처 다이어그램",
+                                            "aspect": "4/3",
+                                            "bordered": true,
+                                            "caption": "파일을 옮기지 않고 로컬에서 인덱싱합니다.",
+                                            "src": "/images/lograil-architecture.png"
+                                        }
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "eyebrow",
+                                                "props": {
+                                                    "children": "아키텍처"
+                                                }
+                                            },
+                                            {
+                                                "component": "heading",
+                                                "props": {
+                                                    "as": "h2",
+                                                    "children": "수집부터 질의까지 로컬에서 끝납니다",
+                                                    "size": "h2"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "수집기가 파일 변경을 감시하고, 정규화 단계가 서비스마다 다른 타임스탬프와 레벨 표기를 하나로 맞춘 뒤, 역인덱스에 저장합니다. 질의는 인덱스만 읽으므로 원본 파일이 커져도 응답 시간이 일정합니다.",
+                                                    "measure": "base",
+                                                    "size": "body",
+                                                    "tone": "secondary"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "수집 → 정규화 → 인덱스 → 질의",
+                                                    "size": "small",
+                                                    "tone": "muted"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    }
+                                ],
+                                "component": "split",
+                                "props": {
+                                    "align": "center",
+                                    "gap": "8",
+                                    "ratio": "40-60"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "bordered": true,
+                            "spacing": "md",
+                            "surface": "secondary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "as": "h2",
+                                    "children": "같은 질문, 짧아진 명령",
+                                    "size": "h2"
+                                }
+                            },
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "heading",
+                                                "props": {
+                                                    "as": "h3",
+                                                    "children": "기존 방식",
+                                                    "size": "h3"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "$ grep -r timeout ./logs | grep api | wc -l",
+                                                    "size": "body"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "파일 전체를 매번 다시 읽고, 시간 범위와 필드 조건은 파이프를 이어 붙여 흉내 냅니다.",
+                                                    "measure": "base",
+                                                    "size": "body",
+                                                    "tone": "secondary"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "heading",
+                                                "props": {
+                                                    "as": "h3",
+                                                    "children": "로그레일",
+                                                    "size": "h3"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "$ lograil query service=api level>=warn timeout --since 1h",
+                                                    "size": "body"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "조건을 한 명령에 선언하면 인덱스가 해당 구간만 읽어 건수와 원본 위치를 함께 돌려줍니다.",
+                                                    "measure": "base",
+                                                    "size": "body",
+                                                    "tone": "secondary"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    }
+                                ],
+                                "component": "split",
+                                "props": {
+                                    "align": "start",
+                                    "gap": "8",
+                                    "ratio": "50-50"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "as": "h2",
+                                    "children": "벤치마크",
+                                    "size": "h2"
+                                }
+                            },
+                            {
+                                "component": "table",
+                                "props": {
+                                    "caption": "로그 2.4GB, 파일 118개, 같은 노트북에서 5회 평균",
+                                    "columns": "작업,grep,로그레일",
+                                    "hoverable": true,
+                                    "rows": "키워드 검색,6.8초,0.04초; 시간 범위 집계,11.2초,0.09초; 필드 조건 검색,지원 없음,0.06초"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "bordered": true,
+                            "spacing": "md",
+                            "surface": "secondary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "as": "h2",
+                                    "children": "자주 묻는 질문",
+                                    "size": "h2"
+                                }
+                            },
+                            {
+                                "component": "accordion",
+                                "props": {
+                                    "items": "로그 원본이 바뀌면 어떻게 되나요:파일 변경을 감시해 바뀐 구간만 다시 인덱싱하므로 원본은 그대로 둡니다, 인덱스는 어디에 저장되나요:프로젝트 폴더의 .lograil 디렉터리에 저장되며 지워도 다음 실행 때 다시 만듭니다, CI에서도 쓸 수 있나요:질의 결과를 JSON으로 출력하는 옵션이 있어 파이프라인 단계에서 그대로 사용할 수 있습니다"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "md",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "align": "center",
+                                    "as": "h2",
+                                    "children": "지금 로그 폴더에서 첫 질의를 실행해 보세요",
+                                    "size": "h2",
+                                    "tone": "inverse"
+                                }
+                            },
+                            {
+                                "component": "text",
+                                "props": {
+                                    "align": "center",
+                                    "children": "$ npx lograil init ./logs",
+                                    "size": "lead",
+                                    "tone": "inverse"
+                                }
+                            },
+                            {
+                                "component": "button",
+                                "props": {
+                                    "children": "문서에서 시작하기",
+                                    "componentType": "solid",
+                                    "href": "/docs",
+                                    "size": "lg",
+                                    "variant": "primary"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "inverse"
+                        }
+                    }
+                ],
+                "component": "layout",
+                "props": {
+                    "as": "main",
+                    "componentType": "stack-vertical"
+                }
+            },
+            {
+                "component": "footer",
+                "props": {
+                    "brand": "로그레일",
+                    "columns": "제품:문서=/docs,벤치마크=/benchmarks; 지원:문의=/contact,변경 기록=/changelog; 회사:소개=/about,저장소=/repository",
+                    "copyright": "© 2026 로그레일",
+                    "description": "흩어진 로그 파일을 한 번의 질의로 검색하는 로컬 CLI"
+                }
+            }
+        ],
+        "component": "layout",
+        "props": {
+            "componentType": "stack-vertical",
+            "variant": "balanced"
+        }
+    }
+}

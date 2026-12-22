@@ -1,6 +1,10 @@
 import fs from 'fs';
 import type http from 'http';
-import { loadProjectRegistry } from '../../lib/services/studioRegistryServer';
+import {
+  findMalformedSsotFiles,
+  loadProjectRegistry,
+  malformedSsotMessage,
+} from '../../lib/services/studioRegistryServer';
 import {
   buildComponentPreviewHtml,
   resolveProjectComponentFile,
@@ -47,6 +51,31 @@ export function handleStudioReadRoutes(
   ctx: StudioReadContext
 ): boolean {
   const { cwd, tokenJsonPath, readProjectFile } = ctx;
+  // Registry-derived reads refuse a malformed SSOT instead of serving the
+  // baseline registry as the project's truth (custom components/tokens
+  // silently vanished behind 200 success). Gateway/feedback/preview-frame
+  // are not registry-derived: gateway reports the file, the rest stay up.
+  const REGISTRY_DERIVED = new Set([
+    '/api/studio/manifest',
+    '/api/studio/instructions',
+    '/api/studio/templates',
+    '/api/studio/tokens',
+    '/api/studio/component-tokens',
+    '/api/studio/registry',
+    '/api/studio/component-previews',
+    '/api/tokens',
+  ]);
+  if (req.method === 'GET' && REGISTRY_DERIVED.has(url.pathname)) {
+    const malformedSsotFiles = findMalformedSsotFiles(cwd);
+    if (malformedSsotFiles.length > 0) {
+      sendJson(res, 409, {
+        success: false,
+        error: malformedSsotMessage(malformedSsotFiles),
+        malformedSsotFiles,
+      });
+      return true;
+    }
+  }
   // 0. Manifest contract + drift status (studio <-> project <-> templates)
   if (url.pathname === '/api/studio/manifest' && req.method === 'GET') {
     try {

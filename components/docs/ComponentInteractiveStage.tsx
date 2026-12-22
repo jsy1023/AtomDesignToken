@@ -204,15 +204,15 @@ export function ComponentCoreStage({
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-semibold">Type: {btnInteractiveType}</span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-secondary) font-semibold">Variable: {btnInteractiveVar}</span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted)">Status: {btnInteractiveStatus}</span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-semibold">Type: {btnInteractiveType}</span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-secondary) font-semibold">Variable: {btnInteractiveVar}</span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted)">Status: {btnInteractiveStatus}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                <label className="font-semibold text-(--text-secondary) text-xs">
                   {locale === 'en' ? `1. Type (${compTypes.length})` : locale === 'ja' ? `1. Type (外観スタイル · ${compTypes.length})` : `1. Type (외형 양식 · ${compTypes.length})`}
                 </label>
                 <NativeSelect value={btnInteractiveType} onChange={(e) => setBtnInteractiveType(e.target.value)} className="text-xs">
@@ -223,7 +223,7 @@ export function ComponentCoreStage({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                <label className="font-semibold text-(--text-secondary) text-xs">
                   {locale === 'en' ? `2. Variable (${studioVariables.length})` : locale === 'ja' ? `2. Variable (システムカラー · ${studioVariables.length})` : `2. Variable (시스템 색상 · ${studioVariables.length})`}
                 </label>
                 <NativeSelect value={btnInteractiveVar} onChange={(e) => setBtnInteractiveVar(e.target.value)} className="text-xs">
@@ -234,7 +234,7 @@ export function ComponentCoreStage({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                <label className="font-semibold text-(--text-secondary) text-xs">
                   {locale === 'en' ? 'Size' : locale === 'ja' ? 'サイズ (Size)' : '규격 (Size)'}
                 </label>
                 <NativeSelect value={btnInteractiveSize} onChange={(e) => setBtnInteractiveSize(e.target.value as 'sm' | 'md' | 'lg')} className="text-xs">
@@ -245,7 +245,7 @@ export function ComponentCoreStage({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold text-(--text-secondary) text-[11px]">
+                <label className="font-semibold text-(--text-secondary) text-xs">
                   {locale === 'en' ? 'Icon Slots' : locale === 'ja' ? 'アイコンスロット (Slots)' : '아이콘 슬롯 (Slots)'}
                 </label>
                 <NativeSelect value={btnInteractiveSlot} onChange={(e) => setBtnInteractiveSlot(e.target.value as typeof btnInteractiveSlot)} className="text-xs">
@@ -258,7 +258,7 @@ export function ComponentCoreStage({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-(--border-subtle)/50">
-              <span className="text-[11px] font-semibold text-(--text-secondary) mr-2">
+              <span className="text-xs font-semibold text-(--text-secondary) mr-2">
                 {locale === 'en' ? '3. Status Simulation:' : locale === 'ja' ? '3. Status シミュレーション:' : '3. Status 시뮬레이션:'}
               </span>
               {(['default', 'hover', 'active', 'focus', 'disabled', 'loading'] as ComponentInteractiveStatus[]).map((st) => (
@@ -267,7 +267,7 @@ export function ComponentCoreStage({
                   variant={btnInteractiveStatus === st ? 'primary' : 'ghost'}
                   size="sm"
                   onClick={() => setBtnInteractiveStatus(st)}
-                  className="text-[11px] px-2.5 py-1 h-auto"
+                  className="text-xs px-2.5 py-1 h-auto"
                 >
                   {locale === 'en'
                     ? st
@@ -297,7 +297,7 @@ export function ComponentCoreStage({
                 {btnInteractiveSlot === 'right' && <ArrowRight className="w-4 h-4" />}
               </Button>
 
-              <div className="flex items-center gap-2 bg-(--bg-primary) px-3 py-1.5 rounded-(--radius-sm) border border-(--border-subtle) font-mono text-[11px] text-(--accent-primary)-2xs">
+              <div className="flex items-center gap-2 bg-(--bg-primary) px-3 py-1.5 rounded-(--radius-sm) border border-(--border-subtle) font-mono text-xs text-(--accent-primary)">
                 <code>
                   &lt;Button componentType=&quot;{btnInteractiveType}&quot; variable=&quot;{btnInteractiveVar}&quot; size=&quot;{btnInteractiveSize}&quot;{btnInteractiveStatus !== 'default' ? ` status="${btnInteractiveStatus}"` : ''}&gt;
                 </code>
@@ -308,7 +308,7 @@ export function ComponentCoreStage({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider flex items-center gap-1.5">
-                <Badge variant="primary" className="text-[10px] px-1.5 py-0.5">1. TYPE</Badge>
+                <Badge variant="primary" className="text-xs px-1.5 py-0.5">1. TYPE</Badge>
                 <span>{locale === 'ko' ? `새로운 디자인 외형 양식 (${compTypes.length} Types)` : `Component Types Spectrum (${compTypes.length} Types)`}</span>
               </span>
               <span className="text-xs text-(--text-muted) font-mono">{compTypes.length} Types Supported</span>
@@ -316,9 +316,9 @@ export function ComponentCoreStage({
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
               {compTypes.map((tp) => (
                 <div key={tp.id} className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col items-center justify-between gap-2 text-center">
-                  <span className="text-[10px] font-mono text-(--text-secondary) font-bold line-clamp-1" title={formatLocaleText(tp.name, locale)}>{formatLocaleText(tp.name, locale)}</span>
-                  <Button componentType={tp.id} variable="primary" size="sm" className="w-full truncate text-[11px]">Button</Button>
-                  <code className="text-[9px] font-mono text-(--text-muted)">type=&quot;{tp.id}&quot;</code>
+                  <span className="text-xs font-mono text-(--text-secondary) font-bold line-clamp-1" title={formatLocaleText(tp.name, locale)}>{formatLocaleText(tp.name, locale)}</span>
+                  <Button componentType={tp.id} variable="primary" size="sm" className="w-full truncate text-xs">Button</Button>
+                  <code className="text-xs font-mono text-(--text-muted)">type=&quot;{tp.id}&quot;</code>
                 </div>
               ))}
             </div>
@@ -327,7 +327,7 @@ export function ComponentCoreStage({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-semibold text-(--text-secondary) uppercase tracking-wider flex items-center gap-1.5">
-                <Badge variant="neutral" className="text-[10px] px-1.5 py-0.5">2. VARIABLE</Badge>
+                <Badge variant="neutral" className="text-xs px-1.5 py-0.5">2. VARIABLE</Badge>
                 <span>{locale === 'ko' ? `시스템 시맨틱 색상 및 세부 옵션 (${studioVariables.length} Variables)` : `Semantic System Variables (${studioVariables.length} Variables)`}</span>
               </span>
               <span className="text-xs text-(--text-muted) font-mono">{studioVariables.length} System Variables</span>
@@ -335,9 +335,9 @@ export function ComponentCoreStage({
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
               {studioVariables.map((vr) => (
                 <div key={vr.id} className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) flex flex-col items-center justify-between gap-2 text-center">
-                  <span className="text-[10px] font-mono text-(--text-secondary) font-bold line-clamp-1" title={formatLocaleText(vr.name, locale)}>{formatLocaleText(vr.name, locale)}</span>
-                  <Button variable={vr.id} size="sm" className="w-full truncate text-[11px]">{vr.id}</Button>
-                  <code className="text-[9px] font-mono text-(--text-muted)">variable=&quot;{vr.id}&quot;</code>
+                  <span className="text-xs font-mono text-(--text-secondary) font-bold line-clamp-1" title={formatLocaleText(vr.name, locale)}>{formatLocaleText(vr.name, locale)}</span>
+                  <Button variable={vr.id} size="sm" className="w-full truncate text-xs">{vr.id}</Button>
+                  <code className="text-xs font-mono text-(--text-muted)">variable=&quot;{vr.id}&quot;</code>
                 </div>
               ))}
             </div>
@@ -438,7 +438,7 @@ export function ComponentCoreStage({
             {locale === 'ja' ? 'ボトムシートを開く' : locale === 'en' ? 'Open Bottom Sheet' : '바텀시트 드로어 열기'}
           </Button>
           {isSheetOpen && (
-            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end justify-center">
+            <div className="fixed inset-0 z-50 bg-(--atom-overlay-backdrop) flex items-end justify-center">
               <div className="bg-(--bg-primary) border-t border-(--border-subtle) rounded-t-3xl p-6 max-w-md w-full flex flex-col gap-4">
                 <div className="w-12 h-1 bg-(--border-strong) rounded-full mx-auto" />
                 <div className="flex items-center justify-between">
@@ -480,7 +480,7 @@ export function ComponentCoreStage({
             value={demoTokenSelectVal}
             onChange={(val) => setDemoTokenSelectVal(val)}
             options={[
-              { id: '--atom-palette-blue-500', name: 'Blue 500 (Brand Primary)', value: 'var(--accent-primary)', category: 'color', family: 'blue' },
+              { id: '--atom-palette-blue-600', name: 'Blue 600 (Brand Primary)', value: 'var(--accent-primary)', category: 'color', family: 'blue' },
               { id: '--atom-color-success', name: 'Success Semantic Token', value: 'var(--atom-color-success)', category: 'color', family: 'status' },
               { id: '--atom-color-warning', name: 'Warning Semantic Token', value: 'var(--atom-color-warning)', category: 'color', family: 'status' },
               { id: '--atom-color-destructive', name: 'Destructive Token', value: 'var(--atom-color-destructive)', category: 'color', family: 'status' },
@@ -556,28 +556,28 @@ export function ComponentCoreStage({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Card variable="elevated" className="p-4 flex flex-col gap-1.5">
-              <Badge variant="primary" className="self-start text-[10px]">variable=&quot;elevated&quot;</Badge>
-              <h5 className="font-bold text-sm text-(--text-primary)">
+              <Badge variant="primary" className="self-start text-xs">variable=&quot;elevated&quot;</Badge>
+              <h4 className="font-bold text-sm text-(--text-primary)">
                 {locale === 'en' ? 'Elevated Card' : locale === 'ja' ? 'エレベーテッドカード' : '엘리베이티드 카드'}
-              </h5>
+              </h4>
               <p className="text-xs text-(--text-secondary)">
                 {locale === 'en' ? 'Default card with subtle and rounded corners' : locale === 'ja' ? '柔らかな影と角丸が適用された基本カード' : '부드러운 그림자와 라운딩이 적용된 기본 카드'}
               </p>
             </Card>
             <Card variable="outlined" className="p-4 flex flex-col gap-1.5 border-2 border-(--border-strong)">
-              <Badge variant="neutral" className="self-start text-[10px]">variable=&quot;outlined&quot;</Badge>
-              <h5 className="font-bold text-sm text-(--text-primary)">
+              <Badge variant="neutral" className="self-start text-xs">variable=&quot;outlined&quot;</Badge>
+              <h4 className="font-bold text-sm text-(--text-primary)">
                 {locale === 'en' ? 'Outlined Card' : locale === 'ja' ? 'アウトラインカード' : '아웃라인 카드'}
-              </h5>
+              </h4>
               <p className="text-xs text-(--text-secondary)">
                 {locale === 'en' ? 'Structured card with a crisp border' : locale === 'ja' ? 'くっきりとした境界線を持つ構造化カード' : '선명한 경계선을 지닌 구조화 카드'}
               </p>
             </Card>
             <Card variable="interactive" interactive className="p-4 flex flex-col gap-1.5 hover:border-(--accent-primary) transition cursor-pointer">
-              <Badge variant="success" className="self-start text-[10px]">variable=&quot;interactive&quot;</Badge>
-              <h5 className="font-bold text-sm text-(--text-primary)">
+              <Badge variant="success" className="self-start text-xs">variable=&quot;interactive&quot;</Badge>
+              <h4 className="font-bold text-sm text-(--text-primary)">
                 {locale === 'en' ? 'Interactive Card' : locale === 'ja' ? 'インタラクティブカード' : '인터랙티브 카드'}
-              </h5>
+              </h4>
               <p className="text-xs text-(--text-secondary)">
                 {locale === 'en' ? 'Feedback card that lifts smoothly on hover' : locale === 'ja' ? 'ホバー時に浮き上がるフィードバックカード' : '호버 시 위로 떠오르는 피드백 카드'}
               </p>

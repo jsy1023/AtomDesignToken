@@ -422,9 +422,10 @@ export function Header({ brandColor, rightExtra }: HeaderProps) {
         >
           <Star className="w-4 h-4 text-(--atom-color-warning) fill-(--atom-color-warning) " />
           <span className="hidden sm:inline">Star</span>
-          <span className="font-mono text-xs px-1.5 py-0.2 rounded bg-(--bg-primary) border border-(--border-subtle) text-(--text-primary) font-semibold">
+          <span className="font-mono text-xs px-1.5 py-px rounded bg-(--bg-primary) border border-(--border-subtle) text-(--text-primary) font-semibold">
             {starCount !== null ? starCount : '★'}
           </span>
+          <span className="sr-only">{t('accessibility.opensInNewTab', '(새 탭에서 열림)')}</span>
         </a>
 
         {/* Mobile Menu Toggle */}

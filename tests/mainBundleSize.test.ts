@@ -10,8 +10,16 @@ const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
 // dist/index.cjs 1,438,289 bytes (ESM entry + shared chunks 1,430,139);
 // after: 1,279,907 / 1,271,571. The cap sits between the two so
 // re-importing the dataset into the main entry fails this test, while
-// ordinary token/component growth still has headroom.
-const MAIN_BUNDLE_CAP_BYTES = 1_400_000;
+// ordinary token/component growth still has headroom. Raised from
+// 1,400,000 when the homepage primitives (Heading/Text/Eyebrow/Media,
+// 47 components) pushed the built bundle to 1,400,890, and to
+// 1,435,000 when Footer/Section/Split (50 components) pushed it to
+// 1,425,996, and to 1,460,000 when Grid/Stack registration
+// (52 components) plus plan prop wiring pushed it to 1,443,152.
+// The bundle now exceeds the pre-split size on component growth
+// alone, but a dataset re-import (~150KB on top, ~1.59MB) still
+// fails this cap by a wide margin.
+const MAIN_BUNDLE_CAP_BYTES = 1_460_000;
 
 describe('main bundle theme-data split (Sprint 1-6)', () => {
   it('main entry graph does not statically import the curated theme dataset', () => {

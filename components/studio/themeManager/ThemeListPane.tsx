@@ -53,7 +53,7 @@ export function ThemeListPane({
             <h2 className="text-sm font-bold text-(--text-primary) truncate">
               {isKo ? '테마 목록' : 'Themes'}
             </h2>
-            <span className="text-[11px] font-mono text-(--text-muted)">
+            <span className="text-xs font-mono text-(--text-muted)">
               {filteredThemes.length}
             </span>
           </div>
@@ -93,7 +93,7 @@ export function ThemeListPane({
                 variant={modeFilter === f.id ? 'primary' : 'ghost'}
                 size="sm"
                 onClick={() => setModeFilter(f.id)}
-                className="text-[11px] py-1 px-2 h-auto shrink-0"
+                className="text-xs py-1 px-2 h-auto shrink-0"
               >
                 {f.label}
               </Button>
@@ -105,7 +105,7 @@ export function ThemeListPane({
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as ThemeCategory)}
               aria-label={isKo ? '카테고리 필터' : 'Category filter'}
-              className="text-[11px] py-1 px-2 h-auto"
+              className="text-xs py-1 px-2 h-auto"
             >
               <option value="all">{isKo ? '모든 분류' : 'All'}</option>
               <option value="fintech">{isKo ? '핀테크' : 'Fintech'}</option>
@@ -172,7 +172,7 @@ export function ThemeListPane({
                     <div className="text-xs font-semibold truncate text-(--text-primary)">
                       {formatLocaleText(t.name, locale)}
                     </div>
-                    <div className="text-[10px] font-mono text-(--text-muted) truncate">
+                    <div className="text-xs font-mono text-(--text-muted) truncate">
                       {t.borderRadius}
                       {typeCount > 0
                         ? ` · ${typeCount} ${isKo ? '타입 지정' : 'types'}`
@@ -183,7 +183,7 @@ export function ThemeListPane({
 
                 <div className="flex items-center gap-1.5 shrink-0 ml-2">
                   {t.id === savedThemeId && (
-                    <Badge variant="success" className="text-[10px] px-1.5 py-0">
+                    <Badge variant="success" className="text-xs px-1.5 py-0">
                       {isKo ? '기본값' : 'Default'}
                     </Badge>
                   )}

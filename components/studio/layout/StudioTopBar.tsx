@@ -26,7 +26,7 @@ export function StudioTopBar() {
     <header className="shrink-0 w-full bg-(--bg-primary) border-b border-(--border-subtle) px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 z-20">
       {/* Left: Studio Title & Connection Status */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="flex items-center gap-2 px-2.5 py-1 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle)-2xs">
+        <div className="flex items-center gap-2 px-2.5 py-1 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle)">
           <Sliders className="w-3.5 h-3.5 text-(--accent-primary) shrink-0" />
           <span className="text-xs sm:text-sm font-bold text-(--text-primary) tracking-tight whitespace-nowrap">
             AtomSystem Studio
@@ -34,7 +34,7 @@ export function StudioTopBar() {
         </div>
 
         <span
-          className="whitespace-nowrap font-mono text-[11px] px-2 py-0.5 rounded bg-(--atom-color-success)/10 text-(--atom-color-success) font-semibold border border-(--atom-color-success)/20 flex items-center gap-1.5-2xs"
+          className="whitespace-nowrap font-mono text-xs px-2 py-0.5 rounded bg-(--atom-color-success)/10 text-(--atom-color-success) font-semibold border border-(--atom-color-success)/20 flex items-center gap-1.5"
           title="로컬 파일시스템 연동 (/studio)"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-(--atom-color-success) inline-block" />

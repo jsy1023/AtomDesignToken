@@ -90,6 +90,30 @@ export const RECIPES: Recipe[] = [
     aliases: ['요금제', '가격', '플랜', 'plans'],
   },
   {
+    id: 'landing-saas',
+    title: 'SaaS 홈페이지',
+    goal: '비대칭 히어로와 지표·요금 표, FAQ, 푸터가 있는 노슬롭 홈페이지를 만든다',
+    when: '제품·서비스 홈페이지를 백지 대신 검증된 뼈대에서 시작할 때',
+    templateId: 'landing-saas',
+    aliases: ['홈페이지', '랜딩', 'landing', 'homepage', 'saas'],
+  },
+  {
+    id: 'landing-devtool',
+    title: '개발자 도구 랜딩',
+    goal: '스펙 시트 히어로와 설치 커맨드, 벤치마크 표, 푸터가 있는 노슬롭 개발자 도구 랜딩을 만든다',
+    when: 'CLI·개발자 도구 홈페이지를 백지 대신 검증된 뼈대에서 시작할 때',
+    templateId: 'landing-devtool',
+    aliases: ['개발자도구', '개발도구', 'devtool', 'developer-tool', 'cli'],
+  },
+  {
+    id: 'landing-editorial',
+    title: '브랜드 에디토리얼 랜딩',
+    goal: '대형 디스플레이 타이포 히어로와 풀폭 미디어, 2단 스토리, 인용 밴드, 푸터가 있는 노슬롭 브랜드 소개 페이지를 만든다',
+    when: '브랜드·공방 소개 페이지를 백지 대신 검증된 뼈대에서 시작할 때',
+    templateId: 'landing-editorial',
+    aliases: ['브랜드', '에디토리얼', 'editorial', 'brand'],
+  },
+  {
     id: 'search-results',
     title: '검색 결과 화면',
     goal: '검색 입력과 필터, 결과 목록, 빈 상태 복구 안내가 있는 검색 화면을 만든다',
@@ -115,9 +139,21 @@ export function resolveRecipe(input: string): Recipe | null {
   );
 }
 
-/** Registered component ids the recipe needs, from its manifest template. */
-export function recipeComponents(recipe: Recipe, manifest: AtomManifest): string[] {
-  const template = manifest.templates.find((t) => t.id === recipe.templateId);
+/**
+ * Registered component ids the recipe needs, from its manifest template.
+ * A consumer manifest only lists templates copied into that project
+ * (init does not copy the landing templates), so callers that can read
+ * the packaged manifest pass it as fallback — otherwise
+ * `recipe landing-saas --apply` installed 0 components while claiming
+ * success (1220 Task 6 consumer E2E).
+ */
+export function recipeComponents(
+  recipe: Recipe,
+  manifest: AtomManifest,
+  fallbackManifest?: AtomManifest | null,
+): string[] {
+  const template = manifest.templates.find((t) => t.id === recipe.templateId)
+    ?? fallbackManifest?.templates.find((t) => t.id === recipe.templateId);
   return template ? [...template.componentRefs] : [];
 }
 
@@ -143,8 +179,12 @@ export function formatRecipeListLines(): string[] {
   return lines;
 }
 
-export function formatRecipeDetailLines(recipe: Recipe, manifest: AtomManifest): string[] {
-  const components = recipeComponents(recipe, manifest);
+export function formatRecipeDetailLines(
+  recipe: Recipe,
+  manifest: AtomManifest,
+  fallbackManifest?: AtomManifest | null,
+): string[] {
+  const components = recipeComponents(recipe, manifest, fallbackManifest);
   const templatePath = recipeTemplatePath(recipe);
   return [
     '',

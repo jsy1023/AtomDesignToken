@@ -25,6 +25,9 @@ export interface ModalProps extends DataAttrs {
   closeOnBackdrop?: boolean;
   /** Escape closes. Same opt-out as closeOnBackdrop. Default true. */
   closeOnEscape?: boolean;
+  /** Show the header × button. Set false with closeOnBackdrop/
+   * closeOnEscape for confirmations that must use their own actions. Default true. */
+  showCloseButton?: boolean;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
   className?: string;
@@ -52,6 +55,7 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(function Modal
   size = 'md',
   closeOnBackdrop = true,
   closeOnEscape = true,
+  showCloseButton = true,
   locale,
   className = '',
   children,
@@ -104,16 +108,18 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(function Modal
       >
         <div className="atom-modal-header">
           {title ? <h3 id={titleId} className="atom-modal-title">{title}</h3> : <span />}
-          <Button
-            variant="ghost"
-            size="sm"
-            isIconOnly
-            onClick={close}
-            aria-label={atomLabels(locale).close}
-            className="atom-modal-close"
-          >
-            <span aria-hidden="true">✕</span>
-          </Button>
+          {showCloseButton && (
+            <Button
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              onClick={close}
+              aria-label={atomLabels(locale).close}
+              className="atom-modal-close"
+            >
+              <span aria-hidden="true">✕</span>
+            </Button>
+          )}
         </div>
         <div className="atom-modal-body">{children}</div>
       </div>

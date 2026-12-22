@@ -31,7 +31,7 @@ export function GuideWorkflowSection() {
       <div className="max-w-6xl mx-auto px-6">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <span className="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400 mb-3">
+          <span className="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) mb-3">
             Quick 3-Steps
           </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-(--text-primary)  tracking-tight mb-4">
@@ -59,10 +59,10 @@ export function GuideWorkflowSection() {
             >
               <div>
                 <div className="flex items-center justify-between mb-5">
-                  <span className="text-3xl font-black text-(--text-secondary) dark:text-neutral-700 font-mono">
+                  <span className="text-3xl font-black text-(--text-secondary) font-mono">
                     {item.step}
                   </span>
-                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) dark:text-(--accent-primary)">
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) dark:text-(--accent-primary)">
                     {item.badge}
                   </span>
                 </div>
@@ -91,7 +91,7 @@ export function GuideWorkflowSection() {
                       size="sm"
                       isIconOnly
                       onClick={() => copyCommand(item.command!, item.step)}
-                      className="shrink-0 p-1 h-6 w-6 text-(--text-muted) hover:text-white"
+                      className="shrink-0 p-1 h-6 w-6 text-(--text-muted) hover:text-(--text-primary)"
                       title={locale === 'en' ? 'Copy command' : locale === 'ja' ? 'コマンドをコピー' : '명령어 복사'}
                     >
                       {copiedCmd === item.step ? (

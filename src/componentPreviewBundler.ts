@@ -50,7 +50,11 @@ export function resolveProjectComponentFile(
     for (const entry of entries) {
       if (targetNames.has(entry) || lowerTargets.has(entry.toLowerCase())) {
         const full = path.join(dir, entry);
-        if (fs.statSync(full).isFile()) {
+        // A broken symlink with the component's name must not crash the
+        // preview list with a raw ENOENT; it simply is not a component file.
+        let isFile = false;
+        try { isFile = fs.statSync(full).isFile(); } catch { /* broken link */ }
+        if (isFile) {
           return {
             filePath: full,
             relPath: path.relative(cwd, full).split(path.sep).join('/'),

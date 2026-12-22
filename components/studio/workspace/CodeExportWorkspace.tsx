@@ -54,7 +54,7 @@ export function CodeExportWorkspace() {
                   variant={layerSlice === opt.id ? 'primary' : 'outline'}
                   size="sm"
                   onClick={() => setLayerSlice(opt.id)}
-                  className="text-[11px] font-mono h-6 px-2"
+                  className="text-xs font-mono h-6 px-2"
                 >
                   {opt.label}
                 </Button>

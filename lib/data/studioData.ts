@@ -162,7 +162,7 @@ export const DEFAULT_COMPONENT_TYPES: Record<string, ComponentTypeSpec[]> = {
     {
       id: 'glassmorphic',
       name: 'Glassmorphic (글래스모피즘 반투명형)',
-      description: '반투명 유리 질감(backdrop-blur)과 미세한 빛 반사 보더를 가진 미래지향적 외형',
+      description: '반투명 표면과 미세한 보더를 가진 외형 (블러 없음)',
       whenToUse: '배경에 이미지, 비디오, 일러스트가 깔려 있는 히어로 섹션이나 다크모드 대시보드에 사용합니다.',
       whenToUseEn: 'Use over rich backgrounds, video heroes, or dark mode surfaces.',
       antiPattern: '단색 단조로운 흰색 배경 위에 사용하면 블러 효과가 드러나지 않습니다.',
@@ -949,9 +949,9 @@ export const INITIAL_PALETTE_VARIABLES: PaletteVariable[] = [
   { id: '--atom-palette-blue-200', name: 'Blue 200', category: 'color', value: '#bfdbfe', description: '소프트 블루 보더 및 호버 배경', family: 'blue' },
   { id: '--atom-palette-blue-300', name: 'Blue 300', category: 'color', value: '#93c5fd', description: '활성 테두리 및 포커스 링', family: 'blue' },
   { id: '--atom-palette-blue-400', name: 'Blue 400', category: 'color', value: '#60a5fa', description: '밝은 블루 인디케이터', family: 'blue' },
-  { id: '--atom-palette-blue-500', name: 'Blue 500 (Brand Primary)', category: 'color', value: 'var(--accent-primary)', description: '핵심 브랜드 프라이머리 액션 컬러', family: 'blue' },
-  { id: '--atom-palette-blue-600', name: 'Blue 600 (Primary Hover)', category: 'color', value: 'var(--accent-primary-hover)', description: '버튼 호버 및 강조 딥 컬러', family: 'blue' },
-  { id: '--atom-palette-blue-700', name: 'Blue 700', category: 'color', value: '#1d4ed8', description: '진한 블루 클릭 액티브 상태', family: 'blue' },
+  { id: '--atom-palette-blue-500', name: 'Blue 500', category: 'color', value: '#3182f6', description: '밝은 브랜드 블루 인디케이터', family: 'blue' },
+  { id: '--atom-palette-blue-600', name: 'Blue 600 (Brand Primary)', category: 'color', value: 'var(--accent-primary)', description: '핵심 브랜드 프라이머리 액션 컬러', family: 'blue' },
+  { id: '--atom-palette-blue-700', name: 'Blue 700 (Primary Hover)', category: 'color', value: 'var(--accent-primary-hover)', description: '버튼 호버 및 강조 딥 컬러', family: 'blue' },
   { id: '--atom-palette-blue-800', name: 'Blue 800', category: 'color', value: '#1e40af', description: '네이비 톤 텍스트 및 헤더 배경', family: 'blue' },
   { id: '--atom-palette-blue-900', name: 'Blue 900', category: 'color', value: '#1e3a8a', description: '극진한 다크 네이비', family: 'blue' },
 
@@ -974,10 +974,10 @@ export const INITIAL_PALETTE_VARIABLES: PaletteVariable[] = [
   { id: '--atom-palette-emerald-200', name: 'Emerald 200', category: 'color', value: '#a7f3d0', description: '성공 소프트 보더', family: 'emerald' },
   { id: '--atom-palette-emerald-300', name: 'Emerald 300', category: 'color', value: '#6ee7b7', description: '긍정 지표 강조 라인', family: 'emerald' },
   { id: '--atom-palette-emerald-400', name: 'Emerald 400', category: 'color', value: '#34d399', description: '성공 활성 인디케이터', family: 'emerald' },
-  { id: '--atom-palette-emerald-500', name: 'Emerald 500 (Success)', category: 'color', value: '#10b981', description: '성공 및 완료 대표 액센트', family: 'emerald' },
-  { id: '--atom-palette-emerald-600', name: 'Emerald 600', category: 'color', value: '#059669', description: '성공 버튼 호버 색상', family: 'emerald' },
-  { id: '--atom-palette-emerald-700', name: 'Emerald 700', category: 'color', value: '#047857', description: '성공 상태 텍스트', family: 'emerald' },
-  { id: '--atom-palette-emerald-800', name: 'Emerald 800', category: 'color', value: '#065f46', description: '진한 성공 텍스트', family: 'emerald' },
+  { id: '--atom-palette-emerald-500', name: 'Emerald 500', category: 'color', value: '#10b981', description: '성공 계열 중간 톤', family: 'emerald' },
+  { id: '--atom-palette-emerald-600', name: 'Emerald 600', category: 'color', value: '#059669', description: '성공 계열 진한 톤', family: 'emerald' },
+  { id: '--atom-palette-emerald-700', name: 'Emerald 700 (Success)', category: 'color', value: '#047857', description: '성공 채움·상태 텍스트 (AA)', family: 'emerald' },
+  { id: '--atom-palette-emerald-800', name: 'Emerald 800', category: 'color', value: '#065f46', description: '성공 호버 색상', family: 'emerald' },
   { id: '--atom-palette-emerald-900', name: 'Emerald 900', category: 'color', value: '#064e3b', description: '딥 에메랄드 다크', family: 'emerald' },
 
   // --- Rose / Red Scale (Destructive, Error, Negative) ---
@@ -986,9 +986,9 @@ export const INITIAL_PALETTE_VARIABLES: PaletteVariable[] = [
   { id: '--atom-palette-rose-200', name: 'Rose 200', category: 'color', value: '#fecdd3', description: '에러 소프트 테두리', family: 'rose' },
   { id: '--atom-palette-rose-300', name: 'Rose 300', category: 'color', value: '#fda4af', description: '경고 강조 라인', family: 'rose' },
   { id: '--atom-palette-rose-400', name: 'Rose 400', category: 'color', value: '#fb7185', description: '경고 활성 인디케이터', family: 'rose' },
-  { id: '--atom-palette-rose-500', name: 'Rose 500 (Destructive)', category: 'color', value: '#ef4444', description: '경고, 삭제, 에러 대표 액센트', family: 'rose' },
-  { id: '--atom-palette-rose-600', name: 'Rose 600', category: 'color', value: '#e11d48', description: '삭제 버튼 호버 색상', family: 'rose' },
-  { id: '--atom-palette-rose-700', name: 'Rose 700', category: 'color', value: '#be123c', description: '에러 상태 텍스트', family: 'rose' },
+  { id: '--atom-palette-rose-500', name: 'Rose 500', category: 'color', value: '#ef4444', description: '위험 계열 중간 톤', family: 'rose' },
+  { id: '--atom-palette-rose-600', name: 'Rose 600 (Destructive)', category: 'color', value: '#e11d48', description: '위험·삭제 채움 색상 (AA)', family: 'rose' },
+  { id: '--atom-palette-rose-700', name: 'Rose 700', category: 'color', value: '#be123c', description: '위험 호버·에러 상태 텍스트', family: 'rose' },
   { id: '--atom-palette-rose-800', name: 'Rose 800', category: 'color', value: '#9f1239', description: '진한 위험 경고 텍스트', family: 'rose' },
   { id: '--atom-palette-rose-900', name: 'Rose 900', category: 'color', value: '#881337', description: '딥 로즈 다크', family: 'rose' },
 
@@ -998,10 +998,10 @@ export const INITIAL_PALETTE_VARIABLES: PaletteVariable[] = [
   { id: '--atom-palette-amber-200', name: 'Amber 200', category: 'color', value: '#fde68a', description: '주의 테두리', family: 'amber' },
   { id: '--atom-palette-amber-300', name: 'Amber 300', category: 'color', value: '#fcd34d', description: '주의 강조 라인', family: 'amber' },
   { id: '--atom-palette-amber-400', name: 'Amber 400', category: 'color', value: '#fbbf24', description: '별점/평점 골드 톤', family: 'amber' },
-  { id: '--atom-palette-amber-500', name: 'Amber 500 (Warning)', category: 'color', value: '#f59e0b', description: '주의 및 보류 상태 액센트', family: 'amber' },
-  { id: '--atom-palette-amber-600', name: 'Amber 600', category: 'color', value: '#d97706', description: '주의 버튼 호버 색상', family: 'amber' },
-  { id: '--atom-palette-amber-700', name: 'Amber 700', category: 'color', value: '#b45309', description: '주의 안내 텍스트', family: 'amber' },
-  { id: '--atom-palette-amber-800', name: 'Amber 800', category: 'color', value: '#92400e', description: '진한 주의 텍스트', family: 'amber' },
+  { id: '--atom-palette-amber-500', name: 'Amber 500', category: 'color', value: '#f59e0b', description: '주의 계열 중간 톤', family: 'amber' },
+  { id: '--atom-palette-amber-600', name: 'Amber 600', category: 'color', value: '#d97706', description: '주의 계열 진한 톤', family: 'amber' },
+  { id: '--atom-palette-amber-700', name: 'Amber 700 (Warning)', category: 'color', value: '#b45309', description: '주의 채움·안내 텍스트 (AA)', family: 'amber' },
+  { id: '--atom-palette-amber-800', name: 'Amber 800', category: 'color', value: '#92400e', description: '주의 호버 색상', family: 'amber' },
   { id: '--atom-palette-amber-900', name: 'Amber 900', category: 'color', value: '#78350f', description: '딥 앰버 다크', family: 'amber' },
 
   // --- Purple / Violet Scale (AI, Innovation, Premium) ---
@@ -3072,6 +3072,183 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
         name: '표준 토글 그룹 (Default)',
         description: '선택된 항목이 강조되는 기본형',
         tokenBindings: { color: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+  // 44. Heading (Layout) — Typography.tsx
+  {
+    id: 'heading',
+    name: 'Heading (헤딩)',
+    category: 'Layout',
+    description: '시맨틱 레벨(as h1~h4)과 시각 크기(size display/h1~h4)를 분리한 홈페이지 헤딩',
+    properties: [
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 헤딩 (Default)',
+        description: '디스플레이/헤딩 스케일 토큰을 쓰는 기본형',
+        tokenBindings: { textColor: '--atom-palette-gray-900' },
+      },
+    ],
+  },
+
+  // 45. Text (Layout) — Typography.tsx
+  {
+    id: 'text',
+    name: 'Text (본문 텍스트)',
+    category: 'Layout',
+    description: 'lead/body/small/caption 크기와 measure 가독 폭을 가진 본문 텍스트',
+    properties: [
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 본문 (Default)',
+        description: '타이포그래피 스케일과 measure 토큰을 쓰는 기본형',
+        tokenBindings: { textColor: '--atom-palette-gray-900' },
+      },
+    ],
+  },
+
+  // 46. Eyebrow (Layout) — Typography.tsx
+  {
+    id: 'eyebrow',
+    name: 'Eyebrow (아이브로우 라벨)',
+    category: 'Layout',
+    description: '헤딩 위에 붙는 작은 대문자·자간 라벨',
+    properties: [
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-700' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 아이브로우 (Default)',
+        description: '작은 대문자 자간 라벨 기본형',
+        tokenBindings: { textColor: '--atom-palette-gray-700' },
+      },
+    ],
+  },
+
+  // 47. Media (Layout) — Media.tsx
+  {
+    id: 'media',
+    name: 'Media (미디어 프레임)',
+    category: 'Layout',
+    description: 'aspect 비율 프레임과 캡션(figure/figcaption)을 가진 홈페이지 미디어',
+    properties: [
+      { key: 'borderColor', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-gray-100' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 미디어 (Default)',
+        description: 'aspect 프레임과 시맨틱 보더 토큰을 쓰는 기본형',
+        tokenBindings: { borderColor: '--atom-palette-gray-200', background: '--atom-palette-gray-100' },
+      },
+    ],
+  },
+
+  // 48. Footer (Layout) — Footer.tsx
+  {
+    id: 'footer',
+    name: 'Footer (사이트 푸터)',
+    category: 'Layout',
+    description: '브랜드 블록·링크 컬럼·법적 고지를 가진 홈페이지 푸터 (모바일 1열 → 데스크톱 다열)',
+    properties: [
+      { key: 'borderColor', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 푸터 (Default)',
+        description: '시맨틱 보더와 텍스트 토큰을 쓰는 기본형',
+        tokenBindings: { borderColor: '--atom-palette-gray-200', textColor: '--atom-palette-gray-900' },
+      },
+    ],
+  },
+
+  // 49. Section (Layout) — Layout.tsx
+  {
+    id: 'section',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Section (홈페이지 섹션)',
+    category: 'Layout',
+    description: 'surface 밴드·보더·섹션 리듬 간격을 가진 홈페이지 섹션',
+    properties: [
+      { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-gray-50' },
+      { key: 'borderColor', label: '보더 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 섹션 (Default)',
+        description: '시맨틱 surface와 섹션 간격 토큰을 쓰는 기본형',
+        tokenBindings: { background: '--atom-palette-gray-50', borderColor: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 50. Split (Layout) — Layout.tsx
+  {
+    id: 'split',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Split (비대칭 분할)',
+    category: 'Layout',
+    description: '모바일 1열 스택에서 데스크톱 비대칭 2열로 전환되는 분할 레이아웃',
+    properties: [
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 분할 (Default)',
+        description: '간격 토큰과 비율 그리드를 쓰는 기본형',
+        tokenBindings: { gap: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 51. Grid (Layout) — Layout.tsx
+  {
+    id: 'grid',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Grid (반응형 그리드)',
+    category: 'Layout',
+    description: '모바일에서 열이 줄고 데스크톱에서 cols 열로 펼쳐지는 반응형 그리드 레이아웃',
+    properties: [
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 그리드 (Default)',
+        description: '간격 토큰과 반응형 열 수를 쓰는 기본형',
+        tokenBindings: { gap: '--atom-palette-gray-200' },
+      },
+    ],
+  },
+
+  // 52. Stack (Layout) — Layout.tsx
+  {
+    id: 'stack',
+    sourceFile: 'components/ui/Layout.tsx',
+    name: 'Stack (스택 레이아웃)',
+    category: 'Layout',
+    description: '방향·간격·정렬·줄바꿈을 토큰 단계로 표현하는 flex 스택 레이아웃',
+    properties: [
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+    ],
+    variables: [
+      {
+        id: 'default',
+        name: '표준 스택 (Default)',
+        description: '간격 토큰과 flex 방향·정렬을 쓰는 기본형',
+        tokenBindings: { gap: '--atom-palette-gray-200' },
       },
     ],
   },

@@ -1,6 +1,7 @@
 // Installed-component and tsconfig @/* alias checks for generated React code.
 import type { CompositionNode, CompositionPlan } from '../../../packages/figma-plugin/src/compositionPlan';
 import type { AtomManifest } from '../atomManifest';
+import { isAddInstallableComponent } from '../componentDeps';
 
 export function missingInstalledComponents(plan: CompositionPlan, manifest: AtomManifest): string[] {
   const used = new Set<string>();
@@ -13,6 +14,35 @@ export function missingInstalledComponents(plan: CompositionPlan, manifest: Atom
   return [...used]
     .filter((id) => manifest.components.find((c) => c.id === id)?.installed === false)
     .sort();
+}
+
+/**
+ * Warning lines for plan components whose source file is not installed.
+ * Built-in components get the exact `add` command; custom components
+ * (registered in the SSOT but not add-installable) get their source
+ * path to restore instead — `add <custom-id>` only errors.
+ */
+export function formatMissingComponentWarnings(
+  plan: CompositionPlan,
+  manifest: AtomManifest,
+  locale: 'en' | 'ko',
+): string[] {
+  const missing = missingInstalledComponents(plan, manifest);
+  const installable = missing.filter(isAddInstallableComponent);
+  const custom = missing.filter((id) => !isAddInstallableComponent(id));
+  const lines: string[] = [];
+  if (installable.length > 0) {
+    lines.push(locale === 'ko'
+      ? `⚠️ 아직 설치되지 않은 컴포넌트: ${installable.join(', ')} — 먼저 실행하세요: npx atomsystem add ${installable.join(' ')}`
+      : `⚠️ Not installed yet: ${installable.join(', ')} — run: npx atomsystem add ${installable.join(' ')}`);
+  }
+  for (const id of custom) {
+    const sourcePath = manifest.components.find((c) => c.id === id)?.sourcePath ?? `components/ui/${id}.tsx`;
+    lines.push(locale === 'ko'
+      ? `⚠️ 커스텀 컴포넌트 소스가 없습니다: ${id} — ${sourcePath} 파일을 복원하세요 (add로는 설치할 수 없습니다)`
+      : `⚠️ Custom component source missing: ${id} — restore ${sourcePath} (not installable via add)`);
+  }
+  return lines;
 }
 
 export type AtAliasStatus = 'ok' | 'missing' | 'wrong-target';

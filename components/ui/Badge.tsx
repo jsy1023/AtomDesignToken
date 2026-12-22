@@ -78,6 +78,7 @@ export const Badge = React.forwardRef<HTMLSpanElement | HTMLAnchorElement, Badge
           {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
           {children}
+          {target === '_blank' && !inert && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
         </a>
       );
       if (!onRemove) return anchor;

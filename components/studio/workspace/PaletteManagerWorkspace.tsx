@@ -157,10 +157,10 @@ export function PaletteManagerWorkspace() {
                           {pal?.value}
                         </div>
 
-                        <div className="text-[11px] font-mono text-(--text-muted) truncate">
+                        <div className="text-xs font-mono text-(--text-muted) truncate">
                           {st.id}
                         </div>
-                        <p className="text-[10px] text-(--text-secondary) line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-(--text-secondary) line-clamp-2 leading-relaxed">
                           {st.description}
                         </p>
                       </div>
@@ -208,7 +208,7 @@ export function PaletteManagerWorkspace() {
                                   size="sm"
                                   isIconOnly
                                   onClick={() => handleCopyPalette(pal.id)}
-                                  className="text-white p-1 h-auto hover:scale-110"
+                                  className="text-white p-1 h-auto"
                                   title="var() 복사"
                                 >
                                   {isCopied ? (
@@ -222,7 +222,7 @@ export function PaletteManagerWorkspace() {
                                   size="sm"
                                   isIconOnly
                                   onClick={() => setEditingPalette(pal)}
-                                  className="text-white p-1 h-auto hover:scale-110 text-(--accent-primary)"
+                                  className="text-white p-1 h-auto text-(--accent-primary)"
                                   title="팔레트 값 수정"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -232,7 +232,7 @@ export function PaletteManagerWorkspace() {
                                   size="sm"
                                   isIconOnly
                                   onClick={() => handleDeletePalette(pal.id)}
-                                  className="text-white p-1 h-auto hover:scale-110 text-(--atom-color-destructive)"
+                                  className="text-white p-1 h-auto text-(--atom-color-destructive)"
                                   title="팔레트 삭제"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -241,10 +241,10 @@ export function PaletteManagerWorkspace() {
                             </div>
 
                             <div className="p-2 flex flex-col gap-0.5 text-left">
-                              <span className="font-bold text-[11px] text-(--text-primary) truncate">
+                              <span className="font-bold text-xs text-(--text-primary) truncate">
                                 {pal.name.replace(/ \(.*\)/, '')}
                               </span>
-                              <span className="font-mono text-[10px] text-(--text-muted) truncate">
+                              <span className="font-mono text-xs text-(--text-muted) truncate">
                                 {pal.value}
                               </span>
                             </div>
@@ -328,7 +328,7 @@ export function PaletteManagerWorkspace() {
                         className="h-2 bg-(--accent-primary) rounded max-w-full"
                       />
                     </div>
-                    <span className="font-mono text-[10px] text-(--text-muted) truncate">
+                    <span className="font-mono text-xs text-(--text-muted) truncate">
                       {pal.id}
                     </span>
                   </div>
@@ -376,7 +376,7 @@ export function PaletteManagerWorkspace() {
                       <div className="font-bold text-xs text-(--text-primary)">
                         {formatLocaleText(pal.name, locale)}
                       </div>
-                      <div className="font-mono text-[10px] text-(--text-muted) truncate">
+                      <div className="font-mono text-xs text-(--text-muted) truncate">
                         {pal.id}
                       </div>
                     </div>
@@ -385,7 +385,7 @@ export function PaletteManagerWorkspace() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setEditingPalette(pal)}
-                        className="p-1 h-auto text-[10px] text-(--text-secondary) hover:text-(--accent-primary) flex items-center gap-1"
+                        className="p-1 h-auto text-xs text-(--text-secondary) hover:text-(--accent-primary) flex items-center gap-1"
                       >
                         <Edit2 className="w-2.5 h-2.5" />
                         <span>{locale === 'ko' ? '수정' : 'Edit'}</span>
@@ -517,7 +517,7 @@ export function PaletteManagerWorkspace() {
                     <div className="font-mono text-xs text-(--text-muted)">{pal.id}</div>
                   </TableCell>
                   <TableCell className="p-3">
-                    <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-secondary) border border-(--border-subtle)">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-secondary) border border-(--border-subtle)">
                       {pal.category}
                     </span>
                   </TableCell>

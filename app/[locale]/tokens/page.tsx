@@ -211,7 +211,7 @@ export default function TokensPage() {
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors">
         <Header brandColor={liveBrandColor} />
 
-        <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-7 flex-1 flex flex-col gap-6 sm:gap-7">
+        <main id="main-content" tabIndex={-1} className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-7 flex-1 flex flex-col gap-6 sm:gap-7">
           <TokensHeroSection
             locale={locale}
             title={t('tokens.title')}
@@ -241,7 +241,7 @@ export default function TokensPage() {
                         icon={<Icon className="w-3.5 h-3.5" />}
                         badge={
                           tab.count !== undefined ? (
-                            <span className="text-[11px] font-mono opacity-60">({tab.count})</span>
+                            <span className="text-xs font-mono opacity-60">({tab.count})</span>
                           ) : undefined
                         }
                         onClick={() => setActiveCategory(tab.id)}
@@ -372,7 +372,8 @@ export default function TokensPage() {
                 className="hover:text-(--text-primary) inline-flex items-center gap-1 transition-colors"
               >
                 <span>W3C DTCG</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                <span className="sr-only">{t('accessibility.opensInNewTab', '(새 탭에서 열림)')}</span>
               </a>
               <span className="text-(--text-muted) font-mono">v{ATOM_VERSION}</span>
             </div>

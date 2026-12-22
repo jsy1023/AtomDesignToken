@@ -24,6 +24,11 @@
 .atom-container-xl { max-width: var(--atom-container-xl); }
 .atom-container-2xl { max-width: var(--atom-container-2xl); }
 .atom-container-full { max-width: var(--atom-container-full); }
+/* gutters={false} / center={false}: drop the base gutter padding and
+   auto margins. Placed after the gutter media query so the override
+   wins at every width; variant panel padding below still applies. */
+.atom-container-no-gutters { padding-inline-start: 0; padding-inline-end: 0; }
+.atom-container-no-center { margin-inline-start: 0; margin-inline-end: 0; }
 /* Registered variants: the atom-container--<variant> class only sets scoped
    token vars in the shipped bundle; consume them so variant="surface"
    paints the bordered panel in a consumer project. Inline padding still
@@ -74,6 +79,8 @@
   line-height: 1.25;
   letter-spacing: -0.025em;
   color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .atom-h2, .atom-title-2 {
   font-size: var(--atom-typography-xl);
@@ -81,6 +88,8 @@
   line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .atom-h3, .atom-title-3 {
   font-size: 1.0625rem;
@@ -88,6 +97,8 @@
   line-height: 1.35;
   letter-spacing: -0.015em;
   color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .atom-h4 {
   font-size: 0.9375rem;
@@ -111,12 +122,93 @@
   font-size: var(--atom-typography-base);
   line-height: 1.5;
   color: var(--atom-text-primary);
+  text-wrap: pretty;
 }
 .atom-body-2 {
   font-size: var(--atom-typography-sm);
   line-height: 1.45;
   color: var(--atom-text-secondary);
+  text-wrap: pretty;
 }
+
+/* Homepage display scale: fluid clamp tokens, tight leading, Korean
+   word units kept whole. Semantic level (h1/h2) stays in markup; these
+   classes only carry the visual size. */
+.atom-display-sm {
+  font-size: var(--atom-typography-display-sm);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.atom-display-md {
+  font-size: var(--atom-typography-display-md);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.atom-display-lg {
+  font-size: var(--atom-typography-display-lg);
+  font-weight: var(--atom-font-weight-bold);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--atom-text-primary);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+/* Readable line-length caps for homepage copy. */
+.atom-measure-narrow { max-width: var(--atom-measure-narrow); }
+.atom-measure-base { max-width: var(--atom-measure-base); }
+.atom-measure-wide { max-width: var(--atom-measure-wide); }
+
+/* Typography primitives (Heading/Text/Eyebrow): the components compose
+   these with the display/heading/measure classes above. Margins are
+   zeroed so section rhythm comes from layout spacing tokens, never from
+   UA paragraph/heading margins. Tone/align rules come last so an
+   explicit tone wins over the size class color at equal specificity. */
+.atom-heading { margin: 0; }
+.atom-text { margin: 0; text-wrap: pretty; word-break: keep-all; }
+.atom-text-lead {
+  font-size: var(--atom-typography-lg);
+  line-height: 1.6;
+  color: var(--atom-text-secondary);
+}
+.atom-text-body {
+  font-size: var(--atom-typography-base);
+  line-height: 1.6;
+  color: var(--atom-text-primary);
+}
+.atom-text-small {
+  font-size: var(--atom-typography-sm);
+  line-height: 1.55;
+  color: var(--atom-text-secondary);
+}
+.atom-text-caption {
+  font-size: var(--atom-typography-xs);
+  line-height: 1.5;
+  color: var(--atom-text-muted);
+}
+.atom-eyebrow {
+  margin: 0;
+  font-size: var(--atom-typography-xs);
+  font-weight: var(--atom-font-weight-semibold);
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--atom-text-secondary);
+  word-break: keep-all;
+}
+.atom-tone-primary { color: var(--atom-text-primary); }
+.atom-tone-secondary { color: var(--atom-text-secondary); }
+.atom-tone-muted { color: var(--atom-text-muted); }
+.atom-tone-inverse { color: var(--atom-text-inverse); }
+.atom-text-align-center { text-align: center; }
+.atom-text-align-end { text-align: end; }
 
 
 /* Registered types (manifest): boxed/fluid cap the width (the doubled

@@ -41,10 +41,10 @@ export default function PrinciplesPage() {
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors">
       <Header brandColor={brandColor} />
 
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-6 sm:gap-8">
+      <main id="main-content" tabIndex={-1} className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-6 sm:gap-8">
         {/* Hero Section */}
         <section className="space-y-2.5 border-b border-(--border-subtle) pb-4 sm:pb-5">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-(--text-muted)">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-(--text-muted)">
             <span className="text-(--atom-color-success) font-semibold flex items-center gap-1">
               <ShieldCheck className="w-3 h-3" />
               Core Philosophy
@@ -247,7 +247,8 @@ export default function PrinciplesPage() {
             className="text-(--text-secondary) hover:text-(--text-primary) inline-flex items-center gap-1 transition-colors"
           >
             <span>{locale === 'ja' ? 'W3C DTCG 公式標準仕様' : locale === 'en' ? 'W3C DTCG Official Standard' : 'W3C DTCG 공식 표준서'}</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="sr-only">{t('accessibility.opensInNewTab', '(새 탭에서 열림)')}</span>
           </a>
         </div>
       </main>

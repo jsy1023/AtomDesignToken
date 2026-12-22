@@ -8,7 +8,7 @@
   --accent-hover: var(--accent-primary-hover);
   --accent-light: var(--atom-color-primary-subtle);
   --radius-sm: var(--atom-radius-sm, 4px);
-  --radius-lg: var(--atom-radius-lg, 8px);
+  --radius-lg: var(--atom-radius-lg, 12px);
   --radius-full: var(--atom-radius-full, 9999px);
 
   --atom-container-sm: 640px;

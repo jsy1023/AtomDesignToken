@@ -26,6 +26,11 @@ export interface AvatarProps extends DataAttrs {
   download?: boolean | string;
   /** Inert avatar: no navigation, aria-disabled for assistive tech. */
   disabled?: boolean;
+  /** Accessible name for the link/button surface (e.g. "김수영 프로필");
+   * without it an initials-only avatar link is announced by its alt. */
+  'aria-label'?: string;
+  /** Current-page marker for a profile link in navigation (aria-current="page"). */
+  'aria-current'?: boolean | 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false';
   onClick?: React.MouseEventHandler<HTMLAnchorElement | HTMLDivElement>;
   /** Keyboard handler; with onClick (no href) Enter/Space activate too. */
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
@@ -47,6 +52,8 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
   rel,
   download,
   disabled = false,
+  'aria-label': ariaLabel,
+  'aria-current': ariaCurrent,
   onClick,
   onKeyDown,
   role,
@@ -97,10 +104,13 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
         className={avatarClassName}
         tabIndex={disabled ? -1 : undefined}
         aria-disabled={disabled || undefined}
+        aria-label={ariaLabel}
+        aria-current={ariaCurrent}
         onClick={disabled ? (e) => e.preventDefault() : (onClick as React.MouseEventHandler<HTMLAnchorElement> | undefined)}
         {...pickDataAttrs(rest)}
       >
         {inner}
+        {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
       </a>
     );
   }
@@ -114,6 +124,8 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
       role={role ?? (activatable ? 'button' : undefined)}
       tabIndex={tabIndex ?? (activatable ? 0 : undefined)}
       aria-disabled={disabled || undefined}
+      aria-label={ariaLabel}
+        aria-current={ariaCurrent}
       onClick={disabled ? undefined : (onClick as React.MouseEventHandler<HTMLDivElement> | undefined)}
       onKeyDown={
         activatable

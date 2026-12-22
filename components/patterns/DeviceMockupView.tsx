@@ -60,37 +60,37 @@ export function DeviceMockupView({ patternId, defaultPlatform }: DeviceMockupVie
           {/* Browser Top Navigation Bar */}
           <div className="h-10 bg-(--bg-secondary)  border-b border-(--border-subtle)  px-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span className="w-3 h-3 rounded-full bg-(--atom-color-danger)/80"></span>
               <span className="w-3 h-3 rounded-full bg-(--atom-color-warning)/80"></span>
               <span className="w-3 h-3 rounded-full bg-(--atom-color-success)/80"></span>
             </div>
 
             {/* URL Address Bar */}
-            <div className="flex-1 max-w-lg h-6 rounded-lg bg-(--bg-primary) border border-(--border-subtle) dark:border-neutral-750 px-3 flex items-center justify-between text-[11px] text-(--text-secondary) font-mono">
+            <div className="flex-1 max-w-lg h-6 rounded-lg bg-(--bg-primary) border border-(--border-subtle) px-3 flex items-center justify-between text-[11px] text-(--text-secondary) font-mono">
               <span className="truncate">https://app.atomsystem.design/patterns/{patternId}</span>
               <span className="text-(--atom-color-success) font-bold text-[10px]">SSL 보안</span>
             </div>
 
             <div className="flex items-center gap-2 text-(--text-muted) text-xs">
-              <RotateCcw className="w-3.5 h-3.5 cursor-pointer hover:text-neutral-700 dark:hover:text-(--text-primary)" />
+              <RotateCcw className="w-3.5 h-3.5 cursor-pointer hover:text-(--text-primary) dark:hover:text-(--text-primary)" />
             </div>
           </div>
 
           {/* Browser Body Screen */}
-          <div className="min-h-[460px] max-h-[580px] overflow-y-auto bg-white  p-4">
+          <div className="min-h-[460px] max-h-[580px] overflow-y-auto bg-(--bg-primary) p-4">
             <PatternInteractiveScreen patternId={patternId} />
           </div>
         </div>
       ) : (
         /* SMARTPHONE DEVICE FRAME */
-        <div className="relative w-[375px] max-w-full rounded-[44px] bg-(--bg-primary) p-3 ring-1 ring-neutral-700/80 dark:ring-neutral-800">
+        <div className="relative w-[375px] max-w-full rounded-[44px] bg-(--bg-primary) p-3 ring-1 ring-(--border-strong)">
           {/* Hardware Side Buttons */}
-          <div className="absolute -left-[3px] top-24 w-[3px] h-9 bg-neutral-600 rounded-l"></div>
-          <div className="absolute -left-[3px] top-36 w-[3px] h-9 bg-neutral-600 rounded-l"></div>
-          <div className="absolute -right-[3px] top-28 w-[3px] h-12 bg-neutral-600 rounded-r"></div>
+          <div className="absolute -left-[3px] top-24 w-[3px] h-9 bg-(--text-muted) rounded-l"></div>
+          <div className="absolute -left-[3px] top-36 w-[3px] h-9 bg-(--text-muted) rounded-l"></div>
+          <div className="absolute -right-[3px] top-28 w-[3px] h-12 bg-(--text-muted) rounded-r"></div>
 
           {/* Screen Glass */}
-          <div className="relative rounded-[36px] bg-white  overflow-hidden h-[620px] flex flex-col justify-between">
+          <div className="relative rounded-[36px] bg-(--bg-primary) overflow-hidden h-[620px] flex flex-col justify-between">
             {/* Dynamic Island / Notch & Top Status Bar */}
             <div className="pt-2 px-6 flex items-center justify-between select-none z-20 text-[10px] font-bold text-(--text-primary)">
               <span>09:41</span>
@@ -111,7 +111,7 @@ export function DeviceMockupView({ patternId, defaultPlatform }: DeviceMockupVie
 
             {/* Home Indicator Bar */}
             <div className="py-2 flex justify-center z-20">
-              <div className="w-32 h-1 bg-neutral-400 dark:bg-neutral-600 rounded-full"></div>
+              <div className="w-32 h-1 bg-(--text-muted) rounded-full"></div>
             </div>
           </div>
         </div>

@@ -49,7 +49,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
       ) : (
         <div className="flex-1 flex flex-col overflow-hidden">
           <StudioTopBar />
-          <div className="flex-1 w-full flex flex-col md:flex-row overflow-hidden animate-in fade-in">
+          <div className="flex-1 w-full flex flex-col md:flex-row overflow-hidden atom-u-animate-in atom-u-fade-in">
             <StudioSidebar />
             <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">{children}</div>
           </div>

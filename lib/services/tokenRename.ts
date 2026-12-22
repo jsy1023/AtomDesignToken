@@ -12,6 +12,8 @@ export interface TokenRenameImpact {
   oldExists: boolean;
   /** True when newId already exists (rename would collide). */
   newCollides: boolean;
+  /** False when newId is not a --atom-* token id (rename would break var() refs). */
+  newIdValid: boolean;
   /** Component ids binding the old token. */
   componentIds: string[];
   /** Template ids referencing the old token. */
@@ -22,9 +24,30 @@ export interface TokenRenameImpact {
   safe: boolean;
 }
 
+/** Token ids are CSS variables: --atom-<kebab-case segments>. */
+export const TOKEN_ID_PATTERN = /^--atom-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Exact reference, not substring: --atom-color-primary-hover contains
+ * --atom-color-primary but is a different token, and listing it made
+ * the dry-run overstate the rename impact. A var(--atom-…) wrapper or
+ * any non-id character around the id still counts as a reference.
+ */
+function referencesToken(value: string, oldId: string): boolean {
+  let from = 0;
+  for (;;) {
+    const at = value.indexOf(oldId, from);
+    if (at < 0) return false;
+    const before = at === 0 ? '' : value[at - 1];
+    const after = value[at + oldId.length] ?? '';
+    if (!/[A-Za-z0-9_-]/.test(before) && !/[A-Za-z0-9_-]/.test(after)) return true;
+    from = at + 1;
+  }
+}
+
 function collectSsotRefs(node: unknown, oldId: string, path: string, out: string[]): void {
   if (typeof node === 'string') {
-    if (node.includes(oldId)) out.push(path);
+    if (referencesToken(node, oldId)) out.push(path);
     return;
   }
   if (Array.isArray(node)) {
@@ -57,15 +80,17 @@ export function planTokenRename(
   collectSsotRefs(ssot, oldId, '', ssotReferencePaths);
   const oldExists = ids.has(oldId);
   const newCollides = ids.has(newId);
+  const newIdValid = TOKEN_ID_PATTERN.test(newId);
   return {
     oldId,
     newId,
     oldExists,
     newCollides,
+    newIdValid,
     componentIds,
     templateIds,
     ssotReferencePaths,
-    safe: oldExists && !newCollides && oldId !== newId,
+    safe: oldExists && !newCollides && newIdValid && oldId !== newId,
   };
 }
 
@@ -73,6 +98,7 @@ export function formatTokenRenameLines(impact: TokenRenameImpact): string[] {
   const lines = [`🔎 토큰 이름 변경 dry-run: ${impact.oldId} → ${impact.newId} (아무것도 바꾸지 않았어요)`];
   if (!impact.oldExists) lines.push(`❌ 기존 토큰이 없어요: ${impact.oldId}`);
   if (impact.newCollides) lines.push(`❌ 새 이름이 이미 존재해요: ${impact.newId}`);
+  if (!impact.newIdValid) lines.push(`❌ 새 이름이 토큰 id 형식이 아니에요: ${impact.newId} (예: --atom-color-brand)`);
   if (impact.oldId === impact.newId) lines.push('❌ 기존 이름과 새 이름이 같아요');
   lines.push(`- 영향 컴포넌트 ${impact.componentIds.length}개${impact.componentIds.length ? `: ${impact.componentIds.join(', ')}` : ''}`);
   lines.push(`- 영향 템플릿 ${impact.templateIds.length}개${impact.templateIds.length ? `: ${impact.templateIds.join(', ')}` : ''}`);

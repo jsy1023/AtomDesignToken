@@ -33,6 +33,8 @@ export interface DataAttrs {
   hidden?: boolean;
   /** Make the subtree unfocusable and unclickable (behind a modal, during submit), like native inert. */
   inert?: boolean;
+  /** Keyboard focus order: 0 for a scrollable region, -1 for a programmatic focus target. */
+  tabIndex?: number;
   /** Id(s) of external description text (e.g. booking rules beside a Calendar). Merged with any internal helper/error message. */
   'aria-describedby'?: string;
   /** Id(s) of an existing heading that names this component. Internal title/label wins where one is rendered. */
@@ -70,7 +72,7 @@ const DESCRIPTIVE_ARIA = new Set([
 export function pickDataAttrs(props: Record<string, unknown>): DataAttrs {
   const out: DataAttrs = {};
   for (const [key, value] of Object.entries(props)) {
-    if (key === 'id' || key === 'lang' || key === 'dir' || key === 'hidden' || key === 'inert' || key.startsWith('data-') || DESCRIPTIVE_ARIA.has(key)) {
+    if (key === 'id' || key === 'lang' || key === 'dir' || key === 'hidden' || key === 'inert' || key === 'tabIndex' || key.startsWith('data-') || DESCRIPTIVE_ARIA.has(key)) {
       (out as Record<string, unknown>)[key] = value;
     }
   }

@@ -25,7 +25,7 @@ export function ComponentStudioWorkspace() {
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-(--text-primary) flex items-center gap-2">
                   <span>{formatLocaleText(currentComponent.name, locale)}</span>
-                  <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20">
+                  <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20">
                     {currentTypes.length} Types
                   </span>
                 </h2>
@@ -54,7 +54,7 @@ export function ComponentStudioWorkspace() {
                     : 'Add a new visual design Type and generate a new Live Stage card below'
                 }
               >
-                <Sparkles className="w-4 h-4 text-(--accent-primary) group-hover:scale-110 transition-transform" />
+                <Sparkles className="w-4 h-4 text-(--accent-primary)" />
                 <span className="text-xs sm:text-sm">
                   {locale === 'ko'
                     ? '+ 새 Type(디자인 형태) 추가하고 아래에 Live Stage 카드 생성'

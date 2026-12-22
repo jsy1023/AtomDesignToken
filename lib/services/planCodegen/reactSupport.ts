@@ -18,6 +18,8 @@ export const SUPPORTS_SIZE: Record<string, string[]> = {
   Rating: ['sm', 'md', 'lg'], Sidebar: ['sm', 'md', 'lg'],
   ThemeSwitcher: ['sm', 'md', 'lg'], ToggleGroup: ['sm', 'md'],
   TokenSelect: ['sm', 'md', 'lg'],
+  Heading: ['display-lg', 'display-md', 'display-sm', 'h1', 'h2', 'h3', 'h4'],
+  Text: ['lead', 'body', 'small', 'caption'],
 };
 export const SUPPORTS_STATUS = new Set(['Alert', 'Badge', 'Button', 'Input', 'Toast']);
 export const INTERACTIVE_STATUSES = new Set(['default', 'hover', 'active', 'focus', 'disabled', 'loading']);
@@ -48,14 +50,21 @@ export const NO_STYLE = new Set([
   'CommandPalette', 'DatePicker', 'DropdownMenu', 'Modal', 'Pagination',
   'Progress', 'RadioGroup', 'Rating', 'Select', 'Separator', 'Sheet',
   'Skeleton', 'Slider', 'Stepper', 'Switch', 'ToggleGroup', 'TokenSelect',
-  'Tooltip', 'Tree',
+  'Tooltip', 'Tree', 'Heading', 'Text', 'Eyebrow', 'Media', 'Footer', 'Section', 'Split',
 ]);
 export const NO_CHILDREN = new Set([
   'Accordion', 'Avatar', 'BottomNav', 'Breadcrumb', 'Calendar', 'Chart', 'Checkbox',
   'Combobox', 'CommandPalette', 'DatePicker', 'DropdownMenu', 'Input',
   'Pagination', 'Progress', 'RadioGroup', 'Rating', 'Select', 'Separator',
   'Skeleton', 'Slider', 'Stepper', 'Switch', 'Textarea', 'ToggleGroup',
-  'ThemeSwitcher', 'TokenSelect', 'Tree',
+  'ThemeSwitcher', 'TokenSelect', 'Tree', 'Media', 'Footer',
 ]);
 // File name is not always the exported component name.
 export const EXPORT_NAME: Record<string, string> = { Radio: 'RadioGroup' };
+// Heading/Text/Eyebrow share Typography.tsx, so the file name cannot
+// name the export; the component id does.
+export const EXPORT_NAME_BY_ID: Record<string, string> = {
+  heading: 'Heading', text: 'Text', eyebrow: 'Eyebrow',
+  // Section/Split share Layout.tsx with the layout shell.
+  section: 'Section', split: 'Split', grid: 'Grid', stack: 'Stack',
+};

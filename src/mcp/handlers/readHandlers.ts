@@ -2,10 +2,11 @@
 // Split from src/mcp/tools.ts (1219 Task 5); behavior unchanged.
 
 import path from 'path';
-import { collectResolvedTokenValues } from '../../../lib/services/atomManifest';
+import { collectResolvedTokenValues, readAtomManifest } from '../../../lib/services/atomManifest';
+import { PKG_ROOT } from '../../commands/context';
 import { buildComponentExamples } from '../../../lib/services/componentExamples';
 import { buildComponentTokenUsage } from '../../../lib/services/componentTokenUsage';
-import { COMPONENT_DEPS, transitiveComponentDeps } from '../../../lib/services/componentDeps';
+import { COMPONENT_DEPS, isAddInstallableComponent, resolveAddName, transitiveComponentDeps } from '../../../lib/services/componentDeps';
 import { RECIPES, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../../lib/services/recipes';
 import { flattenStudioTokens, searchStudioTokens } from '../../../lib/services/studioTokenSearch';
 import { nearestName } from '../../../packages/figma-plugin/src/nameSuggestion';
@@ -27,6 +28,7 @@ export const readHandlers: Record<string, ToolHandler> = {
       installedComponents: project.manifest.components.filter((c) => c.installed).map((c) => c.id),
       registeredTokensCount: project.manifest.tokens.ids.length,
       templates: project.manifest.templates.map((t) => t.id),
+      malformedSsotFiles: project.malformedSsotFiles,
       manifestDrift: drift,
       aiInstructionsInSync: ai.inSync,
       aiInstructions: ai.files,
@@ -76,14 +78,23 @@ export const readHandlers: Record<string, ToolHandler> = {
         types: c.types,
         statuses: c.statuses,
         slots: c.slots,
-        installCommand: `npx atomsystem add ${c.id}`,
+        // Custom SSOT components are not add-installable; null instead
+        // of a command that fails with "Unknown item".
+        installCommand: isAddInstallableComponent(c.id) ? `npx atomsystem add ${c.id}` : null,
       }));
     return { total: components.length, components };
   },
 
   get_component_spec(project, args) {
     const id = requireString(args, 'id');
-    const component = project.manifest.components.find((c) => c.id === id);
+    // Same normalization install_components applies: case-fold and resolve
+    // add aliases (dialog -> modal), so an id one tool accepts is not
+    // "unknown" to the other. Custom SSOT ids fall back to a case-folded
+    // manifest match.
+    const resolved = resolveAddName(id)?.name ?? id.toLowerCase();
+    const component = project.manifest.components.find(
+      (c) => c.id === resolved || c.id.toLowerCase() === id.toLowerCase(),
+    );
     if (!component) {
       throw new McpToolError(
         `Unknown component "${id}". Registered ids: ${project.manifest.components.map((c) => c.id).join(', ')}`,
@@ -92,16 +103,16 @@ export const readHandlers: Record<string, ToolHandler> = {
     const usage = buildComponentTokenUsage(
       project.manifest,
       collectResolvedTokenValues(project.cwd),
-    ).find((u) => u.id === id);
-    const example = buildComponentExamples(project.manifest).find((e) => e.id === id);
+    ).find((u) => u.id === component.id);
+    const example = buildComponentExamples(project.manifest).find((e) => e.id === component.id);
     return {
       ...component,
       boundTokens: usage?.tokens ?? [],
-      dependencies: COMPONENT_DEPS[id] ?? [],
-      transitiveDependencies: transitiveComponentDeps([id]).installOrder.filter((d) => d !== id),
+      dependencies: COMPONENT_DEPS[component.id] ?? [],
+      transitiveDependencies: transitiveComponentDeps([component.id]).installOrder.filter((d) => d !== component.id),
       examplePlan: example?.plan ?? null,
       exampleCode: example?.reactCode ?? null,
-      installCommand: `npx atomsystem add ${id}`,
+      installCommand: isAddInstallableComponent(component.id) ? `npx atomsystem add ${component.id}` : null,
     };
   },
 
@@ -183,7 +194,7 @@ export const readHandlers: Record<string, ToolHandler> = {
         goal: recipe.goal,
         when: recipe.when,
         templateId: recipe.templateId,
-        requiredComponents: recipeComponents(recipe, project.manifest),
+        requiredComponents: recipeComponents(recipe, project.manifest, readAtomManifest(PKG_ROOT)),
         installCommand: `npx atomsystem recipe ${recipe.id} --apply`,
       })),
     };
@@ -197,7 +208,8 @@ export const readHandlers: Record<string, ToolHandler> = {
         `Unknown recipe "${id}". Known recipes: ${RECIPES.map((r) => r.id).join(', ')}`,
       );
     }
-    const template = project.manifest.templates.find((t) => t.id === recipe.templateId) ?? null;
+    const template = project.manifest.templates.find((t) => t.id === recipe.templateId)
+      ?? readAtomManifest(PKG_ROOT)?.templates.find((t) => t.id === recipe.templateId) ?? null;
     let generatedCode: string | null = null;
     if (template) {
       const { plan, report } = validateCompositionRequest(template.plan, project.manifest);
@@ -210,7 +222,7 @@ export const readHandlers: Record<string, ToolHandler> = {
       when: recipe.when,
       templateId: recipe.templateId,
       templatePath: recipeTemplatePath(recipe),
-      requiredComponents: recipeComponents(recipe, project.manifest),
+      requiredComponents: recipeComponents(recipe, project.manifest, readAtomManifest(PKG_ROOT)),
       template: template?.plan ?? null,
       generatedCode,
       installCommand: `npx atomsystem recipe ${recipe.id} --apply`,

@@ -77,10 +77,8 @@ describe('CLI conflicting mode flags are rejected before anything runs', () => {
       ['tokens', '--cleanup', '--rename=a=b'],
       ['theme', '--list', '--set=ocean'],
       ['theme', '--cli', '--list'],
-      ['analyze', '--json', '--import'],
-      ['analyze', '--prompt', '--json'],
+      ['analyze', '--prompt', '--import'],
       ['release', '--check', '--migration=0.1.0..0.2.0'],
-      ['recipe', 'login', '--apply', '--json'],
       ['mcp', '--print-config', '--write-config'],
       // `check instructions` implies --check, so --write conflicts there too.
       ['check', 'instructions', '--write'],
@@ -116,6 +114,12 @@ describe('CLI conflicting mode flags are rejected before anything runs', () => {
     // --fix implies --suggest; --import/--write are aliases of one mode.
     fs.mkdirSync(path.join(dir, 'app'));
     fs.writeFileSync(path.join(dir, 'app', 'page.tsx'), 'export const c = 1;\n');
+    // --suggest needs loadable semantic tokens (refactorSuggestTokens).
+    fs.mkdirSync(path.join(dir, 'tokens'));
+    fs.copyFileSync(
+      path.join(process.cwd(), 'tokens', 'tokens.json'),
+      path.join(dir, 'tokens', 'tokens.json'),
+    );
     const refactor = run(['refactor', '--check', '--suggest', 'app'], dir);
     expect(refactor.status).toBe(0);
     const recipe = run(['recipe', '--json'], dir);

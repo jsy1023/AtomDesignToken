@@ -69,12 +69,32 @@ export const SEARCH_COMPONENTS: { id: string; name: string }[] = [
     "name": "DropdownMenu (드롭다운 메뉴)"
   },
   {
+    "id": "eyebrow",
+    "name": "Eyebrow (아이브로우 라벨)"
+  },
+  {
+    "id": "footer",
+    "name": "Footer (사이트 푸터)"
+  },
+  {
+    "id": "grid",
+    "name": "Grid (반응형 그리드)"
+  },
+  {
+    "id": "heading",
+    "name": "Heading (헤딩)"
+  },
+  {
     "id": "input",
     "name": "Input (입력 필드)"
   },
   {
     "id": "layout",
     "name": "Layout & Stack (레이아웃 & 스택)"
+  },
+  {
+    "id": "media",
+    "name": "Media (미디어 프레임)"
   },
   {
     "id": "modal",
@@ -109,6 +129,10 @@ export const SEARCH_COMPONENTS: { id: string; name: string }[] = [
     "name": "Rating (별점)"
   },
   {
+    "id": "section",
+    "name": "Section (홈페이지 섹션)"
+  },
+  {
     "id": "select",
     "name": "Select (선택 상자)"
   },
@@ -133,6 +157,14 @@ export const SEARCH_COMPONENTS: { id: string; name: string }[] = [
     "name": "Slider (범위 슬라이더)"
   },
   {
+    "id": "split",
+    "name": "Split (비대칭 분할)"
+  },
+  {
+    "id": "stack",
+    "name": "Stack (스택 레이아웃)"
+  },
+  {
     "id": "stepper",
     "name": "Stepper (단계 표시)"
   },
@@ -147,6 +179,10 @@ export const SEARCH_COMPONENTS: { id: string; name: string }[] = [
   {
     "id": "tabs",
     "name": "Tabs (탭 네비게이션)"
+  },
+  {
+    "id": "text",
+    "name": "Text (본문 텍스트)"
   },
   {
     "id": "textarea",
@@ -238,6 +274,9 @@ export const SEARCH_TOKENS: string[] = [
   "--atom-layout-gap",
   "--atom-layout-gutter",
   "--atom-layout-gutter-lg",
+  "--atom-measure-base",
+  "--atom-measure-narrow",
+  "--atom-measure-wide",
   "--atom-palette-amber-100",
   "--atom-palette-amber-200",
   "--atom-palette-amber-300",
@@ -326,6 +365,9 @@ export const SEARCH_TOKENS: string[] = [
   "--atom-space-5",
   "--atom-space-6",
   "--atom-space-8",
+  "--atom-space-section-lg",
+  "--atom-space-section-md",
+  "--atom-space-section-sm",
   "--atom-text-inverse",
   "--atom-text-muted",
   "--atom-text-on-primary",
@@ -335,6 +377,9 @@ export const SEARCH_TOKENS: string[] = [
   "--atom-typography-3xl",
   "--atom-typography-4xl",
   "--atom-typography-base",
+  "--atom-typography-display-lg",
+  "--atom-typography-display-md",
+  "--atom-typography-display-sm",
   "--atom-typography-lg",
   "--atom-typography-sm",
   "--atom-typography-xl",

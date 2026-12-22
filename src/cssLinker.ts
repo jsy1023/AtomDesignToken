@@ -1,5 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import {
+  blankCssComments,
+  hasLocalAtomCssImport,
+  upgradePackageAtomCssImport,
+  validCssImportPrefixEnd,
+} from '../lib/services/cssImportLink';
 
 export const GLOBAL_CSS_CANDIDATES = [
   'app/globals.css',
@@ -57,40 +63,52 @@ export function ensureLocalCssLinked(cwd: string): CssLinkResult {
     const relImportPath = toPosixRelativeImport(absCssFile, localAtomCss);
     const importStatement = `@import "${relImportPath}";`;
 
-    // 1. Upgrade package-level import (`atomsystem/css/atom-ui.css`) to local relative path
-    const pkgImportRegex = /(@import\s+['"])atomsystem\/css\/atom-ui\.css(['"]\s*;?)/g;
-    if (pkgImportRegex.test(content)) {
-      const nextContent = content.replace(pkgImportRegex, `$1${relImportPath}$2`);
-      if (nextContent !== content) {
-        fs.writeFileSync(absCssFile, nextContent, 'utf-8');
-        updatedFiles.push(relCandidate);
-        continue;
-      }
+    // 1. Upgrade a real package-level import (`atomsystem/css/atom-ui.css`)
+    // to the local relative path. A commented-out import, a comment
+    // mentioning the file, or an import of some other atom-ui.css is not
+    // a link — treating it as one left components unstyled while init
+    // and doctor reported success.
+    const upgraded = upgradePackageAtomCssImport(content, relImportPath);
+    if (upgraded !== null && upgraded !== content) {
+      fs.writeFileSync(absCssFile, upgraded, 'utf-8');
+      updatedFiles.push(relCandidate);
+      continue;
     }
 
-    // 2. Skip if local atom-ui.css is already imported
-    if (content.includes('atom-ui.css')) {
+    // 2. Skip if the local css/atom-ui.css is really imported
+    if (hasLocalAtomCssImport(content, relCandidate)) {
       alreadyLinkedFiles.push(relCandidate);
       continue;
     }
 
-    // 3. Insert right after `@import "tailwindcss";` if present, else after `@charset`, else at top
-    const tailwindImportMatch = content.match(/^@import\s+['"]tailwindcss['"]\s*;?[^\n]*\n?/m);
+    // 3. Insert right after a valid `@import "tailwindcss";` if present,
+    // else at the end of the valid import prefix (`@charset` / empty
+    // `@layer` / other imports), else at top. Search the comment-blanked
+    // copy (offsets preserved) so a commented-out tailwind line cannot
+    // bury the inserted import inside the comment, and ignore a tailwind
+    // import placed after the first rule — inserting after it would put
+    // the new import in the same invalid position CSS engines ignore.
+    const searchable = blankCssComments(content);
+    const prefixEnd = validCssImportPrefixEnd(content);
+    const tailwindImportMatch = searchable.match(/^@import\s+['"]tailwindcss['"]\s*;?[^\n]*\n?/m);
     let nextContent: string;
-    if (tailwindImportMatch && tailwindImportMatch.index !== undefined) {
+    if (
+      tailwindImportMatch
+      && tailwindImportMatch.index !== undefined
+      && tailwindImportMatch.index < prefixEnd
+    ) {
       const insertPos = tailwindImportMatch.index + tailwindImportMatch[0].length;
       const prefix = content.slice(0, insertPos);
       const suffix = content.slice(insertPos);
       const needsLeadingNewline = !prefix.endsWith('\n');
       nextContent = `${prefix}${needsLeadingNewline ? '\n' : ''}${importStatement}\n${suffix}`;
+    } else if (prefixEnd > 0) {
+      const prefix = content.slice(0, prefixEnd);
+      const suffix = content.slice(prefixEnd);
+      const needsLeadingNewline = !prefix.endsWith('\n');
+      nextContent = `${prefix}${needsLeadingNewline ? '\n' : ''}${importStatement}\n${suffix.replace(/^\n/, '')}`;
     } else {
-      const charsetMatch = content.match(/^@charset\s+[^;]+;\s*\n?/i);
-      if (charsetMatch && charsetMatch.index !== undefined) {
-        const insertPos = charsetMatch.index + charsetMatch[0].length;
-        nextContent = `${content.slice(0, insertPos)}${importStatement}\n${content.slice(insertPos)}`;
-      } else {
-        nextContent = `${importStatement}\n${content}`;
-      }
+      nextContent = `${importStatement}\n${content}`;
     }
 
     fs.writeFileSync(absCssFile, nextContent, 'utf-8');

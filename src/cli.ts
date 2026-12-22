@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { args, command, targetName, unknownNameError } from './commands/context';
-import { KNOWN_COMMANDS, flagsAreValid, helpArgsAreValid, showCommandHelp, showHelp, showVersion } from './commands/help';
-import { handleAdd, handleList } from './commands/add';
+import { applyCwdFlag, args, command, unknownNameError } from './commands/context';
+import { KNOWN_COMMANDS, flagsAreValid, helpArgsAreValid, showCommandHelp, showHelp, showHelpJson, showVersion } from './commands/help';
+import { handleAddMany, handleList } from './commands/add';
 import { handleBundle } from './commands/bundle';
 import { handleCheck, handleDev } from './commands/check';
 import { handleCi } from './commands/ci';
@@ -30,13 +30,18 @@ if (wantsSubcommandHelp && !helpArgsAreValid()) {
   // nothing ran. Help must not launder it into a silent exit 0.
 } else if (wantsSubcommandHelp) {
   const sub = args[1] && !args[1].startsWith('-') ? ` ${args[1]}` : '';
-  if (!showCommandHelp(`${command}${sub}`)) {
+  if (args.includes('--json')) {
+    // --json is help's report format here (`init --help --json`).
+    showHelpJson(`${command}${sub}`);
+  } else if (!showCommandHelp(`${command}${sub}`)) {
     if (KNOWN_COMMANDS.includes(command)) showHelp();
     else unknownNameError('command', command, KNOWN_COMMANDS,
       'Run "npx atomsystem help --all" for every command.');
   }
 } else if (command !== 'postinstall' && (KNOWN_COMMANDS.includes(command) || ['-v', '--version', '-h', '--help'].includes(command)) && !flagsAreValid()) {
   // Unknown flag: error already printed, exit code 2, nothing ran.
+} else if (!applyCwdFlag()) {
+  // --cwd=<missing dir>: error already printed, exit code 2, nothing ran.
 } else switch (command) {
   case 'postinstall':
     handlePostinstall();
@@ -61,14 +66,14 @@ if (wantsSubcommandHelp && !helpArgsAreValid()) {
     handleMcp();
     break;
   case 'theme':
-    void handleTheme(targetName);
+    void handleTheme(args.slice(1).find((a) => !a.startsWith('-')));
     break;
   case 'submit':
   case 'register':
-    handleSubmit(targetName);
+    handleSubmit(args.slice(1).find((a) => a === '-' || !a.startsWith('-')), args.includes('--json'));
     break;
   case 'sync':
-    handleSync();
+    handleSync(args.includes('--json'));
     break;
   case 'manifest':
     handleManifest();
@@ -115,12 +120,11 @@ if (wantsSubcommandHelp && !helpArgsAreValid()) {
     // only the first component. Install every named item.
     const names = args.slice(1).filter((a) => !a.startsWith('-'));
     const force = args.includes('--force') || args.includes('--overwrite');
-    if (names.length === 0) handleAdd(undefined, force);
-    for (const name of names) handleAdd(name, force);
+    handleAddMany(names, force, args.includes('--json'));
     break;
   }
   case 'list':
-    handleList();
+    handleList(args.includes('--json'));
     break;
   case 'recipe':
     handleRecipe();
@@ -128,11 +132,12 @@ if (wantsSubcommandHelp && !helpArgsAreValid()) {
   case 'version':
   case '-v':
   case '--version':
-    showVersion();
+    showVersion(args.includes('--json'));
     break;
   case 'help': {
     const target = args.slice(1).filter((a) => !a.startsWith('-')).join(' ');
-    if (!target) showHelp();
+    if (args.includes('--json')) showHelpJson(target || undefined);
+    else if (!target) showHelp();
     else if (!showCommandHelp(target)) {
       unknownNameError('command', target.split(' ')[0], KNOWN_COMMANDS,
         'Run "npx atomsystem help --all" for every command.');
@@ -141,7 +146,8 @@ if (wantsSubcommandHelp && !helpArgsAreValid()) {
   }
   case '-h':
   case '--help':
-    showHelp();
+    if (args.includes('--json')) showHelpJson();
+    else showHelp();
     break;
   default:
     unknownNameError('command', command, KNOWN_COMMANDS,

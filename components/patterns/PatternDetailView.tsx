@@ -82,7 +82,7 @@ export function PatternDetailView({
             variant="primary"
             size="sm"
             onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 font-bold text-xs-blue-500/20"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 font-bold text-xs"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? '복사완료!' : 'AI 지시용 .md 복사'}</span>
@@ -105,8 +105,8 @@ export function PatternDetailView({
           <span
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${
               isWeb
-                ? 'bg-(--accent-primary)/10  text-(--accent-primary) dark:text-(--accent-primary) border-(--accent-primary)/20 dark:border-blue-800'
-                : 'bg-emerald-50 dark:bg-emerald-950/60 text-(--atom-color-success) dark:text-(--atom-color-success) border-emerald-200 dark:border-emerald-800'
+                ? 'bg-(--accent-primary)/10 text-(--accent-primary) border-(--accent-primary)/30'
+                : 'bg-(--atom-color-success-subtle) text-(--atom-color-success) border-(--atom-color-success)/30'
             }`}
           >
             {isWeb ? <Monitor className="w-3.5 h-3.5" /> : <Smartphone className="w-3.5 h-3.5" />}
@@ -151,15 +151,15 @@ export function PatternDetailView({
           </div>
 
           {/* Anti-Patterns */}
-          <div className="p-5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 flex flex-col gap-3">
+          <div className="p-5 rounded-2xl bg-(--atom-color-danger-subtle) border border-(--atom-color-danger)/30 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-(--atom-color-destructive) dark:text-(--atom-color-destructive) font-bold text-xs uppercase tracking-wider">
               <AlertTriangle className="w-4 h-4" />
               <span>치명적 안티패턴 (절대 방지 사항)</span>
             </div>
-            <ul className="flex flex-col gap-2.5 text-xs text-rose-900 dark:text-rose-200/90">
+            <ul className="flex flex-col gap-2.5 text-xs text-(--atom-color-danger)">
               {pattern.antiPatterns.map((item, i) => (
                 <li key={i} className="flex items-start gap-2 leading-relaxed">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-(--atom-color-danger) mt-1.5 shrink-0"></span>
                   <span>{item}</span>
                 </li>
               ))}

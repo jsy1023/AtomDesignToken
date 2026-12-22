@@ -34,6 +34,23 @@ describe('aiInstructions generation from manifest', () => {
     expect(block).toContain('plan --check');
   });
 
+  it('lists props common to every component once, not on all 50 rows', () => {
+    const block = renderAiInstructions(manifest);
+    // Common props (id, aria-*, tabIndex, variant, …) used to repeat on
+    // every component row, bloating each instruction file by ~13KB and
+    // pushing all four past their snapshot budgets.
+    for (const prop of ['aria-keyshortcuts', 'tabIndex', 'className']) {
+      expect(block.split(prop)).toHaveLength(2);
+    }
+    expect(block).toContain('Common props (every component below also accepts)');
+    // Component-specific props stay on their row; nothing is dropped.
+    const buttonRow = block.split('\n').find((l) => l.startsWith('| `button` |')) ?? '';
+    expect(buttonRow).toContain('buttonType');
+    for (const c of manifest.components) {
+      for (const prop of c.props) expect(block).toContain(prop);
+    }
+  });
+
   it('includes the mandatory anti-fake design rules verbatim', () => {
     const block = renderAiInstructions(manifest);
     expect(block).toContain('### Design rules (mandatory, verifiable)');

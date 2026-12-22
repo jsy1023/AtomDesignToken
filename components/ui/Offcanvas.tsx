@@ -202,7 +202,7 @@ export const Offcanvas = React.forwardRef<HTMLDivElement, OffcanvasProps>(functi
     <div className="atom-u-fixed atom-u-inset-0 atom-u-z-50 atom-u-flex atom-u-overflow-hidden">
       {/* Backdrop */}
       <div
-        className={`atom-u-fixed atom-u-inset-0 atom-u-bg-black-40 atom-u-backdrop-blur-xs atom-u-transition-opacity atom-u-animate-in atom-u-fade-in atom-u-duration-200 ${backdropClassName}`}
+        className={`atom-u-fixed atom-u-inset-0 atom-u-bg-black-40 atom-u-transition-opacity atom-u-animate-in atom-u-fade-in atom-u-duration-200 ${backdropClassName}`}
         onClick={closeOnBackdrop ? close : undefined}
         aria-hidden="true"
       />

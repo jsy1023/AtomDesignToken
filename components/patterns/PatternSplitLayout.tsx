@@ -158,7 +158,7 @@ export function PatternSplitLayout({
           </div>
 
           {/* Category Filter Chips Bar */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11px]">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
             {PATTERN_CATEGORY_FILTERS.map((cat) => (
               <Button
                 key={cat.id}
@@ -166,7 +166,7 @@ export function PatternSplitLayout({
                 size="sm"
                 type="button"
                 onClick={() => setCategoryFilter(cat.id)}
-                className={`px-2.5 py-1 h-auto text-[11px] whitespace-nowrap transition ${
+                className={`px-2.5 py-1 h-auto text-xs whitespace-nowrap transition ${
                   categoryFilter === cat.id
                     ? 'font-bold'
                     : 'text-(--text-secondary)'
@@ -179,7 +179,7 @@ export function PatternSplitLayout({
         </div>
 
         {/* Pattern List Counter */}
-        <div className="flex items-center justify-between text-[11px] text-(--text-muted) border-t border-neutral-100 /80 pt-2">
+        <div className="flex items-center justify-between text-xs text-(--text-muted) border-t border-(--border-subtle) pt-2">
           <span>검색 결과 {filteredPatterns.length}개</span>
           {onSwitchToGrid && (
             <Button
@@ -187,7 +187,7 @@ export function PatternSplitLayout({
               size="sm"
               type="button"
               onClick={onSwitchToGrid}
-              className="hover:text-(--accent-primary) transition h-auto p-0 text-[11px]"
+              className="hover:text-(--accent-primary) transition h-auto p-0 text-xs"
             >
               그리드 모드로 보기
             </Button>
@@ -213,7 +213,7 @@ export function PatternSplitLayout({
                 className={`w-full text-left p-3 h-auto transition flex items-start gap-3 justify-start font-normal ${
                   isSelected
                     ? 'bg-(--accent-primary) text-white font-semibold'
-                    : 'bg-white  hover:bg-(--bg-secondary) text-(--text-primary)'
+                    : 'bg-(--bg-primary) hover:bg-(--bg-secondary) text-(--text-primary)'
                 }`}
               >
                 <div
@@ -231,11 +231,11 @@ export function PatternSplitLayout({
                     <span className="font-bold text-xs truncate">
                       {p.title}
                     </span>
-                    <span className="text-[10px] font-mono opacity-70 shrink-0">
+                    <span className="text-xs font-mono opacity-70 shrink-0">
                       {p.platform.toUpperCase()}
                     </span>
                   </div>
-                  <p className="text-[11px] opacity-80 line-clamp-1 mt-0.5 leading-snug">
+                  <p className="text-xs opacity-80 line-clamp-1 mt-0.5 leading-snug">
                     {p.summary}
                   </p>
                 </div>
@@ -273,8 +273,8 @@ export function PatternSplitLayout({
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
                       selectedPattern.platform === 'web'
-                        ? 'bg-(--accent-primary)/10  text-(--accent-primary) dark:text-(--accent-primary) border-(--accent-primary)/20/80'
-                        : 'bg-emerald-50 dark:bg-emerald-950/60 text-(--atom-color-success) dark:text-(--atom-color-success) border-emerald-200/80'
+                        ? 'bg-(--accent-primary)/10 text-(--accent-primary) border-(--accent-primary)/30'
+                        : 'bg-(--atom-color-success-subtle) text-(--atom-color-success) border-(--atom-color-success)/30'
                     }`}
                   >
                     {selectedPattern.platform === 'web' ? (
@@ -357,7 +357,7 @@ export function PatternSplitLayout({
               </div>
 
               {/* Anti-Patterns */}
-              <div className="p-5 rounded-3xl bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 flex flex-col gap-3">
+              <div className="p-5 rounded-3xl bg-(--atom-color-danger-subtle) border border-(--atom-color-danger)/30 flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-(--atom-color-destructive) dark:text-(--atom-color-destructive) font-bold text-sm">
                   <AlertTriangle className="w-4 h-4" />
                   <span>치명적 안티패턴 (절대 방지 사항)</span>
@@ -365,7 +365,7 @@ export function PatternSplitLayout({
                 <ul className="space-y-2 text-xs text-(--text-secondary) leading-relaxed">
                   {selectedPattern.antiPatterns.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0 mt-1.5" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-(--atom-color-danger) shrink-0 mt-1.5" />
                       <span>{item}</span>
                     </li>
                   ))}

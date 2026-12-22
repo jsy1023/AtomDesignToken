@@ -5,10 +5,13 @@ import { safeLinkRel } from './linkAttrs';
 export interface NavbarProps extends React.HTMLAttributes<HTMLElement> {
   sticky?: boolean;
   bordered?: boolean;
+  /** Translucent (95%) background; no backdrop blur (no-slop rule). */
   blur?: boolean;
   variable?: string;
   innerClassName?: string;
   mobileMenu?: React.ReactNode;
+  /** Internal strings language. Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
@@ -21,6 +24,7 @@ export const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
       innerClassName = 'atom-u-h-14',
       className = '',
       mobileMenu,
+      locale: _locale,
       children,
       ...props
     },
@@ -34,7 +38,7 @@ export const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
         className={`atom-navbar atom-navbar--${variable} ${
           sticky ? 'atom-u-sticky atom-u-top-0 atom-u-z-40' : 'atom-u-relative'
         } ${bordered ? 'atom-u-border-b atom-u-border-border-subtle' : ''} ${
-          blur ? 'atom-u-backdrop-blur-md atom-u-bg-bg-primary-95' : 'atom-u-bg-bg-primary'
+          blur ? 'atom-u-bg-bg-primary-95' : 'atom-u-bg-bg-primary'
         } atom-u-w-full atom-u-transition-colors ${className}`}
         {...props}
       >
@@ -50,13 +54,15 @@ Navbar.displayName = 'Navbar';
 
 export interface NavbarBrandProps extends React.HTMLAttributes<HTMLDivElement> {
   href?: string;
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
   /** Link target (e.g. '_blank' for an external home). _blank adds rel="noopener noreferrer". */
   target?: string;
   rel?: string;
 }
 
 export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
-  ({ href, target, rel, className = '', children, onClick, onKeyDown, ...props }, ref) => {
+  ({ href, target, rel, locale, className = '', children, onClick, onKeyDown, ...props }, ref) => {
     // A brand with neither href nor onClick is plain text — it must not
     // look clickable. An onClick brand (no href) is a button for
     // keyboard/AT users, not a mouse-only div.
@@ -85,6 +91,7 @@ export const NavbarBrand = React.forwardRef<HTMLDivElement, NavbarBrandProps>(
       return (
         <a href={href} target={target} rel={safeLinkRel(target, rel)} className="atom-u-no-underline">
           {content}
+          {target === '_blank' && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
         </a>
       );
     }
@@ -118,10 +125,12 @@ export interface NavbarLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorEl
   active?: boolean;
   /** Disabled link (e.g. "coming soon"): not navigable or focusable. */
   disabled?: boolean;
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const NavbarLink = React.forwardRef<HTMLAnchorElement, NavbarLinkProps>(
-  ({ active = false, disabled = false, className = '', children, href, target, rel, onClick, tabIndex, ...props }, ref) => {
+  ({ active = false, disabled = false, className = '', children, href, target, rel, locale, onClick, tabIndex, ...props }, ref) => {
     return (
       <a
         ref={ref}
@@ -140,6 +149,7 @@ export const NavbarLink = React.forwardRef<HTMLAnchorElement, NavbarLinkProps>(
         {...props}
       >
         {children}
+        {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
       </a>
     );
   }

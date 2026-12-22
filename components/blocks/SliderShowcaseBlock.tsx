@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Slider } from '../ui';
+import { Card, Button, Slider, Section } from '../ui';
 import {
   Users,
   HardDrive,
@@ -61,7 +61,7 @@ export function SliderShowcaseBlock({ locale: localeProp }: { locale?: BlockLoca
   };
 
   return (
-    <Card className="atom-u-overflow-hidden atom-u-transition-colors">
+    <Section spacing="none" className="atom-u-overflow-hidden atom-u-transition-colors">
       <div className="atom-u-p-5 atom-u-sm-p-6 atom-u-grid atom-u-grid-cols-1 atom-u-lg-grid-cols-12 atom-u-gap-6">
         {/* Sliders Input Panel composed with UI Slider */}
         <div className="atom-u-lg-col-span-7 atom-u-space-y-5">
@@ -172,6 +172,6 @@ export function SliderShowcaseBlock({ locale: localeProp }: { locale?: BlockLoca
           </div>
         </Card>
       </div>
-    </Card>
+    </Section>
   );
 }

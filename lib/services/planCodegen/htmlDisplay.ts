@@ -1,6 +1,7 @@
 // Display/navigation HTML renderers (button..calendar).
 import {
   parsePlanChartData,
+  parsePlanFooterColumns,
   parsePlanOptions,
   parsePlanTabLabels,
   parsePlanTable,
@@ -9,11 +10,21 @@ import {
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
 import { escapeJsxAttr, escapeJsxText } from './shared';
-import { splitLabels, type HtmlNodeContext } from './htmlShared';
+import { newTabHint, nextGeneratedId, splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
-  const { node, depth, ctx, indent, id, props, text, childNodes, attrs, str, label, helperText, error, fieldId, messageId, describedBy, controlAttrs, wrapField, options } = c;
+  const { node, depth, ctx, indent, id, props, text, childNodes, attrs, str, label, helperText, error, fieldId, messageId, describedBy, controlAttrs, wrapField, options, renderChildrenAt } = c;
   if (id === 'button') {
+    // Disclosure/toggle/nav trigger semantics survive into static markup
+    // on both the <button> and link-CTA branches.
+    const disclosureAttr = [
+      typeof props['aria-expanded'] === 'boolean' ? ` aria-expanded="${props['aria-expanded']}"` : '',
+      str('aria-controls') ? ` aria-controls="${escapeJsxAttr(str('aria-controls')!)}"` : '',
+      str('aria-haspopup') ? ` aria-haspopup="${escapeJsxAttr(str('aria-haspopup')!)}"` : '',
+      typeof props['aria-pressed'] === 'boolean' ? ` aria-pressed="${props['aria-pressed']}"` : '',
+      typeof props['aria-current'] === 'boolean' || str('aria-current')
+        ? ` aria-current="${escapeJsxAttr(String(props['aria-current']))}"` : '',
+    ].join('');
     const href = str('href');
     if (typeof href === 'string') {
       // Link CTA: an anchor with button classes. Disabled/loading drops
@@ -32,7 +43,9 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
         : ` href="${escapeJsxAttr(href)}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}${props.download === true ? ' download=""' : typeof props.download === 'string' ? ` download="${escapeJsxAttr(props.download)}"` : ''}`;
       const busyAttr = busy ? ' aria-busy="true"' : '';
       const iconAttr = props.isIconOnly === true ? ' data-icon-only="true"' : '';
-      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${busyAttr}${iconAttr}>${escapeJsxText(text ?? '')}</a>`];
+      const nameAttr = str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : '';
+      const hint = !off && target === '_blank' ? newTabHint(str('locale')) : '';
+      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${nameAttr}${disclosureAttr}${busyAttr}${iconAttr}>${escapeJsxText(text ?? '')}${hint}</a>`];
     }
     const type = str('buttonType') ?? 'button';
     // Loading disables the React Button too (no double submit); static
@@ -44,7 +57,116 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     const formAttr = str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : '';
     const nameAttr = str('name') ? ` name="${escapeJsxAttr(str('name')!)}"` : '';
     const valueAttr = str('value') ? ` value="${escapeJsxAttr(str('value')!)}"` : '';
-    return [`${indent}<button ${attrs.join(' ')} type="${escapeJsxAttr(type)}"${formAttr}${nameAttr}${valueAttr}${disabled}${busyAttr}${iconAttr}>${escapeJsxText(text ?? '')}</button>`];
+    const ariaNameAttr = str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : '';
+    return [`${indent}<button ${attrs.join(' ')} type="${escapeJsxAttr(type)}"${formAttr}${nameAttr}${valueAttr}${ariaNameAttr}${disclosureAttr}${disabled}${busyAttr}${iconAttr}>${escapeJsxText(text ?? '')}</button>`];
+  }
+  if (id === 'heading' || id === 'text' || id === 'eyebrow') {
+    // Semantic tag + the same atom classes the React components emit:
+    // heading level from `as`, visual size from `size` (display/heading
+    // classes), measure/tone/align as their token classes. The generic
+    // htmlClasses size/variant suffixes (atom-heading--display-lg) have
+    // no shipped CSS, so the class attribute is rebuilt here.
+    const tone = str('tone') ? ` atom-tone-${str('tone')}` : '';
+    const measure = str('measure') && str('measure') !== 'none' ? ` atom-measure-${str('measure')}` : '';
+    const align = str('align') && str('align') !== 'start' ? ` atom-text-align-${str('align')}` : '';
+    let tag: string;
+    let classes: string;
+    if (id === 'heading') {
+      tag = ['h1', 'h2', 'h3', 'h4'].includes(str('as') ?? '') ? str('as')! : 'h2';
+      const size = str('size') ?? tag;
+      const sizeClass = `atom-${size}`;
+      classes = `atom-heading ${sizeClass}${measure}${tone}${align}`;
+    } else if (id === 'text') {
+      tag = str('as') === 'span' ? 'span' : 'p';
+      classes = `atom-text atom-text-${str('size') ?? 'body'}${measure}${tone}${align}`;
+    } else {
+      tag = str('as') === 'span' ? 'span' : 'p';
+      classes = `atom-eyebrow${measure}${tone}${align}`;
+    }
+    const rest = attrs.slice(1);
+    return [`${indent}<${tag} class="${classes}" ${rest.join(' ')}>${escapeJsxText(text ?? '')}</${tag}>`];
+  }
+  if (id === 'media') {
+    // Same structure the React Media emits: caption -> figure frame +
+    // figcaption, otherwise a plain frame div. Aspect/bordered are
+    // frame classes (atom-media-aspect-16-9), not the generic
+    // atom-media--<variant> suffixes, so the class attribute is
+    // rebuilt here like the typography primitives above.
+    const aspect = (str('aspect') ?? '16/9').replace('/', '-');
+    const frameClasses = `atom-media atom-media-aspect-${aspect}${props.bordered === true ? ' atom-media-bordered' : ''}`;
+    const img = str('src')
+      ? `<img class="atom-media-img" src="${escapeJsxAttr(str('src')!)}" alt="${escapeJsxAttr(str('alt') ?? '')}" />`
+      : '';
+    const rest = attrs.slice(1);
+    const restAttr = rest.length ? ` ${rest.join(' ')}` : '';
+    // Without src the frame hosts child nodes (video/code/custom
+    // surface), exactly like React Media; caption then describes them.
+    const frameInner = img ? [img] : renderChildrenAt(depth + 2);
+    if (str('caption')) {
+      return [
+        `${indent}<figure class="atom-media-figure"${restAttr}>`,
+        ...(frameInner.length === 1 && img
+          ? [`${indent}  <div class="${frameClasses}">${img}</div>`]
+          : [`${indent}  <div class="${frameClasses}">`, ...frameInner, `${indent}  </div>`]),
+        `${indent}  <figcaption class="atom-media-caption">${escapeJsxText(str('caption')!)}</figcaption>`,
+        `${indent}</figure>`,
+      ];
+    }
+    if (img) return [`${indent}<div class="${frameClasses}"${restAttr}>${img}</div>`];
+    return [
+      `${indent}<div class="${frameClasses}"${restAttr}>`,
+      ...renderChildrenAt(depth + 1),
+      `${indent}</div>`,
+    ];
+  }
+  if (id === 'footer') {
+    // Same structure the React Footer emits: brand block beside link
+    // columns inside one <nav>, legal line in the bottom bar. Column
+    // titles are text, not headings, so the outline stays untouched.
+    const parsed = parsePlanFooterColumns(str('columns'));
+    const rest = attrs.slice(1);
+    const restAttr = rest.length ? ` ${rest.join(' ')}` : '';
+    const lines = [`${indent}<footer class="atom-footer"${restAttr}>`];
+    if (str('brand') || str('description') || parsed.columns) {
+      lines.push(`${indent}  <div class="atom-footer-main">`);
+      if (str('brand') || str('description')) {
+        lines.push(`${indent}    <div class="atom-footer-brand-block">`);
+        if (str('brand')) lines.push(`${indent}      <p class="atom-footer-brand">${escapeJsxText(str('brand')!)}</p>`);
+        if (str('description')) lines.push(`${indent}      <p class="atom-footer-description">${escapeJsxText(str('description')!)}</p>`);
+        lines.push(`${indent}    </div>`);
+      }
+      if (parsed.columns) {
+        // Landmark name follows the plan locale like the React Footer
+        // (components/ui/labels.ts footerNav); a bare <nav> is
+        // indistinguishable from the page Navbar nav.
+        const footerNavLabel = str('aria-label')
+          ?? ({ ko: '푸터 탐색', en: 'Footer navigation', ja: 'フッターナビゲーション' } as Record<string, string>)[str('locale') ?? 'ko']
+          ?? '푸터 탐색';
+        lines.push(`${indent}    <nav class="atom-footer-nav" aria-label="${escapeJsxAttr(footerNavLabel)}">`);
+        for (const column of parsed.columns) {
+          lines.push(`${indent}      <div class="atom-footer-column">`);
+          lines.push(`${indent}        <p class="atom-footer-column-title">${escapeJsxText(column.title)}</p>`);
+          lines.push(`${indent}        <ul class="atom-footer-list">`);
+          for (const link of column.links) {
+            lines.push(`${indent}          <li><a class="atom-footer-link" href="${escapeJsxAttr(link.href)}">${escapeJsxText(link.label)}</a></li>`);
+          }
+          lines.push(`${indent}        </ul>`);
+          lines.push(`${indent}      </div>`);
+        }
+        lines.push(`${indent}    </nav>`);
+      }
+      lines.push(`${indent}  </div>`);
+    }
+    // Child nodes render between the link columns and the copyright
+    // bar, like React Footer (newsletter row, legal links).
+    lines.push(...renderChildrenAt(depth + 1));
+    if (str('copyright')) {
+      lines.push(`${indent}  <div class="atom-footer-bottom">`);
+      lines.push(`${indent}    <p class="atom-footer-copyright">${escapeJsxText(str('copyright')!)}</p>`);
+      lines.push(`${indent}  </div>`);
+    }
+    lines.push(`${indent}</footer>`);
+    return lines;
   }
   if (id === 'separator') {
     const sepLabel = str('label');
@@ -66,7 +188,10 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       ...(typeof props.height === 'number' ? [`height: ${props.height}px`] : []),
     ];
     const styleAttr = size.length > 0 ? ` style="${size.join('; ')}"` : '';
-    return [`${indent}<div ${classes.join(' ')} aria-hidden="true"${styleAttr}></div>`];
+    // Decorative by default; an explicit plan aria-hidden (already in
+    // the base attrs) wins instead of duplicating the attribute.
+    const hiddenAttr = typeof props['aria-hidden'] === 'boolean' ? '' : ' aria-hidden="true"';
+    return [`${indent}<div ${classes.join(' ')}${hiddenAttr}${styleAttr}></div>`];
   }
   if (id === 'avatar') {
     const inner = str('src')
@@ -90,9 +215,16 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       const linkAttrs = off
         ? ' aria-disabled="true" tabindex="-1"'
         : ` href="${escapeJsxAttr(href)}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}${props.download === true ? ' download=""' : typeof props.download === 'string' ? ` download="${escapeJsxAttr(props.download)}"` : ''}`;
-      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}>${inner}${presence}</a>`];
+      const nameAttr = str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : '';
+      const currentAttr = typeof props['aria-current'] === 'boolean' || str('aria-current')
+        ? ` aria-current="${escapeJsxAttr(String(props['aria-current']))}"` : '';
+      const hint = !off && target === '_blank' ? newTabHint(str('locale')) : '';
+      return [`${indent}<a ${attrs.join(' ')}${linkAttrs}${nameAttr}${currentAttr}>${inner}${presence}${hint}</a>`];
     }
-    return [`${indent}<span ${attrs.join(' ')}>${inner}${presence}</span>`];
+    const nameAttr = str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : '';
+    const currentAttr = typeof props['aria-current'] === 'boolean' || str('aria-current')
+      ? ` aria-current="${escapeJsxAttr(String(props['aria-current']))}"` : '';
+    return [`${indent}<span ${attrs.join(' ')}${nameAttr}${currentAttr}>${inner}${presence}</span>`];
   }
   if (id === 'progress') {
     const value = typeof props.value === 'number' ? props.value : 0;
@@ -133,7 +265,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     // generated tab strip has no pill background or active state.
     return [
       `${indent}<div ${attrs.join(' ')}>`,
-      `${indent}  <div class="atom-tabs-list" role="tablist">`,
+      `${indent}  <div class="atom-tabs-list" role="tablist"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}>`,
       ...tabs.map((tab, i) => {
         const triggerClass = `atom-tabs-trigger ${i === openIndex ? 'atom-tabs-trigger-active' : 'atom-tabs-trigger-inactive'}`;
         return tab.href
@@ -272,7 +404,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       });
     const busy = props.loading === true;
     return [
-      `${indent}<ul ${attrs.join(' ')} role="tree"${busy ? ' aria-busy="true"' : ''}>`,
+      `${indent}<ul ${attrs.join(' ')} role="tree"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${busy ? ' aria-busy="true"' : ''}>`,
       ...(nodes.length === 0 && busy
         ? [`${indent}  <li class="atom-tree-loading" role="status">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`]
         : nodes.length === 0 && str('emptyText')
@@ -284,11 +416,23 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
   if (id === 'command-palette') {
     const items = parsePlanOptions(props.items, 'items', undefined, { allowHref: true }).options ?? [];
     const busy = props.loading === true;
+    // React renders a combobox search input above the listbox, with
+    // the plan placeholder (locale default otherwise) and the dialog
+    // named by aria-label / the locale palette name — static markup
+    // shipped only the list, so there was nothing to type into and
+    // the placeholder doubled as the dialog name.
+    const locale = str('locale');
+    const placeholder = str('placeholder')
+      ?? (locale === 'en' ? 'Search commands…' : locale === 'ja' ? 'コマンドを検索…' : '명령 검색…');
+    const dialogLabel = str('aria-label')
+      ?? (locale === 'en' ? 'Command palette' : locale === 'ja' ? 'コマンドパレット' : '명령 팔레트');
+    const listId = nextGeneratedId(ctx, 'atom-command-list');
     return [
-      `${indent}<div ${attrs.join(' ')} role="dialog" aria-label="${escapeJsxAttr(str('placeholder') ?? '명령 검색')}">`,
+      `${indent}<div ${attrs.join(' ')} role="dialog" aria-modal="true" aria-label="${escapeJsxAttr(dialogLabel)}">`,
+      `${indent}  <input class="atom-command-palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="${listId}" aria-label="${escapeJsxAttr(placeholder)}" placeholder="${escapeJsxAttr(placeholder)}" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" enterkeyhint="go" />`,
       // Inner classes mirror React CommandPalette (list/item/loading/
       // empty); bare <li> rows rendered unstyled.
-      `${indent}  <ul class="atom-command-palette-list" role="listbox"${busy ? ' aria-busy="true"' : ''}>`,
+      `${indent}  <ul id="${listId}" class="atom-command-palette-list" role="listbox"${busy ? ' aria-busy="true"' : ''}>`,
       ...(busy
         ? [`${indent}    <li class="atom-command-palette-loading" role="status">${escapeJsxText(str('loadingText') ?? '명령 불러오는 중…')}</li>`]
         : items.map((o) => o.href
@@ -314,7 +458,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     const calError = str('error');
     const calHelp = str('helperText');
     return [
-      `${indent}<div ${[...attrs, ...range].join(' ')} role="group"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${props.required === true ? ' aria-required="true"' : ''}${calError ? ' aria-invalid="true"' : ''}>`,
+      `${indent}<div ${[...attrs, ...range].join(' ')} role="group"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${props.required === true ? ' aria-required="true"' : ''}${calError ? ' aria-invalid="true"' : ''}${describedBy ? ` aria-describedby="${escapeJsxAttr(describedBy)}"` : ''}>`,
       ...(str('name')
         ? [`${indent}  <input type="hidden" name="${escapeJsxAttr(str('name')!)}"${str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : ''} value="${escapeJsxAttr(selected ?? '')}" />`]
         : []),
@@ -322,9 +466,9 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
         ? [`${indent}  <time datetime="${escapeJsxAttr(selected)}" aria-current="date">${escapeJsxText(selected)}</time>`]
         : []),
       ...(calError
-        ? [`${indent}  <span class="atom-field-error">${escapeJsxText(calError)}</span>`]
+        ? [`${indent}  <span class="atom-field-error" id="${escapeJsxAttr(messageId!)}">${escapeJsxText(calError)}</span>`]
         : calHelp
-          ? [`${indent}  <span class="atom-field-help">${escapeJsxText(calHelp)}</span>`]
+          ? [`${indent}  <span class="atom-field-help" id="${escapeJsxAttr(messageId!)}">${escapeJsxText(calHelp)}</span>`]
           : []),
       `${indent}</div>`,
     ];

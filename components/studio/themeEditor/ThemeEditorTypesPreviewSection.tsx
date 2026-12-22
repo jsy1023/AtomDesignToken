@@ -45,7 +45,7 @@ export function ThemeEditorTypesPreviewSection(props: ThemeEditorTypesPreviewSec
                   const val = formComponentTypes[comp.id] || '';
                   return (
                     <div key={comp.id} className="space-y-1">
-                      <label className="text-[11px] text-(--text-secondary) font-medium block truncate">
+                      <label className="text-xs text-(--text-secondary) font-medium block truncate">
                         {formatLocaleText(comp.name, locale)}
                       </label>
                       <NativeSelect
@@ -75,7 +75,7 @@ export function ThemeEditorTypesPreviewSection(props: ThemeEditorTypesPreviewSec
           </div>
 
           <div className="space-y-1.5">
-            <span className="font-semibold text-(--text-secondary) text-[11px] uppercase tracking-wider">
+            <span className="font-semibold text-(--text-secondary) text-xs uppercase tracking-wider">
               {locale === 'ko' ? '실시간 컴포넌트 렌더링 피드백' : 'Live Component Preview'}
             </span>
             <div

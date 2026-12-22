@@ -67,10 +67,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
 
           <div className="flex items-center gap-2">
             <Badge variant="neutral" className="text-xs font-mono uppercase">
-              {component.source}
-            </Badge>
-            <Badge variant="neutral" className="text-xs font-mono uppercase">
-              {component.category}
+              {component.source} · {component.category}
             </Badge>
             <Link
               href={`/components/${component.id}`}
@@ -92,10 +89,10 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
         <div
           className={`p-4 rounded-2xl border text-xs flex items-start gap-3 ${
             component.callout.type === 'warning'
-              ? 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50 text-amber-900 dark:text-amber-200'
+              ? 'bg-(--atom-color-warning-subtle) border-(--atom-color-warning)/30 text-(--atom-color-warning)'
               : component.callout.type === 'tip'
-              ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50 text-emerald-900 dark:text-emerald-200'
-              : 'bg-(--accent-primary)/10/60 dark:bg-(--accent-primary)/10 border-(--accent-primary)/20 dark:border-blue-900/50 text-(--accent-primary) dark:text-blue-200'
+              ? 'bg-(--atom-color-success-subtle) border-(--atom-color-success)/30 text-(--atom-color-success)'
+              : 'bg-(--accent-primary)/10 border-(--accent-primary)/30 text-(--accent-primary)'
           }`}
         >
           {component.callout.type === 'warning' ? (
@@ -106,7 +103,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
             <Info className="w-4 h-4 text-(--accent-primary) shrink-0 mt-0.5" />
           )}
           <div className="flex flex-col gap-0.5">
-            <span className="font-bold text-[11px] uppercase tracking-wider">{component.callout.title}</span>
+            <span className="font-bold text-xs uppercase tracking-wider">{component.callout.title}</span>
             <p className="leading-relaxed opacity-90">{component.callout.text}</p>
           </div>
         </div>
@@ -117,7 +114,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
         <span className="text-xs font-bold text-(--text-secondary) uppercase tracking-wider flex items-center gap-1.5">
           <span>{locale === 'en' ? 'Interactive Live Preview' : locale === 'ja' ? 'インタラクティブライブプレビュー' : '인터랙티브 라이브 프리뷰'}</span>
         </span>
-        <div className="w-full min-h-[140px] p-6 rounded-2xl bg-neutral-50  border border-(--border-subtle)/80  flex items-center justify-center overflow-hidden">
+        <div className="w-full min-h-[140px] p-6 rounded-2xl bg-(--bg-secondary)  border border-(--border-subtle)/80  flex items-center justify-center overflow-hidden">
           {renderPreview()}
         </div>
       </div>
@@ -148,7 +145,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
             variant="ghost"
             size="sm"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 text-xs text-(--text-muted) hover:text-white transition px-2.5 py-1 h-auto"
+            className="inline-flex items-center gap-1.5 text-xs text-(--text-muted) hover:text-(--text-primary) transition px-2.5 py-1 h-auto"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-(--atom-color-success)" /> : <Copy className="w-3.5 h-3.5" />}
             <span>
@@ -185,7 +182,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
               {component.propsSpec.map((prop, idx) => (
                 <TableRow key={idx}>
                   <TableCell className="font-mono font-bold text-(--accent-primary)">{prop.name}</TableCell>
-                  <TableCell className="font-mono text-[11px] text-(--accent-primary)">{prop.type}</TableCell>
+                  <TableCell className="font-mono text-xs text-(--accent-primary)">{prop.type}</TableCell>
                   <TableCell className="font-mono text-(--text-secondary)">{prop.defaultValue}</TableCell>
                   <TableCell className="text-(--text-secondary)">{prop.description}</TableCell>
                 </TableRow>
@@ -205,7 +202,7 @@ export function ComponentDocCard({ component, renderPreview }: ComponentDocCardP
               ? `${component.name} 専用ガイド＆使用パターン`
               : `${component.name} 전용 가이드 & 사용 패턴`}
           </span>
-          <p className="text-[11px] text-(--text-secondary)">
+          <p className="text-xs text-(--text-secondary)">
             {locale === 'en'
               ? "Check real-world use cases, Do's & Don'ts, React/Vue/HTML code, and related UX patterns"
               : locale === 'ja'

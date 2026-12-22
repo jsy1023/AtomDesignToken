@@ -55,10 +55,10 @@ export default function MotionPage() {
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors">
       <Header brandColor={brandColor} />
 
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-6 sm:gap-8">
+      <main id="main-content" tabIndex={-1} className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-6 sm:gap-8">
         {/* Hero Section */}
         <section className="space-y-2.5 border-b border-(--border-subtle) pb-4 sm:pb-5">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-(--text-muted)">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-(--text-muted)">
             <span className="text-(--accent-primary) font-semibold flex items-center gap-1">
               <Zap className="w-3.5 h-3.5" />
               Motion &amp; Timing Tokens
@@ -113,7 +113,7 @@ export default function MotionPage() {
           {/* Controls */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
             <div className="space-y-1.5">
-              <span className="text-(--text-muted) text-[11px]">
+              <span className="text-(--text-muted) text-xs">
                 {locale === 'en' ? 'Duration' : locale === 'ja' ? '持続時間 (Duration)' : '지속 시간 (Duration)'}
               </span>
               <NativeSelect
@@ -130,7 +130,7 @@ export default function MotionPage() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-(--text-muted) text-[11px]">
+              <span className="text-(--text-muted) text-xs">
                 {locale === 'en' ? 'Easing' : locale === 'ja' ? 'イージング曲線 (Easing)' : '이징 곡선 (Easing)'}
               </span>
               <NativeSelect
@@ -162,7 +162,7 @@ export default function MotionPage() {
             >
               Motion
             </div>
-            <div className="absolute right-4 bottom-2 text-[11px] font-mono text-(--text-muted)">
+            <div className="absolute right-4 bottom-2 text-xs font-mono text-(--text-muted)">
               transition: transform {selectedDuration} {selectedEasing};
             </div>
           </div>
@@ -189,7 +189,7 @@ export default function MotionPage() {
 
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
                 <TableHead className="py-2.5 px-3 font-medium">
                   {locale === 'en' ? 'Token Name' : locale === 'ja' ? 'トークン名' : '토큰 이름'}
                 </TableHead>
@@ -219,7 +219,7 @@ export default function MotionPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleCopy(`var(${t.variable})`)}
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 h-auto text-(--text-primary) font-mono text-[11px]"
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 h-auto text-(--text-primary) font-mono text-xs"
                       title={locale === 'en' ? 'Click to copy' : locale === 'ja' ? 'クリックしてコピー' : '클릭하여 복사'}
                     >
                       {copiedVar === `var(${t.variable})` ? (
@@ -263,7 +263,7 @@ export default function MotionPage() {
 
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
                 <TableHead className="py-2.5 px-3 font-medium">
                   {locale === 'en' ? 'Token Name' : locale === 'ja' ? 'トークン名' : '토큰 이름'}
                 </TableHead>
@@ -297,7 +297,7 @@ export default function MotionPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleCopy(`var(${t.variable})`)}
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 h-auto text-(--text-primary) font-mono text-[11px]"
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 h-auto text-(--text-primary) font-mono text-xs"
                       title={locale === 'en' ? 'Click to copy' : locale === 'ja' ? 'クリックしてコピー' : '클릭하여 복사'}
                     >
                       {copiedVar === `var(${t.variable})` ? (
@@ -308,7 +308,7 @@ export default function MotionPage() {
                       <span>var({t.variable})</span>
                     </Button>
                   </TableCell>
-                  <TableCell className="py-3 px-3 font-mono text-[11px] text-(--atom-color-warning)">
+                  <TableCell className="py-3 px-3 font-mono text-xs text-(--atom-color-warning)">
                     {t.value}
                   </TableCell>
                   <TableCell className="py-3 px-3 text-(--text-secondary) hidden md:table-cell">
@@ -352,7 +352,7 @@ export default function MotionPage() {
                     <span className="font-semibold text-(--text-primary) group-hover:text-(--accent-primary) transition-colors">
                       {p.title}
                     </span>
-                    <p className="text-[11px] text-(--text-secondary) leading-relaxed">
+                    <p className="text-xs text-(--text-secondary) leading-relaxed">
                       {p.description}
                     </p>
                   </div>
@@ -360,7 +360,7 @@ export default function MotionPage() {
                   {/* Interactive Mini Box */}
                   <div className="h-16 bg-(--bg-primary) border border-(--border-subtle) rounded flex items-center justify-center overflow-hidden">
                     <div
-                      className="w-8 h-8 rounded bg-(--accent-primary) text-white text-[11px] font-bold flex items-center justify-center transition-all"
+                      className="w-8 h-8 rounded bg-(--accent-primary) text-white text-xs font-bold flex items-center justify-center transition-all"
                       style={{
                         transform: isTriggered
                           ? p.sampleType === 'scale'
@@ -377,7 +377,7 @@ export default function MotionPage() {
                     </div>
                   </div>
 
-                  <div className="text-[11px] font-mono text-(--text-muted) flex items-center justify-between">
+                  <div className="text-xs font-mono text-(--text-muted) flex items-center justify-between">
                     <span>
                       {locale === 'en' ? 'Click to test' : locale === 'ja' ? 'クリックしてテスト' : '클릭하여 테스트'}
                     </span>
@@ -414,7 +414,8 @@ export default function MotionPage() {
               className="hover:text-(--text-primary) inline-flex items-center gap-1 transition-colors"
             >
               <span>W3C DTCG</span>
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              <span className="sr-only">{t('accessibility.opensInNewTab', '(새 탭에서 열림)')}</span>
             </a>
           </div>
         </div>

@@ -57,7 +57,7 @@ export function GuideFrameworkTabs() {
         </div>
 
         {/* Tab Headers */}
-        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-(--bg-tertiary)/60 /60 backdrop-blur-xs max-w-fit mb-6">
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-(--bg-tertiary)/60 /60 max-w-fit mb-6">
           {FRAMEWORK_SNIPPETS.map((tab) => {
             const isActive = tab.id === activeTabId;
             return (
@@ -80,7 +80,7 @@ export function GuideFrameworkTabs() {
                 </span>
                 <span>{tab.name}</span>
                 {isActive && (
-                  <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) dark:text-(--accent-primary) font-semibold">
+                  <span className="ml-1 text-xs px-1.5 py-px rounded-full bg-(--accent-primary)/10 text-(--accent-primary) dark:text-(--accent-primary) font-semibold">
                     {tab.badge}
                   </span>
                 )}
@@ -135,13 +135,13 @@ export function GuideFrameworkTabs() {
                 <Info className="w-4 h-4" />
                 {locale === 'en' ? 'Key Integration Tips' : locale === 'ja' ? '導入の重要ポイント' : '도입 핵심 팁'}
               </div>
-              <h4 className="text-base font-bold text-(--text-primary)  mb-4">
+              <h3 className="text-base font-bold text-(--text-primary)  mb-4">
                 {locale === 'en'
                   ? `Notes for ${activeSnippet.name}`
                   : locale === 'ja'
                   ? `${activeSnippet.name} 利用時のポイント`
                   : `${activeSnippet.name} 사용 시 유의사항`}
-              </h4>
+              </h3>
               <p className="text-xs text-(--text-secondary) dark:text-(--text-muted) leading-relaxed mb-4">
                 {activeSnippet.description}
               </p>
@@ -150,7 +150,7 @@ export function GuideFrameworkTabs() {
                 {activeSnippet.tips.map((tip, idx) => (
                   <li key={idx} className="flex items-start gap-2 text-xs text-(--text-secondary) leading-relaxed">
                     <span 
-                      className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0 mt-0.5"
+                      className="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 mt-0.5"
                       style={{ backgroundColor: primaryColor }}
                     >
                       {idx + 1}
@@ -162,7 +162,7 @@ export function GuideFrameworkTabs() {
             </div>
 
             {/* Quick Box */}
-            <div className="rounded-3xl p-5 border border-dashed border-(--border-strong)  bg-neutral-50/50 /30 text-xs">
+            <div className="rounded-3xl p-5 border border-dashed border-(--border-strong)  bg-(--bg-secondary)/50 text-xs">
               <span className="font-bold text-(--text-primary) block mb-1">
                 {locale === 'en'
                   ? 'Same styles across any framework'

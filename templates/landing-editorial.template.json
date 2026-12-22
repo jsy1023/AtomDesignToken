@@ -1,0 +1,273 @@
+{
+    "$schema": "https://system.atomground.com/schemas/atom-template.schema.json",
+    "description": "Editorial brand homepage: minimal navbar, large display-type hero, full-width media figure, two-column story split, quote band, simple CTA and footer. No monotone 3-card sections; passes the Anti-Slop audit with zero findings (`npx atomsystem plan --check templates/landing-editorial.template.json`).",
+    "id": "landing-editorial",
+    "layout": {
+        "gapToken": "--atom-space-4"
+    },
+    "name": "Landing Editorial (브랜드 소개 페이지)",
+    "root": {
+        "children": [
+            {
+                "children": [
+                    {
+                        "component": "text",
+                        "props": {
+                            "children": "한지공방",
+                            "size": "body"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "이야기",
+                            "componentType": "ghost",
+                            "href": "/story",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "제품",
+                            "componentType": "ghost",
+                            "href": "/products",
+                            "variant": "secondary"
+                        }
+                    },
+                    {
+                        "component": "button",
+                        "props": {
+                            "children": "문의",
+                            "componentType": "outline",
+                            "href": "/contact",
+                            "variant": "secondary"
+                        }
+                    }
+                ],
+                "component": "navbar",
+                "props": {
+                    "aria-label": "주 메뉴",
+                    "bordered": true
+                }
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "component": "eyebrow",
+                                "props": {
+                                    "children": "수제 종이 공방"
+                                }
+                            },
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "as": "h1",
+                                    "children": "한 장의 종이가 닿기까지, 사흘의 손길",
+                                    "size": "display-lg"
+                                }
+                            },
+                            {
+                                "component": "text",
+                                "props": {
+                                    "children": "닥나무 껍질을 삶고 두드리고 말리는 과정을 생략하지 않습니다. 그래서 한 장마다 결이 다르고, 그 다름이 그대로 기록이 됩니다.",
+                                    "measure": "base",
+                                    "size": "lead",
+                                    "tone": "secondary"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "media",
+                                "props": {
+                                    "alt": "햇빛 아래 말리는 한지 여러 장",
+                                    "aspect": "21/9",
+                                    "bordered": true,
+                                    "caption": "겨울 오전, 공방 마당에서 말리는 종이. 날씨가 나쁘면 그날 작업은 쉽니다.",
+                                    "src": "/images/hanji-drying.jpg"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "bordered": true,
+                            "spacing": "md",
+                            "surface": "secondary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "eyebrow",
+                                                "props": {
+                                                    "children": "만드는 사람들"
+                                                }
+                                            },
+                                            {
+                                                "component": "heading",
+                                                "props": {
+                                                    "as": "h2",
+                                                    "children": "세 대째 같은 자리에서",
+                                                    "size": "h2"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "할아버지가 처음 가마를 놓은 자리에서 지금도 종이를 뜹니다. 기계로 찍어 내면 하루면 끝날 일을 사흘에 걸쳐 하는 이유는 단순합니다. 손으로 뜬 종이는 잉크를 머금는 방식부터 다르기 때문입니다.",
+                                                    "measure": "base",
+                                                    "size": "body",
+                                                    "tone": "secondary"
+                                                }
+                                            },
+                                            {
+                                                "component": "text",
+                                                "props": {
+                                                    "children": "주문 제작은 한 달에 스무 장까지만 받습니다. 그 이상은 결을 확인할 시간이 없어서입니다.",
+                                                    "measure": "base",
+                                                    "size": "body",
+                                                    "tone": "secondary"
+                                                }
+                                            },
+                                            {
+                                                "component": "button",
+                                                "props": {
+                                                    "children": "공방 이야기 읽기",
+                                                    "componentType": "outline",
+                                                    "href": "/story",
+                                                    "variant": "secondary"
+                                                }
+                                            }
+                                        ],
+                                        "component": "layout",
+                                        "props": {
+                                            "componentType": "stack-vertical"
+                                        }
+                                    }
+                                ],
+                                "component": "split",
+                                "props": {
+                                    "align": "start",
+                                    "gap": "8",
+                                    "ratio": "40-60"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "primary"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "align": "center",
+                                    "as": "h2",
+                                    "children": "“이 종이에 쓴 편지는 받는 사람도 천천히 읽게 됩니다.”",
+                                    "size": "h2"
+                                }
+                            },
+                            {
+                                "component": "text",
+                                "props": {
+                                    "align": "center",
+                                    "children": "— 서점 운영자, 3년째 주문 제작 의뢰 중",
+                                    "size": "small",
+                                    "tone": "muted"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "bordered": true,
+                            "spacing": "md",
+                            "surface": "subtle"
+                        }
+                    },
+                    {
+                        "children": [
+                            {
+                                "component": "heading",
+                                "props": {
+                                    "align": "center",
+                                    "as": "h2",
+                                    "children": "다음 제작 일정은 2월입니다",
+                                    "size": "h2",
+                                    "tone": "inverse"
+                                }
+                            },
+                            {
+                                "component": "text",
+                                "props": {
+                                    "align": "center",
+                                    "children": "용도와 장수를 알려 주시면 가능한 일정과 견적을 회신합니다.",
+                                    "size": "lead",
+                                    "tone": "inverse"
+                                }
+                            },
+                            {
+                                "component": "button",
+                                "props": {
+                                    "children": "제작 문의하기",
+                                    "componentType": "solid",
+                                    "href": "/contact",
+                                    "size": "lg",
+                                    "variant": "primary"
+                                }
+                            }
+                        ],
+                        "component": "section",
+                        "props": {
+                            "spacing": "lg",
+                            "surface": "inverse"
+                        }
+                    }
+                ],
+                "component": "layout",
+                "props": {
+                    "as": "main",
+                    "componentType": "stack-vertical"
+                }
+            },
+            {
+                "component": "footer",
+                "props": {
+                    "brand": "한지공방",
+                    "columns": "공방:이야기=/story,제품=/products; 안내:주문 제작=/order,문의=/contact",
+                    "copyright": "© 2026 한지공방",
+                    "description": "세 대째 손으로 뜨는 한지 공방"
+                }
+            }
+        ],
+        "component": "layout",
+        "props": {
+            "componentType": "stack-vertical",
+            "variant": "balanced"
+        }
+    }
+}

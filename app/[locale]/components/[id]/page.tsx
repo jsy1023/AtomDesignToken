@@ -6,6 +6,7 @@ import { getComponentTypes, resolveStudioComponentId } from '@/lib/data/studioDa
 import { toPascalCase } from '@/lib/services/componentScaffold';
 import { loadProjectRegistry } from '@/lib/services/studioRegistryServer';
 import { ComponentDetailPageContent } from '@/components/docs/ComponentDetailPageContent';
+import { withLocalizedAlternates } from '@/lib/i18n/socialMetadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -162,7 +163,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  return {
+  return withLocalizedAlternates({
     title:
       locale === 'en'
         ? `${component.name} Component Guide & Use Cases | AtomDesignToken`
@@ -175,7 +176,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         : locale === 'ja'
         ? `${component.name} コンポーネントの実務パターン、設計原則、コードコピー、API仕様`
         : `${component.name} 컴포넌트의 실무 사용 패턴, 설계 원칙, 코드 복사 및 API 명세`,
-  };
+  }, locale, `components/${id}`);
 }
 
 export default async function ComponentDetailPage({ params }: Props) {

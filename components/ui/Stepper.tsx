@@ -54,7 +54,7 @@ export const Stepper = React.forwardRef<HTMLOListElement, StepperProps>(function
             aria-current={state === 'current' ? 'step' : undefined}
           >
             {href && !disabled ? (
-              <a className="atom-stepper-link" href={href} target={target} rel={safeLinkRel(target, rel)}>{inner}</a>
+              <a className="atom-stepper-link" href={href} target={target} rel={safeLinkRel(target, rel)}>{inner}{target === '_blank' && <span className="atom-sr-only"> {labels.opensInNewTab}</span>}</a>
             ) : href ? (
               <span className="atom-stepper-link" aria-disabled="true" tabIndex={-1}>{inner}</span>
             ) : inner}

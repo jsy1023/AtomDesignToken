@@ -50,7 +50,7 @@ describe('plan -> HTML codegen', () => {
     expect(code).toContain('data-atom-component="container"');
     expect(code).toContain('gap: var(--atom-space-4)');
     expect(code).toContain('flex-direction: column');
-    expect(code).toContain('<button class="atom-button atom-btn atom-button--primary"');
+    expect(code).toContain('<button class="atom-button atom-btn atom-button--primary atom-btn-primary"');
     expect(code).toContain('type="submit"');
     expect(code).not.toMatch(/#[0-9a-fA-F]{6}\b/);
     expect(code).not.toMatch(/\d+px/);

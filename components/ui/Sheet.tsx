@@ -31,6 +31,9 @@ export interface SheetProps extends DataAttrs {
   closeOnBackdrop?: boolean;
   /** Escape closes. Same opt-out as closeOnBackdrop. Default true. */
   closeOnEscape?: boolean;
+  /** Show the header × button. Set false with closeOnBackdrop/
+   * closeOnEscape when the sheet must use its own actions. Default true. */
+  showCloseButton?: boolean;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
   className?: string;
@@ -42,7 +45,7 @@ export interface SheetProps extends DataAttrs {
  * previously had no component file, so `atomsystem add sheet` failed.
  * Mobile-first: bottom sheet with safe-area padding.
  */
-export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet({ isOpen: isOpenProp, defaultIsOpen = false, onClose, onOpenChange, trigger, title, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, variable, variant, componentType, closeOnBackdrop = true, closeOnEscape = true, locale, className = '', children, ...rest }, forwardedRef) {
+export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet({ isOpen: isOpenProp, defaultIsOpen = false, onClose, onOpenChange, trigger, title, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, variable, variant, componentType, closeOnBackdrop = true, closeOnEscape = true, showCloseButton = true, locale, className = '', children, ...rest }, forwardedRef) {
   const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
   const titleId = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultIsOpen);
@@ -86,7 +89,7 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(function Sheet
         {!side && <div aria-hidden className="atom-sheet-handle" />}
         <div className="atom-sheet-header">
           {title ? <h3 id={titleId} className="atom-sheet-title">{title}</h3> : <span />}
-          <Button variant="ghost" size="sm" onClick={close} aria-label={atomLabels(locale).close}><span aria-hidden="true">✕</span></Button>
+          {showCloseButton && <Button variant="ghost" size="sm" onClick={close} aria-label={atomLabels(locale).close}><span aria-hidden="true">✕</span></Button>}
         </div>
         {children}
       </div>

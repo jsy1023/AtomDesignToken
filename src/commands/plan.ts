@@ -2,10 +2,16 @@ import fs from 'fs';
 import path from 'path';
 import type { AtomManifest } from '../../lib/services/atomManifest';
 import { formatCompositionReportLines, parseCompositionPlanJson, planCompositionAssembly, validateCompositionRequest } from '../../packages/figma-plugin/src/compositionPlan';
-import { AT_ALIAS_FIX, atAliasStatus, missingInstalledComponents, PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../lib/services/planCodegen';
+import { AT_ALIAS_FIX, atAliasStatus, formatMissingComponentWarnings, PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../lib/services/planCodegen';
 import { fixCompositionPlan, formatPlanFixLines } from '../../lib/services/planFix';
 import { diffCompositionPlans, formatPlanDiffLines } from '../../lib/services/planDiff';
-import { args, command, writeOutFile } from './context';
+import { auditSlopPlan, formatSlopFindings, isHomepagePlan } from '../../lib/services/slopAudit';
+import { resolveComponentAlias } from '../../packages/figma-plugin/src/componentAliases';
+import { validateAtomManifest } from '../../packages/figma-plugin/src/manifestSync';
+import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { args, command, isStdoutOut, writeOutTarget } from './context';
+import { malformedSsotForOwnManifest } from './manifestFile';
+import { malformedSsotMessage } from '../../lib/services/studioRegistryServer';
 
 /**
  * `atomsystem plan --check <file> [--json] [--manifest=<path>]`
@@ -18,7 +24,19 @@ import { args, command, writeOutFile } from './context';
 export function handlePlan() {
   const json = args.includes('--json');
   const manifestArg = args.find((a) => a.startsWith('--manifest='));
-  const file = args.slice(1).find((a) => !a.startsWith('-'));
+  // A bare '-' reads the plan JSON from stdin, so an AI/CI can pipe a
+  // generated plan straight in (`... | atomsystem plan --check -`)
+  // instead of writing a temp file first.
+  const isPlanArg = (a: string) => a === '-' || !a.startsWith('-');
+  const file = args.slice(1).find(isPlanArg);
+  let stdinText: string | null = null;
+  const readStdin = (): string => {
+    if (stdinText === null) {
+      if (process.stdin.isTTY) throw new Error('stdin이 터미널입니다 — plan JSON을 파이프로 전달하세요 (예: cat plan.json | npx atomsystem plan --check -)');
+      stdinText = fs.readFileSync(0, 'utf-8');
+    }
+    return stdinText;
+  };
   const fail = (code: string, message: string, suggestion?: string) => {
     if (json) {
       console.log(JSON.stringify({ ok: false, errors: [{ path: 'request', code, message, suggestion }] }, null, 2));
@@ -30,17 +48,33 @@ export function handlePlan() {
     process.exitCode = 2;
   };
   if ((!args.includes('--check') && !args.includes('--code') && !args.includes('--figma') && !args.includes('--fix') && !args.includes('--diff')) || !file) {
-    fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> | --diff <a.json> <b.json> [--json] [--format=react|html|vue] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
+    fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> | --diff <a.json> <b.json> [--json] [--homepage] [--format=react|html|vue] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
+    return;
+  }
+  if (args.includes('--fix') && json && args.some((a) => a === '--out=-')) {
+    // stdout cannot carry both the fixed plan and the --json report;
+    // mixing them would break whichever side parses the pipe.
+    fail('usage', '--out=- (stdout) 와 --json은 함께 쓸 수 없습니다 — 고정된 plan만 받으려면 --json을 빼고, 리포트가 필요하면 --out=<path>를 지정하세요');
+    return;
+  }
+  if (args.includes('--fix') && file === '-' && !args.some((a) => a.startsWith('--out='))) {
+    // stdin cannot be rewritten in place; without --out the fixed plan
+    // would have nowhere to go.
+    fail('usage', 'stdin(-)으로 받은 plan은 제자리에 다시 쓸 수 없습니다 — --out=<path>로 저장 위치를 지정하세요');
     return;
   }
   if (args.includes('--diff')) {
-    const files = args.slice(1).filter((a) => !a.startsWith('-'));
+    const files = args.slice(1).filter(isPlanArg);
+    if (files.filter((f) => f === '-').length > 1) {
+      fail('usage', '--diff에서 stdin(-)은 한쪽에만 쓸 수 있습니다: npx atomsystem plan --diff - <b.json>');
+      return;
+    }
     if (files.length !== 2) {
       fail('usage', '사용법: npx atomsystem plan --diff <a.json> <b.json> [--json]');
       return;
     }
     const readPlan = (f: string) => {
-      const parsedPlan = parseCompositionPlanJson(fs.readFileSync(path.resolve(process.cwd(), f), 'utf-8'));
+      const parsedPlan = parseCompositionPlanJson(f === '-' ? readStdin() : fs.readFileSync(path.resolve(process.cwd(), f), 'utf-8'));
       if (parsedPlan.error) throw new Error(parsedPlan.error.message);
       return parsedPlan.request;
     };
@@ -58,6 +92,14 @@ export function handlePlan() {
   const manifestPath = manifestArg
     ? path.resolve(cwd, manifestArg.slice('--manifest='.length))
     : path.join(cwd, 'atom.manifest.json');
+  // Own manifest + malformed SSOT = stale registry: --check/--code/
+  // --figma passed and --fix rewrote the plan against token ids the
+  // SSOT no longer defines. --diff returns above (no manifest read).
+  const malformedFiles = malformedSsotForOwnManifest(cwd, manifestPath);
+  if (malformedFiles.length > 0) {
+    fail('malformed-ssot', malformedSsotMessage(malformedFiles), 'tokens/tokens.json을 고친 뒤 npx atomsystem manifest 로 재생성하세요');
+    return;
+  }
   let manifest: unknown;
   try {
     manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
@@ -67,9 +109,9 @@ export function handlePlan() {
   }
   let text: string;
   try {
-    text = fs.readFileSync(path.resolve(cwd, file), 'utf-8');
-  } catch {
-    fail('plan-not-found', `plan 파일을 읽을 수 없습니다: ${file}`);
+    text = file === '-' ? readStdin() : fs.readFileSync(path.resolve(cwd, file), 'utf-8');
+  } catch (e) {
+    fail('plan-not-found', file === '-' ? `stdin에서 plan을 읽을 수 없습니다: ${e instanceof Error ? e.message : String(e)}` : `plan 파일을 읽을 수 없습니다: ${file}`);
     return;
   }
   const parsed = parseCompositionPlanJson(text);
@@ -83,16 +125,39 @@ export function handlePlan() {
     // Auto-fix: safe mappings + unique did-you-mean corrections only;
     // writes the fixed plan (in place, or --out=<path>). Exit 0 when the
     // fixed plan validates, 1 when errors remain, 2 on usage/IO.
-    const result = fixCompositionPlan(parsed.request, manifest as AtomManifest);
+    // A shape-wrong/stale manifest must stop here like --check's
+    // invalid-manifest: fixing against an unvalidated registry crashed
+    // on {"components":"x"} and rewrote the plan file even when no fix
+    // could be trusted. Nothing is written.
+    const manifestCheck = validateAtomManifest(manifest);
+    if (!manifestCheck.ok) {
+      const errors = manifestCheck.errors.map((message) => ({ path: 'manifest', code: 'invalid-manifest', message }));
+      if (json) {
+        console.log(JSON.stringify({ ok: false, errors }, null, 2));
+      } else {
+        console.error('\n❌ manifest가 유효하지 않아 plan을 고치지 않았습니다:');
+        errors.forEach((e) => console.error(`  - [${e.code}] ${e.path}: ${e.message}`));
+        console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
+      }
+      process.exitCode = 1;
+      return;
+    }
     const outArg = args.find((a) => a.startsWith('--out='));
-    const outPath = outArg ? path.resolve(cwd, outArg.slice('--out='.length)) : path.resolve(cwd, file);
-    const writeError = writeOutFile(cwd, outPath, JSON.stringify(result.fixed, null, 2) + '\n');
+    const result = fixCompositionPlan(parsed.request, manifest as AtomManifest);
+    const outValue = outArg ? outArg.slice('--out='.length) : file;
+    const stdoutOut = isStdoutOut(outValue);
+    const outPath = stdoutOut ? '-' : path.resolve(cwd, outValue);
+    const writeError = writeOutTarget(cwd, outValue, JSON.stringify(result.fixed, null, 2) + '\n');
     if (writeError) {
       fail('plan-write-failed', `고정된 plan을 쓸 수 없습니다: ${writeError}`);
       return;
     }
     if (json) {
       console.log(JSON.stringify({ ok: result.ok, fixes: result.fixes, errors: result.report.errors, out: outPath, plan: result.fixed }, null, 2));
+    } else if (stdoutOut) {
+      // stdout carries only the fixed plan (pipeable into plan --check -);
+      // the human summary goes to stderr.
+      formatPlanFixLines(result, outPath).forEach((line) => console.error(line));
     } else {
       console.log('');
       formatPlanFixLines(result, outPath).forEach((line) => console.log(line));
@@ -102,16 +167,40 @@ export function handlePlan() {
     return;
   }
   const { plan, report } = validateCompositionRequest(parsed.request, manifest);
+  // --figma/--code on an invalid plan printed the human report to
+  // stderr only, so --json left stdout empty while --check emits the
+  // structured report there. Emit the same report object; the human
+  // lines stay on stderr either way.
+  const reportInvalidPlan = () => {
+    if (json) console.log(JSON.stringify(report, null, 2));
+    formatCompositionReportLines(report).forEach((line) => console.error(line));
+    process.exitCode = 1;
+  };
   if (args.includes('--figma')) {
     // Dry-run Figma assembly: which nodes instantiate, which components
     // still need syncing. --synced lists manifest ids already in Figma.
     if (!report.ok || !plan) {
-      formatCompositionReportLines(report).forEach((line) => console.error(line));
-      process.exitCode = 1;
+      reportInvalidPlan();
       return;
     }
     const syncedArg = args.find((a) => a.startsWith('--synced='));
-    const synced = syncedArg ? syncedArg.slice('--synced='.length).split(',').filter(Boolean) : [];
+    // --synced takes component ids, so resolve them like add/MCP do
+    // (trim, case-fold, alias: "Container, dialog" means container+modal)
+    // against the manifest registry — custom components included. An
+    // unregistered id used to be silently dropped, so a typo reported
+    // the component as merely unsynced with exit 0.
+    const registeredIds = ((manifest as AtomManifest).components ?? []).map((c) => c.id);
+    const synced: string[] = [];
+    for (const raw of syncedArg ? syncedArg.slice('--synced='.length).split(',') : []) {
+      if (!raw.trim()) continue;
+      const id = resolveComponentAlias(raw, registeredIds);
+      if (!id) {
+        const near = nearestName(raw.trim().toLowerCase(), registeredIds);
+        fail('usage', `--synced에 등록되지 않은 컴포넌트 id입니다: "${raw.trim()}"${near ? ` — "${near}"를 뜻하나요?` : ''}`, '--synced=id1,id2 (manifest 컴포넌트 id)');
+        return;
+      }
+      if (!synced.includes(id)) synced.push(id);
+    }
     const existing = synced.map((id) => ({ nodeId: `synced:${id}`, name: id, manifestId: id, isComponentSet: true }));
     const assembly = planCompositionAssembly(plan, manifest as never, existing);
     if (json) {
@@ -130,8 +219,7 @@ export function handlePlan() {
   }
   if (args.includes('--code')) {
     if (!report.ok || !plan) {
-      formatCompositionReportLines(report).forEach((line) => console.error(line));
-      process.exitCode = 1;
+      reportInvalidPlan();
       return;
     }
     const formatArg = args.find((a) => a.startsWith('--format='))?.slice('--format='.length) ?? 'react';
@@ -140,11 +228,15 @@ export function handlePlan() {
       return;
     }
     const format = formatArg as PlanCodeFormat;
-    const missing = format === 'react' ? missingInstalledComponents(plan, manifest as AtomManifest) : [];
-    if (missing.length > 0) {
-      // stderr keeps stdout pipeable as pure code; without this the first
-      // signal is a module-not-found compile error with no fix command.
-      console.error(`⚠️ 아직 설치되지 않은 컴포넌트: ${missing.join(', ')} — 먼저 실행하세요: npx atomsystem add ${missing.join(' ')}`);
+    // stderr keeps stdout pipeable as pure code; without this the first
+    // signal is a module-not-found compile error with no fix command.
+    // --json wraps the code as {ok, format, code, warnings} instead,
+    // same contract as schema --prompt --json / release --migration
+    // --json, so an agent appending --json uniformly still gets one
+    // parseable object (warnings stay on stderr either way).
+    const warnings: string[] = [];
+    if (format === 'react') {
+      warnings.push(...formatMissingComponentWarnings(plan, manifest as AtomManifest, 'ko'));
     }
     // Generated imports are '@/components/ui/*', but init creates no
     // tsconfig alias and a src/ layout maps @ elsewhere; warn with the
@@ -154,17 +246,36 @@ export function handlePlan() {
       .find((candidate) => fs.existsSync(candidate));
     const aliasStatus = atAliasStatus(configFile ? fs.readFileSync(configFile, 'utf-8') : null);
     if (format === 'react' && aliasStatus !== 'ok') {
-      console.error(`⚠️ 생성 코드의 '@/components/ui/*' import가 이 프로젝트에서 해석되지 않습니다 (${aliasStatus === 'missing' ? 'tsconfig에 @/* 경로 없음' : '@/*가 프로젝트 루트가 아닌 곳을 가리킴'}; 컴포넌트는 components/ui에 설치됩니다). tsconfig.json에 추가하세요: ${AT_ALIAS_FIX}`);
+      warnings.push(`⚠️ 생성 코드의 '@/components/ui/*' import가 이 프로젝트에서 해석되지 않습니다 (${aliasStatus === 'missing' ? 'tsconfig에 @/* 경로 없음' : '@/*가 프로젝트 루트가 아닌 곳을 가리킴'}; 컴포넌트는 components/ui에 설치됩니다). tsconfig.json에 추가하세요: ${AT_ALIAS_FIX}`);
     }
-    console.log(planToCode(plan, manifest as AtomManifest, format, { aliasStatus }));
+    warnings.forEach((line) => console.error(line));
+    const code = planToCode(plan, manifest as AtomManifest, format, { aliasStatus });
+    if (json) console.log(JSON.stringify({ ok: true, format, code, warnings }, null, 2));
+    else console.log(code);
     return;
   }
+  // Anti-AI-Slop gate: a structurally valid plan can still be slop
+  // (nested cards, monotone 3-card sections, badge spam, cliche copy;
+  // landing/homepage plans also need exactly one h1 + a footer).
+  // Slop errors fail the check like validation errors; warnings are
+  // reported but pass, matching `check slop`. --homepage forces the
+  // landmark rules on plans whose id/name do not say landing/homepage.
+  const homepage = args.includes('--homepage') || (plan ? isHomepagePlan(plan) : false);
+  const slopFindings = report.ok && plan ? auditSlopPlan(plan, { homepage }) : [];
+  const slopErrors = slopFindings.filter((f) => f.severity === 'error').length;
+  const slopWarnings = slopFindings.length - slopErrors;
   if (json) {
-    console.log(JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({
+      ...report,
+      ok: report.ok && slopErrors === 0,
+      slop: { homepage, errors: slopErrors, warnings: slopWarnings },
+      slopFindings,
+    }, null, 2));
   } else {
     console.log('');
     formatCompositionReportLines(report).forEach((line) => console.log(line));
+    if (report.ok) formatSlopFindings(slopFindings).forEach((line) => console.log(line));
     console.log('');
   }
-  if (!report.ok) process.exitCode = 1;
+  if (!report.ok || slopErrors > 0) process.exitCode = 1;
 }

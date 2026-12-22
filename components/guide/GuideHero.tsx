@@ -22,7 +22,7 @@ export function GuideHero() {
   return (
     <section className="py-6 sm:py-8 border-b border-[var(--border-subtle)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-[11px] font-mono text-(--text-muted) mb-2">
+        <div className="text-xs font-mono text-(--text-muted) mb-2">
           {locale === 'en'
             ? 'Official Usage Guide · W3C DTCG & CSS Compliant'
             : locale === 'ja'
@@ -61,7 +61,7 @@ export function GuideHero() {
               size="sm"
               isIconOnly
               onClick={() => copyText('npm i atomsystem', 'npm')}
-              className="p-1 h-7 w-7 text-(--text-muted) hover:text-white"
+              className="p-1 h-7 w-7 text-(--text-muted) hover:text-(--text-primary)"
               title={locale === 'en' ? 'Copy' : locale === 'ja' ? 'コピー' : '복사하기'}
             >
               {copied === 'npm' ? <Check className="w-3.5 h-3.5 text-(--atom-color-success)" /> : <Copy className="w-3.5 h-3.5" />}
@@ -79,7 +79,7 @@ export function GuideHero() {
               size="sm"
               isIconOnly
               onClick={() => copyText('npx atomsystem init', 'init')}
-              className="p-1 h-7 w-7 text-(--text-muted) hover:text-white"
+              className="p-1 h-7 w-7 text-(--text-muted) hover:text-(--text-primary)"
               title={locale === 'en' ? 'Copy' : locale === 'ja' ? 'コピー' : '복사하기'}
             >
               {copied === 'init' ? <Check className="w-3.5 h-3.5 text-(--atom-color-success)" /> : <Copy className="w-3.5 h-3.5" />}

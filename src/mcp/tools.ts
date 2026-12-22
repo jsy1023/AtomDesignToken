@@ -11,6 +11,7 @@ import fs from 'fs';
 import { renderAiInstructions } from '../../lib/services/aiInstructions';
 import {
   McpToolError,
+  assertReadableSsot,
   loadMcpProject,
   type McpProject,
   type ToolHandler,
@@ -31,6 +32,17 @@ const handlers: Record<string, ToolHandler> = {
   ...planHandlers,
   ...executionHandlers,
 };
+
+const REGISTRY_DERIVED_TOOLS = new Set([
+  'list_components',
+  'get_component_spec',
+  'search_tokens',
+  'list_recipes',
+  'get_recipe',
+  'validate_plan',
+  'fix_plan',
+  'generate_code_from_plan',
+]);
 
 interface ArgSchema {
   type?: string;
@@ -125,7 +137,14 @@ export function callMcpTool(
     );
   }
   validateMcpToolArgs(name, args ?? {});
-  const payload = handler(loadMcpProject(cwd), args ?? {});
+  const project = loadMcpProject(cwd);
+  // Tools that present the registry/manifest as truth refuse a malformed
+  // SSOT (baseline fallback would hide custom tokens/components).
+  // get_project_status/audit_project report the files, run_doctor
+  // diagnoses, feedback tools are registry-independent, and the writing
+  // tools keep their own refusal messages.
+  if (REGISTRY_DERIVED_TOOLS.has(name)) assertReadableSsot(project, name);
+  const payload = handler(project, args ?? {});
   if (payload && typeof payload === 'object' && '__mcpError' in payload) {
     const { __mcpError: _marker, ...rest } = payload as Record<string, unknown>;
     return { payload: rest, isError: true };
@@ -140,6 +159,7 @@ export function readMcpResource(
   const project = loadMcpProject(cwd);
   switch (uri) {
     case 'atomsystem://manifest':
+      assertReadableSsot(project, uri);
       return { uri, mimeType: 'application/json', text: `${JSON.stringify(project.manifest, null, 2)}\n` };
     case 'atomsystem://tokens': {
       const text = fs.existsSync(project.tokensPath)
@@ -148,6 +168,7 @@ export function readMcpResource(
       return { uri, mimeType: 'application/json', text };
     }
     case 'atomsystem://guidelines':
+      assertReadableSsot(project, uri);
       return { uri, mimeType: 'text/markdown', text: renderAiInstructions(project.manifest) };
     default:
       throw new McpToolError(

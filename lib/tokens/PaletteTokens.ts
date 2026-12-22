@@ -216,12 +216,21 @@ export class PaletteTokenLayer {
         size: {},
         weight: {},
         ...(basePalette?.typography?.scale ? { scale: basePalette.typography.scale } : {}),
+        ...(basePalette?.typography?.display
+          ? { display: { ...basePalette.typography.display } }
+          : {}),
       },
       layout: basePalette?.layout
         ? {
             container: { ...(basePalette.layout.container || {}) },
             gutter: { ...(basePalette.layout.gutter || {}) },
             gap: { ...(basePalette.layout.gap || {}) },
+            ...(basePalette.layout.measure
+              ? { measure: { ...basePalette.layout.measure } }
+              : {}),
+            ...(basePalette.layout.section
+              ? { section: { ...basePalette.layout.section } }
+              : {}),
           }
         : { container: {}, gutter: {}, gap: {} },
       breakpoint:

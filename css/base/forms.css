@@ -39,6 +39,11 @@
 .atom-token-select-trigger.atom-token-select--outlined, .atom-token-select--outlined .atom-input { background: var(--atom-bg-primary); border-color: var(--atom-border-subtle); }
 .atom-token-select-trigger.atom-token-select--filled, .atom-token-select--filled .atom-input { background: var(--atom-bg-muted, var(--atom-bg-secondary)); border-color: transparent; }
 .atom-token-select-trigger.atom-token-select--subtle, .atom-token-select--subtle .atom-input { background: transparent; border-color: transparent; }
+/* Static token-select markup is a native input carrying the trigger
+   class plus size height utilities; drop the generic input min-height
+   (2.375rem) so sm/md heights actually shrink, and size the box the
+   way the React trigger button is sized. */
+.atom-input.atom-token-select-trigger { box-sizing: border-box; min-height: 0; }
 @media (hover: hover) and (pointer: fine) {
   .atom-input:hover:not(:disabled):not(:focus) {
     border-color: var(--atom-border-strong);

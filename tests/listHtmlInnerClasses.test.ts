@@ -43,7 +43,7 @@ describe('plan HTML list surfaces carry their inner atom classes', () => {
 
   it('command palette list and items (link, disabled, loading, empty)', () => {
     const html = htmlOf('command-palette', { items: 'open:열기:/open, disabled:del:삭제' });
-    expect(html).toContain('<ul class="atom-command-palette-list" role="listbox">');
+    expect(html).toMatch(/<ul id="[^"]+" class="atom-command-palette-list" role="listbox">/);
     expect(html).toContain('class="atom-command-palette-item" href="/open"');
     expect(html).toContain('<button type="button" class="atom-command-palette-item" disabled>삭제</button>');
     expect(htmlOf('command-palette', { items: 'open:열기', loading: true }))
@@ -68,7 +68,7 @@ describe('plan HTML list surfaces carry their inner atom classes', () => {
 
   it('pagination buttons without a href template', () => {
     const html = htmlOf('pagination', { totalPages: 3, currentPage: 2 });
-    expect(html).toContain('<a class="atom-pagination-btn" href="#">1</a>');
-    expect(html).toContain('<a class="atom-pagination-btn atom-pagination-active" href="#" aria-current="page">2</a>');
+    expect(html).toContain('<button type="button" class="atom-pagination-btn" aria-label="1 페이지">1</button>');
+    expect(html).toContain('<button type="button" class="atom-pagination-btn atom-pagination-active" aria-current="page" aria-label="2 페이지">2</button>');
   });
 });

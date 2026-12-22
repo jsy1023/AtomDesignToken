@@ -48,7 +48,7 @@ export function TokensLiveShowcaseSection({
                 {copy('showcaseBtnText')}
               </Button>
             </div>
-            <div className="text-[11px] font-mono text-(--text-muted)">
+            <div className="text-xs font-mono text-(--text-muted)">
               background: {liveBrandColor}; border-radius: {liveRadius};
             </div>
           </div>
@@ -62,7 +62,7 @@ export function TokensLiveShowcaseSection({
                 {copy('showcaseBalanceValue')}
               </div>
             </div>
-            <div className="text-[11px] font-mono text-(--text-muted)">
+            <div className="text-xs font-mono text-(--text-muted)">
               color: var(--atom-color-primary);
             </div>
           </div>
@@ -85,7 +85,7 @@ export function TokensLiveShowcaseSection({
                 style={{ borderColor: liveBrandColor, borderRadius: liveRadius }}
               />
             </div>
-            <div className="text-[11px] font-mono text-(--text-muted)">
+            <div className="text-xs font-mono text-(--text-muted)">
               border-color: {liveBrandColor}; border-radius: {liveRadius};
             </div>
           </div>

@@ -79,18 +79,36 @@ export function extractTokenReferences(text: string): string[] {
  */
 export function collectTokenCleanupSources(root: string): Array<{ path: string; text: string }> {
   const sources: Array<{ path: string; text: string }> = [];
+  // Dirent type checks are false for symlinks: a shared source tree linked
+  // into components/ was silently skipped, so tokens used only there were
+  // reported truly-unused (removal candidates), and a broken *.css link
+  // crashed the read. Resolve with statSync, visit each real directory
+  // once (cycle/duplicate-link safe), and skip unreadable entries.
+  const visited = new Set<string>();
   const walk = (dir: string) => {
+    let real: string;
+    try { real = fs.realpathSync(dir); } catch { return; }
+    if (visited.has(real)) return;
+    visited.add(real);
     let entries: fs.Dirent[] = [];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const entry of entries) {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (/\.(css|ts|tsx)$/.test(entry.name)) {
-        sources.push({ path: path.relative(root, full), text: fs.readFileSync(full, 'utf-8') });
+      let stat: fs.Stats;
+      try { stat = fs.statSync(full); } catch { continue; }
+      if (stat.isDirectory()) walk(full);
+      else if (stat.isFile() && /\.(css|ts|tsx|js|jsx|mjs|vue|html)$/.test(entry.name)) {
+        try {
+          sources.push({ path: path.relative(root, full), text: fs.readFileSync(full, 'utf-8') });
+        } catch { /* unreadable entry: skip, never crash the report */ }
       }
     }
   };
-  for (const dir of ['css/base', 'components', 'app', 'lib', 'src']) walk(path.join(root, dir));
+  // Same source surface the slop/refactor scans cover: a consumer on
+  // the pages router, a styles/ folder, or .jsx/.vue files references
+  // tokens just as really as app/*.tsx does, and missing those trees
+  // reported live tokens as truly-unused removal candidates.
+  for (const dir of ['css/base', 'components', 'app', 'pages', 'styles', 'lib', 'src']) walk(path.join(root, dir));
   return sources;
 }
 
@@ -175,7 +193,7 @@ export function renderTokenCleanupMarkdown(report: TokenCleanupReport): string {
     '# 미사용 토큰 정리 리포트',
     '',
     '`atomsystem tokens --cleanup`으로 생성. manifest 바인딩만이 아니라',
-    '소스(css/base, components, app, lib, src)의 `var(--atom-*)` 참조까지',
+    '소스(css/base, components, app, pages, styles, lib, src)의 `var(--atom-*)` 참조까지',
     '교차 확인한 결과다. 자동 삭제는 하지 않는다.',
     '',
     `- 전체: ${report.totalTokens}개`,

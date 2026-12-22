@@ -3,6 +3,7 @@
 import React from 'react';
 import { nextNavIndex } from './keyboardNav';
 import { safeLinkRel } from './linkAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 
 export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   value?: string;
@@ -63,6 +64,8 @@ export interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonE
   /** Link target (e.g. '_blank' for external pages). _blank adds rel="noopener noreferrer". */
   target?: string;
   rel?: string;
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
 }
 export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
   active?: boolean;
@@ -94,7 +97,7 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
 TabsList.displayName = 'TabsList';
 
 export const TabsTrigger = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, TabsTriggerProps>(
-  ({ active, value, href, target, rel, onClick, className = '', id, disabled, 'aria-controls': ariaControls, children, ...props }, ref) => {
+  ({ active, value, href, target, rel, locale, onClick, className = '', id, disabled, 'aria-controls': ariaControls, children, ...props }, ref) => {
     const ctx = React.useContext(TabsContext);
     const isActive = active !== undefined ? active : value !== undefined && ctx.value === value;
     const triggerClassName = `atom-tabs-trigger ${isActive ? 'atom-tabs-trigger-active' : 'atom-tabs-trigger-inactive'} ${className}`;
@@ -118,6 +121,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement | HTMLAnchorElemen
           {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
           {children}
+          {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
         </a>
       );
     }

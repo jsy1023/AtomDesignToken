@@ -41,6 +41,8 @@ export interface TreeProps extends DataAttrs {
   loadingText?: string;
   /** Internal strings language. Default 'ko'. */
   locale?: AtomLocale;
+  /** Accessible name for the tree role (e.g. "파일 탐색"). */
+  'aria-label'?: string;
   /** Registered variant (manifest): dark-sidebar is the dark navigation tree. */
   variant?: 'explorer' | 'dark-sidebar';
   /** Registered type (manifest): directory is the monospace file-tree
@@ -63,6 +65,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   variant,
   componentType,
   className = '',
+  'aria-label': ariaLabel,
   ...rest
 }, ref) {
   // Reveal the selected node: a selectedId inside collapsed parents would
@@ -258,7 +261,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
                   // tabIndex -1: the roving tabindex owns the tree's one
                   // tab stop and Enter delegates here; the anchor still
                   // middle-clicks, copies, and crawls.
-                  <a className="atom-tree-label atom-tree-link" href={node.href} target={node.target} rel={safeLinkRel(node.target, node.rel)} tabIndex={-1}>{node.label}</a>
+                  <a className="atom-tree-label atom-tree-link" href={node.href} target={node.target} rel={safeLinkRel(node.target, node.rel)} tabIndex={-1}>{node.label}{node.target === '_blank' && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}</a>
                 ) : node.href ? (
                   <span className="atom-tree-label atom-tree-link" aria-disabled="true" tabIndex={-1}>{node.label}</span>
                 ) : (
@@ -277,7 +280,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
   };
 
   return (
-    <div ref={ref} className={`atom-tree${variant ? ` atom-tree--${variant}` : ''}${componentType ? ` atom-tree--${componentType}` : ''} ${className}`} role="tree" aria-busy={loading || undefined} {...pickDataAttrs(rest)}>
+    <div ref={ref} className={`atom-tree${variant ? ` atom-tree--${variant}` : ''}${componentType ? ` atom-tree--${componentType}` : ''} ${className}`} role="tree" aria-label={ariaLabel} aria-busy={loading || undefined} {...pickDataAttrs(rest)}>
       {data.length === 0 ? (loading ? (
         <p className="atom-tree-loading" role="status">{loadingText ?? atomLabels(locale).optionsLoading}</p>
       ) : (

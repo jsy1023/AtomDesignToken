@@ -97,7 +97,7 @@ export function ExampleWidget() {
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col justify-between transition-colors">
       <Header brandColor={brandColor} />
 
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 space-y-6">
+      <main id="main-content" tabIndex={-1} className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 space-y-6">
         {/* Header Hero */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-(--border-subtle)">
           <div className="space-y-1">
@@ -147,7 +147,7 @@ export function ExampleWidget() {
               <CurrentIconComp className="w-7 h-7" />
             </div>
             <div className="space-y-1 min-w-0">
-              <div className="text-[11px] font-mono text-(--text-muted) uppercase">
+              <div className="text-xs font-mono text-(--text-muted) uppercase">
                 {locale === 'en'
                   ? 'Selected System Icon'
                   : locale === 'ja'
@@ -188,7 +188,7 @@ export function ExampleWidget() {
                   setCopiedSnippet(true);
                   setTimeout(() => setCopiedSnippet(false), 2000);
                 }}
-                className="inline-flex items-center gap-1 text-[11px] h-6 px-1.5"
+                className="inline-flex items-center gap-1 text-xs h-6 px-1.5"
               >
                 {copiedSnippet ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
                 <span>
@@ -206,7 +206,7 @@ export function ExampleWidget() {
                 </span>
               </Button>
             </div>
-            <CodeHighlight code={codeSnippet} language="tsx" className="p-3 text-[11px] max-h-28 overflow-y-auto" />
+            <CodeHighlight code={codeSnippet} language="tsx" className="p-3 text-xs max-h-28 overflow-y-auto" />
           </div>
         </div>
 
@@ -275,13 +275,13 @@ export function ExampleWidget() {
         {/* Icons Grid */}
         {paginatedIcons.length === 0 ? (
           <div className="py-20 text-center rounded-(--radius) border border-dashed border-(--border-subtle)">
-            <h3 className="text-sm font-semibold text-(--text-primary)">
+            <h2 className="text-sm font-semibold text-(--text-primary)">
               {locale === 'en'
                 ? 'No icons found.'
                 : locale === 'ja'
                 ? '一致するアイコンが見つかりません。'
                 : '검색된 아이콘이 없습니다.'}
-            </h3>
+            </h2>
             <p className="text-xs text-(--text-secondary) mt-1">
               {locale === 'en'
                 ? 'Try another English keyword or category.'
@@ -315,9 +315,9 @@ export function ExampleWidget() {
                       : `${name} 클릭하여 선택`
                   }
                 >
-                  <IconComp className="w-5 h-5 shrink-0 transition-transform group-hover:scale-110" />
+                  <IconComp className="w-5 h-5 shrink-0" />
                   
-                  <span className="text-[11px] font-mono truncate w-full text-center">
+                  <span className="text-xs font-mono truncate w-full text-center">
                     {name}
                   </span>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { Card, Button, Badge } from '../ui';
+import { Card, Button, Badge, Section } from '../ui';
 import {
   Check,
   X,
@@ -130,7 +130,7 @@ export function PricingPlanBlock({ locale: localeProp }: { locale?: BlockLocale 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
 
   return (
-    <Card className="atom-u-p-5 atom-u-sm-p-6 atom-u-transition-colors">
+    <Section spacing="none" className="atom-u-p-5 atom-u-sm-p-6 atom-u-transition-colors">
       {/* 1. Header & Billing Toggle (Using Button & Badge Component) */}
       <div className="atom-u-flex atom-u-flex-col atom-u-sm-flex-row atom-u-sm-items-center atom-u-justify-between atom-u-gap-4 atom-u-mb-6">
         <div>
@@ -226,6 +226,6 @@ export function PricingPlanBlock({ locale: localeProp }: { locale?: BlockLocale 
           );
         })}
       </div>
-    </Card>
+    </Section>
   );
 }

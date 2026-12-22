@@ -8,8 +8,8 @@ import { formatTokenRenameLines, planTokenRename } from '../../lib/services/toke
 import { auditTokenContrast, formatContrastLines, primaryContrastOptions, formatPrimaryContrastOptions } from '../../lib/services/tokenContrast';
 import { exportFigmaVariables } from '../../lib/services/figmaVariablesExport';
 import { isUnifiedTokensDocument, type UnifiedTokensDocument } from '../../lib/tokens';
-import { REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, refreshManifest, writeOutFile } from './context';
-import { loadAtomManifest, reportManifestLoadFailure } from './manifestFile';
+import { REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, emitJsonCliError, failOnRegistryErrors, isStdoutOut, refreshManifest, writeOutTarget } from './context';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure } from './manifestFile';
 
 /**
  * Read the project SSOT for the tokens commands. These readers used to
@@ -36,7 +36,35 @@ function readSsotTokens(): UnifiedTokensDocument {
   return parsed;
 }
 
+/** Machine-readable outcome of `build:tokens --json` (alias `compile`). */
+export interface BuildTokensResult {
+  ok: boolean;
+  filesWritten?: string[];
+  instructionsSynced?: string[];
+  manifest?: { file: string; contentHash: string };
+  templateErrors?: string[];
+  specErrors?: Array<{ file: string; errors: string[] }>;
+  blocked?: string[];
+  error?: string;
+}
+
 export function handleBuildTokens() {
+  const json = args.includes('--json');
+  // In --json mode stdout carries exactly one JSON object; the human
+  // compile log (manifest/guide ✓ lines, success banner) moves to
+  // stderr, like init/add/skill install.
+  const log = console.log;
+  if (json) console.log = (...a: unknown[]) => console.error(...a);
+  let result: BuildTokensResult;
+  try {
+    result = runBuildTokens();
+  } finally {
+    console.log = log;
+  }
+  if (json) console.log(JSON.stringify(result, null, 2));
+}
+
+function runBuildTokens(): BuildTokensResult {
   const cwd = process.cwd();
   const tokenJsonPath = path.join(cwd, 'tokens', 'tokens.json');
   const cssPath = path.join(cwd, 'css', 'atom-ui.css');
@@ -44,7 +72,7 @@ export function handleBuildTokens() {
   if (!fs.existsSync(tokenJsonPath)) {
     console.error(`\n❌ tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.\n`);
     process.exitCode = 2;
-    return;
+    return { ok: false, error: `tokens/tokens.json not found at ${tokenJsonPath}. Run 'npx atomsystem init' first.` };
   }
 
   // Check every destination shape before writing: the CSS bundle
@@ -62,18 +90,31 @@ export function handleBuildTokens() {
     blocked.forEach((entry) => console.error(`  - ${entry}`));
     console.error('   Move or remove the blocking path(s), then run "npx atomsystem build:tokens" again. Nothing was written.\n');
     process.exitCode = 2;
-    return;
+    return { ok: false, blocked, error: 'Cannot build tokens; blocked destination(s). Nothing was written.' };
   }
 
   try {
     const tokens = readSsotTokens();
     const css = compileTokensToCss(tokens);
     writeBundledCssAssets(cwd, css);
-    refreshManifest(cwd);
+    const refreshed = refreshManifest(cwd);
+    failOnRegistryErrors(refreshed);
     console.log(`\n✨ Successfully compiled tokens to ${path.relative(cwd, cssPath)}!\n`);
+    return {
+      // Registry errors flip the exit code to 1 (failOnRegistryErrors):
+      // the CSS/manifest were written, but a dropped template/spec must
+      // not read as a clean ok to a machine caller either.
+      ok: refreshed.templateErrors.length === 0 && refreshed.specErrors.length === 0,
+      filesWritten: ['css/tokens.css', 'css/atom-ui.css', 'atom.manifest.json'],
+      instructionsSynced: refreshed.instructionsUpdated,
+      manifest: { file: 'atom.manifest.json', contentHash: refreshed.manifest.contentHash },
+      templateErrors: refreshed.templateErrors,
+      specErrors: refreshed.specErrors,
+    };
   } catch (err: any) {
     console.error(`\n❌ Failed to compile tokens: ${err.message}\n`);
     process.exitCode = 2;
+    return { ok: false, error: `Failed to compile tokens: ${err.message}` };
   }
 }
 
@@ -87,18 +128,45 @@ export function handleTokens() {
       const outArg = args.find((a) => a.startsWith('--out='));
       const payload = JSON.stringify(exported, null, 2) + '\n';
       if (outArg) {
-        const outPath = path.resolve(process.cwd(), outArg.slice('--out='.length));
-        const writeError = writeOutFile(process.cwd(), outPath, payload);
+        const outValue = outArg.slice('--out='.length);
+        // --json reports the --out result as one object on stdout (human
+        // line on stderr), same contract as tokens --cleanup --json;
+        // --out=- --json would mix the DTCG document and the report on
+        // stdout, so it is a usage error like plan --fix --out=- --json.
+        // Bare --export-figma --json needs no branch: the DTCG payload
+        // already is the one parseable object.
+        if (json && isStdoutOut(outValue)) {
+          emitJsonCliError('--out=- (stdout) 와 --json은 함께 쓸 수 없습니다 — DTCG JSON만 받으려면 --json을 빼고, JSON 리포트가 필요하면 --out=<path>를 지정하세요');
+          console.error('\n❌ --out=- (stdout) 와 --json은 함께 쓸 수 없습니다 — DTCG JSON만 받으려면 --json을 빼고, JSON 리포트가 필요하면 --out=<path>를 지정하세요\n');
+          process.exitCode = 2;
+          return;
+        }
+        const writeError = writeOutTarget(process.cwd(), outValue, payload);
         if (writeError) {
+          emitJsonCliError(`Figma variables를 쓸 수 없습니다: ${writeError}`);
           console.error(`\n❌ Figma variables를 쓸 수 없습니다: ${writeError}\n`);
           process.exitCode = 2;
           return;
         }
-        console.log(`\n🎨 Figma variables (DTCG) ${exported.exported.length}개 → ${outPath}\n`);
+        if (!isStdoutOut(outValue)) {
+          const outPath = path.resolve(process.cwd(), outValue);
+          if (json) {
+            console.error(`\n🎨 Figma variables (DTCG) ${exported.exported.length}개 → ${outPath}\n`);
+            console.log(JSON.stringify({
+              ok: true,
+              out: outPath,
+              count: exported.exported.length,
+              exported: exported.exported,
+              skipped: exported.skipped,
+            }, null, 2));
+          } else {
+            console.log(`\n🎨 Figma variables (DTCG) ${exported.exported.length}개 → ${outPath}\n`);
+          }
+        }
       } else {
         console.log(payload);
       }
-    } catch { console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
+    } catch { emitJsonCliError('tokens/tokens.json을 읽을 수 없습니다. 제안: npx atomsystem init 으로 프로젝트를 초기화하세요'); console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
     return;
   }
   if (args.includes('--contrast-options')) {
@@ -107,7 +175,7 @@ export function handleTokens() {
       const opts = primaryContrastOptions(tokens);
       if (json) console.log(JSON.stringify(opts, null, 2));
       else { console.log(''); formatPrimaryContrastOptions(opts).forEach((l) => console.log(l)); console.log(''); }
-    } catch { console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); process.exitCode = 2; }
+    } catch { emitJsonCliError('tokens/tokens.json을 읽을 수 없습니다.'); console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); process.exitCode = 2; }
     return;
   }
   if (args.includes('--contrast')) {
@@ -117,13 +185,17 @@ export function handleTokens() {
       if (json) console.log(JSON.stringify(pairs, null, 2));
       else { console.log(''); formatContrastLines(pairs).forEach((l) => console.log(l)); console.log(''); }
       if (pairs.some((p) => !p.aa)) process.exitCode = 1;
-    } catch { console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
+    } catch { emitJsonCliError('tokens/tokens.json을 읽을 수 없습니다. 제안: npx atomsystem init 으로 프로젝트를 초기화하세요'); console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
     return;
   }
   const renameArg = args.find((a) => a.startsWith('--rename='));
   if (renameArg) {
-    const [oldId, newId] = renameArg.slice('--rename='.length).split('=');
-    if (!oldId || !newId) {
+    // Extra '=' segments used to be silently dropped (--rename=a=b=c
+    // renamed a->b); surrounding spaces made a real id look unknown.
+    const renameParts = renameArg.slice('--rename='.length).split('=').map((part) => part.trim());
+    const [oldId, newId] = renameParts;
+    if (renameParts.length !== 2 || !oldId || !newId) {
+      emitJsonCliError('사용법: npx atomsystem tokens --rename=<기존토큰>=<새토큰> [--json] [--manifest=<path>] (dry-run)');
       console.error('\n❌ 사용법: npx atomsystem tokens --rename=<기존토큰>=<새토큰> [--json] [--manifest=<path>] (dry-run)\n');
       process.exitCode = 2;
       return;
@@ -148,6 +220,7 @@ export function handleTokens() {
       else { console.log(''); formatTokenRenameLines(impact).forEach((l) => console.log(l)); console.log(''); }
       if (!impact.safe) process.exitCode = 1;
     } catch (err: any) {
+      emitJsonCliError(err.message);
       console.error(`\n❌ ${err.message}\n`);
       process.exitCode = 2;
     }
@@ -158,6 +231,11 @@ export function handleTokens() {
     const manifestPath = manifestArg
       ? path.resolve(process.cwd(), manifestArg.slice('--manifest='.length))
       : path.join(process.cwd(), 'atom.manifest.json');
+    const malformedFiles = malformedSsotForOwnManifest(process.cwd(), manifestPath);
+    if (malformedFiles.length > 0) {
+      reportMalformedSsotGate(malformedFiles, 'Token cleanup was not reported from a stale atom.manifest.json; nothing was written.');
+      return;
+    }
     const { manifest, errors } = loadAtomManifest(manifestPath);
     if (!manifest) {
       reportManifestLoadFailure(manifestPath, errors);
@@ -167,14 +245,32 @@ export function handleTokens() {
     const report = buildTokenCleanupReport(manifest, sources);
     const outArg = args.find((a) => a.startsWith('--out='));
     if (outArg) {
-      const outPath = path.resolve(process.cwd(), outArg.slice('--out='.length));
-      const writeError = writeOutFile(process.cwd(), outPath, renderTokenCleanupMarkdown(report));
+      const outValue = outArg.slice('--out='.length);
+      // stdout cannot carry both the markdown report (--out=-) and the
+      // --json report; --out=<file> --json used to print only the human
+      // line on stdout, so a machine caller got no parseable object.
+      if (json && isStdoutOut(outValue)) {
+        emitJsonCliError('--out=- (stdout) 와 --json은 함께 쓸 수 없습니다 — 마크다운만 받으려면 --json을 빼고, JSON 리포트가 필요하면 --out=<path>를 지정하세요');
+        console.error('\n❌ --out=- (stdout) 와 --json은 함께 쓸 수 없습니다 — 마크다운만 받으려면 --json을 빼고, JSON 리포트가 필요하면 --out=<path>를 지정하세요\n');
+        process.exitCode = 2;
+        return;
+      }
+      const writeError = writeOutTarget(process.cwd(), outValue, renderTokenCleanupMarkdown(report));
       if (writeError) {
+        emitJsonCliError(`토큰 정리 리포트를 쓸 수 없습니다: ${writeError}`);
         console.error(`\n❌ 토큰 정리 리포트를 쓸 수 없습니다: ${writeError}\n`);
         process.exitCode = 2;
         return;
       }
-      console.log(`\n🧹 토큰 정리 리포트 → ${outPath}\n`);
+      if (!isStdoutOut(outValue)) {
+        const outPath = path.resolve(process.cwd(), outValue);
+        if (json) {
+          console.error(`\n🧹 토큰 정리 리포트 → ${outPath}\n`);
+          console.log(JSON.stringify({ ok: true, out: outPath, ...report }, null, 2));
+        } else {
+          console.log(`\n🧹 토큰 정리 리포트 → ${outPath}\n`);
+        }
+      }
     } else if (json) {
       console.log(JSON.stringify(report, null, 2));
     } else {
@@ -183,6 +279,7 @@ export function handleTokens() {
     return;
   }
   if (!args.includes('--audit')) {
+    emitJsonCliError('사용법: npx atomsystem tokens --audit|--cleanup|--contrast|--rename=<기존>=<새>|--export-figma [--json] [--out=<path>] [--manifest=<path>]');
     console.error('\n❌ 사용법: npx atomsystem tokens --audit|--cleanup|--contrast|--rename=<기존>=<새>|--export-figma [--json] [--out=<path>] [--manifest=<path>]\n');
     process.exitCode = 2;
     return;
@@ -191,6 +288,11 @@ export function handleTokens() {
   const manifestPath = manifestArg
     ? path.resolve(process.cwd(), manifestArg.slice('--manifest='.length))
     : path.join(process.cwd(), 'atom.manifest.json');
+  const malformedFiles = malformedSsotForOwnManifest(process.cwd(), manifestPath);
+  if (malformedFiles.length > 0) {
+    reportMalformedSsotGate(malformedFiles, 'Token audit was not reported from a stale atom.manifest.json.');
+    return;
+  }
   const { manifest, errors } = loadAtomManifest(manifestPath);
   if (!manifest) {
     reportManifestLoadFailure(manifestPath, errors);

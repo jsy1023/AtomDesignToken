@@ -216,11 +216,11 @@ export function StudioComponentSubmitModal({
               <Sparkles className="w-3.5 h-3.5 text-(--accent-primary)" />
               <span>{isKo ? 'Type · Variable · Status 표준 양식 자동 스캐폴딩' : '3-Tier Component Auto-Scaffolding'}</span>
             </span>
-            <Badge variant="primary" className="text-[10px] font-mono">
+            <Badge variant="primary" className="text-xs font-mono">
               SSOT Registry
             </Badge>
           </div>
-          <p className="text-[11px] text-(--text-secondary) leading-relaxed">
+          <p className="text-xs text-(--text-secondary) leading-relaxed">
             {isKo
               ? '제출 즉시 components/ui/<Name>.tsx, index.ts, tokens/tokens.json, css/atom-ui.css, atom.manifest.json이 자동 생성·동기화되어 스튜디오와 문서 전체에 즉시 반영됩니다.'
               : 'Automatically scaffolds components/ui/<Name>.tsx, exports barrel index, updates tokens/tokens.json and atom.manifest.json, and recompiles CSS.'}
@@ -256,7 +256,7 @@ export function StudioComponentSubmitModal({
                 variant="secondary"
                 size="sm"
                 onClick={handleCopyPrompt}
-                className="text-[11px] h-7 px-2.5 flex items-center gap-1.5"
+                className="text-xs h-7 px-2.5 flex items-center gap-1.5"
               >
                 {promptCopied ? (
                   <Check className="w-3 h-3 text-(--atom-color-success)" />
@@ -269,7 +269,7 @@ export function StudioComponentSubmitModal({
                 variant="ghost"
                 size="sm"
                 onClick={() => setJsonInput(DEFAULT_JSON_TEXT)}
-                className="text-[11px] h-7 px-2 text-(--accent-primary)"
+                className="text-xs h-7 px-2 text-(--accent-primary)"
               >
                 {isKo ? '샘플 양식 채우기' : 'Load Sample'}
               </Button>
@@ -280,11 +280,11 @@ export function StudioComponentSubmitModal({
               value={jsonInput}
               onChange={(e) => setJsonInput(e.target.value)}
               rows={11}
-              className="font-mono text-[11px] leading-relaxed"
+              className="font-mono text-xs leading-relaxed"
             />
 
             {parsedPreview && (
-              <div className="p-2.5 rounded-(--radius-sm) bg-(--bg-secondary)/60 border border-(--border-subtle) flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="p-2.5 rounded-(--radius-sm) bg-(--bg-secondary)/60 border border-(--border-subtle) flex flex-wrap items-center justify-between gap-2 text-xs">
                 {parsedPreview.validJson ? (
                   <>
                     <div className="font-mono text-(--text-primary)">
@@ -362,7 +362,7 @@ export function StudioComponentSubmitModal({
         )}
 
         {errorList.length > 0 && (
-          <div className="p-2.5 rounded-(--radius-sm) border border-(--atom-color-destructive) bg-(--atom-color-danger-subtle,rgba(239,68,68,0.08)) text-(--atom-color-destructive) space-y-1 text-[11px]">
+          <div className="p-2.5 rounded-(--radius-sm) border border-(--atom-color-destructive) bg-(--atom-color-danger-subtle,rgba(239,68,68,0.08)) text-(--atom-color-destructive) space-y-1 text-xs">
             {errorList.map((err, i) => (
               <div key={i}>• {err}</div>
             ))}

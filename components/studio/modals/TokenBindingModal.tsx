@@ -126,7 +126,7 @@ export function TokenBindingModal() {
               </div>
             </div>
 
-            <div className="flex-1 min-h-[200px] rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex items-center justify-center-2xs">
+            <div className="flex-1 min-h-[200px] rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex items-center justify-center">
               {currentType && draftVariable && (
                 <StudioLivePreview
                   componentId={currentComponent.id}
@@ -143,7 +143,7 @@ export function TokenBindingModal() {
             {/* Preview quick options */}
             <div className="grid grid-cols-2 gap-2">
               <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-semibold text-(--text-secondary)">
+                <span className="text-xs font-semibold text-(--text-secondary)">
                   {locale === 'ko' ? '크기 (size)' : 'Size'}
                 </span>
                 <NativeSelect
@@ -158,7 +158,7 @@ export function TokenBindingModal() {
                 </NativeSelect>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-semibold text-(--text-secondary)">
+                <span className="text-xs font-semibold text-(--text-secondary)">
                   {locale === 'ko' ? '아이콘 슬롯' : 'Icon Slot'}
                 </span>
                 <NativeSelect
@@ -181,7 +181,7 @@ export function TokenBindingModal() {
               </div>
             </div>
 
-            <p className="text-[11px] text-(--text-muted) leading-relaxed">
+            <p className="text-xs text-(--text-muted) leading-relaxed">
               {locale === 'ko'
                 ? '우측 편집 영역에서 토큰을 변경하면 이 미리보기에 즉시 반영되며, 하단의 [적용] 버튼을 누르면 스튜디오에 최종 저장됩니다.'
                 : 'Changes in the editor update this preview live. Click Apply below to commit changes to Studio.'}
@@ -197,17 +197,17 @@ export function TokenBindingModal() {
                   <span className="text-xs font-bold text-(--text-primary)">
                     {locale === 'ko' ? '편집 영역' : 'Token Editor'}
                   </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--bg-primary) text-(--text-secondary) font-semibold border border-(--border-subtle)">
+                  <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--bg-primary) text-(--text-secondary) font-semibold border border-(--border-subtle)">
                     TYPE: {currentType?.id || 'default'}
                   </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-bold border border-(--accent-primary)/20">
+                  <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-bold border border-(--accent-primary)/20">
                     [{inspectorStatusTab.toUpperCase()}] {currentStatusProps.length}
                     {locale === 'ko' ? '개 속성' : ' props'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-mono font-bold text-(--text-muted)">
+                  <span className="text-xs font-mono font-bold text-(--text-muted)">
                     VALUE:
                   </span>
                   <NativeSelect
@@ -246,7 +246,7 @@ export function TokenBindingModal() {
                           item.status as ComponentInteractiveStatus | 'all'
                         )
                       }
-                      className={`text-[11px] py-1 px-1 h-auto font-semibold whitespace-nowrap text-center ${
+                      className={`text-xs py-1 px-1 h-auto font-semibold whitespace-nowrap text-center ${
                         isCurrent
                           ? 'bg-(--accent-primary) text-(--bg-primary) font-bold'
                           : 'bg-(--bg-primary) hover:bg-(--bg-secondary) text-(--text-secondary) border border-(--border-subtle)'
@@ -284,7 +284,7 @@ export function TokenBindingModal() {
                 return (
                   <div
                     key={prop.key}
-                    className={`p-2.5 rounded-(--radius-sm) bg-(--bg-primary) border space-y-1.5-2xs ${
+                    className={`p-2.5 rounded-(--radius-sm) bg-(--bg-primary) border space-y-1.5 ${
                       isModified ? 'border-(--accent-primary)' : 'border-(--border-subtle)'
                     }`}
                   >
@@ -295,7 +295,7 @@ export function TokenBindingModal() {
                             style={{
                               backgroundColor: matchedPalette?.value || 'var(--border-subtle)',
                             }}
-                            className="w-3.5 h-3.5 rounded-full border border-(--border-subtle) shrink-0-2xs"
+                            className="w-3.5 h-3.5 rounded-full border border-(--border-subtle) shrink-0"
                           />
                         )}
                         <span className="truncate">{formatLocaleText(prop.label, locale)}</span>
@@ -305,7 +305,7 @@ export function TokenBindingModal() {
                           </Badge>
                         )}
                       </span>
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--accent-primary) border border-(--border-subtle) font-bold shrink-0">
+                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--accent-primary) border border-(--border-subtle) font-bold shrink-0">
                         var({boundPaletteId})
                       </span>
                     </div>

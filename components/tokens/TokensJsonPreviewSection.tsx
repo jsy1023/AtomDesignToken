@@ -55,10 +55,10 @@ export function TokensJsonPreviewSection({
             <FileCode className="w-4 h-4 text-(--accent-primary)" />
             <span>tokens/tokens.json</span>
           </div>
-          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
+          <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
             Unified SSOT (palette · theme · components)
           </span>
-          <span className="text-[11px] font-mono text-(--text-muted)">
+          <span className="text-xs font-mono text-(--text-muted)">
             v{version || ATOM_VERSION}
           </span>
           <div className="flex items-center gap-1 ml-1">
@@ -68,7 +68,7 @@ export function TokensJsonPreviewSection({
                 variant={jsonLayer === layer ? 'primary' : 'outline'}
                 size="sm"
                 onClick={() => onSelectLayer(layer)}
-                className="h-6 px-2 text-[11px] font-mono"
+                className="h-6 px-2 text-xs font-mono"
               >
                 {layer === 'all' ? copy('layerAll') : layer}
               </Button>
@@ -144,11 +144,11 @@ export function TokensJsonPreviewSection({
 
       {/* Bottom CLI Guide */}
       <div className="px-4 py-2.5 border-t border-(--border-subtle) bg-(--bg-secondary)/30 text-xs text-(--text-secondary) flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-mono text-[11px]">
+        <div className="flex items-center gap-2 font-mono text-xs">
           <Terminal className="w-3.5 h-3.5 text-(--text-muted)" />
           <span>{copy('installCmd')}</span>
         </div>
-        <div className="text-[11px] text-(--text-muted)">
+        <div className="text-xs text-(--text-muted)">
           {copy('zeroRuntimeCompat')}
         </div>
       </div>

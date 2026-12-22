@@ -167,7 +167,10 @@ export function parseInitSelectionFlags(args: string[]): ParsedInitSelectionFlag
       arg.startsWith(`${prefix}=`) ? arg.slice(prefix.length + 1) : arg === prefix ? args[++i] : undefined;
     const preset = value('--preset');
     if (preset !== undefined) {
-      if (INIT_PRESETS.some((p) => p.id === preset)) out.preset = preset as InitPresetId;
+      // Preset ids resolve like component ids in --components/add:
+      // trim + case-fold, storing the canonical id.
+      const match = INIT_PRESETS.find((p) => p.id === preset.trim().toLowerCase());
+      if (match) out.preset = match.id;
       else out.error = `Unknown preset "${preset}". Use: ${INIT_PRESETS.map((p) => p.id).join(' | ')}`;
       continue;
     }
@@ -225,6 +228,6 @@ export function shouldOpenStudioOnInit(
   stdinIsTTY: boolean | undefined,
   stdoutIsTTY: boolean | undefined,
 ): boolean {
-  if (args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes')) return false;
+  if (args.includes('--no-browser') || args.includes('--no-ui') || args.includes('--yes') || args.includes('--json')) return false;
   return Boolean(stdinIsTTY && stdoutIsTTY);
 }

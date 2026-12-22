@@ -57,7 +57,7 @@ export const NAVIGATION_DEPTH: NavGroup[] = [
       {
         title: '레시피',
         href: '/recipes',
-        description: '목적 기반 시작 레시피 10종과 plan 플레이그라운드',
+        description: '목적 기반 시작 레시피 13종과 plan 플레이그라운드',
       },
     ],
   },

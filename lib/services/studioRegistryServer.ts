@@ -42,7 +42,26 @@ export const REGISTRY_REL_PATH = TOKENS_SSOT_REL_PATH;
 const LEGACY_REGISTRY_REL_PATH = path.join('tokens', 'studio.registry.json');
 import { writeBundledCssAssets } from './cssBundleWriter';
 import { writeAtomManifest } from './atomManifest';
-import { refreshAiInstructions } from './aiInstructions';
+import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from './aiInstructions';
+import { blockedDestinations } from './destinationShape';
+
+/** Every file saveProjectRegistry writes, relative to cwd. Checked
+ * before the first write: a directory at css/atom-ui.css used to let
+ * tokens.json and css/tokens.css land before a raw EISDIR stack,
+ * leaving a half-saved project. Missing AI guides are fine (refresh
+ * never creates them); a directory guide is blocked like everywhere
+ * else. */
+export const REGISTRY_SAVE_DESTINATIONS = [
+  'tokens/tokens.json',
+  'css/tokens.css',
+  'css/atom-ui.css',
+  'atom.manifest.json',
+  ...Object.values(AI_INSTRUCTION_TARGETS),
+];
+
+function blockedSaveMessage(blocked: string[]): string {
+  return `Cannot save: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`;
+}
 
 function readProjectVersion(cwd: string): string {
   try {
@@ -155,7 +174,8 @@ function readExistingBaseDocument(cwd: string): UnifiedTokensDocument {
 /**
  * SSOT files that exist with content but cannot be read back: unparseable
  * JSON (merge-conflict markers, a truncated edit) or JSON that is not a
- * unified tokens document. Reads fall back to the baseline registry so
+ * unified tokens document (or, for the legacy registry, not a
+ * well-typed registry object). Reads fall back to the baseline registry so
  * studio/doctor can still report, but writes must refuse — saving would
  * overwrite the broken-but-recoverable file with defaults and silently
  * destroy the user's custom tokens/theme. A malformed legacy registry
@@ -184,8 +204,28 @@ export function findMalformedSsotFiles(cwd: string): string[] {
 
   const legacyRaw = readNonEmpty(LEGACY_REGISTRY_REL_PATH);
   if (legacyRaw !== null) {
+    // Same shape check as the SSOT: valid JSON that is not a registry
+    // (`[]`, `{"components":"x"}`) used to load as baseline defaults, so
+    // sync/save wrote a default tokens.json and silently dropped the
+    // legacy components/theme. Partial registries (missing fields) still
+    // bootstrap; only wrong-typed fields count as malformed.
     try {
-      JSON.parse(legacyRaw);
+      const parsed: unknown = JSON.parse(legacyRaw);
+      const isRecord = (v: unknown): v is Record<string, unknown> =>
+        typeof v === 'object' && v !== null && !Array.isArray(v);
+      if (!isRecord(parsed)) return ['tokens/studio.registry.json'];
+      for (const field of ['components', 'statusTokens', 'paletteVariables', 'themes'] as const) {
+        const value = parsed[field];
+        if (value !== undefined && (!Array.isArray(value) || value.some((entry) => !isRecord(entry)))) {
+          return ['tokens/studio.registry.json'];
+        }
+      }
+      for (const field of ['$schema', 'version', 'updatedAt', 'activeThemeId'] as const) {
+        const value = parsed[field];
+        if (value !== undefined && typeof value !== 'string') {
+          return ['tokens/studio.registry.json'];
+        }
+      }
       return [];
     } catch {
       return ['tokens/studio.registry.json'];
@@ -210,6 +250,18 @@ export function malformedSsotMessage(malformedFiles: string[]): string {
 export interface AtomSpecError {
   file: string;
   errors: string[];
+}
+
+/**
+ * Dirent.isFile() is false for symlinks, so a component/spec linked into
+ * components/ui from a shared library silently vanished from the registry
+ * while every command reported success. Resolve the link; broken links
+ * are simply not files.
+ */
+function isFileEntry(dir: string, entry: fs.Dirent): boolean {
+  if (entry.isFile()) return true;
+  if (!entry.isSymbolicLink()) return false;
+  try { return fs.statSync(path.join(dir, entry.name)).isFile(); } catch { return false; }
 }
 
 export function loadProjectRegistry(cwd: string): {
@@ -282,7 +334,7 @@ export function loadProjectRegistry(cwd: string): {
 
     // 1. Merge any declarative *.atom.json component specs in components/ui/
     for (const entry of entries) {
-      if (!entry.isFile() || !entry.name.endsWith('.atom.json')) continue;
+      if (!isFileEntry(uiDir, entry) || !entry.name.endsWith('.atom.json')) continue;
       const specPath = path.join(uiDir, entry.name);
       try {
         const rawSpec = JSON.parse(fs.readFileSync(specPath, 'utf-8'));
@@ -312,7 +364,7 @@ export function loadProjectRegistry(cwd: string): {
 
     // 2. Scan *.tsx files and ensure every UI component is represented in the registry
     for (const entry of entries) {
-      if (!entry.isFile() || !entry.name.endsWith('.tsx')) continue;
+      if (!isFileEntry(uiDir, entry) || !entry.name.endsWith('.tsx')) continue;
       const base = entry.name.replace(/\.tsx$/i, '');
       if (base.toLowerCase() === 'index') continue;
 
@@ -324,6 +376,13 @@ export function loadProjectRegistry(cwd: string): {
       const existingIdx = registry.components.findIndex(
         (c) => c.id === resolvedId || c.id === rawId
       );
+      // A file already registered as another component's source
+      // (Heading/Text/Eyebrow share Typography.tsx) is not a new
+      // auto-discovered component named after the file.
+      if (existingIdx < 0
+        && registry.components.some((c) => c.sourceFile === relSource)) {
+        continue;
+      }
       if (existingIdx >= 0) {
         if (!registry.components[existingIdx].sourceFile) {
           registry.components[existingIdx].sourceFile = relSource;
@@ -397,6 +456,13 @@ export function saveProjectRegistry(
   registry: StudioRegistry,
   options?: { tokensJson?: string; cssString?: string }
 ): { filesWritten: string[]; registry: StudioRegistry; templateErrors: string[] } {
+  // Malformed on-disk SSOT first: a registry loaded from a shape-wrong
+  // legacy file carries its wrong-typed entries, and the shape guard
+  // below would blame the payload instead of naming the file to fix.
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length > 0) {
+    throw new Error(malformedSsotMessage(malformedFiles));
+  }
   // Shape guard: a caller-supplied registry (POST /api/studio/save) that is
   // `{}`/`[]`/wrong-typed used to normalize to zero components + defaults
   // and overwrite the SSOT behind a success response, and a shape-wrong
@@ -426,9 +492,9 @@ export function saveProjectRegistry(
       throw new Error('Invalid tokensJson: expected the unified tokens shape (palette.color/spacing/radius, theme.semantic/presets, components). tokens/tokens.json was not changed.');
     }
   }
-  const malformedFiles = findMalformedSsotFiles(cwd);
-  if (malformedFiles.length > 0) {
-    throw new Error(malformedSsotMessage(malformedFiles));
+  const blocked = blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS);
+  if (blocked.length > 0) {
+    throw new Error(blockedSaveMessage(blocked));
   }
   const baseDocument = readExistingBaseDocument(cwd);
   const resolvedBrand = registry.brand || baseDocument.brand;
@@ -601,6 +667,17 @@ export function submitComponentSpec(
 
   const spec = validation.spec;
   const pascalName = toPascalCase(spec.id);
+  // Destination shape before scaffolding: a blocked component/barrel
+  // or save destination used to surface as a raw EISDIR/ENOTDIR stack
+  // after earlier files were already written.
+  const blocked = blockedDestinations(cwd, [
+    `components/ui/${pascalName}.tsx`,
+    'components/ui/index.ts',
+    ...REGISTRY_SAVE_DESTINATIONS,
+  ]);
+  if (blocked.length > 0) {
+    return { success: false, errors: [blockedSaveMessage(blocked)] };
+  }
   const uiDir = path.join(cwd, 'components', 'ui');
   if (!fs.existsSync(uiDir)) {
     fs.mkdirSync(uiDir, { recursive: true });

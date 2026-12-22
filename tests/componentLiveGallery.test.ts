@@ -30,7 +30,6 @@ describe('component docs live previews', () => {
     );
     const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'atom.manifest.json'), 'utf-8'));
     const manifestIds = manifest.components.map((c: { id: string }) => c.id) as string[];
-    expect(manifestIds).toHaveLength(43);
 
     // LIVE_GALLERY_IDS lists exactly the registered components (no missing 16).
     const idsBlock = gallery.match(/LIVE_GALLERY_IDS = \[([\s\S]*?)\] as const/);

@@ -9,6 +9,7 @@ export type AtomLocale = 'ko' | 'en' | 'ja';
 
 export interface AtomLabels {
   close: string;
+  opensInNewTab: string;
   dialog: string;
   notificationClose: string;
   online: string;
@@ -88,6 +89,9 @@ export interface AtomLabels {
   fontDefaultSuffix: string;
   breadcrumb: string;
   bottomNav: string;
+  footerNav: string;
+  nav: string;
+  sidebar: string;
   badgeCount: (badge: string) => string;
   avatarAlt: string;
   chartLoading: string;
@@ -103,6 +107,7 @@ const MONTHS_EN = [
 const LABELS: Record<AtomLocale, AtomLabels> = {
   ko: {
     close: '닫기',
+    opensInNewTab: '(새 탭에서 열림)',
     dialog: '다이얼로그',
     notificationClose: '알림 닫기',
     online: '온라인',
@@ -182,6 +187,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '(기본)',
     breadcrumb: '탐색 경로',
     bottomNav: '하단 탐색',
+    footerNav: '푸터 탐색',
+    nav: '탐색',
+    sidebar: '사이드바',
     badgeCount: (badge) => (/^\d+$/.test(badge) ? `새 알림 ${badge}개` : badge),
     avatarAlt: '아바타',
     chartLoading: '차트 불러오는 중…',
@@ -190,6 +198,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
   },
   en: {
     close: 'Close',
+    opensInNewTab: '(opens in new tab)',
     dialog: 'Dialog',
     notificationClose: 'Dismiss notification',
     online: 'Online',
@@ -269,6 +278,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '(default)',
     breadcrumb: 'Breadcrumb',
     bottomNav: 'Bottom navigation',
+    footerNav: 'Footer navigation',
+    nav: 'Navigation',
+    sidebar: 'Sidebar',
     badgeCount: (badge) => (/^\d+$/.test(badge) ? `${badge} new notifications` : badge),
     avatarAlt: 'Avatar',
     chartLoading: 'Loading chart…',
@@ -277,6 +289,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
   },
   ja: {
     close: '閉じる',
+    opensInNewTab: '(新しいタブで開く)',
     dialog: 'ダイアログ',
     notificationClose: '通知を閉じる',
     online: 'オンライン',
@@ -356,6 +369,9 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
     fontDefaultSuffix: '（デフォルト）',
     breadcrumb: 'パンくずリスト',
     bottomNav: '下部ナビゲーション',
+    footerNav: 'フッターナビゲーション',
+    nav: 'ナビゲーション',
+    sidebar: 'サイドバー',
     badgeCount: (badge) => (/^\d+$/.test(badge) ? `新着${badge}件` : badge),
     avatarAlt: 'アバター',
     chartLoading: 'チャートを読み込み中…',

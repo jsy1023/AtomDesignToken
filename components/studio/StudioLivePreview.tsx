@@ -136,14 +136,14 @@ export function StudioLivePreview({
   if (codePreviewPath && (preferCodePreview || !isBuiltInPreview)) {
     return (
       <div className="w-full flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-(--text-secondary)">
+        <div className="flex items-center justify-between gap-2 text-xs text-(--text-secondary)">
           <span className="font-mono truncate">Live Code: {codePreviewPath}</span>
           {isBuiltInPreview && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setPreferCodePreview(false)}
-              className="text-[11px] h-auto py-0.5 px-1.5 underline shrink-0"
+              className="text-xs h-auto py-0.5 px-1.5 underline shrink-0"
             >
               {locale === 'ko' ? '시뮬레이터 보기' : 'Simulator'}
             </Button>
@@ -169,7 +169,7 @@ export function StudioLivePreview({
             variant="ghost"
             size="sm"
             onClick={() => setPreferCodePreview(true)}
-            className="text-[11px] font-mono h-auto py-0.5 px-1.5 text-(--accent-primary) underline"
+            className="text-xs font-mono h-auto py-0.5 px-1.5 text-(--accent-primary) underline"
           >
             {locale === 'ko' ? `실제 코드 렌더링 (${codePreviewPath})` : `Render Live Code (${codePreviewPath})`}
           </Button>

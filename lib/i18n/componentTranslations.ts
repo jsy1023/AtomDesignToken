@@ -600,7 +600,7 @@ export const COMPONENT_TRANSLATIONS: Record<'en' | 'ja', Record<string, Componen
     ],
     "usagePatterns": [
       "Enable sticky positioning for seamless access across long scroll journeys.",
-      "Combine backdrop blur with subtle borders for modern glassmorphism aesthetics."
+      "Use the translucent background with a subtle border to separate scrolling content."
     ],
     "dosAndDonts": [
       {
@@ -1222,7 +1222,7 @@ export const COMPONENT_TRANSLATIONS: Record<'en' | 'ja', Record<string, Componen
     ],
     "usagePatterns": [
       "sticky属性を有効化し、長いスクロール画面でも常に上部に固定します。",
-      "半透明のbackdrop-blurと繊細な境界線を組み合わせて洗練された質感を演出します。"
+      "半透明の背景と繊細な境界線でスクロールコンテンツと区別します。"
     ],
     "dosAndDonts": [
       {

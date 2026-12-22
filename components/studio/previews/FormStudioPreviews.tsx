@@ -97,7 +97,7 @@ export function SwitchStudioPreview({
   statusWrapperStyle,
   isDisabled,
 }: StudioPreviewItemProps) {
-  const activeBg = getPaletteValue(b.activeBackground || '--atom-palette-blue-500');
+  const activeBg = getPaletteValue(b.activeBackground || '--atom-palette-blue-600');
   const thumbColor = getPaletteValue(b.thumbColor || '--atom-palette-white');
   const isOutline = activeTypeId.includes('outline') || activeTypeId.includes('border');
   const isSoft = activeTypeId.includes('soft') || activeTypeId.includes('subtle');
@@ -219,13 +219,13 @@ export function TokenSelectStudioPreview({
   statusWrapperStyle,
   isDisabled,
 }: StudioPreviewItemProps) {
-  const [previewTokenVal, setPreviewTokenVal] = React.useState('--atom-palette-blue-500');
+  const [previewTokenVal, setPreviewTokenVal] = React.useState('--atom-palette-blue-600');
   // atom-ignore-start: sample token values shown in the preview are raw color data, not styling
   const sampleTokens: TokenOption[] = [
-    { id: '--atom-palette-blue-500', name: 'Blue 500 (Primary)', value: 'var(--accent-primary)', category: 'color', family: 'blue' },
-    { id: '--atom-palette-blue-600', name: 'Blue 600 (Hover)', value: 'var(--accent-primary-hover)', category: 'color', family: 'blue' },
-    { id: '--atom-palette-emerald-500', name: 'Emerald 500 (Success)', value: '#10b981', category: 'color', family: 'emerald' },
-    { id: '--atom-palette-rose-500', name: 'Rose 500 (Destructive)', value: '#ef4444', category: 'color', family: 'rose' },
+    { id: '--atom-palette-blue-600', name: 'Blue 600 (Brand Primary)', value: 'var(--accent-primary)', category: 'color', family: 'blue' },
+    { id: '--atom-palette-blue-700', name: 'Blue 700 (Primary Hover)', value: 'var(--accent-primary-hover)', category: 'color', family: 'blue' },
+    { id: '--atom-palette-emerald-700', name: 'Emerald 700 (Success)', value: '#047857', category: 'color', family: 'emerald' },
+    { id: '--atom-palette-rose-600', name: 'Rose 600 (Destructive)', value: '#e11d48', category: 'color', family: 'rose' },
     { id: '--atom-radius-md', name: 'Radius Medium', value: '8px', category: 'radius', family: 'radius' },
   ];
   // atom-ignore-end

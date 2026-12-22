@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 import { safeLinkRel } from './linkAttrs';
 import { nextEnabledNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 
@@ -23,6 +24,9 @@ export interface NavProps extends React.HTMLAttributes<HTMLElement> {
   size?: NavSize;
   orientation?: NavOrientation;
   fluid?: boolean;
+  /** Internal strings language. Default 'ko'. Names the nav landmark
+   * when no aria-label/aria-labelledby is given. */
+  locale?: AtomLocale;
 }
 
 /**
@@ -38,6 +42,9 @@ export const Nav = React.forwardRef<HTMLElement, NavProps>(
       size = 'md',
       orientation = 'horizontal',
       fluid = false,
+      locale,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       className = '',
       children,
       ...props
@@ -68,6 +75,8 @@ export const Nav = React.forwardRef<HTMLElement, NavProps>(
           className={`atom-nav atom-nav--${variant} atom-u-flex ${orientationStyle} ${containerStyle} ${
             fluid ? 'atom-u-w-full' : ''
           } ${className}`}
+          aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? atomLabels(locale).nav)}
+          aria-labelledby={ariaLabelledBy}
           {...props}
         >
           {children}
@@ -107,6 +116,8 @@ export interface NavLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorEleme
   size?: NavSize;
   asButton?: boolean;
   as?: 'a' | 'span';
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
   onClick?: (e: React.MouseEvent<any>) => void;
 }
 
@@ -121,6 +132,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
       size: overrideSize,
       asButton = false,
       as = 'a',
+      locale,
       className = '',
       children,
       ...props
@@ -220,6 +232,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement & HTMLButtonElement, N
         {icon && <span className="atom-u-shrink-0">{icon}</span>}
         <span>{children}</span>
         {badge && <span className="atom-u-shrink-0 atom-u-ms-1">{badge}</span>}
+        {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
       </a>
     );
   }
@@ -447,6 +460,8 @@ export interface NavDropdownItemProps extends Omit<React.AnchorHTMLAttributes<HT
   badge?: React.ReactNode;
   asButton?: boolean;
   as?: 'a' | 'button' | 'div';
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProps>(
@@ -464,6 +479,7 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
       href,
       target,
       rel,
+      locale,
       onClick,
       onKeyDown,
       tabIndex,
@@ -557,6 +573,7 @@ export const NavDropdownItem = React.forwardRef<HTMLElement, NavDropdownItemProp
         {...props}
       >
         {itemContent}
+        {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
       </a>
     );
   }

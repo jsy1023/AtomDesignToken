@@ -47,8 +47,8 @@ export function StudioThemeEditorModal({
   const [formMode, setFormMode] = useState<'light' | 'dark'>('light');
   const [formBorderRadius, setFormBorderRadius] = useState('8px');
 
-  const [formPrimaryPalId, setFormPrimaryPalId] = useState('--atom-palette-blue-500');
-  const [formPrimaryHoverPalId, setFormPrimaryHoverPalId] = useState('--atom-palette-blue-600');
+  const [formPrimaryPalId, setFormPrimaryPalId] = useState('--atom-palette-blue-600');
+  const [formPrimaryHoverPalId, setFormPrimaryHoverPalId] = useState('--atom-palette-blue-700');
   const [formPrimaryLightPalId, setFormPrimaryLightPalId] = useState('--atom-palette-blue-50');
   const [formSecondaryPalId, setFormSecondaryPalId] = useState('--atom-palette-gray-200');
   const [formSecondaryHoverPalId, setFormSecondaryHoverPalId] = useState('--atom-palette-gray-300');
@@ -60,9 +60,9 @@ export function StudioThemeEditorModal({
   const [formTextMutedPalId, setFormTextMutedPalId] = useState('--atom-palette-gray-500');
   const [formBorderSubtlePalId, setFormBorderSubtlePalId] = useState('--atom-palette-gray-200');
   const [formBorderStrongPalId, setFormBorderStrongPalId] = useState('--atom-palette-gray-300');
-  const [formStatusSuccessPalId, setFormStatusSuccessPalId] = useState('--atom-palette-emerald-500');
-  const [formStatusDangerPalId, setFormStatusDangerPalId] = useState('--atom-palette-rose-500');
-  const [formStatusWarningPalId, setFormStatusWarningPalId] = useState('--atom-palette-amber-500');
+  const [formStatusSuccessPalId, setFormStatusSuccessPalId] = useState('--atom-palette-emerald-700');
+  const [formStatusDangerPalId, setFormStatusDangerPalId] = useState('--atom-palette-rose-600');
+  const [formStatusWarningPalId, setFormStatusWarningPalId] = useState('--atom-palette-amber-700');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,8 +83,8 @@ export function StudioThemeEditorModal({
       setFormBorderRadius(baseTheme.borderRadius);
       setFormComponentTypes(baseTheme.componentTypes || {});
 
-      setFormPrimaryPalId(pb.primary || findPaletteByValue(baseTheme.colors.primary)?.id || '--atom-palette-blue-500');
-      setFormPrimaryHoverPalId(pb.primaryHover || findPaletteByValue(baseTheme.colors.primaryHover)?.id || '--atom-palette-blue-600');
+      setFormPrimaryPalId(pb.primary || findPaletteByValue(baseTheme.colors.primary)?.id || '--atom-palette-blue-600');
+      setFormPrimaryHoverPalId(pb.primaryHover || findPaletteByValue(baseTheme.colors.primaryHover)?.id || '--atom-palette-blue-700');
       setFormPrimaryLightPalId(pb.primaryLight || findPaletteByValue(baseTheme.colors.primaryLight)?.id || '--atom-palette-blue-50');
       setFormSecondaryPalId(pb.secondary || findPaletteByValue(baseTheme.colors.secondary || '')?.id || (baseTheme.mode === 'dark' ? '--atom-palette-gray-700' : '--atom-palette-gray-200'));
       setFormSecondaryHoverPalId(pb.secondaryHover || findPaletteByValue(baseTheme.colors.secondaryHover || '')?.id || (baseTheme.mode === 'dark' ? '--atom-palette-gray-600' : '--atom-palette-gray-300'));
@@ -96,9 +96,9 @@ export function StudioThemeEditorModal({
       setFormTextMutedPalId(pb.textMuted || findPaletteByValue(baseTheme.colors.textMuted)?.id || '--atom-palette-gray-500');
       setFormBorderSubtlePalId(pb.borderSubtle || findPaletteByValue(baseTheme.colors.borderSubtle)?.id || (baseTheme.mode === 'dark' ? '--atom-palette-gray-700' : '--atom-palette-gray-200'));
       setFormBorderStrongPalId(pb.borderStrong || findPaletteByValue(baseTheme.colors.borderStrong)?.id || (baseTheme.mode === 'dark' ? '--atom-palette-gray-600' : '--atom-palette-gray-300'));
-      setFormStatusSuccessPalId(pb.statusSuccess || findPaletteByValue(baseTheme.colors.statusSuccess)?.id || '--atom-palette-emerald-500');
-      setFormStatusDangerPalId(pb.statusDanger || findPaletteByValue(baseTheme.colors.statusDanger)?.id || '--atom-palette-rose-500');
-      setFormStatusWarningPalId(pb.statusWarning || findPaletteByValue(baseTheme.colors.statusWarning)?.id || '--atom-palette-amber-500');
+      setFormStatusSuccessPalId(pb.statusSuccess || findPaletteByValue(baseTheme.colors.statusSuccess)?.id || '--atom-palette-emerald-700');
+      setFormStatusDangerPalId(pb.statusDanger || findPaletteByValue(baseTheme.colors.statusDanger)?.id || '--atom-palette-rose-600');
+      setFormStatusWarningPalId(pb.statusWarning || findPaletteByValue(baseTheme.colors.statusWarning)?.id || '--atom-palette-amber-700');
     } else {
       setFormName('');
       setFormId('');
@@ -106,8 +106,8 @@ export function StudioThemeEditorModal({
       setFormMode('light');
       setFormBorderRadius('8px');
       setFormComponentTypes({});
-      setFormPrimaryPalId('--atom-palette-blue-500');
-      setFormPrimaryHoverPalId('--atom-palette-blue-600');
+      setFormPrimaryPalId('--atom-palette-blue-600');
+      setFormPrimaryHoverPalId('--atom-palette-blue-700');
       setFormPrimaryLightPalId('--atom-palette-blue-50');
       setFormSecondaryPalId('--atom-palette-gray-200');
       setFormSecondaryHoverPalId('--atom-palette-gray-300');
@@ -119,9 +119,9 @@ export function StudioThemeEditorModal({
       setFormTextMutedPalId('--atom-palette-gray-500');
       setFormBorderSubtlePalId('--atom-palette-gray-200');
       setFormBorderStrongPalId('--atom-palette-gray-300');
-      setFormStatusSuccessPalId('--atom-palette-emerald-500');
-      setFormStatusDangerPalId('--atom-palette-rose-500');
-      setFormStatusWarningPalId('--atom-palette-amber-500');
+      setFormStatusSuccessPalId('--atom-palette-emerald-700');
+      setFormStatusDangerPalId('--atom-palette-rose-600');
+      setFormStatusWarningPalId('--atom-palette-amber-700');
     }
   }, [isOpen, mode, baseTheme, locale]);
 
@@ -222,11 +222,11 @@ export function StudioThemeEditorModal({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-(--atom-overlay-backdrop) flex items-center justify-center p-4 overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex flex-col gap-5 my-8 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-2xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex flex-col gap-5 my-8 atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between border-b border-(--border-subtle) pb-3.5">
           <div>

@@ -12,6 +12,8 @@ export interface McpPromptContext {
   themePresetCount: number;
   activeThemeId: string | null;
   recipeIds: string[];
+  /** SSOT files present but unreadable; counts above are baseline-only. */
+  malformedSsotFiles?: string[];
 }
 
 export interface McpPromptMessage {
@@ -35,6 +37,17 @@ export const MCP_PROMPTS: McpPromptDefinition[] = [
     arguments: [
       arg('recipeId', 'Recipe id to start from (see list_recipes); omit to pick by goal.'),
       arg('goal', 'What the screen must accomplish, in the user\'s words.'),
+      arg('format', 'Code format to generate: react (default), html, or vue.'),
+    ],
+  },
+  {
+    name: 'build_homepage',
+    description:
+      'Build a product/brand homepage (landing page) without AI slop: start from a landing recipe, keep the section rhythm, validate the plan and pass the anti-slop audit before generating code.',
+    arguments: [
+      arg('recipeId', 'Landing recipe id: landing-saas, landing-devtool, or landing-editorial; omit to pick by goal.'),
+      arg('goal', 'What the homepage must accomplish, in the user\'s words.'),
+      arg('brand', 'Brand tone/audience, e.g. "calm fintech for small teams".'),
       arg('format', 'Code format to generate: react (default), html, or vue.'),
     ],
   },
@@ -70,6 +83,15 @@ export function getMcpPrompt(
   args: Record<string, unknown>,
   ctx: McpPromptContext,
 ): { description: string; messages: McpPromptMessage[] } {
+  // Live counts come from the baseline registry while the SSOT is
+  // unreadable; refuse instead of seeding a workflow with default sizes
+  // whose tool calls would refuse anyway.
+  if (ctx.malformedSsotFiles && ctx.malformedSsotFiles.length > 0) {
+    throw new McpPromptError(
+      `SSOT file is malformed: ${ctx.malformedSsotFiles.join(', ')}. ` +
+        'Fix the JSON (or move the file aside to start over), then retry.',
+    );
+  }
   // Same contract as tool arguments: an unknown/mistyped argument used to
   // be dropped silently, so a typo'd "recipeid" produced a generic prompt
   // instead of the requested recipe workflow.
@@ -111,6 +133,34 @@ export function getMcpPrompt(
           `4. Call generate_code_from_plan with format "${format}" and write the returned code into the project.`,
           '5. Call install_components with the used component ids (dryRun first to preview, then for real) so every imported component exists under components/ui.',
           '6. Finish with run_doctor and report: recipe used, components installed, and any remaining doctor warnings.',
+        ].join('\n'),
+      );
+    }
+    case 'build_homepage': {
+      const recipeId = clean(args.recipeId);
+      const goal = clean(args.goal);
+      const brand = clean(args.brand);
+      const format = clean(args.format) ?? 'react';
+      if (!['react', 'html', 'vue'].includes(format)) {
+        throw new McpPromptError(`"format" must be one of: react, html, vue (got "${format}").`);
+      }
+      const landingIds = ctx.recipeIds.filter((id) => id.startsWith('landing-'));
+      return message(
+        [
+          `Build a homepage (landing page) with AtomSystem${goal ? ` for this goal: ${goal}` : ''}${brand ? ` Brand tone/audience: ${brand}.` : ''}`,
+          '',
+          `The registered system currently has ${ctx.componentCount} components and ${ctx.tokenCount} tokens. Homepage recipes: ${landingIds.join(', ') || 'landing-saas, landing-devtool, landing-editorial'}.`,
+          '',
+          'Workflow — follow it in order, using the atomsystem MCP tools:',
+          recipeId
+            ? `1. Call get_recipe with id "${recipeId}" and use its template plan as the starting skeleton. Do not start from a blank page.`
+            : '1. Call list_recipes, pick the closest homepage recipe (landing-saas for a SaaS product, landing-devtool for a developer tool/CLI, landing-editorial for a brand/editorial page), then call get_recipe for its template plan. Do not start from a blank page.',
+          '2. If the brand needs its own palette/mood, call apply_theme with dryRun: true first, show what would change, then apply for real.',
+          '3. Customize the recipe plan with real domain copy and sections, using ONLY registered component ids/props and token ids. Homepage structure: Navbar -> Hero (asymmetric Split or display Heading) -> proof/spec bar -> alternating feature sections -> pricing or interactive section -> FAQ/CTA -> Footer. Build it from Heading/Text/Eyebrow, Media, Section (surface/bordered/spacing), Split/Grid and Footer — never raw heading/paragraph/img/footer tags, never hardcoded hex/px.',
+          '4. Anti-slop rules (the audit enforces them): exactly one h1 and a main + footer landmark; no decorative gradient, no neon glow or glass blur, no decorative shadow or hover lift on non-overlay surfaces; never nest a Card inside Card; never repeat the same symmetric 3-column card grid in consecutive sections — vary the rhythm (asymmetric Split, spec/metric bar, table, list, accordion); no badge spam (max 2 badges per card, 5 per section); no cliché copy ("Revolutionize", "Unleash the power", generic all-in-one claims) — write specific, verifiable copy.',
+          '5. Call validate_plan (homepage plans also run the anti-slop audit). If it reports errors, call fix_plan for safe auto-fixes, then fix the rest by hand and re-validate until valid with zero slop errors.',
+          `6. Call generate_code_from_plan with format "${format}", write the returned code into the project, then call install_components with the used component ids (dryRun first, then for real).`,
+          '7. Call audit_project and confirm zero hardcoding and zero slopFindings, then run_doctor. Render the page (desktop + mobile), check the single h1, landmarks, media alt text and section rhythm, and report: recipe used, sections built, components installed, audit/doctor results.',
         ].join('\n'),
       );
     }

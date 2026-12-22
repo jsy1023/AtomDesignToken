@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { Header } from '@/components/Header';
 import { StudioGuideView } from '@/components/guide/StudioGuideView';
+import { withLocalizedAlternates } from '@/lib/i18n/socialMetadata';
 
 export async function generateMetadata({
   params,
@@ -28,14 +29,18 @@ export async function generateMetadata({
     },
   };
 
-  return locale === 'en' ? metaByLocale.en : locale === 'ja' ? metaByLocale.ja : metaByLocale.ko;
+  return withLocalizedAlternates(
+    locale === 'en' ? metaByLocale.en : locale === 'ja' ? metaByLocale.ja : metaByLocale.ko,
+    locale,
+    'studio',
+  );
 }
 
 export default function LocalStudioGuidePage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-(--bg-primary) text-(--text-primary)">
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <StudioGuideView />
       </main>
     </div>

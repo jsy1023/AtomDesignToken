@@ -210,7 +210,7 @@
       "/guide": "Zero-dependency integration guides for React, Next.js, Vue, and Vanilla HTML",
       "/studio": "Guide to running npx atomsystem studio and using the local GUI",
       "/themes": "Apply any registered theme live and adopt it with theme --set",
-      "/recipes": "Ten purpose-first starter recipes and the plan playground"
+      "/recipes": "Twelve purpose-first starter recipes and the plan playground"
     },
     "docs": "Docs"
   },
@@ -1388,6 +1388,21 @@
         "goal": "Build a pricing screen with a billing-period toggle and plan card comparison",
         "when": "Starting a subscription pricing or plan comparison screen"
       },
+      "landing-saas": {
+        "title": "SaaS homepage",
+        "goal": "Build a no-slop homepage with an asymmetric hero, spec and pricing tables, FAQ, and footer",
+        "when": "Starting a product or service homepage from a validated skeleton instead of a blank page"
+      },
+      "landing-devtool": {
+        "title": "Developer-tool landing",
+        "goal": "Build a no-slop developer-tool landing with a spec-sheet hero, install command, benchmark table, and footer",
+        "when": "Starting a CLI or developer-tool homepage from a validated skeleton instead of a blank page"
+      },
+      "landing-editorial": {
+        "title": "Editorial brand landing",
+        "goal": "Build a no-slop brand page with a large display-type hero, full-width media, two-column story, quote band, and footer",
+        "when": "Starting a brand or studio introduction page from a validated skeleton instead of a blank page"
+      },
       "search-results": {
         "title": "Search results screen",
         "goal": "Build a search screen with a search input, filters, results, and empty-state recovery",
@@ -1396,5 +1411,23 @@
     },
     "formatLabel": "Code format",
     "copyCodeLabel": "Copy generated code"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This address may have moved or been removed. Start again from one of these pages.",
+    "home": "Go home",
+    "components": "Browse components",
+    "guide": "Read the guide"
+  },
+  "errorPage": {
+    "eyebrow": "Error",
+    "title": "Something went wrong",
+    "description": "An error occurred while loading this page. Try again or go back home.",
+    "retry": "Try again",
+    "home": "Go home"
+  },
+  "accessibility": {
+    "skipToContent": "Skip to main content",
+    "opensInNewTab": "(opens in new tab)"
   }
 }

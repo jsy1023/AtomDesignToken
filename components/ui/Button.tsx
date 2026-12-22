@@ -1,5 +1,6 @@
 import React from 'react';
 import { safeLinkRel } from './linkAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 
 type ComponentInteractiveStatus =
   | 'default'
@@ -26,6 +27,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   rel?: string;
   /** Download the linked file instead of navigating; a string sets the saved filename. Requires href. */
   download?: boolean | string;
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
   /** Submit-button name: submitted as name=value so 저장/임시저장
    * buttons can be told apart server-side. Dropped on link buttons. */
   name?: string;
@@ -56,6 +59,7 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
       target,
       rel,
       download,
+      locale,
       disabled,
       className = '',
       style,
@@ -124,6 +128,7 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
           {...(anchorProps as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
           {content}
+          {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
         </a>
       );
     }

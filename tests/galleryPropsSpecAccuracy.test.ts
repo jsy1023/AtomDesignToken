@@ -25,10 +25,32 @@ function unionValues(text: string): string[] {
 }
 
 /** All literal-union values the source accepts for one prop name. */
-function sourceUnionFor(source: string, prop: string): string[] | null {
+function sourceUnionFor(source: string, prop: string, sourceDir: string): string[] | null {
   const aliases = new Map<string, string[]>();
-  for (const m of source.matchAll(/export type (\w+) =\s*((?:'[^']+'\s*\|\s*)+'[^']+')\s*;/g)) {
-    aliases.set(m[1], unionValues(m[2]));
+  const collectAliases = (text: string) => {
+    for (const m of text.matchAll(/export type (\w+) =\s*((?:'[^']+'\s*\|\s*)+'[^']+')\s*;/g)) {
+      aliases.set(m[1], unionValues(m[2]));
+    }
+  };
+  collectAliases(source);
+  // Shared aliases (e.g. AtomLocale from ./labels) are imported, not
+  // declared in the component file; resolve them from the sibling module
+  // so a documented 'ko' | 'en' | 'ja' is checked against the real union.
+  for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(\.[^']+)'/g)) {
+    const imported = m[1]
+      .split(',')
+      .map((part) => part.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0].trim())
+      .filter(Boolean);
+    if (!imported.some((name) => /^[A-Z]/.test(name) && !aliases.has(name))) continue;
+    for (const ext of ['.ts', '.tsx']) {
+      try {
+        collectAliases(fs.readFileSync(path.join(sourceDir, m[2] + ext), 'utf-8'));
+        break;
+      } catch {
+        // Try the next extension; a missing module leaves the alias
+        // unresolved and the documented union is reported as a problem.
+      }
+    }
   }
   const values = new Set<string>();
   let found = false;
@@ -81,7 +103,11 @@ describe('gallery propsSpec accuracy vs component source', () => {
         if (!prop.type.includes('|') || !prop.type.includes("'")) continue;
         const documented = unionValues(prop.type);
         // Sub-component props are documented as e.g. Layout.variant.
-        const accepted = sourceUnionFor(source, prop.name.split('.').pop()!);
+        const accepted = sourceUnionFor(
+          source,
+          prop.name.split('.').pop()!,
+          path.dirname(path.join(process.cwd(), sourcePath)),
+        );
         if (accepted === null) continue;
         if (accepted.length === 0) {
           problems.push(`${gallery.id}.${prop.name}: documented ${documented.join('/')} but source has no such union`);

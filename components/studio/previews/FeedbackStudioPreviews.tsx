@@ -228,7 +228,7 @@ export function OffcanvasStudioPreview({
                 <span className="text-(--text-secondary)">엔티티 ID</span>
                 <span className="font-mono text-xs">#OFFCANVAS-2026</span>
               </div>
-              <div className="p-2 rounded-(--radius) bg-(--bg-secondary) text-[11px] text-(--text-muted)">
+              <div className="p-2 rounded-(--radius) bg-(--bg-secondary) text-xs text-(--text-muted)">
                 오프캔버스 드로어는 현재 컨텍스트를 방해하지 않고 부가 정보를 노출합니다.
               </div>
             </div>
@@ -477,7 +477,7 @@ export function SheetStudioPreview({
             <span className="text-(--text-secondary)">
               {locale === 'ko' ? '인기순 정렬' : 'Sort by Popular'}
             </span>
-            <span className="font-mono text-[10px] text-(--text-muted)">default</span>
+            <span className="font-mono text-xs text-(--text-muted)">default</span>
           </div>
         </div>
       </Offcanvas>
@@ -541,17 +541,17 @@ export function GenericStudioPreview({
             <div className="text-xs font-bold truncate">
               {formatLocaleText(variable?.name, locale) || pascalLabel}
             </div>
-            <div className="text-[11px] opacity-80 truncate">
+            <div className="text-xs opacity-80 truncate">
               {type?.name || fallbackTypeId} · status=&quot;{status}&quot;
             </div>
           </div>
           {iconSlot === 'right' && <ArrowRight className="w-4 h-4 shrink-0" />}
         </div>
-        <Badge variant="neutral" className="text-[10px] font-mono shrink-0">
+        <Badge variant="neutral" className="text-xs font-mono shrink-0">
           {componentId}
         </Badge>
       </div>
-      <code className="text-[10px] font-mono text-(--text-muted) px-2 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle)">
+      <code className="text-xs font-mono text-(--text-muted) px-2 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle)">
         &lt;{pascalLabel} componentType=&quot;{fallbackTypeId}&quot; variable=&quot;{variable?.id || 'default'}&quot; /&gt;
       </code>
     </div>

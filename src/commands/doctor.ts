@@ -4,7 +4,7 @@ import { formatDoctorLines, runDoctor } from '../../lib/services/doctor';
 import { ensureLocalCssLinked } from '../cssLinker';
 import { writeMcpConfig } from '../mcp/tools';
 import { installUiComponent } from './add';
-import { PKG_ROOT, args } from './context';
+import { PKG_ROOT, args, emitJsonCliError } from './context';
 
 /**
  * `atomsystem doctor [--fix] [--json] [--cwd=<path>]`
@@ -20,6 +20,7 @@ export function handleDoctor() {
   const cwdArg = args.find((a) => a.startsWith('--cwd='));
   const cwd = cwdArg ? path.resolve(cwdArg.slice('--cwd='.length)) : process.cwd();
   if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) {
+    emitJsonCliError(`doctor project directory not found: ${cwd}`);
     console.error(`\n❌ doctor project directory not found: ${cwd}\n  ↳ 사용법: npx atomsystem doctor [--fix] [--json] [--cwd=<path>]\n`);
     process.exitCode = 2;
     return;

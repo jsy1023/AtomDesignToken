@@ -20,6 +20,7 @@ import {
   type InitComponentCategory,
 } from '@/lib/services/initComponentSelection';
 import { OnboardingStep, useStudio } from '@/components/studio/context/StudioContext';
+import { STARTER_BRAND_PRESETS, starterPresetSwatchColor } from '@/lib/data/themeData';
 import { PaletteManagerWorkspace } from '@/components/studio/workspace/PaletteManagerWorkspace';
 import { ThemeManagerWorkspace } from '@/components/studio/workspace/ThemeManagerWorkspace';
 
@@ -62,14 +63,6 @@ const ONBOARDING_STEPS: { step: OnboardingStep; labelKo: string; labelEn: string
   },
 ];
 
-// atom-ignore-start: brand preset seed colors are raw color data the user picks from, not page styling
-const NEW_PROJECT_PRESETS = [
-  { id: 'ocean-blue', name: 'Ocean Blue', color: '#1b64da', descKo: '토스 스타일 깔끔한 블루', descEn: 'Clean modern blue' },
-  { id: 'emerald-eco', name: 'Emerald Eco', color: '#047857', descKo: '신뢰감 있는 그린/민트', descEn: 'Fresh emerald & mint' },
-  { id: 'violet-tech', name: 'Modern Violet', color: '#7c3aed', descKo: '크리에이티브 바이올렛', descEn: 'Creative violet accent' },
-  { id: 'midnight-black', name: 'Midnight Black', color: '#18181b', descKo: '모노크롬 다크 베이스', descEn: 'Monochrome dark base' },
-];
-// atom-ignore-end
 
 export function StudioOnboardingWizard() {
   const {
@@ -138,8 +131,9 @@ export function StudioOnboardingWizard() {
       setAnalyzeSummary({
         projectRoot: data.report.projectRoot || '',
         scannedFiles: data.report.scannedFiles || 0,
-        // atom-ignore-next-line
-        suggestedBrandColor: data.report.suggestedBrandColor || '#1b64da',
+        suggestedBrandColor:
+          data.report.suggestedBrandColor ||
+          starterPresetSwatchColor(themes.find((th) => th.id === 'ocean-blue')),
         candidateCount: Array.isArray(data.report.candidates) ? data.report.candidates.length : 0,
         extractedColorCount: Array.isArray(data.report.extractedColors) ? data.report.extractedColors.length : 0,
       });
@@ -234,7 +228,7 @@ export function StudioOnboardingWizard() {
                   className="shrink-0 flex items-center gap-1.5 text-xs"
                 >
                   <span
-                    className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                    className={`w-4 h-4 rounded-full text-xs font-bold flex items-center justify-center ${
                       isCurrent
                         ? 'bg-(--bg-primary) text-(--accent-primary)'
                         : isCompleted
@@ -404,7 +398,7 @@ export function StudioOnboardingWizard() {
                         {isKo ? '기본 브랜드 프리셋' : 'Starter Brand Preset'}
                       </span>
                       <div className="grid grid-cols-2 gap-2">
-                        {NEW_PROJECT_PRESETS.map((preset) => {
+                        {STARTER_BRAND_PRESETS.map((preset) => {
                           const active = selectedPresetId === preset.id;
                           return (
                             <Button
@@ -424,7 +418,7 @@ export function StudioOnboardingWizard() {
                             >
                               <span
                                 className="w-3 h-3 rounded-full shrink-0 border border-(--border-strong)"
-                                style={{ backgroundColor: preset.color }}
+                                style={{ backgroundColor: starterPresetSwatchColor(themes.find((th) => th.id === preset.id)) }}
                               />
                               <span className="truncate">{preset.name}</span>
                             </Button>

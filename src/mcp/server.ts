@@ -87,7 +87,7 @@ export class McpServer {
             capabilities: { tools: {}, resources: {}, prompts: {} },
             serverInfo: { name: 'atomsystem', version: ATOM_VERSION },
             instructions:
-              'AtomSystem design-system gateway. Use list_components/search_tokens/list_recipes to discover the registered system, validate_plan before generating UI, and generate_code_from_plan for code. Execution tools apply_theme/install_components/run_doctor support dryRun and only write inside the project. Workflow prompts: build_screen_from_recipe, audit_and_fix_hardcoding, switch_project_theme. Never invent components or hardcode token values.',
+              'AtomSystem design-system gateway. Use list_components/search_tokens/list_recipes to discover the registered system, validate_plan before generating UI, and generate_code_from_plan for code. Execution tools apply_theme/install_components/run_doctor support dryRun and only write inside the project. Workflow prompts: build_screen_from_recipe, build_homepage, audit_and_fix_hardcoding, switch_project_theme. Never invent components or hardcode token values.',
           });
         case 'ping':
           return rpcResult(id, {});
@@ -158,6 +158,7 @@ export class McpServer {
                 activeThemeId:
                   typeof tokens?.theme?.activeThemeId === 'string' ? tokens.theme.activeThemeId : null,
                 recipeIds: RECIPES.map((r) => r.id),
+                malformedSsotFiles: project.malformedSsotFiles,
               }),
             );
           } catch (err) {

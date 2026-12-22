@@ -9,6 +9,9 @@ import { isUnifiedTokensDocument } from '../lib/tokens/AtomTokenSystem';
 import { findMalformedSsotFiles } from '../lib/services/studioRegistryServer';
 import { themePresets, type McpProject } from '../src/mcp/handlers/shared';
 import { applyThemeById } from '../src/themeFloatingServer';
+import { planToHtmlCode } from '../lib/services/planCodegen';
+import { validateCompositionRequest } from '../packages/figma-plugin/src/compositionPlan';
+import type { AtomManifest } from '../lib/services/atomManifest';
 
 const REPO = path.resolve(__dirname, '..');
 
@@ -72,5 +75,27 @@ describe('PR #22 Codex review fixes', () => {
     expect(outlined).toBeLessThan(hoverStart);
     // The TokenSelect focus selector is closed before outlined is declared.
     expect(css).toContain('.atom-token-select--primary .atom-input:focus {');
+  });
+
+  it('merges sidebar width into the layout style attribute', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(REPO, 'atom.manifest.json'), 'utf-8'),
+    ) as AtomManifest;
+    const result = validateCompositionRequest(
+      {
+        root: {
+          component: 'sidebar',
+          props: { width: '20rem' },
+          layout: { gapToken: '--atom-space-4' },
+        },
+      },
+      manifest,
+    );
+    expect(result.report.ok, JSON.stringify(result.report.errors)).toBe(true);
+    const html = planToHtmlCode(result.plan!, manifest);
+    const aside = html.split('\n').find((line) => line.includes('data-atom-component="sidebar"'));
+    expect(aside).toBeDefined();
+    expect(aside!.match(/style=/g)).toHaveLength(1);
+    expect(aside).toContain('width:20rem');
   });
 });

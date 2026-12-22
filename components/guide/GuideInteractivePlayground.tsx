@@ -70,14 +70,14 @@ export function GuideInteractivePlayground() {
           <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h4 className="text-sm font-bold text-(--text-primary) ">
+                <h3 className="text-sm font-bold text-(--text-primary) ">
                   {locale === 'en' ? 'Buttons & Badges' : locale === 'ja' ? 'ボタン＆バッジセット' : '버튼 및 뱃지 세트'}
-                </h4>
+                </h3>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => copyClass('.atom-btn.atom-btn-primary')}
-                  className="text-[10px] text-(--text-muted) hover:text-(--text-secondary) flex items-center gap-1 font-mono h-auto p-0"
+                  className="text-xs text-(--text-muted) hover:text-(--text-secondary) flex items-center gap-1 font-mono h-auto p-0"
                   title="Copy class"
                 >
                   {copiedClass === '.atom-btn.atom-btn-primary' ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
@@ -114,7 +114,7 @@ export function GuideInteractivePlayground() {
               </div>
             </div>
 
-            <div className="mt-6 pt-3 border-t border-[var(--border-subtle)] text-[11px] text-(--text-muted)">
+            <div className="mt-6 pt-3 border-t border-[var(--border-subtle)] text-xs text-(--text-muted)">
               {locale === 'en' ? 'Micro-interactions and radius tokens applied automatically' : locale === 'ja' ? 'クリック時のマイクロインタラクションと角丸トークンが自動適用されます' : '클릭 시 능동적 마이크로 인터랙션 및 라운딩 자동 적용'}
             </div>
           </div>
@@ -123,14 +123,14 @@ export function GuideInteractivePlayground() {
           <div className="rounded-3xl p-6 border border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h4 className="text-sm font-bold text-(--text-primary) ">
+                <h3 className="text-sm font-bold text-(--text-primary) ">
                   {locale === 'en' ? 'Inputs & Form Controls' : locale === 'ja' ? '入力＆フォームコントロール' : '인풋 & 폼 컨트롤'}
-                </h4>
+                </h3>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => copyClass('.atom-input')}
-                  className="text-[10px] text-(--text-muted) hover:text-(--text-secondary) flex items-center gap-1 font-mono h-auto p-0"
+                  className="text-xs text-(--text-muted) hover:text-(--text-secondary) flex items-center gap-1 font-mono h-auto p-0"
                   title="Copy class"
                 >
                   {copiedClass === '.atom-input' ? <Check className="w-3 h-3 text-(--atom-color-success)" /> : <Copy className="w-3 h-3" />}
@@ -161,7 +161,7 @@ export function GuideInteractivePlayground() {
               </div>
             </div>
 
-            <div className="mt-6 pt-3 border-t border-[var(--border-subtle)] text-[11px] text-(--text-muted)">
+            <div className="mt-6 pt-3 border-t border-[var(--border-subtle)] text-xs text-(--text-muted)">
               {locale === 'en' ? 'Automatic brand-color focus ring animation' : locale === 'ja' ? 'フォーカス時にブランドカラーのリングアニメーションが動作します' : '포커스 시 브랜드 컬러 링(Ring) 자동 애니메이션'}
             </div>
           </div>
@@ -170,15 +170,15 @@ export function GuideInteractivePlayground() {
           <div className="atom-card atom-card-interactive p-6 flex flex-col justify-between cursor-pointer group">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <span className="atom-badge atom-badge-primary text-[10px]">
+                <span className="atom-badge atom-badge-primary text-xs">
                   .atom-card-interactive
                 </span>
                 <Sparkles className="w-4 h-4 text-(--atom-color-warning)" />
               </div>
 
-              <h4 className="atom-title-3 mb-2 group-hover:text-(--accent-primary) dark:group-hover:text-(--accent-primary) transition-colors">
+              <h3 className="atom-title-3 mb-2 group-hover:text-(--accent-primary) dark:group-hover:text-(--accent-primary) transition-colors">
                 {locale === 'en' ? 'Interactive Card Container' : locale === 'ja' ? 'インタラクティブカードコンテナ' : '인터랙티브 카드 컨테이너'}
-              </h4>
+              </h3>
               <p className="atom-body-2 text-(--text-secondary) dark:text-(--text-muted) text-xs leading-relaxed">
                 {locale === 'en'
                   ? 'Hovering triggers smooth elevation and border highlight with a single semantic class.'
@@ -188,7 +188,7 @@ export function GuideInteractivePlayground() {
               </p>
             </div>
 
-            <div className="mt-6 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-(--text-muted)">
+            <div className="mt-6 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-(--text-muted)">
               <span>{locale === 'en' ? 'Built-in hover interaction' : locale === 'ja' ? 'ホバーインタラクション内蔵' : '호버 인터랙션 내장'}</span>
               <span className="font-mono text-(--accent-primary) font-bold">Hover Me →</span>
             </div>

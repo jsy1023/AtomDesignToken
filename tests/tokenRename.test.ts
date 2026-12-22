@@ -13,6 +13,27 @@ describe('token rename dry-run', () => {
     expect(impact.componentIds.length).toBeGreaterThan(0);
     expect(formatTokenRenameLines(impact).join('\n')).toContain('dry-run');
   });
+  it('counts only exact SSOT references, not longer ids sharing the prefix', () => {
+    // --atom-color-primary-hover/-subtle contain the old id as a substring
+    // but are different tokens; renaming primary must not list them.
+    const impact = planTokenRename(manifest, ssot, '--atom-color-primary', '--atom-color-brand');
+    expect(impact.ssotReferencePaths).not.toContain('theme.semantic.primary.hover.variable');
+    expect(impact.ssotReferencePaths).not.toContain('theme.semantic.primary.subtle.variable');
+    expect(impact.ssotReferencePaths).toContain('theme.semantic.primary.variable');
+    // A var() reference still counts; a longer id inside var() does not.
+    const synthetic = { a: 'var(--atom-color-primary)', b: 'var(--atom-color-primary-hover)', c: '--atom-color-primary' };
+    expect(planTokenRename(manifest, synthetic, '--atom-color-primary', '--atom-color-brand').ssotReferencePaths)
+      .toEqual(['a', 'c']);
+  });
+  it('blocks a new id that is not a valid --atom-* token id', () => {
+    for (const bad of ['brand', '--brand-color', '--atom-Color-Brand', '--atom-color brand', '--atom-', '--atom-color--brand']) {
+      const impact = planTokenRename(manifest, ssot, '--atom-color-primary', bad);
+      expect(impact.newIdValid, bad).toBe(false);
+      expect(impact.safe, bad).toBe(false);
+    }
+    expect(formatTokenRenameLines(planTokenRename(manifest, ssot, '--atom-color-primary', 'brand')).join('\n'))
+      .toContain('--atom-');
+  });
   it('blocks collisions and unknown tokens', () => {
     expect(planTokenRename(manifest, ssot, '--atom-color-primary', '--atom-color-secondary').safe).toBe(false);
     expect(planTokenRename(manifest, ssot, '--atom-nope', '--atom-new').oldExists).toBe(false);

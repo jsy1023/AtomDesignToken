@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { Card, Button, Badge, Input } from '../ui';
+import { Card, Button, Badge, Input, Section } from '../ui';
 import {
   LayoutGrid,
   List as ListIcon,
@@ -139,7 +139,7 @@ export function CardListBlock({ locale: localeProp }: { locale?: BlockLocale } =
   };
 
   return (
-    <Card className="atom-u-overflow-hidden atom-u-transition-colors">
+    <Section spacing="none" className="atom-u-overflow-hidden atom-u-transition-colors">
       {/* 1. Filter Toolbar composed with Button components */}
       <div className="atom-u-p-4 atom-u-border-b atom-u-border-border-subtle atom-u-bg-bg-secondary-20 atom-u-flex atom-u-flex-col atom-u-sm-flex-row atom-u-sm-items-center atom-u-justify-between atom-u-gap-3">
         {/* Category Pills */}
@@ -259,6 +259,6 @@ export function CardListBlock({ locale: localeProp }: { locale?: BlockLocale } =
           </div>
         )}
       </div>
-    </Card>
+    </Section>
   );
 }

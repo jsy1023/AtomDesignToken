@@ -56,12 +56,12 @@ export function BadgeStudioPreview({
         paddingBottom: getPaletteValue(b.paddingY || ''),
         ...statusWrapperStyle,
       }}
-      className="text-xs font-mono font-bold inline-flex items-center gap-1.5-2xs transition-all"
+      className="text-xs font-mono font-bold inline-flex items-center gap-1.5 transition-all"
     >
       {isLoading && <Loader2 className="w-3 h-3 animate-spin" />}
       <span>{formatLocaleText(variable?.name, locale)}</span>
       {status !== 'default' && (
-        <span className="text-[10px] opacity-75 font-normal">[{status}]</span>
+        <span className="text-xs opacity-75 font-normal">[{status}]</span>
       )}
     </span>
   );
@@ -105,7 +105,7 @@ export function CardStudioPreview({
           {locale === 'ko' ? '카드 제목' : 'Card Title'}
         </h4>
         {status !== 'default' && (
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-semibold">
+          <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-semibold">
             {status}
           </span>
         )}
@@ -308,13 +308,13 @@ export function ContainerStudioPreview({
             paddingTop: py,
             paddingBottom: py,
           }}
-          className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'}-2xs transition-all`}
+          className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'} transition-all`}
         >
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-(--border-subtle)/60">
-            <span className="font-mono text-[11px] font-bold text-(--accent-primary)">
+            <span className="font-mono text-xs font-bold text-(--accent-primary)">
               &lt;Container size=&quot;{containerSize}&quot; /&gt;
             </span>
-            <Badge variant="primary" className="text-[10px]">
+            <Badge variant="primary" className="text-xs">
               {activeTypeId || 'boxed'}
             </Badge>
           </div>
@@ -350,27 +350,27 @@ export function LayoutStudioPreview({
     <div className="w-full max-w-lg transition-all" style={statusWrapperStyle}>
       {isAppShell ? (
         <div
-          className="border overflow-hidden-2xs"
+          className="border overflow-hidden"
           style={{ borderColor: border, borderRadius: radius, backgroundColor: bg, color: text }}
         >
           <div
-            className="px-3 py-2 border-b text-[11px] font-mono font-bold flex items-center justify-between bg-(--bg-primary)"
+            className="px-3 py-2 border-b text-xs font-mono font-bold flex items-center justify-between bg-(--bg-primary)"
             style={{ borderColor: border }}
           >
             <span>Layout.Header</span>
-            <Badge variant="neutral" className="text-[9px]">
+            <Badge variant="neutral" className="text-xs">
               AppShell
             </Badge>
           </div>
           <div className="flex min-h-[110px]" style={{ gap, padding }}>
             <div
-              className="w-24 shrink-0 border p-2 text-[10px] font-mono bg-(--bg-primary)"
+              className="w-24 shrink-0 border p-2 text-xs font-mono bg-(--bg-primary)"
               style={{ borderColor: border, borderRadius: radius }}
             >
               Sidebar
             </div>
             <div
-              className="flex-1 border p-2 text-[10px] font-mono bg-(--bg-primary)"
+              className="flex-1 border p-2 text-xs font-mono bg-(--bg-primary)"
               style={{ borderColor: border, borderRadius: radius }}
             >
               Layout.Content (flex-1)
@@ -387,7 +387,7 @@ export function LayoutStudioPreview({
             <div
               key={n}
               style={{ borderColor: border, borderRadius: radius }}
-              className="p-3 bg-(--bg-primary) border text-center font-mono text-xs font-semibold-2xs"
+              className="p-3 bg-(--bg-primary) border text-center font-mono text-xs font-semibold"
             >
               Grid #{n}
             </div>
@@ -403,7 +403,7 @@ export function LayoutStudioPreview({
             <div
               key={label}
               style={{ borderColor: border, borderRadius: radius }}
-              className="flex-1 px-3 py-2 bg-(--bg-primary) border text-center font-mono text-xs font-semibold-2xs"
+              className="flex-1 px-3 py-2 bg-(--bg-primary) border text-center font-mono text-xs font-semibold"
             >
               {label}
             </div>

@@ -31,6 +31,27 @@ export interface PlanOption {
 
 export const PLAN_OPTIONS_EXAMPLE = 'ko:한국어, ja:일본어';
 
+// Generated HTML/Vue preserves href verbatim, so executable schemes
+// (javascript:, data:, vbscript:) must never reach an anchor. Every plan
+// href spelling shares this allowlist: http(s), mailto, tel, or a
+// relative reference. Browsers strip tab/LF/CR anywhere in a URL and
+// leading C0 controls/space before parsing the scheme, so the check
+// normalizes the same way ("java\tscript:" is still javascript:).
+export function disallowedPlanHrefScheme(href: string): string | null {
+  const compact = href.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '');
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(compact)?.[1]?.toLowerCase();
+  if (!scheme || ['http', 'https', 'mailto', 'tel'].includes(scheme)) return null;
+  return scheme;
+}
+
+export function planHrefSchemeError(href: string, subject: string): string | null {
+  const scheme = disallowedPlanHrefScheme(href);
+  return scheme
+    ? `${subject} uses a disallowed URL scheme "${scheme}:"; use http(s), mailto, tel, or a relative path`
+    : null;
+}
+
+
 export function parsePlanOptions(
   value: unknown,
   noun = 'options',
@@ -155,6 +176,10 @@ export function parsePlanTabLabels(
     if (bracket && !href) {
       return { tabs: null, error: `tabs tab "${label}" has an empty href in "${value}"; write "프로필[/settings/profile]" or drop the brackets` };
     }
+    if (href) {
+      const schemeError = planHrefSchemeError(href, `tabs tab "${label}" href`);
+      if (schemeError) return { tabs: null, error: schemeError };
+    }
     if (!label) {
       return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
     }
@@ -257,6 +282,8 @@ export function parsePlanTreeData(
           };
         }
         if (PLAN_TREE_HREF_LIKE.test(rest.trim())) {
+          const schemeError = planHrefSchemeError(rest.trim(), `data entry "${part}" href`);
+          if (schemeError) return { nodes: null, error: schemeError };
           href = rest.trim();
           label = entry.slice(0, colon).trim();
           if (!label || /\s/.test(href)) {
@@ -406,4 +433,58 @@ export function isPlanDateString(value: unknown): value is string {
   const [, y, m, d] = match.map(Number);
   const date = new Date(y, m - 1, d);
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+// Footer link-column spelling: groups separated by ";", each group is
+// "제목:라벨=href,라벨=href" — "제품:기능=/features,가격=/pricing;
+// 회사:소개=/about". Plan props are scalars only, so the React
+// `columns: {title,links[]}[]` prop is written as one string; without
+// it a plan footer could never carry its link columns. Shared by plan
+// validation and code generation so both accept exactly one format.
+export interface PlanFooterLink {
+  label: string;
+  href: string;
+}
+
+export interface PlanFooterColumn {
+  title: string;
+  links: PlanFooterLink[];
+}
+
+export const PLAN_FOOTER_COLUMNS_EXAMPLE = '제품:기능=/features,가격=/pricing; 회사:소개=/about,채용=/careers';
+
+export function parsePlanFooterColumns(
+  value: unknown,
+): { columns: PlanFooterColumn[]; error: null } | { columns: null; error: string } {
+  if (typeof value !== 'string' || !value.trim()) {
+    return { columns: null, error: `columns must be a non-empty string like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
+  }
+  const columns: PlanFooterColumn[] = [];
+  for (const group of value.split(';')) {
+    const trimmed = group.trim();
+    if (!trimmed) {
+      return { columns: null, error: `columns has an empty group in "${value}"; separate groups with ";" like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
+    }
+    const colon = trimmed.indexOf(':');
+    const title = (colon === -1 ? '' : trimmed.slice(0, colon)).trim();
+    const rest = colon === -1 ? '' : trimmed.slice(colon + 1).trim();
+    if (!title || !rest) {
+      return { columns: null, error: `columns group "${trimmed}" needs a title and links, like "제품:기능=/features"` };
+    }
+    const links: PlanFooterLink[] = [];
+    for (const entry of rest.split(',')) {
+      const link = entry.trim();
+      const eq = link.indexOf('=');
+      const label = (eq === -1 ? '' : link.slice(0, eq)).trim();
+      const href = (eq === -1 ? '' : link.slice(eq + 1)).trim();
+      if (!label || !href || /\s/.test(href)) {
+        return { columns: null, error: `columns link "${link}" needs both sides of "=", like "기능=/features"` };
+      }
+      const schemeError = planHrefSchemeError(href, `columns link "${link}"`);
+      if (schemeError) return { columns: null, error: schemeError };
+      links.push({ label, href });
+    }
+    columns.push({ title, links });
+  }
+  return { columns, error: null };
 }

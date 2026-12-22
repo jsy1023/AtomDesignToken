@@ -42,7 +42,8 @@ function exampleNode(component: ManifestComponent): CompositionNode {
   if (component.statuses.length > 0) props.status = component.statuses[0];
   // Only components with a real size prop get one; the manifest lists
   // size generically, but validation now rejects it where unsupported.
-  if (componentPlanSizes(component)) props.size = 'md';
+  const sizes = componentPlanSizes(component);
+  if (sizes) props.size = sizes.includes('md') ? 'md' : sizes[0];
 
   const node: CompositionNode = { component: component.id, props };
   if (component.slots.includes('default')) {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { safeLinkRel } from './linkAttrs';
+import { atomLabels, type AtomLocale } from './labels';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
@@ -21,10 +22,12 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Inert card (e.g. a not-yet-available product): no navigation, no
    * activation, aria-disabled for assistive tech. */
   disabled?: boolean;
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardProps>(
-  ({ interactive = false, variable = 'elevated', componentType, href, target, rel, download, disabled = false, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
+  ({ interactive = false, variable = 'elevated', componentType, href, target, rel, download, disabled = false, locale, className = '', children, onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
     const isInteractive = interactive || href !== undefined;
     const cardClassName = `atom-card ${isInteractive && !disabled ? 'atom-card-interactive' : ''} atom-card--${variable}${componentType ? ` atom-card--${componentType}` : ''} ${className}`;
     if (href !== undefined) {
@@ -47,6 +50,7 @@ export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardPro
           {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
           {children}
+          {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
         </a>
       );
     }
