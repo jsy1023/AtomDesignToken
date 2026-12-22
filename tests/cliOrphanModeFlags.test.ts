@@ -29,7 +29,6 @@ describe('CLI mode-only flags without their mode are rejected', () => {
       [['plan', '--check', file, '--out=fixed.json'], '--fix'],
       [['plan', '--check', file, '--synced=button'], '--figma'],
       [['plan', '--check', file, '--format=vue'], '--code'],
-      [['plan', '--code', file, '--json'], '--code'],
       [['plan', '--diff', file, file, '--manifest=atom.manifest.json'], '--diff'],
       [['plan', file, '--out=fixed.json'], '--fix'],
     ];
@@ -48,7 +47,6 @@ describe('CLI mode-only flags without their mode are rejected', () => {
     const cases: Array<[string[], string]> = [
       [['tokens', '--audit', '--out=report.md'], '--cleanup'],
       [['tokens', '--contrast', '--manifest=atom.manifest.json'], '--audit'],
-      [['tokens', '--export-figma', '--json'], '--export-figma'],
       [['tokens', '--out=report.md'], '--cleanup'],
     ];
     for (const [argv, mode] of cases) {
@@ -60,11 +58,10 @@ describe('CLI mode-only flags without their mode are rejected', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('release rejects --out without --migration and --json with it', () => {
+  it('release rejects --out without --migration', () => {
     for (const argv of [
       ['release', '--check', '--out=guide.md'],
       ['release', '--out=guide.md'],
-      ['release', '--migration=0.19.0..unreleased', '--json'],
     ]) {
       const r = run(argv);
       expect(r.status, argv.join(' ')).toBe(2);

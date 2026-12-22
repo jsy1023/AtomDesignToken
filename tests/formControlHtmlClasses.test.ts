@@ -63,7 +63,15 @@ describe('plan HTML form controls carry their control atom classes', () => {
     const date = htmlOf('date-picker', { label: '시작일', name: 'start', defaultValue: '2026-12-18' });
     expect(date).toMatch(/<input class="atom-date-picker atom-date-picker-input"[^>]*type="date"/);
     const token = htmlOf('token-select', { label: '토큰', name: 'token' });
-    expect(token).toMatch(/<input class="atom-token-select [^"]*atom-input atom-token-select-trigger"[^>]*type="text"/);
+    // Class order is not the contract (size utilities sit between the
+    // wrapper and control classes); the set is: wrapper, input paint,
+    // and the trigger compound the variant/type rules key off.
+    const tokenInput = token.match(/<input class="([^"]*)"[^>]*type="text"/);
+    expect(tokenInput, token).not.toBeNull();
+    const tokenClasses = tokenInput![1].split(/\s+/);
+    expect(tokenClasses).toContain('atom-token-select');
+    expect(tokenClasses).toContain('atom-input');
+    expect(tokenClasses).toContain('atom-token-select-trigger');
   });
 
   it('shipped CSS styles the native switch checkbox and its thumb', () => {

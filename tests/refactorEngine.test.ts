@@ -71,7 +71,7 @@ describe('scanAndRefactorDirectory', () => {
     expect(updated).toContain('var(--bg-primary)');
     expect(updated).toContain('var(--border-subtle)');
     expect(updated).toContain('p-(--space-4)');
-    expect(updated).toContain('rounded-(--radius-lg)');
+    expect(updated).toContain('rounded-(--radius-md)');
     expect(updated).toContain('text-(--accent-primary)');
     expect(updated).toContain('bg-(--bg-secondary)');
   });

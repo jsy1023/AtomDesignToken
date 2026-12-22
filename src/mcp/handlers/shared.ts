@@ -4,7 +4,11 @@
 import fs from 'fs';
 import path from 'path';
 import { buildAtomManifest, checkManifestDrift, readAtomManifest, type AtomManifest } from '../../../lib/services/atomManifest';
-import { loadProjectRegistry } from '../../../lib/services/studioRegistryServer';
+import {
+  findMalformedSsotFiles,
+  loadProjectRegistry,
+  malformedSsotMessage,
+} from '../../../lib/services/studioRegistryServer';
 import { aiInstructionsStatus } from '../../../lib/services/aiInstructions';
 
 export interface McpProject {
@@ -15,6 +19,13 @@ export interface McpProject {
   storedManifest: AtomManifest | null;
   tokens: unknown;
   tokensPath: string;
+  /**
+   * SSOT files present but unreadable. The manifest above then comes from
+   * the baseline registry, so registry-derived reads must refuse instead
+   * of presenting defaults as the project's truth (custom components and
+   * tokens would silently vanish). Status/audit report the files instead.
+   */
+  malformedSsotFiles: string[];
 }
 
 /** Re-read the whole project; called on every tool/resource request. */
@@ -29,7 +40,23 @@ export function loadMcpProject(cwd: string): McpProject {
   } catch {
     tokens = null;
   }
-  return { cwd: root, manifest, storedManifest: readAtomManifest(root), tokens, tokensPath };
+  return {
+    cwd: root,
+    manifest,
+    storedManifest: readAtomManifest(root),
+    tokens,
+    tokensPath,
+    malformedSsotFiles: findMalformedSsotFiles(root),
+  };
+}
+
+/** Refuse a registry-derived read while the SSOT cannot be read back. */
+export function assertReadableSsot(project: McpProject, label: string): void {
+  if (project.malformedSsotFiles.length === 0) return;
+  throw new McpToolError(
+    `${malformedSsotMessage(project.malformedSsotFiles)} ` +
+      `"${label}" was not served from the baseline registry, which would hide the project's custom tokens/components.`,
+  );
 }
 
 export function manifestDrift(project: McpProject) {
@@ -50,17 +77,22 @@ export function aiSync(project: McpProject) {
 
 export class McpToolError extends Error {}
 
+// Trim centrally: get_recipe/install_components already normalized their
+// ids, but the other tools read raw strings, so " Button " was an unknown
+// component, " src " a missing audit directory, and a " primary " token
+// query ranked a palette token first (the untrimmed needle never matched
+// --atom-color-primary). Whitespace-only counts as absent.
 export function requireString(args: Record<string, unknown>, key: string): string {
   const value = args[key];
   if (typeof value !== 'string' || !value.trim()) {
     throw new McpToolError(`"${key}" is required and must be a non-empty string.`);
   }
-  return value;
+  return value.trim();
 }
 
 export function optionalString(args: Record<string, unknown>, key: string): string | undefined {
   const value = args[key];
-  return typeof value === 'string' && value ? value : undefined;
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
 export function optionalStringArray(

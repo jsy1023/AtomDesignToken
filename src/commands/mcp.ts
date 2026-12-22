@@ -14,14 +14,25 @@ export function handleMcp() {
   const cwd = cwdArg ? path.resolve(cwdArg.slice('--cwd='.length)) : process.cwd();
   const printConfig = args.includes('--print-config');
   const writeConfig = args.includes('--write-config');
-  if (printConfig && writeConfig) {
-    console.error('\n❌ Use only one of --print-config / --write-config.\n');
+  const json = args.includes('--json');
+  // --json reports the --write-config result as one object on stdout
+  // (human log on stderr), like every other write command. The stdio
+  // server itself never takes it: stdout is the JSON-RPC channel.
+  const fail = (message: string) => {
+    if (json) console.log(JSON.stringify({ ok: false, error: message }));
+    console.error(`\n❌ ${message}\n`);
     process.exitCode = 2;
+  };
+  if (printConfig && writeConfig) {
+    fail('Use only one of --print-config / --write-config.');
+    return;
+  }
+  if (json && !printConfig && !writeConfig) {
+    fail('--json only works with --write-config (or --print-config, which already prints JSON); the MCP stdio server keeps stdout for JSON-RPC.');
     return;
   }
   if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) {
-    console.error(`\n❌ MCP project directory not found: ${cwd}\n  ↳ 사용법: npx atomsystem mcp [--cwd=<path>]\n`);
-    process.exitCode = 2;
+    fail(`MCP project directory not found: ${cwd}\n  ↳ 사용법: npx atomsystem mcp [--cwd=<path>]`);
     return;
   }
   if (printConfig) {
@@ -31,11 +42,12 @@ export function handleMcp() {
   if (writeConfig) {
     try {
       const result = writeMcpConfig(cwd);
-      console.log(`✅ MCP config ${result.created ? 'created' : 'merged'}: ${result.path}`);
-      console.log('   AI 에이전트(Cursor/Claude Code/Antigravity)를 재시작하면 atomsystem 툴이 보입니다.');
+      const log = json ? console.error : console.log;
+      log(`✅ MCP config ${result.created ? 'created' : 'merged'}: ${result.path}`);
+      log('   AI 에이전트(Cursor/Claude Code/Antigravity)를 재시작하면 atomsystem 툴이 보입니다.');
+      if (json) console.log(JSON.stringify({ ok: true, path: result.path, created: result.created }));
     } catch (err) {
-      console.error(`\n❌ .mcp.json을 쓰지 못했습니다: ${err instanceof Error ? err.message : String(err)}\n`);
-      process.exitCode = 2;
+      fail(`.mcp.json을 쓰지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
     }
     return;
   }

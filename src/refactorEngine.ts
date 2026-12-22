@@ -6,7 +6,7 @@ export interface RefactorMatch {
   line: number;
   original: string;
   replacement: string;
-  type: 'color' | 'spacing' | 'radius' | 'tailwind-color' | 'color-suggestion' | 'raw-html';
+  type: 'color' | 'spacing' | 'radius' | 'typography' | 'tailwind-color' | 'color-suggestion' | 'raw-html';
   /** CIE Lab Delta-E (CIE76) to the suggested semantic token, for color-suggestion matches. */
   deltaE?: number;
   /** Semantic token path in tokens.json, e.g. theme.semantic.primary. */
@@ -28,7 +28,7 @@ export interface RefactorReport {
 export const TOKEN_REPLACEMENTS: Array<{
   pattern: RegExp;
   replacement: string | ((substring: string, ...args: any[]) => string);
-  type: 'color' | 'spacing' | 'radius' | 'tailwind-color';
+  type: 'color' | 'spacing' | 'radius' | 'typography' | 'tailwind-color';
 }> = [
   // A. Arbitrary Hex Colors in styles/classes
   {
@@ -37,8 +37,50 @@ export const TOKEN_REPLACEMENTS: Array<{
     type: 'color',
   },
   {
+    // blue.600 is the primary fill (AA decision 2026-12-16); the old
+    // table sent the exact primary hex to the hover token, darkening
+    // every migrated primary surface one step.
     pattern: /#1b64da\b/gi,
+    replacement: 'var(--accent-primary)',
+    type: 'color',
+  },
+  {
+    pattern: /#1d4ed8\b/gi,
     replacement: 'var(--accent-primary-hover)',
+    type: 'color',
+  },
+  // Status fills (AA decision 2026-12-16): success emerald.700,
+  // danger rose.600, warning amber.700; the pre-AA 500 hexes migrate
+  // to the semantic token like the old brand blue above, and each
+  // hover step maps to its hover token.
+  {
+    pattern: /#(?:10b981|047857)\b/gi,
+    replacement: 'var(--atom-color-success)',
+    type: 'color',
+  },
+  {
+    pattern: /#065f46\b/gi,
+    replacement: 'var(--atom-color-success-hover)',
+    type: 'color',
+  },
+  {
+    pattern: /#(?:ef4444|e11d48)\b/gi,
+    replacement: 'var(--atom-color-danger)',
+    type: 'color',
+  },
+  {
+    pattern: /#be123c\b/gi,
+    replacement: 'var(--atom-color-danger-hover)',
+    type: 'color',
+  },
+  {
+    pattern: /#(?:f59e0b|b45309)\b/gi,
+    replacement: 'var(--atom-color-warning)',
+    type: 'color',
+  },
+  {
+    pattern: /#92400e\b/gi,
+    replacement: 'var(--atom-color-warning-hover)',
     type: 'color',
   },
   {
@@ -110,7 +152,42 @@ export const TOKEN_REPLACEMENTS: Array<{
   },
   {
     pattern: /var\(--atom-palette-blue-600\)/g,
+    replacement: 'var(--accent-primary)',
+    type: 'color',
+  },
+  {
+    pattern: /var\(--atom-palette-blue-700\)/g,
     replacement: 'var(--accent-primary-hover)',
+    type: 'color',
+  },
+  {
+    pattern: /var\(--atom-palette-emerald-(?:500|700)\)/g,
+    replacement: 'var(--atom-color-success)',
+    type: 'color',
+  },
+  {
+    pattern: /var\(--atom-palette-emerald-800\)/g,
+    replacement: 'var(--atom-color-success-hover)',
+    type: 'color',
+  },
+  {
+    pattern: /var\(--atom-palette-rose-(?:500|600)\)/g,
+    replacement: 'var(--atom-color-danger)',
+    type: 'color',
+  },
+  {
+    pattern: /var\(--atom-palette-rose-700\)/g,
+    replacement: 'var(--atom-color-danger-hover)',
+    type: 'color',
+  },
+  {
+    pattern: /var\(--atom-palette-amber-(?:500|700)\)/g,
+    replacement: 'var(--atom-color-warning)',
+    type: 'color',
+  },
+  {
+    pattern: /var\(--atom-palette-amber-800\)/g,
+    replacement: 'var(--atom-color-warning-hover)',
     type: 'color',
   },
 
@@ -171,84 +248,59 @@ export const TOKEN_REPLACEMENTS: Array<{
     type: 'tailwind-color',
   },
 
-  // C. Arbitrary Inline Spacing
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[4px\]/g,
-    replacement: '$1-(--space-1)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[8px\]/g,
-    replacement: '$1-(--space-2)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[12px\]/g,
-    replacement: '$1-(--space-3)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[16px\]/g,
-    replacement: '$1-(--space-4)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[24px\]/g,
-    replacement: '$1-(--space-6)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\b([p|m|px|py|pl|pr|pt|pb])-\[32px\]/g,
-    replacement: '$1-(--space-8)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\bgap-\[8px\]/g,
-    replacement: 'gap-(--space-2)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\bgap-\[12px\]/g,
-    replacement: 'gap-(--space-3)',
-    type: 'spacing',
-  },
-  {
-    pattern: /\bgap-\[16px\]/g,
-    replacement: 'gap-(--space-4)',
-    type: 'spacing',
-  },
+  // C. Arbitrary Inline Spacing. The prefix must be an alternation
+  // group: the old character class ([p|m|px|...]) matched one letter,
+  // so only bare p-[..]/m-[..] ever rewrote and px-/mt-/gap-[..]
+  // arbitrary pixels survived --fix and passed --check. Values cover
+  // the whole --space-* scale (aliases emitted in css/atom-ui.css).
+  // Prefixes cover every spacing utility (space-x/y between children,
+  // logical ps/pe/ms/me, indent, positioning inset/top/right/bottom/
+  // left/start/end, scroll-m*/scroll-p*, translate-x/y — all take the
+  // same spacing scale; longest first so scroll-mt is not reported as
+  // its mt tail); half steps 6/10/14px are real SSOT tokens
+  // (--atom-space-1-5/2-5/3-5, no --space-* alias emitted).
+  // leading-[…px] is excluded: line-height tokens are unitless ratios.
+  ...([[4, '--space-1'], [6, '--atom-space-1-5'], [8, '--space-2'],
+    [10, '--atom-space-2-5'], [12, '--space-3'], [14, '--atom-space-3-5'],
+    [16, '--space-4'], [20, '--space-5'], [24, '--space-6'], [32, '--space-8'],
+    [40, '--space-10'], [48, '--space-12'], [64, '--space-16']] as const).map(
+    ([px, varName]) => ({
+      pattern: new RegExp(
+        `\\b(scroll-m[xytrblse]|scroll-p[xytrblse]|scroll-m|scroll-p|inset-x|inset-y|inset|translate-x|translate-y|space-x|space-y|top|right|bottom|left|start|end|px|py|pt|pb|pl|pr|ps|pe|mx|my|mt|mb|ml|mr|ms|me|gap-x|gap-y|gap|indent|p|m)-\\[${px}px\\]`,
+        'g',
+      ),
+      replacement: `$1-(${varName})`,
+      type: 'spacing' as const,
+    }),
+  ),
 
-  // D. Arbitrary Inline Radius
-  {
-    pattern: /\brounded-\[4px\]/g,
-    replacement: 'rounded-(--radius-sm)',
-    type: 'radius',
-  },
-  {
-    pattern: /\brounded-\[6px\]/g,
-    replacement: 'rounded-(--radius)',
-    type: 'radius',
-  },
-  {
-    pattern: /\brounded-\[8px\]/g,
-    replacement: 'rounded-(--radius-lg)',
-    type: 'radius',
-  },
-  {
-    pattern: /\brounded-\[12px\]/g,
-    replacement: 'rounded-(--radius-xl)',
-    type: 'radius',
-  },
-  {
-    pattern: /\brounded-\[16px\]/g,
-    replacement: 'rounded-(--radius-2xl)',
-    type: 'radius',
-  },
-  {
-    pattern: /\brounded-\[9999px\]/g,
-    replacement: 'rounded-(--radius-full)',
-    type: 'radius',
-  },
+  // C2. Arbitrary Inline Font Size. Exact SSOT typography sizes only
+  // (xs 12 / sm 14 / base 16 / lg 18 / xl 20 / 2xl 24 / 3xl 30 /
+  // 4xl 36); off-scale sizes stay for a human call. The length: type
+  // hint keeps Tailwind from reading text-(--var) as a color.
+  ...([[12, 'xs'], [14, 'sm'], [16, 'base'], [18, 'lg'], [20, 'xl'],
+    [24, '2xl'], [30, '3xl'], [36, '4xl']] as const).map(([px, name]) => ({
+    pattern: new RegExp(`\\btext-\\[${px}px\\]`, 'g'),
+    replacement: `text-[length:var(--atom-typography-${name})]`,
+    type: 'typography' as const,
+  })),
+
+  // D. Arbitrary Inline Radius. Values are the exact SSOT radius
+  // scale (palette.radius: none 0 / xs 2 / sm 4 / md 8 / lg 12 /
+  // xl 16 / 2xl 24 / full 9999); the old table shifted every step
+  // up (8px -> --radius-lg = 12px), so --fix enlarged corners, and
+  // directional rounded-t-[…]/rounded-tl-[…] survived --check.
+  // Off-scale values (6px) stay for a human call.
+  ...([[0, 'none'], [2, 'xs'], [4, 'sm'], [8, 'md'], [12, 'lg'], [16, 'xl'], [24, '2xl'], [9999, 'full']] as const).map(
+    ([px, name]) => ({
+      pattern: new RegExp(
+        `\\b(rounded(?:-(?:tl|tr|bl|br|ss|se|es|ee|t|r|b|l|s|e))?)-\\[${px}px\\]`,
+        'g',
+      ),
+      replacement: `$1-(--radius-${name})`,
+      type: 'radius' as const,
+    }),
+  ),
 ];
 
 
@@ -424,7 +476,9 @@ const ARBITRARY_HEX_PATTERN = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b/gi;
 // Hex literals the fixed table already rewrites; suggestions must not
 // double-report them.
 const FIXED_HEX_LITERALS = new Set([
-  '#3182f6', '#1b64da', '#111111', '#666666', '#eaeaea', '#d4d4d8', '#f9f9fb',
+  '#3182f6', '#1b64da', '#1d4ed8', '#111111', '#666666', '#eaeaea', '#d4d4d8', '#f9f9fb',
+  '#10b981', '#047857', '#065f46', '#ef4444', '#e11d48', '#be123c',
+  '#f59e0b', '#b45309', '#92400e',
 ]);
 
 const SCAN_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.css', '.html']);
@@ -645,6 +699,16 @@ export function scanAndRefactorDirectory(
     matches: [],
     errors: [],
   };
+  // A suggest run whose tokens cannot load (missing/malformed
+  // tokens.json, or no semantic color tokens in it) used to skip the
+  // arbitrary-hex pass silently and report 0 patterns over hardcoded
+  // hex — the wider gate never ran. Surface it as a scan error so
+  // callers (CLI --check --suggest, MCP audit_project) cannot pass.
+  if (options.suggest && semanticColorTokens(suggestionTokens).length === 0) {
+    report.errors.push(
+      'suggest pass skipped: no semantic color tokens could be loaded from tokens/tokens.json (missing, malformed, or empty theme.semantic)',
+    );
+  }
   // Real paths of directories already entered: a symlinked cycle
   // (src/loop -> project root) recursed until statSync blew up, and a
   // directory linked from two places was scanned/fixed twice.

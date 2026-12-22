@@ -6,8 +6,8 @@ import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync } from '../../lib/services
 import type { AtomManifest } from '../../lib/services/atomManifest';
 import { REQUIRED_RELEASE_DOCS, evaluateReleaseReadiness, formatReleaseLines } from '../../lib/services/releaseChecklist';
 import { formatJudgmentLines, parseJudgments, summarizeJudgments } from '../../lib/services/judgmentFeedback';
-import { generateMigrationGuide } from '../../lib/services/migrationGuide';
-import { PKG_ROOT, args, writeOutFile } from './context';
+import { generateMigrationGuide, parseMigrationRange } from '../../lib/services/migrationGuide';
+import { PKG_ROOT, args, emitJsonCliError, isStdoutOut, readStdinText, writeOutTarget } from './context';
 
 /**
  * `atomsystem release --check [--json]` — readiness gates, never publishes.
@@ -19,12 +19,20 @@ export function handleRelease() {
   const read = (rel: string) => { try { return fs.readFileSync(path.join(cwd, rel), 'utf-8'); } catch { return ''; } };
   const migrationArg = args.find((a) => a.startsWith('--migration='));
   if (migrationArg) {
-    const [from, to] = migrationArg.slice('--migration='.length).split('..');
-    if (!from || !to) {
-      console.error('\n❌ 사용법: npx atomsystem release --migration=<from>..<to> [--out=<md>] (예: --migration=0.19.0..unreleased)\n');
+    // --json reports the guide as one object on stdout (errors as
+    // {ok:false,error}), same contract as tokens --cleanup --json;
+    // --out=- --json would mix markdown and JSON on stdout, so it is
+    // a usage error like plan --fix --out=- --json.
+    const json = args.includes('--json');
+    const range = parseMigrationRange(migrationArg.slice('--migration='.length));
+    if ('error' in range) {
+      console.error(`\n❌ ${range.error}`);
+      console.error('  ↳ 사용법: npx atomsystem release --migration=<from>..<to> [--out=<md>] [--json] (예: --migration=0.19.0..unreleased)\n');
+      emitJsonCliError(range.error);
       process.exitCode = 2;
       return;
     }
+    const { from, to } = range;
     // The migration guide describes atomsystem version changes, so it must
     // come from the installed package's CHANGELOG — never the consumer
     // project's own CHANGELOG.md (which either does not exist, exit 2, or
@@ -33,20 +41,36 @@ export function handleRelease() {
     try { changelog = fs.readFileSync(path.join(PKG_ROOT, 'CHANGELOG.md'), 'utf-8'); } catch { /* reported below */ }
     if (!changelog) {
       console.error('\n❌ 패키지의 CHANGELOG.md를 읽을 수 없습니다. atomsystem을 다시 설치해 보세요.\n');
+      emitJsonCliError('패키지의 CHANGELOG.md를 읽을 수 없습니다. atomsystem을 다시 설치해 보세요.');
       process.exitCode = 2;
       return;
     }
     const guide = generateMigrationGuide(changelog, { from, to });
     const outArg = args.find((a) => a.startsWith('--out='));
     if (outArg) {
-      const outPath = path.resolve(cwd, outArg.slice('--out='.length));
-      const writeError = writeOutFile(cwd, outPath, guide.markdown);
-      if (writeError) {
-        console.error(`\n❌ 마이그레이션 가이드를 쓸 수 없습니다: ${writeError}\n`);
+      const outValue = outArg.slice('--out='.length);
+      if (json && isStdoutOut(outValue)) {
+        console.error('\n❌ --out=- (stdout markdown) and --json cannot both write to stdout. Use --out=<file> --json for a JSON report, or drop --json to stream the guide.\n');
+        emitJsonCliError('--out=- (stdout markdown) and --json cannot both write to stdout. Use --out=<file> --json for a JSON report, or drop --json to stream the guide.');
         process.exitCode = 2;
         return;
       }
-      console.log(`\n🧭 마이그레이션 가이드 v${guide.from} → ${guide.to} → ${outPath} (breaking 후보 ${guide.breaking.length}건)\n`);
+      const writeError = writeOutTarget(cwd, outValue, guide.markdown);
+      if (writeError) {
+        console.error(`\n❌ 마이그레이션 가이드를 쓸 수 없습니다: ${writeError}\n`);
+        emitJsonCliError(`마이그레이션 가이드를 쓸 수 없습니다: ${writeError}`);
+        process.exitCode = 2;
+        return;
+      }
+      if (!isStdoutOut(outValue)) {
+        const line = `\n🧭 마이그레이션 가이드 v${guide.from} → ${guide.to} → ${path.resolve(cwd, outValue)} (breaking 후보 ${guide.breaking.length}건)\n`;
+        if (json) {
+          console.error(line);
+          console.log(JSON.stringify({ ok: true, out: path.resolve(cwd, outValue), from: guide.from, to: guide.to, breaking: guide.breaking, sections: guide.sections }, null, 2));
+        } else console.log(line);
+      }
+    } else if (json) {
+      console.log(JSON.stringify({ ok: true, from: guide.from, to: guide.to, breaking: guide.breaking, sections: guide.sections, markdown: guide.markdown }, null, 2));
     } else {
       console.log(guide.markdown);
     }
@@ -94,23 +118,40 @@ export function handleRelease() {
  * rule-improvement proposals. Proposals are reported, never auto-applied.
  */
 export function handleFeedback() {
+  // Both `--report <file>` and `--report=<file>` (the equals form every
+  // other value flag accepts); `-` reads the judgments JSON from stdin
+  // so CI/AI can pipe it in, like `plan --check -`.
+  const reportEq = args.find((a) => a.startsWith('--report='));
   const reportIdx = args.indexOf('--report');
-  const file = reportIdx >= 0 ? args[reportIdx + 1] : undefined;
+  const file = reportEq
+    ? reportEq.slice('--report='.length)
+    : reportIdx >= 0 ? args[reportIdx + 1] : undefined;
   if (!file) {
-    console.error('\n❌ 사용법: npx atomsystem feedback --report <judgments.json> [--threshold=<n>] [--json]\n');
+    emitJsonCliError('사용법: npx atomsystem feedback --report <judgments.json|-> [--threshold=<n>] [--json]');
+    console.error('\n❌ 사용법: npx atomsystem feedback --report <judgments.json|-> [--threshold=<n>] [--json]\n');
     process.exitCode = 2;
     return;
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), file), 'utf-8'));
-  } catch {
-    console.error(`\n❌ 판정 파일을 읽을 수 없습니다: ${file}\n`);
+    parsed = JSON.parse(
+      file === '-'
+        ? readStdinText('cat judgments.json | npx atomsystem feedback --report -')
+        : fs.readFileSync(path.resolve(process.cwd(), file), 'utf-8'),
+    );
+  } catch (err) {
+    emitJsonCliError(file === '-'
+      ? `stdin에서 판정 JSON을 읽을 수 없습니다: ${err instanceof Error ? err.message : String(err)}`
+      : `판정 파일을 읽을 수 없습니다: ${file}`);
+    console.error(file === '-'
+      ? `\n❌ stdin에서 판정 JSON을 읽을 수 없습니다: ${err instanceof Error ? err.message : String(err)}\n`
+      : `\n❌ 판정 파일을 읽을 수 없습니다: ${file}\n`);
     process.exitCode = 2;
     return;
   }
   const { judgments, errors } = parseJudgments(parsed);
   if (errors.length > 0) {
+    emitJsonCliError(errors.join('; '), { errors });
     errors.forEach((e) => console.error(`❌ ${e}`));
     process.exitCode = 2;
     return;

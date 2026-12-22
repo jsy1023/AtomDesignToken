@@ -2,19 +2,46 @@ import fs from 'fs';
 import path from 'path';
 import { AI_INSTRUCTION_TARGETS, aiInstructionMarkersMalformed, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
 import { args, blockedDestinations } from './context';
-import { loadAtomManifest, reportManifestLoadFailure } from './manifestFile';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure } from './manifestFile';
+import { malformedSsotMessage } from '../../lib/services/studioRegistryServer';
+
+export interface InstructionsCommandResult {
+  data: Record<string, unknown>;
+  exitCode: number;
+}
 
 /**
  * `atomsystem instructions [--target=agents|claude|cursor|gemini|all]
- *                           [--write | --check] [--manifest=<path>]`
+ *                           [--write [--json] | --check [--json]]
+ *                           [--manifest=<path>]`
  *
  * Renders the AI instruction registry block from atom.manifest.json so
  * AGENTS.md / CLAUDE.md / .cursorrules / GEMINI.md cannot drift from the
  * registered components/tokens/templates. Default prints the block;
  * --write upserts it into the target file(s) preserving hand-written
  * content; --check exits 1 when a target is missing or stale.
+ * --check --json emits one parseable object ({ok, targets:[{target,
+ * file, ok, reason?}]}, or {ok:false, error} on a refused run) and
+ * --write --json one ({ok, targets:[{target, file, status}],
+ * manifest:{contentHash}}; status created|updated|repaired|unchanged)
+ * so an agent/CI does not parse the human lines; human text stays on
+ * stderr.
+ * `collect` returns the result without printing or setting the exit
+ * code, for the `check --json` umbrella.
  */
-export function handleInstructions() {
+export function handleInstructions(collect = false): InstructionsCommandResult {
+  const json = args.includes('--json');
+  const finish = (
+    data: Record<string, unknown>,
+    exitCode: number,
+    plain: () => void,
+  ): InstructionsCommandResult => {
+    if (collect) return { data, exitCode };
+    if (json) console.log(JSON.stringify(data, null, 2));
+    plain();
+    if (exitCode) process.exitCode = exitCode;
+    return { data, exitCode };
+  };
   const manifestArg = args.find((a) => a.startsWith('--manifest='));
   const targetArg = args.find((a) => a.startsWith('--target='));
   const cwd = process.cwd();
@@ -32,9 +59,9 @@ export function handleInstructions() {
         ? [target as AiInstructionTarget]
         : [];
   if (targets.length === 0) {
-    console.error(`\n❌ 알 수 없는 --target: ${target} (agents|claude|cursor|gemini|all)\n`);
-    process.exitCode = 2;
-    return;
+    return finish({ ok: false, error: `unknown --target: ${target}` }, 2, () => {
+      console.error(`\n❌ 알 수 없는 --target: ${target} (agents|claude|cursor|gemini|all)\n`);
+    });
   }
   if (!targetArg && args.includes('--check')) {
     const existing = (Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[]).filter((t) =>
@@ -45,44 +72,103 @@ export function handleInstructions() {
   const manifestPath = manifestArg
     ? path.resolve(cwd, manifestArg.slice('--manifest='.length))
     : path.join(cwd, 'atom.manifest.json');
+  // This project's own manifest is derived from tokens/tokens.json, so
+  // with a malformed SSOT it is stale by definition: rendering the guide
+  // block from it kept claiming the old token ids while --write/--check
+  // exited 0 and the gate stayed green (manifest already refuses the
+  // same state). An explicit external --manifest is not derived from
+  // this cwd's SSOT, so it stays usable; absent/empty SSOT is fine.
+  const malformedFiles = malformedSsotForOwnManifest(cwd, manifestPath);
+  if (malformedFiles.length > 0) {
+    if (collect) {
+      return { data: { ok: false, error: malformedSsotMessage(malformedFiles), malformedFiles }, exitCode: 2 };
+    }
+    if (json) {
+      console.log(JSON.stringify({ ok: false, error: malformedSsotMessage(malformedFiles), malformedFiles }, null, 2));
+    }
+    reportMalformedSsotGate(malformedFiles, 'Nothing was written; AI instructions were not generated from a stale atom.manifest.json.', false);
+    return { data: { ok: false, error: malformedSsotMessage(malformedFiles), malformedFiles }, exitCode: 2 };
+  }
   const { manifest, errors } = loadAtomManifest(manifestPath);
   if (!manifest) {
-    reportManifestLoadFailure(manifestPath, errors);
-    return;
+    const data = { ok: false, error: `cannot read manifest: ${manifestPath}`, errors };
+    if (collect) return { data, exitCode: 2 };
+    if (json) console.log(JSON.stringify(data, null, 2));
+    reportManifestLoadFailure(manifestPath, errors, false);
+    return { data, exitCode: 2 };
   }
   const block = renderAiInstructions(manifest);
   if (!args.includes('--write') && !args.includes('--check')) {
     console.log(block);
-    return;
+    return { data: { ok: true }, exitCode: 0 };
   }
   // A directory at a guide path crashed --check/--write with a raw
   // EISDIR stack, and --target=all wrote earlier guides before dying
   // on a later one. Check every target's shape before touching any.
   const blocked = blockedDestinations(cwd, targets.map((t) => AI_INSTRUCTION_TARGETS[t]));
   if (blocked.length > 0) {
-    console.error('\n❌ Cannot update AI instructions; blocked destination(s):');
-    blocked.forEach((entry) => console.error(`  - ${entry}`));
-    console.error('   Move or remove the blocking path(s), then run the command again. Nothing was written.\n');
-    process.exitCode = 2;
-    return;
+    return finish({ ok: false, error: 'blocked destination', blocked }, 2, () => {
+      console.error('\n❌ Cannot update AI instructions; blocked destination(s):');
+      blocked.forEach((entry) => console.error(`  - ${entry}`));
+      console.error('   Move or remove the blocking path(s), then run the command again. Nothing was written.\n');
+    });
   }
-  for (const t of targets) {
-    const file = path.join(cwd, AI_INSTRUCTION_TARGETS[t]);
-    const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
-    if (args.includes('--check')) {
-      if (aiInstructionsInSync(existing, manifest)) {
-        console.log(`✅ ${AI_INSTRUCTION_TARGETS[t]}: generated block in sync`);
-      } else {
-        const why = aiInstructionMarkersMalformed(existing)
-          ? 'generated block markers damaged (duplicate block, missing END, or orphan END)'
-          : 'generated block missing or stale';
-        console.error(`❌ ${AI_INSTRUCTION_TARGETS[t]}: ${why} — run: npx atomsystem instructions --target=${t} --write`);
-        process.exitCode = 1;
+  if (args.includes('--check')) {
+    const results = targets.map((t) => {
+      const file = path.join(cwd, AI_INSTRUCTION_TARGETS[t]);
+      const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+      const ok = aiInstructionsInSync(existing, manifest);
+      return {
+        target: t,
+        file: AI_INSTRUCTION_TARGETS[t],
+        ok,
+        ...(ok
+          ? {}
+          : {
+              reason: aiInstructionMarkersMalformed(existing)
+                ? 'generated block markers damaged (duplicate block, missing END, or orphan END)'
+                : 'generated block missing or stale',
+            }),
+      };
+    });
+    const ok = results.every((r) => r.ok);
+    return finish({ ok, targets: results }, ok ? 0 : 1, () => {
+      for (const r of results) {
+        if (r.ok) {
+          if (!json) console.log(`✅ ${r.file}: generated block in sync`);
+        } else {
+          console.error(`❌ ${r.file}: ${r.reason} — run: npx atomsystem instructions --target=${r.target} --write`);
+        }
       }
-    } else {
-      const repaired = aiInstructionMarkersMalformed(existing);
-      fs.writeFileSync(file, upsertAiInstructions(existing, block));
-      console.log(`✓ ${AI_INSTRUCTION_TARGETS[t]}: generated block ${repaired ? 'repaired and ' : ''}updated (manifest ${manifest.contentHash.slice(0, 12)})`);
-    }
+    });
   }
+  const results = targets.map((t) => {
+    const file = path.join(cwd, AI_INSTRUCTION_TARGETS[t]);
+    const existed = fs.existsSync(file);
+    const existing = existed ? fs.readFileSync(file, 'utf-8') : '';
+    const repaired = aiInstructionMarkersMalformed(existing);
+    const next = upsertAiInstructions(existing, block);
+    const status = !existed
+      ? 'created'
+      : repaired
+        ? 'repaired'
+        : next === existing
+          ? 'unchanged'
+          : 'updated';
+    if (status !== 'unchanged') fs.writeFileSync(file, next);
+    return { target: t, file: AI_INSTRUCTION_TARGETS[t], status };
+  });
+  return finish(
+    { ok: true, targets: results, manifest: { contentHash: manifest.contentHash } },
+    0,
+    () => {
+      for (const r of results) {
+        const line = r.status === 'unchanged'
+          ? `✓ ${r.file}: generated block already in sync (manifest ${manifest.contentHash.slice(0, 12)})`
+          : `✓ ${r.file}: generated block ${r.status === 'repaired' ? 'repaired and ' : ''}updated (manifest ${manifest.contentHash.slice(0, 12)})`;
+        if (json) console.error(line);
+        else console.log(line);
+      }
+    },
+  );
 }

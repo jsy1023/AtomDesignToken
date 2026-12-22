@@ -12,6 +12,8 @@ export interface McpPromptContext {
   themePresetCount: number;
   activeThemeId: string | null;
   recipeIds: string[];
+  /** SSOT files present but unreadable; counts above are baseline-only. */
+  malformedSsotFiles?: string[];
 }
 
 export interface McpPromptMessage {
@@ -81,6 +83,15 @@ export function getMcpPrompt(
   args: Record<string, unknown>,
   ctx: McpPromptContext,
 ): { description: string; messages: McpPromptMessage[] } {
+  // Live counts come from the baseline registry while the SSOT is
+  // unreadable; refuse instead of seeding a workflow with default sizes
+  // whose tool calls would refuse anyway.
+  if (ctx.malformedSsotFiles && ctx.malformedSsotFiles.length > 0) {
+    throw new McpPromptError(
+      `SSOT file is malformed: ${ctx.malformedSsotFiles.join(', ')}. ` +
+        'Fix the JSON (or move the file aside to start over), then retry.',
+    );
+  }
   // Same contract as tool arguments: an unknown/mistyped argument used to
   // be dropped silently, so a typo'd "recipeid" produced a generic prompt
   // instead of the requested recipe workflow.

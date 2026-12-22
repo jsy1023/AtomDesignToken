@@ -8,7 +8,7 @@ const REPO = path.resolve(__dirname, '..');
 
 /**
  * A consumer project after `atomsystem add pricing-table`: the block in
- * components/blocks plus its card/button/badge deps in components/ui,
+ * components/blocks plus its card/button/badge/section deps in components/ui,
  * exported from the barrel the block imports (`from '../ui'`).
  */
 function blockProject(): string {
@@ -19,7 +19,7 @@ function blockProject(): string {
     path.join(REPO, 'components', 'blocks', 'PricingPlanBlock.tsx'),
     path.join(dir, 'components', 'blocks', 'PricingPlanBlock.tsx'),
   );
-  for (const file of ['Card.tsx', 'Button.tsx', 'Badge.tsx']) {
+  for (const file of ['Card.tsx', 'Button.tsx', 'Badge.tsx', 'Layout.tsx']) {
     fs.copyFileSync(path.join(REPO, 'components', 'ui', file), path.join(dir, 'components', 'ui', file));
   }
   // Support modules `add` copies alongside those components.
@@ -35,7 +35,7 @@ function blockProject(): string {
   );
   fs.writeFileSync(
     path.join(dir, 'components', 'ui', 'index.ts'),
-    "export * from './Card';\nexport * from './Button';\nexport * from './Badge';\n",
+    "export * from './Card';\nexport * from './Button';\nexport * from './Badge';\nexport * from './Layout';\n",
   );
   return dir;
 }
@@ -67,7 +67,7 @@ describe('doctor component-deps covers installed blocks', () => {
     // because the barrel no longer re-exports it.
     fs.writeFileSync(
       path.join(dir, 'components', 'ui', 'index.ts'),
-      "export * from './Button';\nexport * from './Badge';\n",
+      "export * from './Button';\nexport * from './Badge';\nexport * from './Layout';\n",
     );
     const check = depsCheck(dir);
     expect(check.status).toBe('fail');
@@ -97,7 +97,7 @@ describe('doctor component-deps covers installed blocks', () => {
       // file) and ensure its barrel export line.
       installComponent: (cwd, id) => {
         installed.push(id);
-        const file = { card: 'Card', button: 'Button', badge: 'Badge' }[id]!;
+        const file = { card: 'Card', button: 'Button', badge: 'Badge', section: 'Layout' }[id]!;
         const dest = path.join(cwd, 'components', 'ui', `${file}.tsx`);
         if (!fs.existsSync(dest)) {
           fs.copyFileSync(path.join(REPO, 'components', 'ui', `${file}.tsx`), dest);

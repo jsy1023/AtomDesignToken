@@ -93,6 +93,27 @@ describe('judgment feedback loop', () => {
     expect(report.proposals).toEqual([]);
   });
 
+  it('whitespace-padded tags aggregate with their trimmed form', () => {
+    // MCP trims subject/note but tags were stored raw, so the same
+    // rejection reason recorded once as " spacing-too-tight " and once
+    // as "spacing-too-tight" counted as two one-off signals and never
+    // reached the proposal threshold.
+    const { judgments, errors } = parseJudgments([
+      { subject: ' a ', decision: 'reject', reasons: [' spacing-too-tight ', 'spacing-too-tight'], components: [' card '], note: ' 좁음 ' },
+      { subject: 'b', decision: 'reject', reasons: ['spacing-too-tight'], components: ['card'] },
+    ]);
+    expect(errors).toEqual([]);
+    expect(judgments[0]).toMatchObject({
+      subject: 'a',
+      reasons: ['spacing-too-tight'],
+      components: ['card'],
+      note: '좁음',
+    });
+    const report = summarizeJudgments(judgments);
+    expect(report.rejectionReasons).toEqual([{ reason: 'spacing-too-tight', count: 2 }]);
+    expect(report.proposals.map((p) => `${p.kind}:${p.target}`)).toContain('rule:spacing-too-tight');
+  });
+
   it('appendJudgment persists to .atomsystem/judgments.json and readJudgmentLog reads it back', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-judgment-log-'));
     expect(readJudgmentLog(dir)).toMatchObject({ exists: false, judgments: [], errors: [] });

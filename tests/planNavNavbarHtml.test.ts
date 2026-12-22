@@ -59,3 +59,25 @@ describe('plan HTML/Vue nav and navbar carry container paint', () => {
     expect(plain.html).not.toContain('atom-u-sticky');
   });
 });
+
+// A named landmark used to carry aria-label twice: renderHtmlNode
+// pre-pushed it into attrs for navbar/nav/sidebar and the generic
+// container emitter appended it again. Duplicate attributes are
+// invalid HTML (browsers keep the first) and break Vue template
+// compilation, so the shipped landing-saas HTML was malformed.
+describe('plan HTML/Vue landmark aria-label appears once', () => {
+  it('navbar, nav and sidebar with an explicit name', () => {
+    for (const component of ['navbar', 'nav', 'sidebar']) {
+      const { html, vue } = codeOf(component, { 'aria-label': '주 메뉴', children: '로고' });
+      for (const code of [html, vue]) {
+        expect(code.match(/aria-label=/g), component).toHaveLength(1);
+        expect(code).toContain('aria-label="주 메뉴"');
+      }
+    }
+  });
+
+  it('nav and sidebar keep their locale default name when unnamed', () => {
+    expect(codeOf('nav', { children: '전체' }).html).toContain('aria-label="탐색"');
+    expect(codeOf('sidebar', { children: '메뉴' }).html).toContain('aria-label="사이드바"');
+  });
+});

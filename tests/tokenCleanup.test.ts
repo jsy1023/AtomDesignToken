@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -45,6 +46,33 @@ describe('token cleanup report', () => {
     expect(extractTokenReferences('color:var(--atom-color-primary); --atom-space-2: 8px;')).toEqual([
       '--atom-color-primary',
     ]);
+  });
+
+  it('collects pages/styles trees and jsx/vue sources, not only app tsx', () => {
+    // A pages-router or Vue consumer referencing a token only from
+    // pages/index.jsx, styles/globals.css, or src/App.vue used to see
+    // that live token reported truly-unused (a removal candidate).
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-cleanup-'));
+    try {
+      fs.mkdirSync(path.join(root, 'pages'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'styles'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'pages', 'index.jsx'), 'var(--atom-text-muted)');
+      fs.writeFileSync(path.join(root, 'styles', 'globals.css'), 'var(--atom-bg-muted)');
+      fs.writeFileSync(path.join(root, 'src', 'App.vue'), 'var(--atom-border-strong)');
+      const fake = {
+        tokens: { ids: ['--atom-text-muted', '--atom-bg-muted', '--atom-border-strong'] },
+        components: [],
+        templates: [],
+      } as unknown as AtomManifest;
+      const report = buildTokenCleanupReport(fake, collectTokenCleanupSources(root));
+      expect(report.entries.map((e) => e.classification)).toEqual([
+        'source-used', 'source-used', 'source-used',
+      ]);
+      expect(report.trulyUnused).toEqual([]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('docs/token-cleanup.md is in sync with the generated report', () => {

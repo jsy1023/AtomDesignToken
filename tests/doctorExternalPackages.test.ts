@@ -8,7 +8,7 @@ const REPO = path.resolve(__dirname, '..');
 
 /**
  * A consumer project after `atomsystem add pricing-table`: the block
- * imports lucide-react, its card/button/badge deps are installed and
+ * imports lucide-react, its card/button/badge/section deps are installed and
  * barrel-exported. `add` warns once about the undeclared package, but
  * doctor is the check users re-run later (after editing package.json,
  * copying components by hand, or in CI) — it used to pass this project
@@ -22,7 +22,7 @@ function blockProject(packageJson: unknown | null): string {
     path.join(REPO, 'components', 'blocks', 'PricingPlanBlock.tsx'),
     path.join(dir, 'components', 'blocks', 'PricingPlanBlock.tsx'),
   );
-  for (const file of ['Card.tsx', 'Button.tsx', 'Badge.tsx']) {
+  for (const file of ['Card.tsx', 'Button.tsx', 'Badge.tsx', 'Layout.tsx']) {
     fs.copyFileSync(path.join(REPO, 'components', 'ui', file), path.join(dir, 'components', 'ui', file));
   }
   for (const file of fs.readdirSync(path.join(REPO, 'components', 'ui'))) {
@@ -32,7 +32,7 @@ function blockProject(packageJson: unknown | null): string {
   }
   fs.writeFileSync(
     path.join(dir, 'components', 'ui', 'index.ts'),
-    "export * from './Card';\nexport * from './Button';\nexport * from './Badge';\n",
+    "export * from './Card';\nexport * from './Button';\nexport * from './Badge';\nexport * from './Layout';\n",
   );
   if (packageJson !== null) {
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(packageJson));

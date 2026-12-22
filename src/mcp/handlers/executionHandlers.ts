@@ -9,6 +9,7 @@ import { ensureLocalCssLinked } from '../../cssLinker';
 import { componentDestinations, installUiComponent } from '../../commands/add';
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, refreshManifest } from '../../commands/context';
 import { applyGatewayTheme } from '../../studioGateway';
+import { findMalformedSsotFiles, malformedSsotMessage } from '../../../lib/services/studioRegistryServer';
 import { JUDGMENT_LOG_RELATIVE_PATH, appendJudgment, formatJudgmentLines, readJudgmentLog, summarizeJudgments } from '../../../lib/services/judgmentFeedback';
 import { McpToolError, requireString, optionalString, optionalStringArray, assertPathInsideProject, targetRoot, quiet, themePresets , type ToolHandler } from './shared';
 import { writeMcpConfig } from './config';
@@ -19,7 +20,9 @@ export const executionHandlers: Record<string, ToolHandler> = {
     const dryRun = args.dryRun === true;
     const root = targetRoot(project, args);
     const { activeThemeId, presets } = themePresets(project, root);
-    const preset = presets.find((p) => p.id === themeId);
+    // Preset ids are lowercase; get_recipe/install_components case-fold
+    // their ids, so "Ocean-Blue" must not read as an unknown preset here.
+    const preset = presets.find((p) => p.id.toLowerCase() === themeId.toLowerCase());
     if (!preset) {
       throw new McpToolError(
         `Unknown theme preset "${themeId}". ${presets.length} presets are registered in tokens/tokens.json (see get_project_status themePresets).`,
@@ -32,9 +35,15 @@ export const executionHandlers: Record<string, ToolHandler> = {
       'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
     ];
     if (dryRun) {
-      return { dryRun: true, themeId, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite };
+      return { dryRun: true, themeId: preset.id, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite };
     }
-    const { result, log } = quiet(() => applyGatewayTheme(root, themeId));
+    // Applying resyncs the manifest from the SSOT; a malformed SSOT
+    // falls back to baseline defaults and would drop custom tokens.
+    const malformedFiles = findMalformedSsotFiles(root);
+    if (malformedFiles.length > 0) {
+      throw new McpToolError(`${malformedSsotMessage(malformedFiles)} Nothing was written; the theme was not applied and atom.manifest.json was not regenerated from defaults.`);
+    }
+    const { result, log } = quiet(() => applyGatewayTheme(root, preset.id));
     return {
       dryRun: false,
       themeId: result.themeId,
@@ -102,10 +111,16 @@ export const executionHandlers: Record<string, ToolHandler> = {
     if (dryRun) {
       return { dryRun: true, requested, installOrder, plan, wouldWrite: plan.filter((p) => p.action !== 'keep').map((p) => p.file) };
     }
+    // Installing regenerates the manifest from the SSOT; a malformed
+    // SSOT falls back to baseline defaults and would drop custom tokens.
+    const malformedFiles = findMalformedSsotFiles(root);
+    if (malformedFiles.length > 0) {
+      throw new McpToolError(`${malformedSsotMessage(malformedFiles)} Nothing was installed and atom.manifest.json was not regenerated from defaults.`);
+    }
     const visited = new Set<string>();
-    const { log } = quiet(() => {
+    const { result: refreshed, log } = quiet(() => {
       for (const id of requested) installUiComponent(root, id, visited, force);
-      refreshManifest(root);
+      return refreshManifest(root);
     });
     return {
       dryRun: false,
@@ -115,6 +130,11 @@ export const executionHandlers: Record<string, ToolHandler> = {
       kept: plan.filter((p) => p.action === 'keep').map((p) => p.id),
       files: plan.map((p) => p.file),
       manifestRefreshed: true,
+      // The regenerated manifest drops malformed templates and invalid
+      // *.atom.json specs; name them in the result instead of letting
+      // the install read as fully clean (CLI writers exit 1 for this).
+      templateErrors: refreshed.templateErrors,
+      specErrors: refreshed.specErrors,
       log,
     };
   },

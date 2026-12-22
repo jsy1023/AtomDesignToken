@@ -7,6 +7,7 @@ import {
   compareVersions,
   generateMigrationGuide,
   parseChangelog,
+  parseMigrationRange,
 } from '../lib/services/migrationGuide';
 
 const REPO = path.resolve(__dirname, '..');
@@ -56,6 +57,35 @@ describe('migration guide generation', () => {
     expect(compareVersions('Unreleased', '9.9.9')).toBe(1);
     expect(compareVersions('v1.0.0', '1.0.0')).toBe(0);
   });
+
+  it('parseMigrationRange rejects ranges that would print an empty guide', () => {
+    // Each of these used to exit 0 with "breaking 후보 없음".
+    for (const raw of [
+      'banana..xyz',
+      '0.19..unreleased',
+      'unreleased..0.20.0',
+      '0.25.0..0.19.0',
+      '0.20.0..0.20.0',
+      '0.19.0..0.20.0..extra',
+      '0.19.0',
+      '..unreleased',
+    ]) {
+      expect(parseMigrationRange(raw), raw).toHaveProperty('error');
+    }
+    expect(parseMigrationRange(' v0.19.0 .. Unreleased ')).toEqual({ from: '0.19.0', to: 'Unreleased' });
+    expect(parseMigrationRange('0.19.0..v0.20.0')).toEqual({ from: '0.19.0', to: '0.20.0' });
+  });
+
+  it('CLI release --migration with an invalid range exits 2 without a guide', () => {
+    for (const raw of ['banana..xyz', '0.25.0..0.19.0']) {
+      const run = runCli(['src/cli.ts', 'release', `--migration=${raw}`],
+        { cwd: REPO, encoding: 'utf-8', timeout: 60_000 }
+      );
+      expect(run.status, raw).toBe(2);
+      expect(run.stdout).not.toContain('breaking 후보 없음');
+      expect(run.stderr).toContain('--migration');
+    }
+  }, 60_000);
 
   it('CLI release --migration generates from the real CHANGELOG', () => {
     const run = runCli(['src/cli.ts', 'release', '--migration=0.19.0..unreleased'],

@@ -10,7 +10,7 @@ import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync, renderAiInstructions, ups
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
 import { INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags, previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit } from '../../lib/services/initComponentSelection';
 import { componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, args, blockedDestinations, copyFileSafe, isPromptCancellation, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, isPromptCancellation, refuseMalformedSsot, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
 
 const INIT_TEMPLATE_NAMES = ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results'];
 
@@ -24,7 +24,7 @@ export async function resolveTailwindChoice(): Promise<boolean> {
   // needs. The flag only records whether the user's own code uses it.
   const existing = readAtomManifest(process.cwd())?.styling?.tailwind;
   if (existing !== undefined) return existing;
-  if (process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser')) {
+  if (process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser') && !args.includes('--json') && !args.includes('--json')) {
     const { tailwind } = await inquirer.prompt([
       { type: 'confirm', name: 'tailwind', message: 'Use Tailwind CSS utilities in your own code? (No = atom CSS only; packaged components and blocks need no Tailwind either way)', default: false },
     ]);
@@ -96,12 +96,16 @@ export async function promptComponentSelection(): Promise<string[]> {
   return [...selected];
 }
 
+/** Why the last selection was rejected, for the `init --json` report. */
+export const initSelectionError: { error?: string; suggestion?: string } = {};
+
 /** Null means the selection was rejected; init must write nothing. */
 export async function resolveInitComponents(): Promise<string[] | null> {
   const flags = parseInitSelectionFlags(args);
   if (flags.error) {
     console.error(`\n❌ ${flags.error}\n`);
     process.exitCode = 2;
+    initSelectionError.error = flags.error;
     return null;
   }
   if (flags.unknown.length > 0) {
@@ -115,20 +119,66 @@ export async function resolveInitComponents(): Promise<string[] | null> {
     }
     console.error('  ↳ 사용법: npx atomsystem init --components=button,card (npx atomsystem list)\n');
     process.exitCode = 2;
+    initSelectionError.error = `Unknown component "${flags.unknown[0]}" in --components.`;
+    const nearFirst = suggestSimilar(flags.unknown[0].toLowerCase(), known);
+    if (nearFirst) initSelectionError.suggestion = nearFirst;
     return null;
   }
   const interactive =
-    process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser') &&
+    process.stdin.isTTY && !args.includes('--yes') && !args.includes('--no-browser') && !args.includes('--json') &&
     !flags.preset && !flags.components;
   const choice = interactive ? await promptComponentSelection() : null;
   return resolveInitSelection(flags, choice);
 }
 
+/** Machine-readable outcome of `init --json`. */
+export interface InitResult {
+  ok: boolean;
+  tailwind?: boolean;
+  components?: { selected: string[]; installed: string[]; kept: string[] };
+  filesWritten?: string[];
+  filesKept?: string[];
+  cssLinked?: { updated: string[]; alreadyLinked: string[] };
+  manifest?: { file: string; contentHash: string };
+  mcp?: { created: boolean } | { error: string };
+  missingPackages?: string[];
+  templateErrors?: string[];
+  specErrors?: Array<{ file: string; errors: string[] }>;
+  blocked?: string[];
+  error?: string;
+  suggestion?: string;
+}
+
 export async function handleInit() {
+  const json = args.includes('--json');
+  // In --json mode stdout carries exactly one JSON object; the human
+  // setup log (per-file ✓/↷ lines, next steps) moves to stderr.
+  const log = console.log;
+  if (json) console.log = (...a: unknown[]) => console.error(...a);
+  let result: InitResult;
+  try {
+    result = await runInit();
+  } finally {
+    console.log = log;
+  }
+  if (json) console.log(JSON.stringify(result, null, 2));
+}
+
+async function runInit(): Promise<InitResult> {
+  const filesWritten: string[] = [];
+  const filesKept: string[] = [];
+  const track = (rel: string, written: boolean) => {
+    (written ? filesWritten : filesKept).push(rel.split(path.sep).join('/'));
+  };
   // Re-running init in an existing project must not silently discard the
   // user's edited SSOT/CSS/specs (their brand colors live in tokens.json).
   // Like `add`, existing installed files are kept unless --force.
   const force = args.includes('--force') || args.includes('--overwrite');
+  // A malformed SSOT is kept (not overwritten) without --force, but the
+  // manifest/guides below would be regenerated from baseline defaults
+  // behind a success message. Refuse before prompting or writing;
+  // --force is the explicit opt-in to replace the broken file.
+  if (!force && refuseMalformedSsot(process.cwd(), 'Nothing was written. Fix the file, move it aside, or re-run with --force to replace it with the packaged SSOT.')) return { ok: false, error: 'malformed SSOT; nothing was written' };
   // Validate the selection before prompting or writing anything, so a
   // rejected selection leaves the project untouched.
   // Both prompts run before anything is written, so Ctrl+C here is a
@@ -137,10 +187,10 @@ export async function handleInit() {
   let tailwind: boolean;
   try {
     selectedComponents = await resolveInitComponents();
-    if (selectedComponents === null) return;
+    if (selectedComponents === null) return { ok: false, ...initSelectionError };
     tailwind = await resolveTailwindChoice();
   } catch (err) {
-    if (isPromptCancellation(err)) { reportPromptCancelled(); return; }
+    if (isPromptCancellation(err)) { reportPromptCancelled(); return { ok: false, error: 'cancelled; nothing was written' }; }
     throw err;
   }
   const cwd = process.cwd();
@@ -172,7 +222,7 @@ export async function handleInit() {
     blocked.forEach((entry) => console.error(`  - ${entry}`));
     console.error('   Move or remove the blocking path(s), then run "npx atomsystem init" again. Nothing was written.\n');
     process.exitCode = 2;
-    return;
+    return { ok: false, error: 'blocked destination(s); nothing was written', blocked };
   }
 
   console.log('\n🚀 Initializing AtomSystem Universal Design System...\n');
@@ -192,14 +242,14 @@ export async function handleInit() {
       // Hand-written guides are kept (even with --force); a missing or
       // empty/whitespace-only one gets the preset, otherwise step 7 would
       // leave it with only the generated block and no preset rules.
-      copyFileSafe(srcAgentGuide, path.join(cwd, rel), label, { keepExisting: true, seedEmpty: true });
+      track(rel, copyFileSafe(srcAgentGuide, path.join(cwd, rel), label, { keepExisting: true, seedEmpty: true }));
     }
   }
 
   // 2. Install AI Agent Skill
   const srcSkill = path.join(PKG_ROOT, 'skills', 'atomsystem.skill.md');
   if (fs.existsSync(srcSkill)) {
-    copyFileSafe(srcSkill, path.join(cwd, '.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)', { keepExisting: !force });
+    track(path.join('.agents', 'skills', 'atomsystem', 'SKILL.md'), copyFileSafe(srcSkill, path.join(cwd, '.agents', 'skills', 'atomsystem', 'SKILL.md'), 'Agent Skill (.agents/skills/atomsystem/SKILL.md)', { keepExisting: !force }));
   }
 
   // 3. Install 4-Tier Specifications
@@ -212,23 +262,24 @@ export async function handleInit() {
 
   specs.forEach((s) => {
     if (fs.existsSync(s.src)) {
-      copyFileSafe(s.src, s.dest, s.label, { keepExisting: !force });
+      track(path.relative(cwd, s.dest), copyFileSafe(s.src, s.dest, s.label, { keepExisting: !force }));
     }
   });
 
   // 4. Install unified token SSOT (palette · theme · components) & Zero-Runtime CSS
   const srcToken = path.join(PKG_ROOT, 'tokens', 'tokens.json');
   if (fs.existsSync(srcToken)) {
-    copyFileSafe(srcToken, path.join(cwd, 'tokens', 'tokens.json'), 'Unified Token SSOT (tokens/tokens.json)', { keepExisting: !force });
+    track(path.join('tokens', 'tokens.json'), copyFileSafe(srcToken, path.join(cwd, 'tokens', 'tokens.json'), 'Unified Token SSOT (tokens/tokens.json)', { keepExisting: !force }));
   } else {
     const { registry } = loadProjectRegistry(cwd);
     saveProjectRegistry(cwd, registry);
+    track(path.join('tokens', 'tokens.json'), true);
     console.log('  ✓ Unified Token SSOT -> tokens/tokens.json');
   }
 
   const srcCss = path.join(PKG_ROOT, 'css', 'atom-ui.css');
   if (fs.existsSync(srcCss)) {
-    copyFileSafe(srcCss, path.join(cwd, 'css', 'atom-ui.css'), 'Zero-Runtime Semantic CSS (css/atom-ui.css)', { keepExisting: !force });
+    track(path.join('css', 'atom-ui.css'), copyFileSafe(srcCss, path.join(cwd, 'css', 'atom-ui.css'), 'Zero-Runtime Semantic CSS (css/atom-ui.css)', { keepExisting: !force }));
   }
 
   // 5. Auto-link local css/atom-ui.css into the project's global CSS
@@ -251,23 +302,41 @@ export async function handleInit() {
   for (const name of INIT_TEMPLATE_NAMES) {
     const srcTemplate = path.join(PKG_ROOT, 'templates', `${name}.template.json`);
     const destTemplate = path.join(cwd, 'templates', `${name}.template.json`);
-    if (fs.existsSync(srcTemplate) && !fs.existsSync(destTemplate)) {
-      copyFileSafe(srcTemplate, destTemplate, `Example Template (templates/${name}.template.json)`);
+    if (fs.existsSync(srcTemplate)) {
+      if (fs.existsSync(destTemplate)) track(path.join('templates', `${name}.template.json`), false);
+      else track(path.join('templates', `${name}.template.json`), copyFileSafe(srcTemplate, destTemplate, `Example Template (templates/${name}.template.json)`));
     }
   }
   // 6.5 Install the components chosen in the side-menu / preset / flags,
   //     dependencies first, so the manifest below registers them installed.
+  const componentReport = { selected: selectedComponents, installed: [] as string[], kept: [] as string[] };
+  let missingPackages: string[] = [];
   if (selectedComponents.length > 0) {
     const preview = previewSelection(selectedComponents);
     console.log(`\n🧩 컴포넌트 ${preview.selected.length}개 선택 (의존성 포함 ${preview.installOrder.length}개 설치)`);
+    // installUiComponent reports deps it recursed into as 'kept' on the
+    // outer loop, so classify by whether the file existed before init.
+    const preExisting = new Set(
+      componentDestinations(preview.installOrder).filter((rel) => fs.existsSync(path.join(cwd, rel)))
+    );
     const visitedInstalls = new Set<string>();
     for (const id of preview.installOrder) installUiComponent(cwd, id, visitedInstalls);
-    warnMissingExternalPackages(cwd, componentSources(preview.installOrder));
+    for (const rel of componentDestinations(preview.installOrder)) {
+      track(rel, force || !preExisting.has(rel));
+    }
+    for (const id of preview.installOrder) {
+      const rel = path.join('components', 'ui', COMPONENT_MAP[id] ?? '');
+      (force || !preExisting.has(rel) ? componentReport.installed : componentReport.kept).push(id);
+    }
+    missingPackages = warnMissingExternalPackages(cwd, componentSources(preview.installOrder));
   }
   const initPortArg = args.find((a) => a.startsWith('--port='));
   // No explicit --port: keep the port already persisted in the manifest
   // (or the 4000 default on first init) instead of overwriting it.
-  const { manifest } = refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined, tailwind);
+  const refreshed = refreshManifest(cwd, initPortArg ? parseInt(initPortArg.split('=')[1], 10) : undefined, tailwind);
+  const { manifest } = refreshed;
+  failOnRegistryErrors(refreshed);
+  track('atom.manifest.json', true);
 
   // 7. AI instruction registry block generated from the manifest, so a
   //    fresh project starts with AI rules that cannot drift from the
@@ -283,16 +352,21 @@ export async function handleInit() {
     // init output does not list every instruction file twice.
     if (existing && aiInstructionsInSync(existing, manifest)) continue;
     fs.writeFileSync(file, upsertAiInstructions(existing, block));
+    if (!filesWritten.includes(rel)) filesWritten.push(rel);
     console.log(`  ✓ AI Instructions (${rel}) -> generated block (manifest ${manifest.contentHash.slice(0, 12)})`);
   }
 
   // 8. Optional MCP wiring: .mcp.json so AI agents query the live SSOT
   //    (components/tokens/recipes/plans) instead of memorizing markdown.
+  let mcp: InitResult['mcp'];
   if (args.includes('--mcp')) {
     try {
       const result = writeMcpConfig(cwd);
+      mcp = { created: result.created };
+      track('.mcp.json', true);
       console.log(`  ✓ MCP config (.mcp.json) -> ${result.created ? 'created' : 'merged (existing servers kept)'}`);
     } catch (err) {
+      mcp = { error: err instanceof Error ? err.message : String(err) };
       console.error(`  ⚠ MCP config (.mcp.json) not written: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
@@ -322,11 +396,25 @@ export async function handleInit() {
   console.log('  3. 토큰 스튜디오:     npx atomsystem studio');
   console.log('  4. 규칙 검증:         npx atomsystem check\n');
 
+  const report: InitResult = {
+    ok: !process.exitCode,
+    tailwind,
+    components: componentReport,
+    filesWritten,
+    filesKept,
+    cssLinked: { updated: linkResult.updatedFiles, alreadyLinked: linkResult.alreadyLinkedFiles },
+    manifest: { file: 'atom.manifest.json', contentHash: manifest.contentHash },
+    ...(mcp ? { mcp } : {}),
+    ...(missingPackages.length > 0 ? { missingPackages } : {}),
+    ...(refreshed.templateErrors.length > 0 ? { templateErrors: refreshed.templateErrors } : {}),
+    ...(refreshed.specErrors.length > 0 ? { specErrors: refreshed.specErrors } : {}),
+  };
   if (!openStudio) {
-    return;
+    return report;
   }
 
   console.log('\n🌐 Opening AtomSystem Onboarding Wizard in your browser...');
   console.log('   Step 1: Project Source → Step 2: Tokens → Step 3: Components → Step 4: Theme\n');
   startLocalTokenStudio({ port, cwd, openBrowser: true, onboarding: true });
+  return report;
 }

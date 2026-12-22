@@ -3,7 +3,9 @@ import path from 'path';
 import type { AtomComponentSubmissionSpec, StudioRegistry } from '../lib/data/studioData';
 import { INITIAL_STUDIO_THEMES, type StudioTheme } from '../lib/data/themeData';
 import {
+  findMalformedSsotFiles,
   loadProjectRegistry,
+  malformedSsotMessage,
   REGISTRY_SAVE_DESTINATIONS,
   saveProjectRegistry,
   submitComponentSpec,
@@ -22,7 +24,7 @@ export interface ExtractedColorStat {
 export interface TokenMappingItem {
   original: string;
   replacement: string;
-  type: 'color' | 'spacing' | 'radius' | 'tailwind-color';
+  type: 'color' | 'spacing' | 'radius' | 'typography' | 'tailwind-color';
   line: number;
 }
 
@@ -791,6 +793,17 @@ export function importAnalyzedProject(
   const tokenizedSnippets: TokenizedSnippetResult[] = [];
   const errors: string[] = [];
   const filesWritten = new Set<string>();
+
+  // A malformed SSOT refuses before any write: spec registration and the
+  // brand-theme save already refused, but only after applyToSourceFiles
+  // had rewritten source files — a partial import behind a failure
+  // response, tokenized against a registry that could not be read.
+  const malformedSsotFiles = findMalformedSsotFiles(cwd);
+  if (malformedSsotFiles.length > 0) {
+    throw new Error(
+      `${malformedSsotMessage(malformedSsotFiles)} Nothing was written; no components were imported and no source files were changed.`
+    );
+  }
 
   // Destination shape before any write (spec scaffolds, source
   // tokenization, brand save): a blocked save destination used to

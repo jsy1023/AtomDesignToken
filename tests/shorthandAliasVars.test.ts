@@ -33,7 +33,11 @@ const ALIASES: Record<string, string> = {
   '--space-16': '--atom-space-16',
   '--radius-none': '--atom-radius-none',
   '--radius-xs': '--atom-radius-xs',
+  '--radius-sm': '--atom-radius-sm',
+  '--radius-md': '--atom-radius-md',
+  '--radius-lg': '--atom-radius-lg',
   '--radius-xl': '--atom-radius-xl',
+  '--radius-full': '--atom-radius-full',
   '--radius-2xl': '--atom-radius-2xl',
 };
 

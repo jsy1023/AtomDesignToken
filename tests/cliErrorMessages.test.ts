@@ -113,7 +113,7 @@ describe('CLI error messages are actionable', () => {
     expect(run(['check', '--bogus']).status).toBe(2);
     expect(run(['check', 'manifest', '--bogus']).status).toBe(2);
     expect(run(['dev', 'list', '--bogus']).status).toBe(2);
-    expect(run(['list', '--bogus']).stderr).toContain('takes no flags');
+    expect(run(['list', '--bogus']).stderr).toContain('Known flags: --json');
   });
 
   it('a value flag without = explains the attached form', () => {
@@ -170,6 +170,12 @@ describe('CLI error messages are actionable', () => {
     // refactor target directories are real positionals, not excess.
     fs.mkdirSync(path.join(dir, 'components'));
     fs.writeFileSync(path.join(dir, 'components', 'a.tsx'), 'export const c = 1;\n');
+    // Plain refactor is the suggest dry run and needs loadable tokens.
+    fs.mkdirSync(path.join(dir, 'tokens'));
+    fs.copyFileSync(
+      path.join(process.cwd(), 'tokens', 'tokens.json'),
+      path.join(dir, 'tokens', 'tokens.json'),
+    );
     expect(run(['refactor', 'components'], dir).status).toBe(0);
     fs.rmSync(dir, { recursive: true, force: true });
   });

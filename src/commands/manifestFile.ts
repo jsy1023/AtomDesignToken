@@ -1,5 +1,8 @@
 import fs from 'fs';
+import path from 'path';
+import { findMalformedSsotFiles, malformedSsotMessage } from '../../lib/services/studioRegistryServer';
 import { ATOM_MANIFEST_SCHEMA_VERSION, type AtomManifest } from '../../lib/services/atomManifest';
+import { emitJsonCliError } from './context';
 
 /**
  * Shared loader for atom.manifest.json in CLI commands.
@@ -131,10 +134,33 @@ export function loadAtomManifest(manifestPath: string): LoadedManifest {
 }
 
 /** The one error block every caller prints for a missing/bad manifest. */
-export function reportManifestLoadFailure(manifestPath: string, errors: string[]): void {
+export function reportManifestLoadFailure(manifestPath: string, errors: string[], emitJson = true): void {
+  if (emitJson) emitJsonCliError(`manifest를 읽을 수 없습니다: ${manifestPath}`, errors.length ? { errors } : {});
   console.error(`\n❌ manifest를 읽을 수 없습니다: ${manifestPath}`);
   for (const error of errors.slice(0, 5)) console.error(`  - ${error}`);
   if (errors.length > 5) console.error(`  - … 외 ${errors.length - 5}건`);
   console.error('  ↳ 제안: npx atomsystem manifest 로 먼저 생성하세요\n');
+  process.exitCode = 2;
+}
+
+/**
+ * A project's own atom.manifest.json is derived from tokens/tokens.json,
+ * so with a malformed SSOT it is stale by definition. Manifest-only
+ * gates (bundle, plan, tokens --audit/--cleanup, instructions) used to
+ * read that stale file alone and exit 0 while the SSOT was broken, so
+ * CI stayed green on a registry that no longer matches the tokens.
+ * An explicit external --manifest is not derived from this cwd's SSOT,
+ * so it stays usable; absent/empty SSOT is fine (bootstrap).
+ */
+export function malformedSsotForOwnManifest(cwd: string, manifestPath: string): string[] {
+  if (manifestPath !== path.join(cwd, 'atom.manifest.json')) return [];
+  return findMalformedSsotFiles(cwd);
+}
+
+/** The one error block manifest-only gates print for a malformed SSOT. */
+export function reportMalformedSsotGate(malformedFiles: string[], detail: string, emitJson = true): void {
+  if (emitJson) emitJsonCliError(malformedSsotMessage(malformedFiles), { malformedFiles });
+  console.error(`\n❌ ${malformedSsotMessage(malformedFiles)}`);
+  console.error(`   ${detail}\n`);
   process.exitCode = 2;
 }

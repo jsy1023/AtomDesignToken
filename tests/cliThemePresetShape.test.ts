@@ -66,7 +66,7 @@ describe('CLI theme rejects malformed theme presets instead of crashing', () => 
       (dir) => {
         expect(run(['theme', '--list'], dir).status).toBe(0);
         const applied = applyThemeById(dir, 'a');
-        expect(applied).toEqual({ name: 'A', mode: 'dark', manifestRefreshed: false });
+        expect(applied).toEqual({ id: 'a', name: 'A', mode: 'dark', manifestRefreshed: false });
       }
     );
   });

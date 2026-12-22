@@ -21,4 +21,21 @@ describe('atomsystem plan --figma dry-run', () => {
     expect(report.ready).toBe(true);
     expect(report.missingComponentIds).toEqual([]);
   }, 60_000);
+
+  it('normalizes --synced ids like add/MCP (case, spaces, alias, duplicates)', () => {
+    const r = run(['--json', '--synced=Container, Tabs,card,avatar,badge,progress,separator,Button,bottom-nav,button']);
+    expect(r.status).toBe(0);
+    const report = JSON.parse(r.stdout);
+    expect(report.ready).toBe(true);
+    expect(report.missingComponentIds).toEqual([]);
+  }, 60_000);
+
+  it('rejects an unknown --synced id instead of silently ignoring the typo', () => {
+    const r = run(['--json', '--synced=container,buton']);
+    expect(r.status).toBe(2);
+    const report = JSON.parse(r.stdout);
+    expect(report.ok).toBe(false);
+    expect(JSON.stringify(report)).toContain('buton');
+    expect(JSON.stringify(report)).toContain('button');
+  }, 60_000);
 });

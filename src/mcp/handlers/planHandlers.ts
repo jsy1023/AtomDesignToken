@@ -128,6 +128,7 @@ export const planHandlers: Record<string, ToolHandler> = {
           : {}),
       },
       slopFindings: slop.findings.slice(0, 100),
+      malformedSsotFiles: project.malformedSsotFiles,
       manifestDrift: drift,
     };
   },

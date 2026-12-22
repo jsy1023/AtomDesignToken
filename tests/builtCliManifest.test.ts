@@ -75,14 +75,14 @@ describe('built CLI (dist/cli.js) freshness', () => {
       timeout: 30_000,
     });
     // Core help stays short: advanced commands are grouped, not listed.
-    expect(coreHelp).toMatch(/^\s*check\s+Verify manifest/m);
+    expect(coreHelp).toMatch(/^\s*check \[--json\] Verify manifest/m);
     expect(coreHelp).toContain('help --all');
 
     const help = execFileSync(process.execPath, [BUILT_CLI, '--help', '--all'], {
       encoding: 'utf-8',
       timeout: 30_000,
     });
-    expect(help).toContain('check manifest|instructions|tokens|bundle|release|feedback');
+    expect(help).toContain('check manifest|instructions|tokens|bundle|release|feedback|slop');
     expect(help).toMatch(/^\s*manifest\s+Generate atom\.manifest\.json/m);
   });
 

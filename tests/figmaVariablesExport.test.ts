@@ -47,4 +47,45 @@ describe('figma variables DTCG export', () => {
     expect(written.exported).toHaveLength(manifest.tokens.ids.length);
     expect(written.$schema).toContain('design-tokens');
   });
+
+  it('CLI tokens --export-figma --json prints the DTCG object on stdout', () => {
+    const r = runCli(['src/cli.ts', 'tokens', '--export-figma', '--json'], {
+      cwd: REPO,
+      encoding: 'utf-8',
+      timeout: 60_000,
+    });
+    expect(r.status).toBe(0);
+    const printed = JSON.parse(r.stdout);
+    expect(printed.exported).toHaveLength(manifest.tokens.ids.length);
+    expect(printed.$schema).toContain('design-tokens');
+  });
+
+  it('CLI tokens --export-figma --out=<file> --json reports one JSON object', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-figma-vars-json-'));
+    const out = path.join(dir, 'variables.json');
+    const r = runCli(['src/cli.ts', 'tokens', '--export-figma', `--out=${out}`, '--json'], {
+      cwd: REPO,
+      encoding: 'utf-8',
+      timeout: 60_000,
+    });
+    expect(r.status).toBe(0);
+    const report = JSON.parse(r.stdout);
+    expect(report.ok).toBe(true);
+    expect(report.out).toBe(out);
+    expect(report.count).toBe(manifest.tokens.ids.length);
+    expect(report.exported).toHaveLength(manifest.tokens.ids.length);
+    expect(typeof report.skipped).toBe('number');
+    expect(r.stderr).toContain('Figma variables');
+    expect(JSON.parse(fs.readFileSync(out, 'utf-8')).exported).toHaveLength(manifest.tokens.ids.length);
+  });
+
+  it('CLI tokens --export-figma --out=- --json is a stdout conflict', () => {
+    const r = runCli(['src/cli.ts', 'tokens', '--export-figma', '--out=-', '--json'], {
+      cwd: REPO,
+      encoding: 'utf-8',
+      timeout: 60_000,
+    });
+    expect(r.status).toBe(2);
+    expect(JSON.parse(r.stdout).ok).toBe(false);
+  });
 });

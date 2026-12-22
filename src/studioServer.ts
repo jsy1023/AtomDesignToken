@@ -7,7 +7,9 @@ import { compileTokensToCss } from './tokenCompiler';
 import { isUnifiedTokensDocument } from '../lib/tokens';
 import { StudioRegistry } from '../lib/data/studioData';
 import {
+  findMalformedSsotFiles,
   loadProjectRegistry,
+  malformedSsotMessage,
   REGISTRY_SAVE_DESTINATIONS,
   saveProjectRegistry,
   submitComponentSpec,
@@ -141,6 +143,17 @@ export function startLocalTokenStudio(
     }
 
     if (url.pathname === '/api/studio/plan/validate' && req.method === 'POST') {
+      // Validating against the baseline registry would bless plans that
+      // reference defaults while the project's real tokens are unreadable.
+      const malformedSsotFiles = findMalformedSsotFiles(cwd);
+      if (malformedSsotFiles.length > 0) {
+        sendJson(res, 409, {
+          success: false,
+          error: malformedSsotMessage(malformedSsotFiles),
+          malformedSsotFiles,
+        });
+        return;
+      }
       try {
         const raw = await readRequestBody(req);
         const body = JSON.parse(raw || '{}') as { request?: unknown; requestText?: unknown };
@@ -276,6 +289,11 @@ export function startLocalTokenStudio(
         const ids = (Array.isArray(body.ids) ? body.ids : []) as string[];
         const unknown = ids.filter((x) => typeof x !== 'string' || !COMPONENT_MAP[x]);
         if (ids.length === 0 || unknown.length > 0) { sendJson(res, 400, { success: false, error: `Invalid ids: ${unknown.length ? unknown.join(', ') : '(empty)'} — ids must be a non-empty array of registered component ids.` }); return; }
+        // Refuse before the first component file lands: saveProjectRegistry
+        // already refuses a malformed SSOT, but only after the install loop
+        // had written files — a partial install behind a failure response.
+        const malformedSsotFiles = findMalformedSsotFiles(cwd);
+        if (malformedSsotFiles.length > 0) { sendJson(res, 400, { success: false, error: `${malformedSsotMessage(malformedSsotFiles)} Nothing was written; no components were installed.`, malformedSsotFiles }); return; }
         const preview = previewSelection(ids);
         const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
         const uiDir = path.join(cwd, 'components', 'ui');
