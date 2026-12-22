@@ -207,7 +207,7 @@ export function ComponentPreviewStage({
                   {!isSidebarCollapsed && (
                     <div className="truncate">
                       <div className="font-bold text-xs text-(--text-primary)">Atom Console</div>
-                      <div className="text-[10px] text-(--text-muted) font-mono">Workspace Pro</div>
+                      <div className="text-xs text-(--text-muted) font-mono">Workspace Pro</div>
                     </div>
                   )}
                 </div>
@@ -219,7 +219,7 @@ export function ComponentPreviewStage({
                   <SidebarGroupLabel>{locale === 'en' ? 'Core Menu' : locale === 'ja' ? 'メインメニュー (Core)' : '메인 메뉴 (Core)'}</SidebarGroupLabel>
                   <SidebarMenu>
                     <SidebarMenuItem>
-                      <SidebarMenuButton active={activeNavId === 'dash'} collapsed={isSidebarCollapsed} onClick={() => setActiveNavId('dash')} icon={<LayoutDashboard className="w-4 h-4" />} badge={<span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white border border-white/30">Live</span>}>
+                      <SidebarMenuButton active={activeNavId === 'dash'} collapsed={isSidebarCollapsed} onClick={() => setActiveNavId('dash')} icon={<LayoutDashboard className="w-4 h-4" />} badge={<span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-white/20 text-white border border-white/30">Live</span>}>
                         {locale === 'en' ? 'Dashboard' : locale === 'ja' ? 'ダッシュボード' : '대시보드'}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -257,13 +257,13 @@ export function ComponentPreviewStage({
                 {!isSidebarCollapsed ? (
                   <div className="flex items-center justify-between text-xs text-(--text-secondary)">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-(--atom-color-success)/20 text-(--atom-color-success) font-bold flex items-center justify-center text-[10px]">JS</div>
+                      <div className="w-6 h-6 rounded-full bg-(--atom-color-success)/20 text-(--atom-color-success) font-bold flex items-center justify-center text-xs">JS</div>
                       <span className="truncate font-medium">{locale === 'en' ? 'Admin' : locale === 'ja' ? '管理者 (Admin)' : '관리자 (Admin)'}</span>
                     </div>
-                    <span className="font-mono text-[10px] text-(--text-muted)">v0.15</span>
+                    <span className="font-mono text-xs text-(--text-muted)">v0.15</span>
                   </div>
                 ) : (
-                  <div className="w-6 h-6 rounded-full bg-(--atom-color-success)/20 text-(--atom-color-success) font-bold flex items-center justify-center text-[10px] mx-auto">JS</div>
+                  <div className="w-6 h-6 rounded-full bg-(--atom-color-success)/20 text-(--atom-color-success) font-bold flex items-center justify-center text-xs mx-auto">JS</div>
                 )}
               </SidebarFooter>
             </Sidebar>

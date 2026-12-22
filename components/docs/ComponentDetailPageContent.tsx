@@ -222,7 +222,7 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                 studioPalette={studioPalette}
               />
             ) : (
-              <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in">
+              <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 atom-u-animate-in atom-u-fade-in">
                 {componentTokens.map((tm, idx) => {
                   const locToken = getLocalizedToken(tm, locale);
                   return (
@@ -399,10 +399,10 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted)">#{idx + 1}</span>
+                        <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted)">#{idx + 1}</span>
                         <span className="font-bold text-xs text-(--text-primary)">{formatLocaleText(tp.name, locale)}</span>
                       </div>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary)">type=&quot;{tp.id}&quot;</span>
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary)">type=&quot;{tp.id}&quot;</span>
                     </div>
 
                     <div className="py-3 px-2 rounded bg-(--bg-secondary)/40 border border-(--border-subtle)/60 flex items-center justify-center">
@@ -413,16 +413,16 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                       )}
                     </div>
 
-                    {locale === 'ko' && <p className="text-[11px] text-(--text-secondary) leading-snug">{tp.description}</p>}
+                    {locale === 'ko' && <p className="text-xs text-(--text-secondary) leading-snug">{tp.description}</p>}
                     {locale === 'ko' && tp.whenToUse && (
-                      <div className="text-[10px] text-(--text-muted) bg-(--bg-secondary)/50 p-2 rounded leading-relaxed border border-(--border-subtle)/30">
+                      <div className="text-xs text-(--text-muted) bg-(--bg-secondary)/50 p-2 rounded leading-relaxed border border-(--border-subtle)/30">
                         <strong className="text-(--text-secondary)">💡 추천 상황:</strong> {tp.whenToUse}
                       </div>
                     )}
                   </div>
 
-                  <div className="pt-2 border-t border-(--border-subtle)/40 flex items-center justify-between text-[11px]">
-                    <code className="text-[10px] text-(--text-muted) font-mono">componentType=&quot;{tp.id}&quot;</code>
+                  <div className="pt-2 border-t border-(--border-subtle)/40 flex items-center justify-between text-xs">
+                    <code className="text-xs text-(--text-muted) font-mono">componentType=&quot;{tp.id}&quot;</code>
                     <Link href={`/studio?component=${studioCompId}`} className="text-(--accent-primary) font-semibold hover:underline flex items-center gap-1">
                       <span>{locale === 'en' ? 'Edit' : locale === 'ja' ? '編集' : '편집'}</span>
                       <ArrowRight className="w-3 h-3" />
@@ -459,21 +459,21 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs text-(--text-primary)">{formatLocaleText(v.name, locale)}</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">.{component.id}--{v.id}</span>
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">.{component.id}--{v.id}</span>
                     </div>
                     {component.id === 'button' && (
                       <div className="py-2.5 px-2 rounded bg-(--bg-secondary)/30 border border-(--border-subtle)/50 flex items-center justify-center">
                         <Button variable={v.id} size="sm">{formatLocaleText(v.name, locale)}</Button>
                       </div>
                     )}
-                    {locale === 'ko' && <p className="text-[11px] text-(--text-secondary) leading-snug line-clamp-2">{v.description}</p>}
+                    {locale === 'ko' && <p className="text-xs text-(--text-secondary) leading-snug line-clamp-2">{v.description}</p>}
                   </div>
 
                   <div className="pt-2 border-t border-(--border-subtle)/60 space-y-1">
-                    <div className="text-[10px] font-mono font-bold text-(--text-muted) uppercase">Token Bindings:</div>
+                    <div className="text-xs font-mono font-bold text-(--text-muted) uppercase">Token Bindings:</div>
                     <div className="space-y-0.5">
                       {Object.entries(v.tokenBindings).slice(0, 3).map(([prop, val]) => (
-                        <div key={prop} className="flex items-center justify-between text-[10px] font-mono">
+                        <div key={prop} className="flex items-center justify-between text-xs font-mono">
                           <span className="text-(--text-secondary)">{prop}:</span>
                           <span className="text-(--accent-primary) font-semibold truncate max-w-[130px]">{val}</span>
                         </div>
@@ -481,8 +481,8 @@ export function ComponentDetailPageContent({ component }: ComponentDetailPageCon
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-(--border-subtle)/40 flex items-center justify-between text-[11px]">
-                    <code className="text-[10px] text-(--text-muted) font-mono">variable=&quot;{v.id}&quot;</code>
+                  <div className="pt-2 border-t border-(--border-subtle)/40 flex items-center justify-between text-xs">
+                    <code className="text-xs text-(--text-muted) font-mono">variable=&quot;{v.id}&quot;</code>
                     <Link href={`/studio?component=${studioCompId}`} className="text-(--accent-primary) font-semibold hover:underline flex items-center gap-1">
                       <span>{locale === 'en' ? 'Edit' : locale === 'ja' ? '編集' : '편집'}</span>
                       <ArrowRight className="w-3 h-3" />

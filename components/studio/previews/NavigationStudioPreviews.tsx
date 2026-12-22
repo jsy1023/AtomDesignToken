@@ -172,7 +172,7 @@ export function SidebarStudioPreview({ getPaletteValue, locale, b }: StudioPrevi
             className="px-3 py-2 text-xs font-semibold flex items-center justify-between"
           >
             <span>{locale === 'ko' ? '개요' : 'Overview'}</span>
-            <Badge variant="primary" className="text-[10px] py-0 px-1.5">
+            <Badge variant="primary" className="text-xs py-0 px-1.5">
               Live
             </Badge>
           </SidebarMenuButton>
@@ -319,7 +319,7 @@ export function TreeStudioPreview({
           borderRadius: radius,
           padding,
         }}
-        className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'}-2xs ${
+        className={`${activeTypeId.includes('bordered') ? 'border-2' : 'border'} ${
           activeTypeId.includes('compact') ? 'text-xs' : ''
         }`}
       >

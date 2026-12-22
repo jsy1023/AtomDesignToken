@@ -93,11 +93,11 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-(--atom-overlay-backdrop) flex items-center justify-center p-4 overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex flex-col gap-5 my-8 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-3xl rounded-(--radius) bg-(--bg-primary) border border-(--border-subtle) p-6 flex flex-col gap-5 my-8 atom-u-animate-in atom-u-fade-in atom-u-zoom-in-95 max-h-[90vh] overflow-y-auto"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-(--border-subtle) pb-3.5">
@@ -133,7 +133,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                 {locale === 'ko' ? '기준 베이스 색상 (Base Color)' : 'Base Color'}
               </label>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-bold border border-(--accent-primary)/20">
+                <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-bold border border-(--accent-primary)/20">
                   {result.anchorStep} ANCHOR {anchorStepOverride ? '(수동 지정)' : '(명도 자동 판별)'}
                 </span>
               </div>
@@ -158,7 +158,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
 
             {/* Quick Presets */}
             <div className="flex flex-wrap items-center gap-1 pt-0.5">
-              <span className="text-[10px] text-(--text-muted) mr-1">추천:</span>
+              <span className="text-xs text-(--text-muted) mr-1">추천:</span>
               {PRESET_ANCHORS.map((preset) => (
                 <span
                   key={preset.hex}
@@ -169,7 +169,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                     setFamilyName(preset.family);
                     setAnchorStepOverride(null);
                   }}
-                  className="text-[10px] font-mono px-1.5 py-0.5 rounded cursor-pointer transition border border-(--border-subtle) bg-(--bg-primary) hover:border-(--accent-primary) flex items-center gap-1"
+                  className="text-xs font-mono px-1.5 py-0.5 rounded cursor-pointer transition border border-(--border-subtle) bg-(--bg-primary) hover:border-(--accent-primary) flex items-center gap-1"
                 >
                   <span
                     style={{ backgroundColor: preset.hex }}
@@ -182,12 +182,12 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
 
             {/* Anchor Step Selector Bar (50 ~ 900) */}
             <div className="pt-2 border-t border-(--border-subtle)/60 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <span className="text-(--text-secondary) font-semibold flex items-center gap-1">
                   <Sliders className="w-3 h-3 text-(--accent-primary)" />
                   <span>{locale === 'ko' ? '기준 색상 배치 계층 (Anchor Step)' : 'Base Anchor Step'}</span>
                 </span>
-                <span className="text-[10px] font-mono text-(--text-muted)">
+                <span className="text-xs font-mono text-(--text-muted)">
                   명도 {Math.round(result.baseLightness)}% ➔ 추천: <strong className="text-(--accent-primary)">{result.detectedAnchorStep}</strong>
                 </span>
               </div>
@@ -201,9 +201,9 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                       variant={isCurrentAnchor ? 'primary' : 'secondary'}
                       size="sm"
                       onClick={() => setAnchorStepOverride(step)}
-                      className={`text-[10px] font-mono py-1 px-0.5 h-auto relative ${
+                      className={`text-xs font-mono py-1 px-0.5 h-auto relative ${
                         isCurrentAnchor
-                          ? 'bg-(--accent-primary) text-(--bg-primary) font-bold-2xs'
+                          ? 'bg-(--accent-primary) text-(--bg-primary) font-bold'
                           : 'text-(--text-secondary) bg-(--bg-primary) hover:bg-(--bg-secondary) border border-(--border-subtle)'
                       }`}
                       title={`${step} 단계에 기준 색상 고정${isAutoDetected ? ' (명도 기준 자동 추천 계층)' : ''}`}
@@ -222,7 +222,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                     variant="ghost"
                     size="sm"
                     onClick={() => setAnchorStepOverride(null)}
-                    className="text-[10px] text-(--accent-primary) h-auto py-0.5 px-1 hover:underline"
+                    className="text-xs text-(--accent-primary) h-auto py-0.5 px-1 hover:underline"
                   >
                     <RefreshCw className="w-2.5 h-2.5 mr-1" />
                     <span>{locale === 'ko' ? '명도 기반 자동 감지로 리셋' : 'Reset to auto-detect'}</span>
@@ -244,18 +244,18 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                 placeholder="예: indigo, teal, brand"
                 className="font-mono text-xs"
               />
-              <p className="text-[10px] text-(--text-muted)">
+              <p className="text-xs text-(--text-muted)">
                 생성되는 CSS 변수 접두사: <code className="font-mono text-(--accent-primary)">--atom-palette-{result.family}-*</code>
               </p>
             </div>
 
             {/* Smart Perception Information Box */}
-            <div className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) text-[11px] space-y-1 text-(--text-secondary)">
+            <div className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) text-xs space-y-1 text-(--text-secondary)">
               <div className="font-semibold text-(--text-primary) flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-(--accent-primary)" />
                 <span>{locale === 'ko' ? '지능형 명도 분석 결과' : 'Perceptual Lightness Analysis'}</span>
               </div>
-              <p className="text-[10px] text-(--text-muted) leading-relaxed">
+              <p className="text-xs text-(--text-muted) leading-relaxed">
                 {locale === 'ko'
                   ? `기준 색상(#${result.baseHex.replace('#', '')})의 명도가 ${Math.round(result.baseLightness)}%로 판별되어 ${result.anchorStep} 계층에 배치되었습니다. 50부터 900까지 명도가 역전 없이 완벽하게 단조 감소합니다.`
                   : `Base color has ${Math.round(result.baseLightness)}% lightness, optimally anchored at step ${result.anchorStep}.`}
@@ -271,7 +271,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
               <Sliders className="w-3.5 h-3.5 text-(--accent-primary)" />
               <span>{locale === 'ko' ? '자동 생성된 10단계 계층 팔레트' : 'Generated 10-Step Hierarchy'}</span>
             </span>
-            <span className="font-mono text-[11px] text-(--text-muted)">
+            <span className="font-mono text-xs text-(--text-muted)">
               {result.steps.length} {locale === 'ko' ? '단계 완료' : 'steps'}
             </span>
           </div>
@@ -296,12 +296,12 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                   >
                     <span
                       style={{ color: st.bestTextColor }}
-                      className="font-mono text-[11px] font-bold"
+                      className="font-mono text-xs font-bold"
                     >
                       {st.step}
                     </span>
                     {st.isBaseAnchor && (
-                      <span className="absolute bottom-1 text-[8px] uppercase tracking-tighter px-1 py-0.2 rounded bg-black/75 text-white font-mono font-bold-2xs">
+                      <span className="absolute bottom-1 text-xs uppercase tracking-tighter px-1 py-px rounded bg-black/75 text-white font-mono font-bold">
                         BASE
                       </span>
                     )}
@@ -309,7 +309,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
 
                   {/* Hex & Copy */}
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-(--text-primary) font-semibold truncate">
+                    <span className="font-mono text-xs text-(--text-primary) font-semibold truncate">
                       {st.value}
                     </span>
                     {isCopied ? (
@@ -320,7 +320,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                   </div>
 
                   {/* Contrast ratio */}
-                  <div className="text-[9px] font-mono text-(--text-muted) flex items-center justify-between pt-0.5 border-t border-(--border-subtle)/50">
+                  <div className="text-xs font-mono text-(--text-muted) flex items-center justify-between pt-0.5 border-t border-(--border-subtle)/50">
                     <span>명도비</span>
                     <span className="font-semibold">{st.contrastRatioWithWhite}:1</span>
                   </div>
@@ -332,10 +332,10 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
 
         {/* Scale Details Summary Table */}
         <div className="p-3 rounded-(--radius-sm) bg-(--bg-secondary)/30 border border-(--border-subtle) text-xs space-y-1.5">
-          <span className="font-bold text-[11px] text-(--text-secondary) uppercase tracking-wider block">
+          <span className="font-bold text-xs text-(--text-secondary) uppercase tracking-wider block">
             {locale === 'ko' ? '등록될 CSS 토큰 식별자 미리보기' : 'Generated CSS Variable Aliases'}
           </span>
-          <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+          <div className="flex flex-wrap gap-1.5 font-mono text-xs">
             {result.steps.map((st) => (
               <span
                 key={st.id}
@@ -346,7 +346,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                 }`}
               >
                 var({st.id}) <span className="opacity-75">[{st.value}]</span>
-                {st.isBaseAnchor && <span className="ml-1 text-[9px] uppercase font-bold text-(--accent-primary)">★BASE</span>}
+                {st.isBaseAnchor && <span className="ml-1 text-xs uppercase font-bold text-(--accent-primary)">★BASE</span>}
               </span>
             ))}
           </div>

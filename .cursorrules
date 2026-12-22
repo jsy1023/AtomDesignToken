@@ -52,7 +52,7 @@
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `7463730619787fd5be9ec24cbc886d11dd47e010976dd4806f6d63d5db3f3dc6` · schema v1 · studio port 4000
+- Manifest contentHash: `304aea65179eaf4828f37456cfe80db13a6c4a9be6ae7f62b61a17ad4be4c326` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
@@ -82,9 +82,9 @@
 | `badge` | Badge (배지) | yes | href, target, rel, download, disabled, removable, removeLabel, locale, aria-label, aria-current | active, success, warning, destructive, sharp-neutral, primary, neutral | solid | default, hover, active, focus, disabled, loading | — |
 | `bottom-nav` | BottomNav (모바일 하단 내비게이션) | yes | items, active, aria-label, locale | pills, segmented, default, tabs | default-type, outlined-type | — | — |
 | `breadcrumb` | Breadcrumb (경로 탐색) | yes | items, aria-label, locale, separator | default | default-type, outlined-type | — | — |
-| `button` | Button (버튼) | yes | buttonType, form, name, value, disabled, loading, isIconOnly, aria-label, aria-expanded, aria-controls, aria-haspopup, aria-pressed, aria-current, href, target, rel, download | primary, secondary, destructive, warning, success, info | solid, outline, ghost, soft, link, floating-action | default, hover, active, focus, disabled, loading | — |
+| `button` | Button (버튼) | yes | buttonType, form, name, value, disabled, loading, isIconOnly, aria-label, aria-expanded, aria-controls, aria-haspopup, aria-pressed, aria-current, href, target, rel, download, locale | primary, secondary, destructive, warning, success, info | solid, outline, ghost, soft, link, floating-action | default, hover, active, focus, disabled, loading | — |
 | `calendar` | Calendar (달력) | yes | selected, min, max, disabledDates, name, form, required, clearable, error, helperText, aria-label, locale | default | default-type, outlined-type | — | — |
-| `card` | Card (카드) | yes | interactive, href, target, rel, download, disabled, aria-label, aria-current | elevated, surface-muted, accent-brand | outlined, elevated, flat, accent-border | — | default |
+| `card` | Card (카드) | yes | interactive, href, target, rel, download, disabled, aria-label, aria-current, locale | elevated, surface-muted, accent-brand | outlined, elevated, flat, accent-border | — | default |
 | `chart` | Chart (차트) | yes | data, chartType, height, loading, loadingText, emptyText, aria-label, locale, showGrid, showPoints, showLabels, showTooltip, disabled, strokeColor, fillColor, gridColor | primary, area-volume, success, danger, bar-metric, secondary, warning | default-type, outlined-type | — | — |
 | `checkbox` | Checkbox (체크박스) | yes | defaultChecked, label, aria-label, description, name, form, required, disabled, readOnly, autoFocus, indeterminate, helperText, error | default, rounded | default-type, outlined-type | — | — |
 | `combobox` | Combobox (콤보박스) | yes | defaultValue, label, aria-label, name, form, placeholder, loading, loadingText, emptyText, required, disabled, readOnly, autoFocus, autoComplete, clearable, options, helperText, error, locale | default | default-type, outlined-type | — | — |
@@ -101,7 +101,7 @@
 | `media` | Media (미디어 프레임) | yes | src, alt, caption, aspect, bordered | default | default-type, outlined-type | — | default |
 | `modal` | Modal (모달 다이얼로그) | yes | title, trigger, aria-label, closeOnBackdrop, closeOnEscape, showCloseButton, locale | standard | default-type | — | default |
 | `nav` | Nav & NavItem (유니버설 탐색) | yes | orientation, fluid, aria-label, locale | pills, segmented, default, tabs | default-type, outlined-type | — | default |
-| `navbar` | Navbar (글로벌 네비게이션) | yes | sticky, bordered, aria-label | default, floating | default-type, outlined-type | — | default |
+| `navbar` | Navbar (글로벌 네비게이션) | yes | sticky, bordered, aria-label, locale | default, floating | default-type, outlined-type | — | default |
 | `offcanvas` | Offcanvas (오프캔버스 / 서랍) | yes | title, trigger, aria-label, description, placement, showCloseButton, closeOnBackdrop, closeOnEscape, locale | right-drawer, left-nav, bottom-sheet, settings-panel | default-type, outlined-type | — | default |
 | `pagination` | Pagination (페이지네이션) | yes | totalPages, currentPage, pageHrefTemplate, aria-label, locale | default, rounded | default-type, outlined-type | — | — |
 | `progress` | Progress (진행 상태 바) | yes | value, max, indeterminate, showValue, aria-label | default, success, warning, primary | default-type, outlined-type | — | — |
@@ -119,7 +119,7 @@
 | `stepper` | Stepper (단계 표시) | yes | items, current, aria-label, locale | default | default-type, outlined-type | — | — |
 | `switch` | Switch (토글 스위치) | yes | defaultChecked, label, aria-label, name, form, required, disabled, readOnly, autoFocus, helperText, error | brand, emerald | default-type, outlined-type | — | — |
 | `table` | Table (데이터 테이블) | yes | columns, rows, caption, regionLabel, emptyText, loading, loadingText, locale, striped, hoverable | standard | default-type | — | — |
-| `tabs` | Tabs (탭 네비게이션) | yes | defaultValue, aria-label | underlined, pills | default-type | — | default |
+| `tabs` | Tabs (탭 네비게이션) | yes | defaultValue, aria-label, locale | underlined, pills | default-type | — | default |
 | `text` | Text (본문 텍스트) | yes | as, measure, align, tone | default | default-type, outlined-type | — | — |
 | `textarea` | Textarea (다중행 입력) | yes | defaultValue, label, aria-label, placeholder, name, form, autoComplete, required, disabled, readOnly, autoFocus, clearable, rows, autoResize, maxRows, minLength, maxLength, inputMode, enterKeyHint, spellCheck, autoCapitalize, autoCorrect, helperText, error, locale | standard | default-type, outlined-type | — | — |
 | `theme-switcher` | ThemeSwitcher (theme-switcher) | yes | defaultThemeId, label, showModeBadge, persistKey, locale | default, dropdown, pills, compact, floating | standard | default, hover, active, focus, disabled | — |

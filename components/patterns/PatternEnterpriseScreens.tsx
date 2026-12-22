@@ -489,7 +489,7 @@ export function ComplexFormSettingsScreen() {
       </div>
 
       <div
-        className={`absolute bottom-0 left-0 right-0 p-3 bg-(--bg-secondary)/95 rounded-xl border border-(--border-strong) flex items-center justify-between transition-all duration-300 backdrop-blur-md ${
+        className={`absolute bottom-0 left-0 right-0 p-3 bg-(--bg-secondary)/95 rounded-xl border border-(--border-strong) flex items-center justify-between transition-all duration-300 ${
           isFormDirty ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-12 opacity-0 pointer-events-none'
         }`}
       >

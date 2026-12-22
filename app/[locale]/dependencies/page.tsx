@@ -57,10 +57,10 @@ export default function DependenciesPage() {
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col justify-between transition-colors">
       <Header brandColor={brandColor} />
 
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-6 sm:gap-8">
+      <main id="main-content" tabIndex={-1} className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-6 sm:gap-8">
         {/* Hero Section */}
         <section className="space-y-2.5 border-b border-(--border-subtle) pb-4 sm:pb-5">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-(--text-muted)">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-(--text-muted)">
             <span className="text-(--atom-color-success) font-semibold flex items-center gap-1">
               <Cpu className="w-3 h-3" />
               Zero Runtime Dependency
@@ -102,9 +102,9 @@ export default function DependenciesPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs font-mono">
             <Card className="p-4 bg-(--bg-secondary) border border-(--border-subtle) space-y-1.5">
-              <div className="text-[11px] text-(--accent-primary) uppercase font-bold">Step 1 · SSOT</div>
+              <div className="text-xs text-(--accent-primary) uppercase font-bold">Step 1 · SSOT</div>
               <div className="font-bold text-sm text-(--text-primary)">Figma &amp; DTCG .md</div>
-              <p className="text-[11px] text-(--text-secondary) font-sans">
+              <p className="text-xs text-(--text-secondary) font-sans">
                 {locale === 'en'
                   ? 'Declare design decisions in standard W3C format in Markdown or tokens.json.'
                   : locale === 'ja'
@@ -114,9 +114,9 @@ export default function DependenciesPage() {
             </Card>
 
             <Card className="p-4 bg-(--bg-secondary) border border-(--border-subtle) space-y-1.5">
-              <div className="text-[11px] text-(--accent-primary) uppercase font-bold">Step 2 · Build</div>
+              <div className="text-xs text-(--accent-primary) uppercase font-bold">Step 2 · Build</div>
               <div className="font-bold text-sm text-(--text-primary)">Atom Compiler</div>
-              <p className="text-[11px] text-(--text-secondary) font-sans">
+              <p className="text-xs text-(--text-secondary) font-sans">
                 {locale === 'en'
                   ? 'Map variables and generate types with Style Dictionary & Tailwind v4 engine.'
                   : locale === 'ja'
@@ -126,9 +126,9 @@ export default function DependenciesPage() {
             </Card>
 
             <Card className="p-4 bg-(--bg-secondary) border border-(--border-subtle) space-y-1.5">
-              <div className="text-[11px] text-(--atom-color-success) uppercase font-bold">Step 3 · Artifact</div>
+              <div className="text-xs text-(--atom-color-success) uppercase font-bold">Step 3 · Artifact</div>
               <div className="font-bold text-sm text-(--text-primary)">Pure CSS Tokens</div>
-              <p className="text-[11px] text-(--text-secondary) font-sans">
+              <p className="text-xs text-(--text-secondary) font-sans">
                 {locale === 'en'
                   ? 'Output as browser-native var(--atom-*) and static CSS files.'
                   : locale === 'ja'
@@ -138,9 +138,9 @@ export default function DependenciesPage() {
             </Card>
 
             <Card className="p-4 bg-(--bg-secondary) border border-(--border-subtle) space-y-1.5">
-              <div className="text-[11px] text-(--atom-color-warning) uppercase font-bold">Step 4 · Runtime</div>
+              <div className="text-xs text-(--atom-color-warning) uppercase font-bold">Step 4 · Runtime</div>
               <div className="font-bold text-sm text-(--text-primary)">0 KB Runtime</div>
-              <p className="text-[11px] text-(--text-secondary) font-sans">
+              <p className="text-xs text-(--text-secondary) font-sans">
                 {locale === 'en'
                   ? 'Apply themes instantly with 0ms delay in React, Vue, or Vanilla HTML.'
                   : locale === 'ja'
@@ -193,7 +193,7 @@ export default function DependenciesPage() {
 
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
                 <TableHead className="py-2.5 px-3 font-medium">
                   {locale === 'en' ? 'Tech / Package' : locale === 'ja' ? '技術 / パッケージ名' : '기술 / 패키지명'}
                 </TableHead>
@@ -216,7 +216,7 @@ export default function DependenciesPage() {
                 <TableRow key={item.name} className="hover:bg-(--bg-secondary)/60 transition-colors">
                   <TableCell className="py-3 px-3">
                     <div className="font-semibold text-(--text-primary)">{item.name}</div>
-                    <span className="text-[11px] font-mono text-(--text-muted)">{item.version}</span>
+                    <span className="text-xs font-mono text-(--text-muted)">{item.version}</span>
                   </TableCell>
                   <TableCell className="py-3 px-3">
                     <Badge variant={item.category === 'runtime' ? 'success' : 'neutral'}>
@@ -225,9 +225,9 @@ export default function DependenciesPage() {
                   </TableCell>
                   <TableCell className="py-3 px-3 text-(--text-secondary) max-w-sm">
                     <div className="font-medium text-(--text-primary)">{item.purpose}</div>
-                    <div className="text-[11px] text-(--text-muted) mt-0.5">{item.whyChosen}</div>
+                    <div className="text-xs text-(--text-muted) mt-0.5">{item.whyChosen}</div>
                   </TableCell>
-                  <TableCell className="py-3 px-3 font-mono text-[11px] font-medium text-(--text-primary)">
+                  <TableCell className="py-3 px-3 font-mono text-xs font-medium text-(--text-primary)">
                     {item.bundleImpact}
                   </TableCell>
                   <TableCell className="py-3 px-3 text-right">
@@ -238,7 +238,8 @@ export default function DependenciesPage() {
                       className="inline-flex items-center gap-1 text-(--text-muted) hover:text-(--text-primary) transition-colors"
                     >
                       <span>Docs</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      <span className="sr-only">{t('accessibility.opensInNewTab', '(새 탭에서 열림)')}</span>
                     </a>
                   </TableCell>
                 </TableRow>
@@ -269,7 +270,7 @@ export default function DependenciesPage() {
 
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+              <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
                 <TableHead className="py-2.5 px-3 font-medium">
                   {locale === 'en' ? 'Target Framework' : locale === 'ja' ? '対象フレームワーク' : '대상 프레임워크'}
                 </TableHead>
@@ -293,17 +294,17 @@ export default function DependenciesPage() {
                   <TableCell className="py-3 px-3 font-semibold text-(--text-primary)">
                     {c.framework}
                   </TableCell>
-                  <TableCell className="py-3 px-3 font-mono text-[11px] text-(--text-muted)">
+                  <TableCell className="py-3 px-3 font-mono text-xs text-(--text-muted)">
                     {c.supportedVersions}
                   </TableCell>
-                  <TableCell className="py-3 px-3 text-(--text-secondary) font-mono text-[11px]">
+                  <TableCell className="py-3 px-3 text-(--text-secondary) font-mono text-xs">
                     {c.integrationMethod}
                   </TableCell>
                   <TableCell className="py-3 px-3 font-mono text-(--atom-color-success) font-bold">
                     {c.overhead}
                   </TableCell>
                   <TableCell className="py-3 px-3 text-right">
-                    <Badge variant="success" className="inline-flex items-center gap-1 text-[11px] font-semibold">
+                    <Badge variant="success" className="inline-flex items-center gap-1 text-xs font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{c.status}</span>
                     </Badge>
@@ -334,7 +335,7 @@ export default function DependenciesPage() {
                   : 'AtomSystem과 AI 어시스턴트(Antigravity, Cursor, Windsurf, Copilot)가 참조하는 공식 에이전트 스킬 목록입니다.'}
               </p>
             </div>
-            <Badge variant="neutral" className="font-mono text-[11px] self-start sm:self-auto">
+            <Badge variant="neutral" className="font-mono text-xs self-start sm:self-auto">
               {AGENT_SKILLS.length} Active Skills
             </Badge>
           </div>
@@ -352,7 +353,7 @@ export default function DependenciesPage() {
                         <Sparkles className="w-3.5 h-3.5 text-(--accent-primary) shrink-0" />
                         <span>{skill.name}</span>
                       </div>
-                      <div className="text-[11px] font-mono text-(--accent-primary)">
+                      <div className="text-xs font-mono text-(--accent-primary)">
                         {skill.path}
                       </div>
                     </div>
@@ -364,7 +365,7 @@ export default function DependenciesPage() {
                           ? 'success'
                           : 'neutral'
                       }
-                      className="text-[10px] uppercase font-mono shrink-0"
+                      className="text-xs uppercase font-mono shrink-0"
                     >
                       {skill.category}
                     </Badge>
@@ -376,18 +377,18 @@ export default function DependenciesPage() {
                 </div>
 
                 <div className="pt-2 border-t border-(--border-subtle)/60 flex flex-col gap-2">
-                  <div className="text-[11px] font-medium text-(--text-primary) flex items-center gap-1">
+                  <div className="text-xs font-medium text-(--text-primary) flex items-center gap-1">
                     <Terminal className="w-3 h-3 text-(--text-muted)" />
                     <span>
                       {locale === 'en' ? `Role: ${skill.role}` : locale === 'ja' ? `役割: ${skill.role}` : `역할: ${skill.role}`}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1 items-center">
-                    <span className="text-[10px] text-(--text-muted) mr-1 font-mono">Triggers:</span>
+                    <span className="text-xs text-(--text-muted) mr-1 font-mono">Triggers:</span>
                     {skill.triggers.map((trigger) => (
                       <span
                         key={trigger}
-                        className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--bg-primary) text-(--text-secondary) border border-(--border-subtle)"
+                        className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--bg-primary) text-(--text-secondary) border border-(--border-subtle)"
                       >
                         {trigger}
                       </span>
@@ -424,7 +425,8 @@ export default function DependenciesPage() {
               className="hover:text-(--text-primary) inline-flex items-center gap-1 transition-colors"
             >
               <span>W3C DTCG</span>
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              <span className="sr-only">{t('accessibility.opensInNewTab', '(새 탭에서 열림)')}</span>
             </a>
           </div>
         </div>

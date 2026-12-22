@@ -177,6 +177,7 @@ export const TOKENS_PAGE_COPY = {
     en: 'Explore UX Patterns',
     ja: 'UXパターンを見る',
   },
+  opensInNewTab: { ko: '(새 탭에서 열림)', en: '(opens in new tab)', ja: '(新しいタブで開く)' },
   footerHome: { ko: '홈으로', en: 'Home', ja: 'ホーム' },
   footerPatterns: { ko: 'UX 패턴', en: 'UX Patterns', ja: 'UXパターン' },
   footerComponents: {

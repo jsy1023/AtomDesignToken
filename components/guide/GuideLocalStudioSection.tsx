@@ -93,11 +93,11 @@ export function GuideLocalStudioSection() {
             </div>
             <p className="text-xs text-(--text-secondary) leading-relaxed">
               {locale === 'en' ? (
-                <>Run <code className="px-1.5 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle) font-mono text-[11px]">npx atomsystem studio</code> to open the local GUI (<code className="font-mono text-[11px]">http://localhost:4000</code>).</>
+                <>Run <code className="px-1.5 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle) font-mono text-xs">npx atomsystem studio</code> to open the local GUI (<code className="font-mono text-xs">http://localhost:4000</code>).</>
               ) : locale === 'ja' ? (
-                <>ターミナルで <code className="px-1.5 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle) font-mono text-[11px]">npx atomsystem studio</code> を実行するとローカルWeb GUI（<code className="font-mono text-[11px]">http://localhost:4000</code>）が起動します。</>
+                <>ターミナルで <code className="px-1.5 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle) font-mono text-xs">npx atomsystem studio</code> を実行するとローカルWeb GUI（<code className="font-mono text-xs">http://localhost:4000</code>）が起動します。</>
               ) : (
-                <>터미널에서 <code className="px-1.5 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle) font-mono text-[11px]">npx atomsystem studio</code> 명령어를 입력하면 로컬 웹 GUI(<code className="font-mono text-[11px]">http://localhost:4000</code>)가 즉시 실행됩니다.</>
+                <>터미널에서 <code className="px-1.5 py-0.5 rounded bg-(--bg-secondary) border border-(--border-subtle) font-mono text-xs">npx atomsystem studio</code> 명령어를 입력하면 로컬 웹 GUI(<code className="font-mono text-xs">http://localhost:4000</code>)가 즉시 실행됩니다.</>
               )}
             </p>
           </div>
@@ -127,11 +127,11 @@ export function GuideLocalStudioSection() {
             </div>
             <p className="text-xs text-(--text-secondary) leading-relaxed">
               {locale === 'en' ? (
-                <>Saving updates <code className="font-mono text-[11px]">tokens/tokens.json</code> and recompiles <code className="font-mono text-[11px]">css/atom-ui.css</code> automatically.</>
+                <>Saving updates <code className="font-mono text-xs">tokens/tokens.json</code> and recompiles <code className="font-mono text-xs">css/atom-ui.css</code> automatically.</>
               ) : locale === 'ja' ? (
-                <>保存すると <code className="font-mono text-[11px]">tokens/tokens.json</code> が更新され、同時に <code className="font-mono text-[11px]">css/atom-ui.css</code> が自動再コンパイルされます。</>
+                <>保存すると <code className="font-mono text-xs">tokens/tokens.json</code> が更新され、同時に <code className="font-mono text-xs">css/atom-ui.css</code> が自動再コンパイルされます。</>
               ) : (
-                <>[저장] 버튼을 누르면 <code className="font-mono text-[11px]">tokens/tokens.json</code>에 저장되는 동시에 <code className="font-mono text-[11px]">css/atom-ui.css</code>가 제로 런타임 순수 CSS 변수로 자동 재컴파일됩니다.</>
+                <>[저장] 버튼을 누르면 <code className="font-mono text-xs">tokens/tokens.json</code>에 저장되는 동시에 <code className="font-mono text-xs">css/atom-ui.css</code>가 제로 런타임 순수 CSS 변수로 자동 재컴파일됩니다.</>
               )}
             </p>
           </div>
@@ -153,7 +153,7 @@ export function GuideLocalStudioSection() {
                   : 'Figma 플러그인 연동 가이드 (AtomSystem Manager)'}
               </h3>
             </div>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20 w-fit">
+            <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20 w-fit">
               {locale === 'en' ? 'Auto-sync on localhost:3000 / 4000' : locale === 'ja' ? 'localhost:3000 / 4000 自動連携' : 'localhost:3000 / 4000 자동 연동'}
             </span>
           </div>
@@ -171,7 +171,7 @@ export function GuideLocalStudioSection() {
               <div className="text-xs font-bold text-(--text-primary)">
                 {locale === 'en' ? '1. Run Local Studio & Edit' : locale === 'ja' ? '1. ローカルStudio起動＆編集' : '1. 로컬 스튜디오 실행 & 편집'}
               </div>
-              <p className="text-[11px] text-(--text-secondary) leading-relaxed">
+              <p className="text-xs text-(--text-secondary) leading-relaxed">
                 {locale === 'en'
                   ? 'Run npx atomsystem studio and customize brand colors, tokens, and components.'
                   : locale === 'ja'
@@ -183,7 +183,7 @@ export function GuideLocalStudioSection() {
               <div className="text-xs font-bold text-(--text-primary)">
                 {locale === 'en' ? '2. Open Figma Plugin (Pull)' : locale === 'ja' ? '2. Figmaプラグイン実行 (Pull)' : '2. Figma 플러그인 실행 (Pull)'}
               </div>
-              <p className="text-[11px] text-(--text-secondary) leading-relaxed">
+              <p className="text-xs text-(--text-secondary) leading-relaxed">
                 {locale === 'en'
                   ? 'Launch the plugin in Figma to connect to port 3000/4000 and pull the latest registry.'
                   : locale === 'ja'
@@ -195,7 +195,7 @@ export function GuideLocalStudioSection() {
               <div className="text-xs font-bold text-(--text-primary)">
                 {locale === 'en' ? '3. Live Update & Push' : locale === 'ja' ? '3. リアルタイム反映＆保存 (Push)' : '3. 실시간 반영 & 프로젝트 저장 (Push)'}
               </div>
-              <p className="text-[11px] text-(--text-secondary) leading-relaxed">
+              <p className="text-xs text-(--text-secondary) leading-relaxed">
                 {locale === 'en'
                   ? 'Edit bindings in Figma and click Push to save changes back to local tokens.json.'
                   : locale === 'ja'

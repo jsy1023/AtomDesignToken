@@ -99,7 +99,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
           <span className="font-bold text-sm sm:text-base text-(--text-primary)">
             {formatLocaleText(typeSpec.name, locale)}
           </span>
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
+          <span className="text-xs font-mono px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
             type="{typeSpec.id}"
           </span>
         </div>
@@ -164,8 +164,8 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
           className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-(--accent-primary)/10 text-(--accent-primary) font-semibold border border-(--accent-primary)/20 shrink-0"
           title={typeSpec.whenToUse}
         >
-          <span className="font-mono text-[10px] uppercase font-bold tracking-wider">TYPE</span>
-          <span className="text-[11px] font-bold">{formatLocaleText(typeSpec.name, locale)}</span>
+          <span className="font-mono text-xs uppercase font-bold tracking-wider">TYPE</span>
+          <span className="text-xs font-bold">{formatLocaleText(typeSpec.name, locale)}</span>
         </div>
 
         <span
@@ -199,21 +199,21 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[9px] px-1.5 py-0.2 rounded bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20 font-bold uppercase">
+              <span className="font-mono text-xs px-1.5 py-px rounded bg-(--accent-primary)/10 text-(--accent-primary) border border-(--accent-primary)/20 font-bold uppercase">
                 VARIABLE
               </span>
               <span className="text-xs font-bold text-(--text-primary)">
                 {locale === 'ko' ? '디자인 세부 옵션 (Variable)' : 'Detail Variables'}
               </span>
             </div>
-            <span className="text-[10px] text-(--text-muted) font-mono">system · size · slots</span>
+            <span className="text-xs text-(--text-muted) font-mono">system · size · slots</span>
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-              <label className="text-[11px] font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
+              <label className="text-xs font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
                 <span>{locale === 'ko' ? '시스템 색상 (system)' : 'System Color'}</span>
-                <span className="font-mono text-[10px] text-(--text-muted) sm:hidden">
+                <span className="font-mono text-xs text-(--text-muted) sm:hidden">
                   ({cardVarId})
                 </span>
               </label>
@@ -237,9 +237,9 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-              <label className="text-[11px] font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
+              <label className="text-xs font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
                 <span>{locale === 'ko' ? '버튼 규격 (size)' : 'Button Size'}</span>
-                <span className="font-mono text-[10px] text-(--text-muted) sm:hidden">
+                <span className="font-mono text-xs text-(--text-muted) sm:hidden">
                   ({cardSize})
                 </span>
               </label>
@@ -260,9 +260,9 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-              <label className="text-[11px] font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
+              <label className="text-xs font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
                 <span>{locale === 'ko' ? '아이콘 슬롯 (slots)' : 'Icon Slot'}</span>
-                <span className="font-mono text-[10px] text-(--text-muted) sm:hidden">
+                <span className="font-mono text-xs text-(--text-muted) sm:hidden">
                   ({cardIconSlot})
                 </span>
               </label>
@@ -293,20 +293,20 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
         <div className="flex flex-col gap-2.5 pt-3 border-t border-(--border-subtle)">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[9px] px-1.5 py-0.2 rounded bg-(--atom-color-success)/10 text-(--atom-color-success) border border-(--atom-color-success)/20 font-bold uppercase">
+              <span className="font-mono text-xs px-1.5 py-px rounded bg-(--atom-color-success)/10 text-(--atom-color-success) border border-(--atom-color-success)/20 font-bold uppercase">
                 STATUS
               </span>
               <span className="text-xs font-bold text-(--text-primary)">
                 {locale === 'ko' ? '상태 시뮬레이션 (Status)' : 'Interactive Status'}
               </span>
             </div>
-            <span className="text-[10px] text-(--text-muted) font-mono">{activeStatus}</span>
+            <span className="text-xs text-(--text-muted) font-mono">{activeStatus}</span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-            <label className="text-[11px] font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
+            <label className="text-xs font-semibold text-(--text-secondary) shrink-0 sm:w-36 flex items-center justify-between sm:justify-start gap-1">
               <span>{locale === 'ko' ? '인터랙션 상태' : 'Interaction Status'}</span>
-              <span className="font-mono text-[10px] text-(--text-muted) sm:hidden">
+              <span className="font-mono text-xs text-(--text-muted) sm:hidden">
                 ({activeStatus})
               </span>
             </label>
@@ -329,7 +329,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
             </NativeSelect>
           </div>
 
-          <div className="text-[11px] text-(--text-muted) px-1 flex items-center gap-1.5 pt-0.5">
+          <div className="text-xs text-(--text-muted) px-1 flex items-center gap-1.5 pt-0.5">
             <span>
               ⚡{' '}
               <strong>
@@ -358,7 +358,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
             <span className="font-semibold text-(--text-primary)">
               {locale === 'ko' ? '실제 코드 연결:' : 'Actual Code Binding:'}
             </span>
-            <div className="inline-flex items-center rounded-(--radius-sm) bg-(--bg-secondary) p-0.5 border border-(--border-subtle) text-[10px] font-mono">
+            <div className="inline-flex items-center rounded-(--radius-sm) bg-(--bg-secondary) p-0.5 border border-(--border-subtle) text-xs font-mono">
               {(['react', 'html', 'vue'] as const).map((lang) => (
                 <Button
                   key={lang}
@@ -368,7 +368,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
                     e.stopPropagation();
                     setCodeSnippetLang(lang);
                   }}
-                  className={`px-2 py-0.5 h-auto text-[10px] font-bold ${
+                  className={`px-2 py-0.5 h-auto text-xs font-bold ${
                     codeSnippetLang === lang
                       ? 'bg-(--accent-primary) text-(--bg-primary)'
                       : 'text-(--text-secondary) hover:text-(--text-primary)'
@@ -387,7 +387,7 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
               e.stopPropagation();
               handleCopyCode(generatedCode, typeSpec.id);
             }}
-            className="text-[11px] py-1 px-2.5 h-auto flex items-center gap-1 font-semibold shrink-0"
+            className="text-xs py-1 px-2.5 h-auto flex items-center gap-1 font-semibold shrink-0"
             title={locale === 'ko' ? '코드 복사' : 'Copy Code'}
           >
             {copiedVarCode === typeSpec.id ? (

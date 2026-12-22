@@ -57,7 +57,7 @@ function CopyTextButton({
       variant="ghost"
       size="sm"
       onClick={() => onCopy(text)}
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] h-auto ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-xs h-auto ${className}`}
       title={title}
       aria-label={`${title}: ${text}`}
     >
@@ -104,7 +104,7 @@ export function TokensTablePanels({
     return (
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
             <TableHead className="py-2.5 px-3 font-medium w-12">{copy('colPreview')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colTokenName')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colCssVarCopy')}</TableHead>
@@ -136,7 +136,7 @@ export function TokensTablePanels({
               <TableCell className="py-2.5 px-3 font-semibold text-(--text-primary)">
                 {token.name}
                 {token.reference && (
-                  <span className="block font-mono text-[11px] font-normal text-(--text-muted)">
+                  <span className="block font-mono text-xs font-normal text-(--text-muted)">
                     {token.reference}
                   </span>
                 )}
@@ -156,12 +156,12 @@ export function TokensTablePanels({
                 {token.description}
               </TableCell>
               <TableCell className="py-2.5 px-3">
-                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle) whitespace-nowrap">
+                <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle) whitespace-nowrap">
                   {token.tier === 'palette' ? copy('tierPalette') : copy('tierSemantic')}
                 </span>
               </TableCell>
               <TableCell className="py-2.5 px-3 text-right">
-                <span className="text-[11px] uppercase font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
+                <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
                   {token.family ?? token.category}
                 </span>
               </TableCell>
@@ -177,7 +177,7 @@ export function TokensTablePanels({
     return (
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
             <TableHead className="py-2.5 px-3 font-medium">{copy('colTokenName')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colSpecSizeWeight')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colCssVar')}</TableHead>
@@ -188,7 +188,7 @@ export function TokensTablePanels({
           {filteredTypography.map((token) => (
             <TableRow key={token.variable} className="hover:bg-(--bg-secondary)/60 transition-colors group">
               <TableCell className="py-3 px-3 font-semibold text-(--text-primary)">{token.name}</TableCell>
-              <TableCell className="py-3 px-3 font-mono text-[11px] text-(--text-muted)">
+              <TableCell className="py-3 px-3 font-mono text-xs text-(--text-muted)">
                 {token.fontSize} · {token.weight} · LH {token.lineHeight}
               </TableCell>
               <TableCell className="py-3 px-3">
@@ -216,7 +216,7 @@ export function TokensTablePanels({
     return (
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
             <TableHead className="py-2.5 px-3 font-medium w-16">{copy('colPreview')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colTokenName')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colValue')}</TableHead>
@@ -229,14 +229,14 @@ export function TokensTablePanels({
             <TableRow key={token.variable} className="hover:bg-(--bg-secondary)/60 transition-colors group">
               <TableCell className="py-2.5 px-3">
                 <div
-                  className="w-9 h-6 bg-(--accent-primary)/15 border border-(--accent-primary)/30 flex items-center justify-center text-[11px] font-mono text-(--accent-primary)"
+                  className="w-9 h-6 bg-(--accent-primary)/15 border border-(--accent-primary)/30 flex items-center justify-center text-xs font-mono text-(--accent-primary)"
                   style={{ borderRadius: token.value }}
                 >
                   {token.value}
                 </div>
               </TableCell>
               <TableCell className="py-2.5 px-3 font-semibold text-(--text-primary)">{token.name}</TableCell>
-              <TableCell className="py-2.5 px-3 font-mono text-[11px] font-bold text-(--accent-primary)">
+              <TableCell className="py-2.5 px-3 font-mono text-xs font-bold text-(--accent-primary)">
                 {token.value}
               </TableCell>
               <TableCell className="py-2.5 px-3">
@@ -257,7 +257,7 @@ export function TokensTablePanels({
     return (
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
             <TableHead className="py-2.5 px-3 font-medium w-48">{copy('colWidthPreview')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colTokenName')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colValue')}</TableHead>
@@ -276,7 +276,7 @@ export function TokensTablePanels({
                 </div>
               </TableCell>
               <TableCell className="py-2.5 px-3 font-semibold text-(--text-primary)">{token.name}</TableCell>
-              <TableCell className="py-2.5 px-3 font-mono text-[11px] font-bold text-(--atom-color-success)">
+              <TableCell className="py-2.5 px-3 font-mono text-xs font-bold text-(--atom-color-success)">
                 {token.value} ({token.px}px)
               </TableCell>
               <TableCell className="py-2.5 px-3">
@@ -294,7 +294,7 @@ export function TokensTablePanels({
     return (
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+          <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
             <TableHead className="py-2.5 px-3 font-medium w-20">{copy('colPreview')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colTokenName')}</TableHead>
             <TableHead className="py-2.5 px-3 font-medium">{copy('colCssVar')}</TableHead>
@@ -307,7 +307,7 @@ export function TokensTablePanels({
             <TableRow key={token.variable} className="hover:bg-(--bg-secondary)/60 transition-colors group">
               <TableCell className="py-2.5 px-3">
                 <div
-                  className="w-14 py-1 px-1.5 bg-(--bg-primary) border border-(--border-subtle) rounded text-[11px] text-center text-(--text-primary)"
+                  className="w-14 py-1 px-1.5 bg-(--bg-primary) border border-(--border-subtle) rounded text-xs text-center text-(--text-primary)"
                   style={{ boxShadow: token.value }}
                 >
                   Shadow
@@ -340,7 +340,7 @@ export function TokensTablePanels({
   return (
     <Table>
       <TableHeader>
-        <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-[11px]">
+        <TableRow className="border-b border-(--border-subtle) text-(--text-muted) font-mono text-xs">
           <TableHead className="py-2.5 px-3 font-medium w-28">{copy('colPreview')}</TableHead>
           <TableHead className="py-2.5 px-3 font-medium">{copy('colTokenName')}</TableHead>
           <TableHead className="py-2.5 px-3 font-medium">{copy('colCssVarCopy')}</TableHead>
@@ -353,7 +353,7 @@ export function TokensTablePanels({
         {filteredLayout.map((token) => (
           <TableRow key={token.variable} className="hover:bg-(--bg-secondary)/60 transition-colors group">
             <TableCell className="py-2.5 px-3">
-              <div className="h-4 rounded bg-(--bg-secondary) border border-(--border-subtle) flex items-center justify-center font-mono text-[11px] text-(--text-muted) px-1 overflow-hidden">
+              <div className="h-4 rounded bg-(--bg-secondary) border border-(--border-subtle) flex items-center justify-center font-mono text-xs text-(--text-muted) px-1 overflow-hidden">
                 {token.value}
               </div>
             </TableCell>
@@ -361,14 +361,14 @@ export function TokensTablePanels({
             <TableCell className="py-2.5 px-3">
               <CopyVarButton variable={token.variable} copiedText={copiedText} title={copyTitle} onCopy={onCopy} />
             </TableCell>
-            <TableCell className="py-2.5 px-3 font-mono text-[11px] text-(--text-muted)">
+            <TableCell className="py-2.5 px-3 font-mono text-xs text-(--text-muted)">
               {token.value}
             </TableCell>
             <TableCell className="py-2.5 px-3 text-(--text-secondary) hidden md:table-cell max-w-sm">
               {token.description}
             </TableCell>
             <TableCell className="py-2.5 px-3 text-right">
-              <span className="text-[11px] uppercase font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
+              <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-(--bg-secondary) text-(--text-muted) border border-(--border-subtle)">
                 {token.type}
               </span>
             </TableCell>

@@ -114,7 +114,7 @@ export function StudioSidebar() {
               aria-label={item.title}
               className={`w-full flex items-center justify-start py-2 px-3 h-auto gap-2.5 text-xs font-semibold rounded-(--radius-sm) ${
                 isActive
-                  ? 'bg-(--text-primary) text-(--bg-primary)-2xs'
+                  ? 'bg-(--text-primary) text-(--bg-primary)'
                   : 'text-(--text-secondary) hover:text-(--text-primary)'
               }`}
             >
@@ -155,7 +155,7 @@ export function StudioSidebar() {
                   }`}
                 >
                   <span className="truncate text-left">{formatLocaleText(comp.name, locale)}</span>
-                  <span className="text-[10px] font-mono opacity-60 ml-2 shrink-0">
+                  <span className="text-xs font-mono opacity-60 ml-2 shrink-0">
                     {(() => {
                       const count = getComponentTypes(comp.id, comp.types).length;
                       return `${count} ${count === 1 ? 'type' : 'types'}`;
@@ -171,7 +171,7 @@ export function StudioSidebar() {
       {/* 3. Palette Categories Sidebar */}
       {activeTab === 'palette' && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="shrink-0 sticky top-[49px] z-10 p-2.5 pb-2 border-b border-(--border-subtle)/30 bg-(--bg-primary)/95 backdrop-blur-xs">
+          <div className="shrink-0 sticky top-[49px] z-10 p-2.5 pb-2 border-b border-(--border-subtle)/30 bg-(--bg-primary)/95">
             <span className="text-xs font-mono font-bold text-(--text-secondary) uppercase tracking-wider block mb-1.5">
               팔레트 카테고리
             </span>
@@ -200,7 +200,7 @@ export function StudioSidebar() {
                 <Sparkles className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{locale === 'ko' ? '상태 시맨틱 토큰' : 'Semantic Status Tokens'}</span>
               </span>
-              <span className="text-[10px] font-mono opacity-60">5</span>
+              <span className="text-xs font-mono opacity-60">5</span>
             </Button>
 
             <Button
@@ -220,7 +220,7 @@ export function StudioSidebar() {
                 <Palette className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{locale === 'ko' ? '컬러 팔레트' : 'Color Palette (50-900)'}</span>
               </span>
-              <span className="text-[10px] font-mono opacity-60">
+              <span className="text-xs font-mono opacity-60">
                 {paletteVariables.filter((p) => p.category === 'color').length}
               </span>
             </Button>
@@ -233,7 +233,7 @@ export function StudioSidebar() {
                     variant={colorFamilyFilter === fam.id ? 'primary' : 'ghost'}
                     size="sm"
                     onClick={() => setColorFamilyFilter(fam.id)}
-                    className="w-full text-left px-2 py-1.5 h-auto text-[11px] font-medium flex items-center !justify-between"
+                    className="w-full text-left px-2 py-1.5 h-auto text-xs font-medium flex items-center !justify-between"
                   >
                     <span className="flex items-center gap-2 truncate">
                       <span
@@ -242,7 +242,7 @@ export function StudioSidebar() {
                       />
                       <span className="truncate">{formatLocaleText(fam.label, locale)}</span>
                     </span>
-                    <span className="text-[10px] font-mono opacity-60">10</span>
+                    <span className="text-xs font-mono opacity-60">10</span>
                   </Button>
                 ))}
               </div>
@@ -262,7 +262,7 @@ export function StudioSidebar() {
                 <Ruler className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{locale === 'ko' ? '사이즈 & 여백' : 'Size & Spacing'}</span>
               </span>
-              <span className="text-[10px] font-mono opacity-60">
+              <span className="text-xs font-mono opacity-60">
                 {
                   paletteVariables.filter((p) => p.category === 'size' || p.category === 'spacing')
                     .length
@@ -284,7 +284,7 @@ export function StudioSidebar() {
                 <Square className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{locale === 'ko' ? '모서리 곡률' : 'Border Radius'}</span>
               </span>
-              <span className="text-[10px] font-mono opacity-60">
+              <span className="text-xs font-mono opacity-60">
                 {paletteVariables.filter((p) => p.category === 'radius').length}
               </span>
             </Button>
@@ -303,7 +303,7 @@ export function StudioSidebar() {
                 <Type className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{locale === 'ko' ? '타이포그래피' : 'Typography'}</span>
               </span>
-              <span className="text-[10px] font-mono opacity-60">
+              <span className="text-xs font-mono opacity-60">
                 {paletteVariables.filter((p) => p.category === 'typography').length}
               </span>
             </Button>
@@ -322,7 +322,7 @@ export function StudioSidebar() {
                 <Layers className="w-3.5 h-3.5 text-(--accent-primary)" />
                 <span>{locale === 'ko' ? '전체 목록' : 'All Tokens'}</span>
               </span>
-              <span className="text-[10px] font-mono opacity-60">{paletteVariables.length}</span>
+              <span className="text-xs font-mono opacity-60">{paletteVariables.length}</span>
             </Button>
           </div>
         </div>

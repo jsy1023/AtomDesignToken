@@ -110,6 +110,7 @@ export const Avatar = React.forwardRef<HTMLDivElement | HTMLAnchorElement, Avata
         {...pickDataAttrs(rest)}
       >
         {inner}
+        {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
       </a>
     );
   }

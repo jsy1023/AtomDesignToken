@@ -49,7 +49,7 @@ export function ThemeEditorPaletteSections(props: ThemeEditorPaletteSectionsProp
                 <Sparkles className="w-3.5 h-3.5 text-(--accent-primary)" />
                 {locale === 'ko' ? '프라이머리 & 브랜드 토큰 (팔레트 기반)' : 'Primary Brand Tokens (Palette-Based)'}
               </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-(--bg-primary) text-(--text-muted) border border-(--border-subtle)">W3C DTCG ALIAS</span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-(--bg-primary) text-(--text-muted) border border-(--border-subtle)">W3C DTCG ALIAS</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
@@ -79,9 +79,9 @@ export function ThemeEditorPaletteSections(props: ThemeEditorPaletteSectionsProp
                 },
               ].map((item) => (
                 <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
+                  <label className="text-xs text-(--text-secondary) font-medium block">{item.label}</label>
                   <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
+                  <span className="text-xs font-mono text-(--text-muted) block truncate">var({item.val})</span>
                 </div>
               ))}
             </div>
@@ -93,7 +93,7 @@ export function ThemeEditorPaletteSections(props: ThemeEditorPaletteSectionsProp
                 <Sparkles className="w-3.5 h-3.5 text-(--text-secondary)" />
                 {locale === 'ko' ? '세컨더리 & 보조 액션 토큰 (팔레트 기반)' : 'Secondary & Neutral Action Tokens'}
               </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-(--bg-primary) text-(--text-muted) border border-(--border-subtle)">W3C DTCG ALIAS</span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-(--bg-primary) text-(--text-muted) border border-(--border-subtle)">W3C DTCG ALIAS</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
@@ -115,9 +115,9 @@ export function ThemeEditorPaletteSections(props: ThemeEditorPaletteSectionsProp
                 { label: locale === 'ko' ? '은은한 틴트 배경/태그' : 'Secondary Subtle Light', val: formSecondaryLightPalId, onChange: setFormSecondaryLightPalId },
               ].map((item) => (
                 <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
+                  <label className="text-xs text-(--text-secondary) font-medium block">{item.label}</label>
                   <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
+                  <span className="text-xs font-mono text-(--text-muted) block truncate">var({item.val})</span>
                 </div>
               ))}
             </div>
@@ -136,9 +136,9 @@ export function ThemeEditorPaletteSections(props: ThemeEditorPaletteSectionsProp
                 { label: locale === 'ko' ? '은은한 경계선 (Border Subtle)' : 'Border Subtle', val: formBorderSubtlePalId, onChange: setFormBorderSubtlePalId },
               ].map((item) => (
                 <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
+                  <label className="text-xs text-(--text-secondary) font-medium block">{item.label}</label>
                   <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
+                  <span className="text-xs font-mono text-(--text-muted) block truncate">var({item.val})</span>
                 </div>
               ))}
             </div>
@@ -156,9 +156,9 @@ export function ThemeEditorPaletteSections(props: ThemeEditorPaletteSectionsProp
                 { label: locale === 'ko' ? '주의 (Warning)' : 'Warning', val: formStatusWarningPalId, onChange: setFormStatusWarningPalId },
               ].map((item) => (
                 <div key={item.label} className="space-y-1">
-                  <label className="text-[11px] text-(--text-secondary) font-medium block">{item.label}</label>
+                  <label className="text-xs text-(--text-secondary) font-medium block">{item.label}</label>
                   <TokenSelect options={colorPalettes} value={item.val} onChange={item.onChange} className="w-full" />
-                  <span className="text-[10px] font-mono text-(--text-muted) block truncate">var({item.val})</span>
+                  <span className="text-xs font-mono text-(--text-muted) block truncate">var({item.val})</span>
                 </div>
               ))}
             </div>

@@ -53,12 +53,12 @@ export function GuideBestPractices() {
                 {/* Header row in card */}
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div 
-                    className="w-11 h-11 rounded-2xl flex items-center justify-center text-white transition-transform group-hover:scale-105"
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center text-white"
                     style={{ backgroundColor: primaryColor }}
                   >
                     {ICON_MAP[item.icon] || <Sparkles className="w-5 h-5" />}
                   </div>
-                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-(--bg-secondary)  text-(--text-secondary) ">
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-(--bg-secondary)  text-(--text-secondary) ">
                     {item.badge}
                   </span>
                 </div>
@@ -75,7 +75,7 @@ export function GuideBestPractices() {
                   <div className="p-3 rounded-xl bg-(--atom-color-destructive)/5 border border-(--atom-color-destructive)/15 flex items-start gap-2.5">
                     <AlertTriangle className="w-4 h-4 text-(--atom-color-destructive) shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[11px] font-bold text-(--atom-color-destructive) dark:text-(--atom-color-destructive) block mb-0.5">
+                      <span className="text-xs font-bold text-(--atom-color-destructive) dark:text-(--atom-color-destructive) block mb-0.5">
                         {locale === 'en'
                           ? 'Problem When Reinventing the Wheel'
                           : locale === 'ja'
@@ -91,7 +91,7 @@ export function GuideBestPractices() {
                   <div className="p-3 rounded-xl bg-(--atom-color-success)/5 border border-(--atom-color-success)/15 flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-(--atom-color-success) shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[11px] font-bold text-(--atom-color-success) dark:text-(--atom-color-success) block mb-0.5">
+                      <span className="text-xs font-bold text-(--atom-color-success) dark:text-(--atom-color-success) block mb-0.5">
                         {locale === 'en'
                           ? 'AtomSystem Solution'
                           : locale === 'ja'
@@ -107,10 +107,10 @@ export function GuideBestPractices() {
 
                 {/* Golden Key Rule Footer */}
                 <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-(--text-secondary) dark:text-(--text-muted) font-medium">
-                  <span className="text-[11px] text-(--text-muted) font-semibold">
+                  <span className="text-xs text-(--text-muted) font-semibold">
                     {locale === 'en' ? 'Action Rule' : locale === 'ja' ? '実践ルール' : '실천 수칙'}
                   </span>
-                  <span className="text-right font-mono text-[11px] text-(--text-primary)">
+                  <span className="text-right font-mono text-xs text-(--text-primary)">
                     {item.keyRule}
                   </span>
                 </div>

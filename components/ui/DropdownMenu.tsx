@@ -116,7 +116,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
                     // that intercept the click.
                     setOpen(false);
                     if (item.target === '_blank') triggerRef.current?.focus();
-                  }}>{item.label}</a>
+                  }}>{item.label}{item.target === '_blank' && !item.disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}</a>
               ) : (
                 <button ref={(el) => { itemRefs.current[index] = el; }} type="button" role="menuitem" disabled={item.disabled} tabIndex={-1}
                   className={itemClassName}

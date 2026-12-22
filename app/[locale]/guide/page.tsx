@@ -9,6 +9,7 @@ import { GuideBestPractices } from '@/components/guide/GuideBestPractices';
 import { GuideFrameworkTabs } from '@/components/guide/GuideFrameworkTabs';
 import { GuideLocalStudioSection } from '@/components/guide/GuideLocalStudioSection';
 import { GuideInteractivePlayground } from '@/components/guide/GuideInteractivePlayground';
+import { withLocalizedAlternates } from '@/lib/i18n/socialMetadata';
 import { GuideRoleOnboarding } from '@/components/guide/GuideRoleOnboarding';
 
 export async function generateMetadata({
@@ -18,7 +19,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
-  return {
+  return withLocalizedAlternates({
     title:
       locale === 'en'
         ? 'Docs & Getting Started | AtomSystem'
@@ -31,7 +32,7 @@ export async function generateMetadata({
         : locale === 'ja'
         ? '3分インストールガイド、CLIリファレンス、AIエージェント連携、ローカルStudioまでのAtomSystem公式ドキュメント。'
         : '3분 설치 가이드, CLI 레퍼런스, AI 에이전트 연동, 로컬 스튜디오까지 AtomSystem 공식 문서.',
-  };
+  }, locale, 'guide');
 }
 
 export default async function GuidePage({
@@ -52,7 +53,7 @@ export default async function GuidePage({
         <GuideDocsSidebar />
 
         {/* Main Docs Content */}
-        <main className="flex-1 min-w-0">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0">
           <GuideGettingStarted />
 
           <div id="role-onboarding" className="scroll-mt-20">

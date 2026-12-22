@@ -40,7 +40,7 @@ export function TokensHeroSection({
 
   return (
     <section className="flex flex-col gap-3 border-b border-(--border-subtle) pb-4 sm:pb-5">
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-(--text-muted)">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-(--text-muted)">
         <a
           href="https://www.designtokens.org/tr/2025.10/"
           target="_blank"
@@ -48,7 +48,8 @@ export function TokensHeroSection({
           className="inline-flex items-center gap-1 hover:text-(--text-primary) transition-colors underline underline-offset-2"
         >
           <span>W3C DTCG 2025.10 Spec</span>
-          <ExternalLink className="w-3 h-3" />
+          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+          <span className="sr-only">{copy('opensInNewTab')}</span>
         </a>
         <span>•</span>
         <span>Single Source of Truth (SSOT)</span>
@@ -120,31 +121,31 @@ export function TokensHeroSection({
       <div className="pt-4 border-t border-(--border-subtle)">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
           <div className="space-y-1">
-            <div className="text-[11px] font-mono text-(--text-muted) uppercase">Tier 1 · Global / Raw</div>
-            <h3 className="font-semibold text-sm text-(--text-primary)">{copy('tier1Title')}</h3>
+            <div className="text-xs font-mono text-(--text-muted) uppercase">Tier 1 · Global / Raw</div>
+            <h2 className="font-semibold text-sm text-(--text-primary)">{copy('tier1Title')}</h2>
             <p className="text-xs text-(--text-secondary) leading-relaxed">
               {copy('tier1DescPrefix')}
-              <code className="font-mono text-[11px]">blue-500: var(--accent-primary)</code>,{' '}
-              <code className="font-mono text-[11px]">radius-16: 16px</code>).
+              <code className="font-mono text-xs">blue-600: var(--accent-primary)</code>,{' '}
+              <code className="font-mono text-xs">radius-16: 16px</code>).
             </p>
           </div>
 
           <div className="space-y-1 md:border-l md:border-(--border-subtle) md:pl-6">
-            <div className="text-[11px] font-mono text-(--accent-primary) uppercase">{copy('tier2Badge')}</div>
-            <h3 className="font-semibold text-sm text-(--text-primary)">{copy('tier2Title')}</h3>
+            <div className="text-xs font-mono text-(--accent-primary) uppercase">{copy('tier2Badge')}</div>
+            <h2 className="font-semibold text-sm text-(--text-primary)">{copy('tier2Title')}</h2>
             <p className="text-xs text-(--text-secondary) leading-relaxed">
               {copy('tier2DescPrefix')}
-              <code className="font-mono text-[11px]">--atom-color-primary</code>
+              <code className="font-mono text-xs">--atom-color-primary</code>
               {copy('tier2DescSuffix')}
             </p>
           </div>
 
           <div className="space-y-1 md:border-l md:border-(--border-subtle) md:pl-6">
-            <div className="text-[11px] font-mono text-(--text-muted) uppercase">Tier 3 · Component</div>
-            <h3 className="font-semibold text-sm text-(--text-primary)">{copy('tier3Title')}</h3>
+            <div className="text-xs font-mono text-(--text-muted) uppercase">Tier 3 · Component</div>
+            <h2 className="font-semibold text-sm text-(--text-primary)">{copy('tier3Title')}</h2>
             <p className="text-xs text-(--text-secondary) leading-relaxed">
               {copy('tier3DescPrefix')}
-              <code className="font-mono text-[11px]">.atom-btn-primary</code>).
+              <code className="font-mono text-xs">.atom-btn-primary</code>).
             </p>
           </div>
         </div>

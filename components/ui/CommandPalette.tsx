@@ -219,7 +219,7 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
                       onMouseEnter={() => { if (!item.disabled) setActive(i); }}
                       onClick={(e) => { if (item.disabled) { e.preventDefault(); return; } run(item, true); }}
                     >
-                      <span>{item.label}</span>
+                      <span>{item.label}{item.target === '_blank' && !item.disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}</span>
                       {item.hint && <kbd className="atom-command-palette-hint">{item.hint}</kbd>}
                     </a>
                   ) : (

@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { BLOCKS_COLLECTION } from '@/lib/data/blocks';
 import { BlockDetailPageContent } from '@/components/blocks/BlockDetailPageContent';
+import { withLocalizedAlternates } from '@/lib/i18n/socialMetadata';
 
 interface Props {
   params: Promise<{ id: string; locale: string }>;
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  return {
+  return withLocalizedAlternates({
     title:
       locale === 'en'
         ? `${block.englishTitle} (${block.title}) Design Block Docs | AtomDesignToken`
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         ? `${block.englishTitle} (${block.title}) デザインブロックドキュメント | AtomDesignToken`
         : `${block.title} (${block.englishTitle}) 디자인 블록 문서 | AtomDesignToken`,
     description: block.summary,
-  };
+  }, locale, `blocks/${id}`);
 }
 
 export default async function BlockDetailPage({ params }: Props) {

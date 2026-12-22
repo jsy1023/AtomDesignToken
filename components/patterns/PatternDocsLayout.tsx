@@ -117,16 +117,16 @@ export function PatternDocsLayout({
       <header className="border-b border-[var(--border-subtle)] pb-5 space-y-2">
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold border ${
               isWeb
-                ? 'bg-(--accent-primary)/10  text-(--accent-primary) dark:text-(--accent-primary) border-(--accent-primary)/20 dark:border-blue-800'
-                : 'bg-emerald-50 dark:bg-emerald-950/60 text-(--atom-color-success) dark:text-(--atom-color-success) border-emerald-200 dark:border-emerald-800'
+                ? 'bg-(--accent-primary)/10 text-(--accent-primary) border-(--accent-primary)/30'
+                : 'bg-(--atom-color-success-subtle) text-(--atom-color-success) border-(--atom-color-success)/30'
             }`}
           >
             {isWeb ? <Monitor className="w-3 h-3" /> : <Smartphone className="w-3 h-3" />}
             <span>{isWeb ? 'WEB 전용 패턴' : '모바일 전용 패턴'}</span>
           </span>
-          <span className="text-[11px] font-medium text-(--text-muted)">
+          <span className="text-xs font-medium text-(--text-muted)">
             카테고리: {pattern.categoryName}
           </span>
         </div>
@@ -209,9 +209,9 @@ export function PatternDocsLayout({
               >
                 <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)]">
                   <CheckCircle2 className="w-4 h-4 text-(--atom-color-success)" />
-                  <h3 className="text-xs font-bold text-[var(--text-primary)]">
+                  <h2 className="text-xs font-bold text-[var(--text-primary)]">
                     필수 구현 체크리스트 ({currentVariant?.checklist?.length || 0})
-                  </h3>
+                  </h2>
                 </div>
 
                 <div className="space-y-2.5">
@@ -241,16 +241,16 @@ export function PatternDocsLayout({
               >
                 <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)]">
                   <AlertTriangle className="w-4 h-4 text-(--atom-color-destructive)" />
-                  <h3 className="text-xs font-bold text-[var(--text-primary)]">
+                  <h2 className="text-xs font-bold text-[var(--text-primary)]">
                     주의해야 할 안티패턴 ({currentVariant?.antiPatterns?.length || 0})
-                  </h3>
+                  </h2>
                 </div>
 
                 <div className="space-y-2.5">
                   {currentVariant?.antiPatterns?.map((item, idx) => (
                     <div
                       key={idx}
-                      className="flex items-start gap-2 p-2.5 rounded-lg bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-900/40 text-xs text-rose-800 dark:text-rose-300"
+                      className="flex items-start gap-2 p-2.5 rounded-lg bg-(--atom-color-danger-subtle) border border-(--atom-color-danger)/30 text-xs text-(--atom-color-danger)"
                     >
                       <span className="font-bold text-(--atom-color-destructive) dark:text-(--atom-color-destructive) mt-0.5">✕</span>
                       <span className="leading-relaxed">{item}</span>
@@ -265,10 +265,10 @@ export function PatternDocsLayout({
               style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', borderRadius: radius }}
               className="p-5 border space-y-3"
             >
-              <h3 className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <h2 className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-(--accent-primary)" />
                 <span>권장 설계 및 디자인 토큰 매핑</span>
-              </h3>
+              </h2>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 본 패턴은 AtomDesignToken의 시맨틱 토큰(<code>--bg-secondary</code>, <code>--accent-primary</code>, <code>--border-subtle</code> 등)과 100% 호환되며 테마 에디터에서 선택한 테마 색상 및 곡률을 동적으로 상속합니다.
               </p>
@@ -330,7 +330,7 @@ export function PatternDocsLayout({
             style={{ borderRadius: radius }}
             className="p-4 h-auto text-left flex flex-col items-start gap-1 group"
           >
-            <span className="text-[11px] text-(--text-muted) flex items-center gap-1">
+            <span className="text-xs text-(--text-muted) flex items-center gap-1">
               <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />
               <span>이전 패턴</span>
             </span>
@@ -351,7 +351,7 @@ export function PatternDocsLayout({
             style={{ borderRadius: radius }}
             className="p-4 h-auto text-right flex flex-col items-end gap-1 group ml-auto w-full"
           >
-            <span className="text-[11px] text-(--text-muted) flex items-center gap-1">
+            <span className="text-xs text-(--text-muted) flex items-center gap-1">
               <span>다음 패턴</span>
               <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
             </span>

@@ -48,7 +48,7 @@ function PatternsDocsContent() {
       <Header brandColor={brandColor} />
 
       {/* Docs 2-Column Layout */}
-      <main className="flex-1 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row items-start">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row items-start">
         {/* Left Sticky Docs Sidebar */}
         <PatternDocsSidebar
           patterns={PATTERNS_COLLECTION}

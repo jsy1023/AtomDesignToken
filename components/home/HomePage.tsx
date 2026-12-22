@@ -25,7 +25,7 @@ export function HomePage({ stats }: { stats: HomeStats }) {
   return (
     <div className="flex min-h-screen flex-col bg-(--bg-primary) text-(--text-primary) transition-colors">
       <Header brandColor={brandColor} />
-      <main className="w-full flex-1">
+      <main id="main-content" tabIndex={-1} className="w-full flex-1">
         <HeroAct stats={stats} xray={xray} onToggleXray={setXray} />
         <AuditAct xray={xray} />
         <WorkbenchAct stats={stats} xray={xray} />

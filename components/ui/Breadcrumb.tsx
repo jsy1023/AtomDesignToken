@@ -52,7 +52,7 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(functio
               {isLast || !item.href ? (
                 <span aria-current={isLast ? 'page' : undefined}>{item.label}</span>
               ) : (
-                <a href={item.href} target={item.target} rel={safeLinkRel(item.target, item.rel)}>{item.label}</a>
+                <a href={item.href} target={item.target} rel={safeLinkRel(item.target, item.rel)}>{item.label}{item.target === '_blank' && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}</a>
               )}
             </li>
           );

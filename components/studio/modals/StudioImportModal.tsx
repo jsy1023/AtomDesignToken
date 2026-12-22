@@ -32,7 +32,7 @@ interface ExtractedColorStat {
 interface TokenMappingItem {
   original: string;
   replacement: string;
-  type: 'color' | 'spacing' | 'radius' | 'tailwind-color';
+  type: 'color' | 'spacing' | 'radius' | 'typography' | 'tailwind-color';
   line: number;
 }
 
@@ -464,7 +464,7 @@ export function StudioImportModal({
                       variant="secondary"
                       size="sm"
                       onClick={() => setBrandColor(c.value)}
-                      className="h-6 px-2 text-[11px] font-mono flex items-center gap-1.5"
+                      className="h-6 px-2 text-xs font-mono flex items-center gap-1.5"
                     >
                       <span
                         className="w-2.5 h-2.5 rounded-full border border-(--border-strong)"
@@ -512,7 +512,7 @@ export function StudioImportModal({
                             onChange={() => toggleCandidate(cand.id)}
                             label={`${cand.name} (${cand.id})`}
                           />
-                          <div className="text-[11px] font-mono text-(--text-secondary) pl-6 truncate">
+                          <div className="text-xs font-mono text-(--text-secondary) pl-6 truncate">
                             {cand.files.slice(0, 2).join(', ')}
                           </div>
                         </div>
@@ -528,7 +528,7 @@ export function StudioImportModal({
                               variant="secondary"
                               size="sm"
                               onClick={() => togglePreview(cand.id)}
-                              className="h-6 px-2 text-[11px]"
+                              className="h-6 px-2 text-xs"
                             >
                               {isExpanded
                                 ? locale === 'ko'
@@ -546,14 +546,14 @@ export function StudioImportModal({
                         <div className="pl-6 pt-2 border-t border-(--border-subtle) space-y-2">
                           {uniqueMappings.length > 0 && (
                             <div className="space-y-1.5">
-                              <div className="text-[11px] font-semibold text-(--text-secondary)">
+                              <div className="text-xs font-semibold text-(--text-secondary)">
                                 {locale === 'ko' ? '감지된 하드코딩 → 토큰 매핑' : 'Detected Hardcoding → Token Mapping'}
                               </div>
                               <div className="space-y-1 max-h-32 overflow-y-auto">
                                 {uniqueMappings.slice(0, 10).map((m) => (
                                   <div
                                     key={`${m.original}-${m.line}`}
-                                    className="flex items-center justify-between gap-2 text-[11px] font-mono bg-(--bg-secondary) px-2 py-1 rounded-(--radius-sm)"
+                                    className="flex items-center justify-between gap-2 text-xs font-mono bg-(--bg-secondary) px-2 py-1 rounded-(--radius-sm)"
                                   >
                                     <span className="truncate text-(--atom-color-destructive)">
                                       {m.original}
@@ -562,7 +562,7 @@ export function StudioImportModal({
                                     <NativeSelect
                                       value={customReplacements[m.original] || ''}
                                       onChange={(e) => handleOverrideToken(m.original, e.target.value)}
-                                      className="text-[11px] h-6 py-0 px-1.5 max-w-52"
+                                      className="text-xs h-6 py-0 px-1.5 max-w-52"
                                       aria-label={`${m.original} 매핑 토큰 선택`}
                                     >
                                       <option value="">{m.replacement} (자동)</option>
@@ -581,14 +581,14 @@ export function StudioImportModal({
                           {cand.tokenizedPreview && (
                             <div className="space-y-1">
                               <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-semibold text-(--text-secondary)">
+                                <span className="text-xs font-semibold text-(--text-secondary)">
                                   {locale === 'ko' ? '토큰화 코드 미리보기' : 'Tokenized Code Preview'}
                                 </span>
                                 <Button
                                   variant="secondary"
                                   size="sm"
                                   onClick={() => handleCopyText(cand.id, cand.tokenizedPreview || '')}
-                                  className="h-6 px-2 text-[11px] flex items-center gap-1"
+                                  className="h-6 px-2 text-xs flex items-center gap-1"
                                 >
                                   {copiedKey === cand.id ? (
                                     <Check className="w-3 h-3 text-(--atom-color-success)" />
@@ -598,7 +598,7 @@ export function StudioImportModal({
                                   <span>{copiedKey === cand.id ? '복사됨' : '복사'}</span>
                                 </Button>
                               </div>
-                              <pre className="p-2 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle) text-[11px] font-mono overflow-x-auto max-h-32 text-(--text-primary)">
+                              <pre className="p-2 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle) text-xs font-mono overflow-x-auto max-h-32 text-(--text-primary)">
                                 {cand.tokenizedPreview}
                               </pre>
                             </div>
@@ -652,13 +652,13 @@ export function StudioImportModal({
               </span>
             </div>
             {applyResult.appliedFiles.map((af) => (
-              <div key={af.file} className="text-[11px] font-mono text-(--text-secondary)">
+              <div key={af.file} className="text-xs font-mono text-(--text-secondary)">
                 • {af.file} ({af.appliedCount}건 치환됨)
               </div>
             ))}
             {applyResult.tokenizedSnippets.map((sn) => (
               <div key={sn.name} className="space-y-1 pt-1">
-                <div className="flex items-center justify-between text-[11px] font-mono">
+                <div className="flex items-center justify-between text-xs font-mono">
                   <span>
                     {sn.name} ({sn.appliedCount}건 토큰화)
                   </span>
@@ -666,7 +666,7 @@ export function StudioImportModal({
                     variant="secondary"
                     size="sm"
                     onClick={() => handleCopyText(`res-${sn.name}`, sn.tokenizedCode)}
-                    className="h-6 px-2 text-[11px] flex items-center gap-1"
+                    className="h-6 px-2 text-xs flex items-center gap-1"
                   >
                     {copiedKey === `res-${sn.name}` ? (
                       <Check className="w-3 h-3 text-(--atom-color-success)" />
@@ -676,7 +676,7 @@ export function StudioImportModal({
                     <span>{copiedKey === `res-${sn.name}` ? '복사됨' : '결과 코드 복사'}</span>
                   </Button>
                 </div>
-                <pre className="p-2 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) text-[11px] font-mono overflow-x-auto max-h-36">
+                <pre className="p-2 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) text-xs font-mono overflow-x-auto max-h-36">
                   {sn.tokenizedCode}
                 </pre>
               </div>

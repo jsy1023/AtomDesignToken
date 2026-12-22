@@ -30,8 +30,7 @@ export function ButtonStudioPreview({
   let borderRadius = getPaletteValue(b.borderRadius || '');
   const borderStyle = 'solid';
   let borderWidth = '1px';
-  let boxShadow = 'var(--, 0 1px 2px rgba(0,0,0,0.05))';
-  let backdropFilter: string | undefined = undefined;
+  let boxShadow = 'none'; // flat: no decorative shadow (no-slop rule)
   let textDecoration: string | undefined = undefined;
   const backgroundImage: string | undefined = undefined;
 
@@ -77,16 +76,11 @@ export function ButtonStudioPreview({
       textColor = themeColor;
     }
   } else if (typeId.includes('elevated')) {
-    boxShadow = isHover
-      ? '0 10px 25px -3px rgba(0, 0, 0, 0.18), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
-      : '0 4px 14px 0 rgba(0, 0, 0, 0.12)';
   } else if (typeId.includes('glassmorphic') || typeId.includes('glass')) {
     bg = isHover
       ? `color-mix(in srgb, ${themeColor} 18%, rgba(255, 255, 255, 0.4))`
       : `color-mix(in srgb, ${themeColor} 10%, rgba(255, 255, 255, 0.25))`;
-    backdropFilter = 'blur(12px)';
     borderColor = `color-mix(in srgb, ${themeColor} 35%, transparent)`;
-    boxShadow = '0 8px 32px 0 rgba(0, 0, 0, 0.08)';
     textColor = themeColor;
   } else if (typeId.includes('link')) {
     bg = 'transparent';
@@ -98,12 +92,8 @@ export function ButtonStudioPreview({
     bg = 'var(--bg-secondary, #f3f4f6)';
     textColor = themeColor;
     borderColor = 'transparent';
-    boxShadow = isActive
-      ? 'inset 3px 3px 6px rgba(0,0,0,0.18), inset -3px -3px 6px rgba(255,255,255,0.7)'
-      : '5px 5px 12px rgba(0,0,0,0.08), -5px -5px 12px rgba(255,255,255,0.8)';
   } else if (typeId.includes('floating-action') || typeId.includes('fab')) {
     borderRadius = '9999px';
-    boxShadow = '0 10px 25px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
   }
 
   if (isHover) {
@@ -225,8 +215,6 @@ export function ButtonStudioPreview({
         outline: focusOutline,
         outlineOffset: focusOutline ? '2px' : undefined,
         boxShadow,
-        backdropFilter,
-        WebkitBackdropFilter: backdropFilter,
         textDecoration,
         ...statusWrapperStyle,
       }}

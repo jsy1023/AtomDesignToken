@@ -120,7 +120,7 @@ export function StudioBrandSettings() {
               <Building2 className="w-3.5 h-3.5" />
               <span>BRAND IDENTITY MANAGER</span>
             </span>
-            <Badge variant={isCustom ? 'primary' : 'neutral'} className="text-[11px]">
+            <Badge variant={isCustom ? 'primary' : 'neutral'} className="text-xs">
               {isCustom ? '커스텀 브랜드 적용 중' : '기본 시스템 로고 사용 중'}
             </Badge>
           </div>
@@ -152,7 +152,7 @@ export function StudioBrandSettings() {
           >
             {saveSuccess ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
                 <span>적용 완료!</span>
               </>
             ) : (
@@ -167,7 +167,7 @@ export function StudioBrandSettings() {
 
       {/* Success Notification Banner */}
       {saveSuccess && (
-        <div className="p-3.5 rounded-(--radius-sm) bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 font-semibold animate-in fade-in">
+        <div className="p-3.5 rounded-(--radius-sm) bg-(--atom-color-success-subtle) border border-(--atom-color-success)/30 text-(--atom-color-success) text-xs flex items-center gap-2 font-semibold atom-u-animate-in atom-u-fade-in">
           <Check className="w-4 h-4 shrink-0" />
           <span>브랜드 설정이 성공적으로 저장되었습니다! 상단 내비게이션 바 로고에 즉시 반영되었습니다.</span>
         </div>
@@ -175,7 +175,7 @@ export function StudioBrandSettings() {
 
       {/* Error Message */}
       {errorMessage && (
-        <div className="p-3.5 rounded-(--radius-sm) bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2 font-semibold">
+        <div className="p-3.5 rounded-(--radius-sm) bg-(--atom-color-danger-subtle) border border-(--atom-color-danger)/30 text-(--atom-color-danger) text-xs flex items-center gap-2 font-semibold">
           <Info className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -190,7 +190,7 @@ export function StudioBrandSettings() {
               {locale === 'ko' ? '실시간 상단 헤더 렌더링 미리보기' : 'Live Header Mockup Preview'}
             </h3>
           </div>
-          <span className="text-[11px] font-mono text-(--text-muted)">
+          <span className="text-xs font-mono text-(--text-muted)">
             {logoUrl
               ? (locale === 'ko' ? '업로드된 커스텀 로고' : 'Uploaded Custom Logo')
               : (locale === 'ko' ? '기본 시스템 로고' : 'Default System Logo')}
@@ -199,10 +199,10 @@ export function StudioBrandSettings() {
 
         {/* Mockup in Light Surface */}
         <div className="space-y-1.5">
-          <span className="text-[11px] font-mono text-(--text-secondary) font-semibold block">
+          <span className="text-xs font-mono text-(--text-secondary) font-semibold block">
             {locale === 'ko' ? '라이트 모드' : 'Light Mode'}
           </span>
-          <div className="p-3.5 rounded-(--radius-sm) bg-white border border-(--border-subtle) flex items-center justify-between">
+          <div className="p-3.5 rounded-(--radius-sm) bg-(--atom-palette-gray-50) border border-(--atom-palette-gray-200) flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               {logoUrl ? (
                 <img
@@ -217,25 +217,25 @@ export function StudioBrandSettings() {
                   style={{ backgroundColor: activeColor }}
                 />
               )}
-              <span className="font-bold text-sm tracking-tight text-(--text-primary)">
+              <span className="font-bold text-sm tracking-tight text-(--atom-palette-gray-900)">
                 {name || 'AtomDesignToken'}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-(--text-secondary) font-medium">
-              <span className="hover:text-(--text-primary) cursor-pointer">파운데이션</span>
-              <span className="hover:text-(--text-primary) cursor-pointer">컴포넌트</span>
-              <span className="hover:text-(--text-primary) cursor-pointer">가이드</span>
+            <div className="flex items-center gap-3 text-xs text-(--atom-palette-gray-600) font-medium">
+              <span className="hover:text-(--atom-palette-gray-900) cursor-pointer">파운데이션</span>
+              <span className="hover:text-(--atom-palette-gray-900) cursor-pointer">컴포넌트</span>
+              <span className="hover:text-(--atom-palette-gray-900) cursor-pointer">가이드</span>
             </div>
           </div>
         </div>
 
         {/* Mockup in Dark Surface */}
         <div className="space-y-1.5">
-          <span className="text-[11px] font-mono text-(--text-secondary) font-semibold block">
+          <span className="text-xs font-mono text-(--text-secondary) font-semibold block">
             {locale === 'ko' ? '다크 모드' : 'Dark Mode'}
           </span>
-          <div className="p-3.5 rounded-(--radius-sm) bg-neutral-900 border border-neutral-800 flex items-center justify-between">
+          <div className="p-3.5 rounded-(--radius-sm) bg-(--atom-palette-gray-900) border border-(--atom-palette-gray-800) flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               {logoUrl ? (
                 <img
@@ -250,15 +250,15 @@ export function StudioBrandSettings() {
                   style={{ backgroundColor: activeColor }}
                 />
               )}
-              <span className="font-bold text-sm tracking-tight text-neutral-100">
+              <span className="font-bold text-sm tracking-tight text-(--atom-palette-gray-100)">
                 {name || 'AtomDesignToken'}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-(--text-muted) font-medium">
-              <span className="hover:text-neutral-100 cursor-pointer">파운데이션</span>
-              <span className="hover:text-neutral-100 cursor-pointer">컴포넌트</span>
-              <span className="hover:text-neutral-100 cursor-pointer">가이드</span>
+            <div className="flex items-center gap-3 text-xs text-(--atom-palette-gray-400) font-medium">
+              <span className="hover:text-(--atom-palette-gray-100) cursor-pointer">파운데이션</span>
+              <span className="hover:text-(--atom-palette-gray-100) cursor-pointer">컴포넌트</span>
+              <span className="hover:text-(--atom-palette-gray-100) cursor-pointer">가이드</span>
             </div>
           </div>
         </div>
@@ -290,7 +290,7 @@ export function StudioBrandSettings() {
                 <span className="text-xs font-semibold text-(--text-primary) block">
                   커스텀 로고가 등록되었습니다.
                 </span>
-                <p className="text-[11px] text-(--text-muted)">
+                <p className="text-xs text-(--text-muted)">
                   현재 로고가 활성화되어 상단 내비게이션에 반영 중입니다.
                 </p>
               </div>
@@ -330,7 +330,7 @@ export function StudioBrandSettings() {
                 <span className="font-semibold text-xs text-(--text-primary) block">
                   클릭하여 로고 이미지 업로드
                 </span>
-                <span className="text-[11px] text-(--text-muted) block mt-0.5">
+                <span className="text-xs text-(--text-muted) block mt-0.5">
                   PNG, SVG, JPG, WebP 지원 (권장 높이: 20px ~ 32px)
                 </span>
               </div>
@@ -357,7 +357,7 @@ export function StudioBrandSettings() {
                 <Sliders className="w-3.5 h-3.5 text-(--text-muted)" />
                 <span>{locale === 'ko' ? '헤더 로고 높이' : 'Logo Height'}</span>
               </span>
-              <span className="font-mono text-[11px] font-bold text-(--accent-primary)">
+              <span className="font-mono text-xs font-bold text-(--accent-primary)">
                 {logoHeight}px
               </span>
             </div>
@@ -396,7 +396,7 @@ export function StudioBrandSettings() {
                 placeholder={locale === 'ko' ? '예: 서비스 브랜드명' : 'e.g. Service Brand Name'}
                 className="text-xs w-full font-bold"
               />
-              <span className="text-[10px] text-(--text-muted) block mt-1">
+              <span className="text-xs text-(--text-muted) block mt-1">
                 {locale === 'ko' ? '상단 내비게이션 바 및 스튜디오 타이틀에 노출됩니다.' : 'Displayed in the top navigation bar and studio title.'}
               </span>
             </div>
@@ -416,7 +416,7 @@ export function StudioBrandSettings() {
           </div>
 
           {/* Quick Notice Info Box */}
-          <div className="p-3 rounded-(--radius-sm) bg-(--bg-secondary)/60 border border-(--border-subtle) text-[11px] text-(--text-secondary) space-y-1.5 mt-auto">
+          <div className="p-3 rounded-(--radius-sm) bg-(--bg-secondary)/60 border border-(--border-subtle) text-xs text-(--text-secondary) space-y-1.5 mt-auto">
             <div className="flex items-center gap-1.5 font-semibold text-(--text-primary)">
               <Info className="w-3.5 h-3.5 text-(--accent-primary) shrink-0" />
               <span>로고 미등록 시 기본 동작</span>

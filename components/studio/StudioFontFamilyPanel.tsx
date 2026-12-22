@@ -48,7 +48,7 @@ export function StudioFontFamilyPanel({
           <h3 className="text-sm font-bold text-(--text-primary) flex items-center gap-2">
             <Type className="w-4 h-4 text-(--accent-primary)" />
             <span>{isKo ? '폰트 패밀리 & 웹폰트 CDN 설정' : 'Font Family & Webfont CDN Settings'}</span>
-            <Badge variant="primary" className="text-[10px] font-mono">
+            <Badge variant="primary" className="text-xs font-mono">
               --atom-font-sans
             </Badge>
           </h3>
@@ -79,7 +79,7 @@ export function StudioFontFamilyPanel({
             <Sparkles className="w-3.5 h-3.5 text-(--accent-primary)" />
             <span>{isKo ? 'Sans-serif 추천 프리셋' : 'Sans-serif Presets'}</span>
           </span>
-          <span className="text-[11px] font-mono text-(--text-muted)">
+          <span className="text-xs font-mono text-(--text-muted)">
             {sansPresets.length} {isKo ? '개 프리셋' : 'presets'}
           </span>
         </div>
@@ -105,13 +105,13 @@ export function StudioFontFamilyPanel({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-xs font-bold truncate">{preset.name}</span>
                     {preset.cdnUrl && (
-                      <Badge variant={isActive ? 'primary' : 'neutral'} className="text-[9px] font-mono px-1.5 py-0">
+                      <Badge variant={isActive ? 'primary' : 'neutral'} className="text-xs font-mono px-1.5 py-0">
                         CDN
                       </Badge>
                     )}
                   </div>
                   {preset.description && (
-                    <div className="text-[10px] text-(--text-secondary) font-normal truncate">
+                    <div className="text-xs text-(--text-secondary) font-normal truncate">
                       {preset.description}
                     </div>
                   )}
@@ -131,7 +131,7 @@ export function StudioFontFamilyPanel({
               <Type className="w-3.5 h-3.5 text-(--accent-primary)" />
               <span>{isKo ? '기본 Sans 폰트 스택' : 'Base Sans Stack'}</span>
             </span>
-            <span className="font-mono text-[10px] text-(--accent-primary)">--atom-font-sans</span>
+            <span className="font-mono text-xs text-(--accent-primary)">--atom-font-sans</span>
           </div>
 
           <Input
@@ -162,7 +162,7 @@ export function StudioFontFamilyPanel({
               <span>{isKo ? '코드 / Mono 폰트 스택' : 'Code / Mono Stack'}</span>
             </span>
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[10px] text-(--accent-primary)">--atom-font-mono</span>
+              <span className="font-mono text-xs text-(--accent-primary)">--atom-font-mono</span>
               {monoPresets[0] && (
                 <Button
                   variant="ghost"
@@ -170,7 +170,7 @@ export function StudioFontFamilyPanel({
                   onClick={() =>
                     onUpdateFontToken('--atom-font-mono', monoPresets[0].value, monoPresets[0].cdnUrl || '')
                   }
-                  className="text-[10px] px-1.5 py-0.5 h-auto"
+                  className="text-xs px-1.5 py-0.5 h-auto"
                 >
                   {isKo ? '기본값' : 'Preset'}
                 </Button>
@@ -204,26 +204,26 @@ export function StudioFontFamilyPanel({
         className="p-4 rounded-(--radius-sm) bg-(--bg-secondary)/40 border border-(--border-subtle) space-y-3"
         style={{ fontFamily: currentSansValue }}
       >
-        <div className="flex items-center justify-between text-[11px] font-mono text-(--text-muted)">
+        <div className="flex items-center justify-between text-xs font-mono text-(--text-muted)">
           <span>{isKo ? '실시간 폰트 스페시멘 (Live Specimen)' : 'Live Font Specimen'}</span>
           <span className="truncate max-w-[320px]">{currentSansValue}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           <div className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) space-y-1">
-            <span className="text-[10px] font-mono text-(--text-muted) block">Regular (400)</span>
+            <span className="text-xs font-mono text-(--text-muted) block">Regular (400)</span>
             <p className="text-sm font-normal text-(--text-primary)">
               가나다라마바사 ABCabc 0123456789
             </p>
           </div>
           <div className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) space-y-1">
-            <span className="text-[10px] font-mono text-(--text-muted) block">Medium (500)</span>
+            <span className="text-xs font-mono text-(--text-muted) block">Medium (500)</span>
             <p className="text-sm font-medium text-(--text-primary)">
               다람쥐 헌 쳇바퀴에 타고파 AtomSystem
             </p>
           </div>
           <div className="p-3 rounded-(--radius-sm) bg-(--bg-primary) border border-(--border-subtle) space-y-1">
-            <span className="text-[10px] font-mono text-(--text-muted) block">Bold (700)</span>
+            <span className="text-xs font-mono text-(--text-muted) block">Bold (700)</span>
             <p className="text-sm font-bold text-(--text-primary)">
               디자인 토큰 &amp; AI 컴포넌트 100%
             </p>

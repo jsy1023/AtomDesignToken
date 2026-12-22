@@ -92,12 +92,12 @@ export function GuideAgentMechanism() {
                     <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-(--accent-primary)/10 text-(--accent-primary)">
                       {item.step}
                     </span>
-                    <span className="text-[10px] font-mono text-(--text-muted)">{item.stageName}</span>
+                    <span className="text-xs font-mono text-(--text-muted)">{item.stageName}</span>
                   </div>
                   <h3 className="font-bold text-sm text-(--text-primary) mb-1.5">{item.title}</h3>
                   <p className="text-xs text-(--text-secondary) leading-relaxed line-clamp-2">{item.summary}</p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-(--border-subtle) w-full flex items-center justify-between text-[11px] font-mono text-(--text-muted)">
+                <div className="mt-4 pt-3 border-t border-(--border-subtle) w-full flex items-center justify-between text-xs font-mono text-(--text-muted)">
                   <span>{item.referencedFiles?.[0]?.name || ''}</span>
                   <ArrowRight className="w-3.5 h-3.5 text-(--accent-primary)" />
                 </div>
@@ -118,7 +118,7 @@ export function GuideAgentMechanism() {
                 {STEP_ICONS[activeStep.icon] || <Bot className="w-5 h-5" />}
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-(--accent-primary)">
+                <span className="text-xs uppercase font-bold tracking-wider text-(--accent-primary)">
                   {activeStep.badge} • {activeStep.stageName}
                 </span>
                 <h4 className="text-sm font-bold text-(--text-primary)">
@@ -153,7 +153,7 @@ export function GuideAgentMechanism() {
             <div className="lg:col-span-5 p-6 space-y-5">
               {/* Referenced Files List */}
               <div>
-                <span className="text-[11px] font-bold text-(--text-muted) uppercase tracking-wider block mb-2.5">
+                <span className="text-xs font-bold text-(--text-muted) uppercase tracking-wider block mb-2.5">
                   {locale === 'en' ? 'Source SSOT Files Referenced by AI' : locale === 'ja' ? 'AIが直接参照するSSOTソースファイル' : 'AI가 직접 스캔/참조하는 원천 파일 (SSOT)'}
                 </span>
                 <div className="space-y-2">
@@ -166,7 +166,7 @@ export function GuideAgentMechanism() {
                         <FileCode className="w-3.5 h-3.5 text-(--accent-primary)" />
                         <span>{f.name}</span>
                       </div>
-                      <p className="text-[11px] text-(--text-muted) leading-relaxed">
+                      <p className="text-xs text-(--text-muted) leading-relaxed">
                         {f.role}
                       </p>
                     </div>
@@ -177,7 +177,7 @@ export function GuideAgentMechanism() {
               {/* Input Prompt & Internal Thought */}
               <div className="p-4 rounded-xl bg-(--accent-primary)/10 border border-(--accent-primary)/20 space-y-3">
                 <div>
-                  <span className="text-[10px] font-bold text-(--accent-primary) uppercase block mb-1">
+                  <span className="text-xs font-bold text-(--accent-primary) uppercase block mb-1">
                     {locale === 'en' ? 'Trigger Prompt' : locale === 'ja' ? '入力プロンプト (Trigger)' : '인입 상황 (Trigger)'}
                   </span>
                   <p className="text-xs text-(--text-primary) font-medium">
@@ -185,7 +185,7 @@ export function GuideAgentMechanism() {
                   </p>
                 </div>
                 <div className="pt-2 border-t border-(--accent-primary)/20">
-                  <span className="text-[10px] font-bold text-(--atom-color-warning) uppercase block mb-1">
+                  <span className="text-xs font-bold text-(--atom-color-warning) uppercase block mb-1">
                     {locale === 'en' ? 'AI Reasoning' : locale === 'ja' ? 'AI内部推論メカニズム' : 'AI 내부 추론 메커니즘'}
                   </span>
                   <p className="text-xs text-(--text-secondary) leading-relaxed">
@@ -206,7 +206,7 @@ export function GuideAgentMechanism() {
                       ? `生成された出力 (${activeStep.outputLanguage})`
                       : `실제 합성/참조된 산출물 (${activeStep.outputLanguage})`}
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-(--bg-secondary) text-(--text-secondary)">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-(--bg-secondary) text-(--text-secondary)">
                     Deterministic Output
                   </span>
                 </div>
@@ -218,7 +218,7 @@ export function GuideAgentMechanism() {
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-(--border-subtle) text-[11px] text-(--text-muted) flex items-center justify-between">
+              <div className="mt-4 pt-3 border-t border-(--border-subtle) text-xs text-(--text-muted) flex items-center justify-between">
                 <span>
                   {locale === 'en'
                     ? '0 hardcoded hex values (100% token-based)'
