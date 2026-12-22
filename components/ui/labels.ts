@@ -9,6 +9,7 @@ export type AtomLocale = 'ko' | 'en' | 'ja';
 
 export interface AtomLabels {
   close: string;
+  opensInNewTab: string;
   dialog: string;
   notificationClose: string;
   online: string;
@@ -106,6 +107,7 @@ const MONTHS_EN = [
 const LABELS: Record<AtomLocale, AtomLabels> = {
   ko: {
     close: '닫기',
+    opensInNewTab: '(새 탭에서 열림)',
     dialog: '다이얼로그',
     notificationClose: '알림 닫기',
     online: '온라인',
@@ -196,6 +198,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
   },
   en: {
     close: 'Close',
+    opensInNewTab: '(opens in new tab)',
     dialog: 'Dialog',
     notificationClose: 'Dismiss notification',
     online: 'Online',
@@ -286,6 +289,7 @@ const LABELS: Record<AtomLocale, AtomLabels> = {
   },
   ja: {
     close: '閉じる',
+    opensInNewTab: '(新しいタブで開く)',
     dialog: 'ダイアログ',
     notificationClose: '通知を閉じる',
     online: 'オンライン',

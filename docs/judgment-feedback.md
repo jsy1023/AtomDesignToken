@@ -69,7 +69,12 @@ MCP 툴 두 종이 이 로그를 쓴다(쓰기는 프로젝트 루트 안으로 
 ```bash
 npx atomsystem feedback --report judgments.json
 npx atomsystem feedback --report judgments.json --threshold=3 --json
+cat judgments.json | npx atomsystem feedback --report - --json
 ```
+
+`--report=<file>` 등호형도 되고, `-`는 stdin에서 판정 JSON을 읽는다
+(`plan --check -`와 같은 관례). 컴포넌트 스펙 제출도 마찬가지다:
+`cat rating-chip.atom.json | npx atomsystem submit -`.
 
 반복 신호(기본 임계값 2회)만 규칙 개선 제안으로 올라온다:
 

@@ -86,6 +86,11 @@ comes from variant/type/status props and token references.
   `componentType`, `type`, `size`, `status`, `children`) and lowercase
   `data-*` hooks (`data-testid`, analytics) on any component —
   `data-atom-component` is reserved for the HTML emitter's marker.
+  A node `id` is the anchor/label target codegen emits verbatim, so ids
+  must be unique across the plan (`duplicate-id` otherwise, including
+  the derived `<id>-message` field message element and the
+  `<id>-options` token-select datalist; generated field/datalist ids
+  skip ids the plan already claims).
   Variant/type/
   status values must exist in the manifest; case-only differences are
   mapped and reported. `size` must be a value the component really
@@ -127,7 +132,10 @@ comes from variant/type/status props and token references.
   `label:/href` so explorer/docs nodes are real links (the colon only
   starts an href when what follows looks like one, so labels like
   `"회의 12:30"` keep their meaning), and node ids stay label paths for
-  `selectedId`. A `disabled:` segment
+  `selectedId`. References must name a real, enabled entry:
+  `selectedId` a node path in `data`, bottom-nav `active` an item id,
+  and accordion `openIds` generated ids (`"item-1"`) within the item
+  count — more than one only with `"mode": "multiple"`. A `disabled:` segment
   prefix (`"home:홈, disabled:search:검색"`) marks that item/option
   disabled everywhere except breadcrumb and token-select, which reject it. Tabs labels
   are slash-separated children (`"전체 / 진행 중 / disabled:완료"`); the
@@ -251,9 +259,11 @@ variables when they exist in the file.
 
 ## Code generation formats
 
-`atomsystem plan --code <plan.json> [--format=react|html|vue]` (and the MCP
-`generate_code_from_plan` tool's `format`) emits code only from a validated
-plan:
+`atomsystem plan --code <plan.json> [--format=react|html|vue] [--json]` (and
+the MCP `generate_code_from_plan` tool's `format`) emits code only from a
+validated plan. Plain output is the code itself (pipeable); `--json` wraps it
+as one `{ok, format, code, warnings}` object, and an invalid plan reports
+the structured validation report instead:
 
 - `react` (default): JSX importing the registered components from
   `@/components/ui/*`, layout bound to `var(--atom-*)` token variables.
@@ -322,6 +332,8 @@ npx atomsystem plan --check plan.json --manifest=path/to/atom.manifest.json
 npx atomsystem plan --check plan.json --homepage # force h1/footer landmark rules
 npx atomsystem plan --fix plan.json              # safe mappings + unique did-you-mean fixes, writes fixed plan
 npx atomsystem plan --fix plan.json --out=fixed.json --json
+cat plan.json | npx atomsystem plan --check - --json   # '-' reads the plan from stdin (all modes; --fix then needs --out, --diff allows '-' on one side)
+cat plan.json | npx atomsystem plan --fix - --out=- | npx atomsystem plan --check -   # '--out=-' writes only the fixed plan to stdout (summary on stderr; not with --json)
 ```
 
 `--check` also runs the Anti-AI-Slop plan audit (`lib/services/slopAudit.ts`):

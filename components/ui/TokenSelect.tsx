@@ -11,8 +11,8 @@ import { atomLabels, type AtomLocale } from './labels';
 import { nextNavIndex } from './keyboardNav';
 
 export interface TokenOption {
-  id: string; // e.g. '--atom-palette-blue-500'
-  name: string; // e.g. 'Blue 500 (Brand Primary)'
+  id: string; // e.g. '--atom-palette-blue-600'
+  name: string; // e.g. 'Blue 600 (Brand Primary)'
   value: string; // e.g. 'var(--accent-primary)' or '8px'
   category?: 'color' | 'size' | 'spacing' | 'radius' | 'typography' | 'status' | string;
   family?: string; // e.g. 'blue', 'gray', 'emerald', 'neutral', 'status'

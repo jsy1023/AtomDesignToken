@@ -108,7 +108,7 @@ export function EnterpriseDashboardUseCase() {
   };
 
   return (
-    <div className="w-full flex flex-col gap-(--space-6) animate-in fade-in">
+    <div className="w-full flex flex-col gap-(--space-6) atom-u-animate-in atom-u-fade-in">
       {/* 1. Header Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-(--space-4) pb-(--space-4) border-b border-(--border-subtle)">
         <div>
@@ -267,7 +267,7 @@ export function EnterpriseDashboardUseCase() {
                     </TableCell>
                     <TableCell className="p-3">
                       <div className="font-semibold text-(--text-primary)">{tx.customer}</div>
-                      <div className="text-[11px] text-(--text-muted)">{tx.email}</div>
+                      <div className="text-xs text-(--text-muted)">{tx.email}</div>
                     </TableCell>
                     <TableCell className="p-3 font-medium text-(--text-secondary)">
                       {tx.plan}

@@ -261,7 +261,7 @@ export const Tree = React.forwardRef<HTMLDivElement, TreeProps>(function Tree({
                   // tabIndex -1: the roving tabindex owns the tree's one
                   // tab stop and Enter delegates here; the anchor still
                   // middle-clicks, copies, and crawls.
-                  <a className="atom-tree-label atom-tree-link" href={node.href} target={node.target} rel={safeLinkRel(node.target, node.rel)} tabIndex={-1}>{node.label}</a>
+                  <a className="atom-tree-label atom-tree-link" href={node.href} target={node.target} rel={safeLinkRel(node.target, node.rel)} tabIndex={-1}>{node.label}{node.target === '_blank' && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}</a>
                 ) : node.href ? (
                   <span className="atom-tree-label atom-tree-link" aria-disabled="true" tabIndex={-1}>{node.label}</span>
                 ) : (

@@ -222,10 +222,12 @@ export interface SidebarMenuItemProps extends Omit<React.LiHTMLAttributes<HTMLLI
   /** Link target (e.g. '_blank' for external docs). _blank adds rel="noopener noreferrer". */
   target?: string;
   rel?: string;
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemProps>(
-  ({ active = false, disabled = false, icon, badge, label, href, target, rel, className = '', children, onClick, ...props }, ref) => {
+  ({ active = false, disabled = false, icon, badge, label, href, target, rel, locale, className = '', children, onClick, ...props }, ref) => {
     const labelContent = (
       <>
         <div className="atom-u-flex atom-u-items-center atom-u-gap-2-5 atom-u-min-w-0">
@@ -256,6 +258,7 @@ export const SidebarMenuItem = React.forwardRef<HTMLLIElement, SidebarMenuItemPr
             className={`${labelClassName} atom-u-no-underline ${disabled ? '' : 'atom-u-cursor-pointer'}`}
           >
             {labelContent}
+            {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
           </a>
         ) : onClick || disabled ? (
           // Label + onClick is a real button (keyboard, focus, disabled),
@@ -290,6 +293,8 @@ export interface SidebarMenuButtonProps extends React.ButtonHTMLAttributes<HTMLB
   href?: string;
   target?: string;
   rel?: string;
+  /** Internal strings language (new-tab screen-reader hint). Default 'ko'. */
+  locale?: AtomLocale;
 }
 
 export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenuButtonProps>(
@@ -303,6 +308,7 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
       href,
       target,
       rel,
+      locale,
       onClick,
       className = '',
       children,
@@ -343,6 +349,7 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
           {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
           {itemContent}
+          {target === '_blank' && !disabled && <span className="atom-sr-only"> {atomLabels(locale).opensInNewTab}</span>}
         </a>
       );
     }

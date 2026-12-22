@@ -1,7 +1,7 @@
 # 미사용 토큰 정리 리포트
 
 `atomsystem tokens --cleanup`으로 생성. manifest 바인딩만이 아니라
-소스(css/base, components, app, lib, src)의 `var(--atom-*)` 참조까지
+소스(css/base, components, app, pages, styles, lib, src)의 `var(--atom-*)` 참조까지
 교차 확인한 결과다. 자동 삭제는 하지 않는다.
 
 - 전체: 169개
