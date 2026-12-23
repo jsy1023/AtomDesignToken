@@ -6,6 +6,28 @@ import http from 'http';
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10MB guard
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
 
+/** GET endpoints reachable with Origin "null": the Figma plugin pulls
+ * (manifest, registry, tokens) plus /studio.css, the studio's own
+ * public stylesheet that the sandboxed live-preview document (opaque
+ * origin, so its subresources send Origin "null") links to. Every other
+ * read — bundled component source (preview-frame), the judgment log,
+ * gateway status, templates — is studio-UI-only: Origin "null" is also
+ * any sandboxed iframe on any website, so allowing all GETs let such a
+ * page read project source and logs while the designer merely had the
+ * studio running. Plan validation (POST, writes nothing) stays allowed
+ * for the plugin. */
+const FIGMA_NULL_GET_PATHS = new Set([
+  '/api/studio/manifest',
+  '/api/studio/registry',
+  '/api/tokens',
+  '/studio.css',
+]);
+
+export function isFigmaNullAllowedRequest(method: string | undefined, pathname: string): boolean {
+  if (pathname === '/api/studio/plan/validate') return method === 'POST' || method === 'OPTIONS';
+  return (method === 'GET' || method === 'OPTIONS') && FIGMA_NULL_GET_PATHS.has(pathname);
+}
+
 export function isAllowedOrigin(origin: string | undefined, allowFigmaNull = false): boolean {
   if (!origin) return true; // Same-origin non-CORS or local CLI/Node request
   if (LOCAL_ORIGIN_RE.test(origin)) return true;

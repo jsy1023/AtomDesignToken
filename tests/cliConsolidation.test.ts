@@ -11,7 +11,7 @@ describe('cli consolidation', () => {
     for (const cmd of ['init', 'add', 'studio', 'plan', 'check']) expect(core).toContain(cmd);
     expect(core).not.toContain('feedback --report');
     const all = run('--help', '--all');
-    expect(all).toContain('check manifest|instructions|tokens|bundle|release|feedback|slop');
+    expect(all).toContain('check manifest|instructions|tokens|bundle|release|feedback');
     expect(all).toContain('dev sync|schema|submit');
     expect(all).toContain('tokens --cleanup');
   }, 60000);

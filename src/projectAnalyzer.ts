@@ -95,19 +95,39 @@ const TAILWIND_COLOR_HEX: Record<string, string> = {
   'orange-500': '#f97316',
 };
 
-const NEUTRAL_HEX = new Set([
-  '#ffffff',
-  '#fff',
-  '#000000',
-  '#000',
-  '#f9f9fb',
-  '#f8fafc',
-  '#f1f5f9',
-  '#e2e8f0',
-  '#111111',
-  '#0a0a0a',
-  '#666666',
-]);
+/**
+ * OKLab chroma of a hex color. Ink/slate/gray text and surface colors
+ * sit below ~0.04 while real brand colors (even dark ones like
+ * #14532d) are above ~0.08, so frequency alone must never promote a
+ * near-neutral text color to brand primary. An exact-hex neutral list
+ * missed every slate/gray scale step a real project actually uses.
+ */
+function hexChroma(hex: string): number {
+  const norm = normalizeHex(hex);
+  const channels = [1, 3, 5].map((i) => {
+    const c = parseInt(norm.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  const [r, g, b] = channels;
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return Math.hypot(a, bb);
+}
+
+const BRAND_CHROMA_MIN = 0.05;
+
+/**
+ * A color the project itself declares as brand/primary/accent
+ * (`--brand: #7c3aed`, `$primary-color: …`, `accentColor: '…'`) is
+ * stronger evidence than raw frequency, where a status color or the
+ * hover shade can out-count the brand color. Suffixed variants such
+ * as `--brand-hover` or `--primary-600` deliberately do not match.
+ */
+const DECLARED_BRAND_RE =
+  /(?:--|\$)?\b(?:brand|primary|accent)(?:-color|Color)?\s*[:=]\s*['"]?(#[0-9a-fA-F]{3,6})\b/g;
 
 const INSTALLED_BLOCK_FILES = new Set(Object.values(BLOCK_MAP).map((block) => block.file));
 
@@ -296,10 +316,13 @@ export function tokenizeComponentSource(
         const matchResult = line.match(rule.pattern);
         if (matchResult) {
           matchResult.forEach((matchedStr) => {
-            const replacementStr =
-              typeof rule.replacement === 'function'
-                ? (rule.replacement as (sub: string) => string)(matchedStr)
-                : rule.replacement;
+            // Replace on the matched text itself so capture-group
+            // ($1) and function replacements report the same string
+            // the line rewrite below produces.
+            const replacementStr = matchedStr.replace(
+              new RegExp(rule.pattern.source, rule.pattern.flags.replace('g', '')),
+              rule.replacement as any,
+            );
             if (matchedStr !== replacementStr) {
               mappings.push({
                 original: matchedStr,
@@ -495,6 +518,7 @@ export function analyzeProject(
 
   const colorMap = new Map<string, { count: number; sources: Set<string> }>();
   const radiusMap = new Map<string, number>();
+  const declaredBrandColors: string[] = [];
 
   const rawPatternDefs: Array<{
     id: string;
@@ -589,6 +613,16 @@ export function analyzeProject(
       entry.count += 1;
       entry.sources.add(relFile);
       colorMap.set(norm, entry);
+    }
+
+    // 1b. Colors declared under a brand/primary/accent name.
+    DECLARED_BRAND_RE.lastIndex = 0;
+    let declaredMatch: RegExpExecArray | null;
+    while ((declaredMatch = DECLARED_BRAND_RE.exec(content)) !== null) {
+      const rawHex = declaredMatch[1];
+      if (rawHex.length !== 4 && rawHex.length !== 7) continue;
+      const norm = normalizeHex(rawHex);
+      if (!declaredBrandColors.includes(norm)) declaredBrandColors.push(norm);
     }
 
     // 2. Extract Tailwind named colors (e.g. bg-blue-600, text-indigo-500)
@@ -727,7 +761,17 @@ export function analyzeProject(
     .sort((a, b) => b.count - a.count)
     .slice(0, 20);
 
-  const brandCandidate = extractedColors.find((c) => !NEUTRAL_HEX.has(c.value));
+  // Declared brand/primary/accent colors win first (even a deliberate
+  // monochrome brand), then the most frequent chromatic color. When
+  // only near-neutral ink/surface colors exist there is no brand color
+  // to import, and brandColorDetected stays false instead of silently
+  // turning the text color into the primary palette.
+  const declaredCandidate = declaredBrandColors
+    .map((value) => ({ value, count: colorMap.get(value)?.count ?? 0 }))
+    .sort((a, b) => b.count - a.count)[0];
+  const brandCandidate =
+    declaredCandidate ??
+    extractedColors.find((c) => hexChroma(c.value) >= BRAND_CHROMA_MIN);
   const suggestedBrandColor = brandCandidate ? brandCandidate.value : '#3182f6';
 
   const extractedRadii = Array.from(radiusMap.entries())

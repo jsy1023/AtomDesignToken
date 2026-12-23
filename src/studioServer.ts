@@ -1,7 +1,6 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { compileTokensToCss } from './tokenCompiler';
 import { isUnifiedTokensDocument } from '../lib/tokens';
@@ -26,10 +25,10 @@ import {
   parseCompositionPlanJson,
   validateCompositionRequest,
 } from '../packages/figma-plugin/src/compositionPlan';
-import { refreshAiInstructions } from '../lib/services/aiInstructions';
+import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../lib/services/aiInstructions';
 import { COMPONENT_MAP, supportModuleImports } from '../lib/services/componentDeps';
 import { previewSelection } from '../lib/services/initComponentSelection';
-import { ensureUiBarrelExport } from '../lib/services/componentScaffold';
+import { caseVariantFile, ensureUiBarrelExport } from '../lib/services/componentScaffold';
 import { applyGatewayTheme } from './studioGateway';
 import {
   appendJudgment,
@@ -37,53 +36,13 @@ import {
   readJudgmentLog,
   summarizeJudgments,
 } from '../lib/services/judgmentFeedback';
-import { applyCorsHeaders, readRequestBody, sendJson } from './studio/security';
+import { applyCorsHeaders, isFigmaNullAllowedRequest, readRequestBody, sendJson } from './studio/security';
 import { getStudioHtml } from './studio/studioHtml';
 import { handleStudioReadRoutes } from './studio/readRoutes';
+import { handleStudioGatewayRoutes } from './studio/gatewayRoutes';
 import { handleStudioAnalyzeRoutes } from './studio/analyzeRoutes';
-
-function readProjectFile(cwd: string, file: string): string | null {
-  try { return fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { return null; }
-}
-function refreshInstructionsFor(cwd: string) {
-  const { registry } = loadProjectRegistry(cwd);
-  const { manifest } = buildAtomManifest(cwd, registry);
-  return refreshAiInstructions(manifest, (f) => readProjectFile(cwd, f),
-    (f, content) => fs.writeFileSync(path.join(cwd, f), content));
-}
-
-function getStudioDistDir(): string {
-  try {
-    if (typeof __dirname !== 'undefined') {
-      return path.resolve(__dirname, 'studio');
-    }
-    const currentFile = fileURLToPath(import.meta.url);
-    return path.resolve(path.dirname(currentFile), 'studio');
-  } catch {
-    return path.resolve(process.cwd(), 'dist', 'studio');
-  }
-}
-
-function openBrowserUrl(targetUrl: string) {
-  try {
-    const platform = process.platform;
-    let child;
-    if (platform === 'win32') {
-      child = spawn('cmd', ['/c', 'start', '', targetUrl], {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true,
-      });
-    } else if (platform === 'darwin') {
-      child = spawn('open', [targetUrl], { detached: true, stdio: 'ignore' });
-    } else {
-      child = spawn('xdg-open', [targetUrl], { detached: true, stdio: 'ignore' });
-    }
-    child.unref();
-  } catch {
-    // Non-fatal: user can still open the printed URL manually.
-  }
-}
+import { createExternalChangeWatcher, handleStudioEventsRoute, ssotWatchTargets } from './studio/eventsRoute';
+import { getStudioDistDir, openBrowserUrl, readProjectFile, refreshInstructionsFor } from './studio/serverUtils';
 
 export function startLocalTokenStudio(
   options: { port?: number; host?: string; cwd?: string; openBrowser?: boolean; onboarding?: boolean } = {}
@@ -99,14 +58,16 @@ export function startLocalTokenStudio(
   const cssPath = path.join(cwd, manifestPaths.cssRelPath);
   const registryPath = tokenJsonPath;
 
+  const externalChanges = createExternalChangeWatcher({ cwd, targets: ssotWatchTargets(manifestPaths.tokensRelPath) });
+
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://localhost:${port}`);
     // Origin "null" (Figma plugin, but also any sandboxed iframe on any
-    // site) is only trusted for reads and plan validation. Every endpoint
-    // that writes project files requires a localhost origin (or none).
-    const isFigmaNullAllowed =
-      req.method === 'GET' || url.pathname === '/api/studio/plan/validate';
-    const allowFigmaNull = isFigmaNullAllowed;
+    // site) is only trusted for the plugin's own pulls (manifest /
+    // registry / tokens) and plan validation. Every other endpoint —
+    // writes and studio-UI reads alike — requires a localhost origin
+    // (or none).
+    const allowFigmaNull = isFigmaNullAllowedRequest(req.method, url.pathname);
 
     // DNS-rebinding guard: a public hostname resolving to 127.0.0.1 must
     // not reach the studio. Only loopback Host headers (or the explicitly
@@ -138,7 +99,25 @@ export function startLocalTokenStudio(
       return;
     }
 
-    if (handleStudioReadRoutes(req, res, url, { cwd, tokenJsonPath, readProjectFile })) {
+    if (handleStudioEventsRoute(req, res, url, externalChanges)) return;
+    // Own writes re-baseline watched hashes so they don't echo as external.
+    if (req.method === 'POST' && url.pathname.startsWith('/api/')) res.once('finish', () => externalChanges.refreshBaseline());
+
+    if (
+      handleStudioReadRoutes(req, res, url, {
+        cwd,
+        tokenJsonPath,
+        readProjectFile,
+        getPort: () => {
+          const addr = server.address();
+          return addr && typeof addr === 'object' ? addr.port : null;
+        },
+      })
+    ) {
+      return;
+    }
+
+    if (handleStudioGatewayRoutes(req, res, url, { cwd })) {
       return;
     }
 
@@ -302,7 +281,7 @@ export function startLocalTokenStudio(
         // (or at the manifest the save rewrites afterwards) used to die
         // with a raw EISDIR/ENOTDIR after earlier components were already
         // installed, leaving a partial install behind a failure response.
-        const plan: { id: string; fileName: string; code: string; supportFiles: string[] }[] = [];
+        const plan: { id: string; fileName: string; destName: string; code: string; supportFiles: { srcName: string; destName: string }[] }[] = [];
         for (const id of preview.installOrder) {
           const fileName = COMPONENT_MAP[id];
           const src = path.join(pkgRoot, 'components', 'ui', fileName);
@@ -311,14 +290,23 @@ export function startLocalTokenStudio(
           if (path.resolve(cwd) !== path.resolve(pkgRoot)) {
             code = code.replace(/from\s+['"]\.\.\/\.\.\/lib\/[^'"]+['"]/g, "from 'atomsystem'");
           }
-          const supportFiles = supportModuleImports(code).filter((supportFile) =>
-            fs.existsSync(path.join(pkgRoot, 'components', 'ui', supportFile)));
-          plan.push({ id, fileName, code, supportFiles });
+          const supportFiles = supportModuleImports(code)
+            .filter((supportFile) => fs.existsSync(path.join(pkgRoot, 'components', 'ui', supportFile)))
+            .map((supportFile) => ({
+              srcName: supportFile,
+              destName: caseVariantFile(uiDir, supportFile) ?? supportFile,
+            }));
+          // An existing case-variant file (button.tsx beside the packaged
+          // Button.tsx) is the user's component file: installing the
+          // packaged name beside it creates a pair git cannot check out
+          // on macOS/Windows, so resolve the destination to the variant
+          // and keep it, exactly like CLI `add`.
+          plan.push({ id, fileName, destName: caseVariantFile(uiDir, fileName) ?? fileName, code, supportFiles });
         }
         const blocked = blockedDestinations(cwd, [
-          ...plan.flatMap(({ fileName, supportFiles }) => [
-            `components/ui/${fileName}`,
-            ...supportFiles.map((supportFile) => `components/ui/${supportFile}`),
+          ...plan.flatMap(({ destName, supportFiles }) => [
+            `components/ui/${destName}`,
+            ...supportFiles.map((supportFile) => `components/ui/${supportFile.destName}`),
           ]),
           'components/ui/index.ts',
           ...REGISTRY_SAVE_DESTINATIONS,
@@ -326,19 +314,29 @@ export function startLocalTokenStudio(
         if (blocked.length > 0) { sendJson(res, 400, { success: false, error: `Cannot install: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.` }); return; }
         fs.mkdirSync(uiDir, { recursive: true });
         const installed: string[] = [];
-        for (const { id, fileName, code, supportFiles } of plan) {
-          fs.writeFileSync(path.join(uiDir, fileName), code, 'utf-8');
-          for (const supportFile of supportFiles) {
-            fs.copyFileSync(path.join(pkgRoot, 'components', 'ui', supportFile), path.join(uiDir, supportFile));
+        const keptExisting: string[] = [];
+        for (const { id, destName, code, supportFiles } of plan) {
+          // Mirror CLI `add`: an existing components/ui file may carry the
+          // designer's own edits, so reinstalling must not silently replace
+          // it with the packaged version behind a success response.
+          if (fs.existsSync(path.join(uiDir, destName))) {
+            keptExisting.push(id);
+          } else {
+            fs.writeFileSync(path.join(uiDir, destName), code, 'utf-8');
+            installed.push(id);
           }
-          ensureUiBarrelExport(uiDir, fileName.replace(/\.tsx$/i, ''));
-          installed.push(id);
+          for (const supportFile of supportFiles) {
+            if (!fs.existsSync(path.join(uiDir, supportFile.destName))) {
+              fs.copyFileSync(path.join(pkgRoot, 'components', 'ui', supportFile.srcName), path.join(uiDir, supportFile.destName));
+            }
+          }
+          ensureUiBarrelExport(uiDir, destName.replace(/\.tsx$/i, ''));
         }
         const loaded = loadProjectRegistry(cwd);
         saveProjectRegistry(cwd, loaded.registry);
         writeAtomManifest(cwd, loaded.registry);
         refreshInstructionsFor(cwd);
-        sendJson(res, 200, { success: true, installed, addedDeps: preview.addedDeps });
+        sendJson(res, 200, { success: true, installed, keptExisting, addedDeps: preview.addedDeps });
       } catch (err: unknown) {
         sendJson(res, 400, { success: false, error: err instanceof Error ? err.message : 'Install failed' });
       }
@@ -393,6 +391,7 @@ export function startLocalTokenStudio(
           'css/tokens.css',
           manifestPaths.cssRelPath,
           ATOM_MANIFEST_REL_PATH,
+          ...Object.values(AI_INSTRUCTION_TARGETS),
         ]);
         if (blocked.length > 0) {
           sendJson(res, 400, { success: false, error: `Cannot save tokens: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.` });
@@ -405,12 +404,29 @@ export function startLocalTokenStudio(
         writeBundledCssAssets(cwd, compiledCss);
         const { registry } = loadProjectRegistry(cwd);
         const manifestResult = writeAtomManifest(cwd, registry);
+        // A token value change moves the manifest contentHash (per-component
+        // tokenValueHash), so the generated AI instruction blocks go stale
+        // unless refreshed here like every other studio save path does —
+        // otherwise the save reports success and `instructions --check`
+        // (and CI) fails on drift the designer just created in the studio.
+        const instructions = refreshAiInstructions(
+          manifestResult.manifest,
+          (file) => readProjectFile(cwd, file),
+          (file, content) => fs.writeFileSync(path.join(cwd, file), content, 'utf-8')
+        );
 
         sendJson(res, 200, {
           success: true,
           message: 'Tokens and CSS compiled successfully (universal classes preserved)!',
-          filesWritten: [manifestPaths.tokensRelPath, 'css/tokens.css', manifestPaths.cssRelPath, manifestResult.relPath],
+          filesWritten: [
+            manifestPaths.tokensRelPath,
+            'css/tokens.css',
+            manifestPaths.cssRelPath,
+            manifestResult.relPath,
+            ...instructions.filter((s) => s.updated).map((s) => s.file),
+          ],
           templateErrors: manifestResult.templateErrors,
+          instructions,
         });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Invalid token JSON';
@@ -454,6 +470,7 @@ export function startLocalTokenStudio(
     res.end('Not Found');
   });
 
+  server.on('close', () => externalChanges.close());
   server.listen(port, host, () => {
     const baseUrl = `http://localhost:${port}`;
     const launchUrl = options.onboarding ? `${baseUrl}/?onboarding=1` : baseUrl;

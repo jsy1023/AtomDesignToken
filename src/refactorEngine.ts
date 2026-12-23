@@ -521,6 +521,78 @@ const IGNORE_FILES = new Set([
  * - `&#123;` — an HTML entity, not a color at all.
  * Line-local heuristic, same spirit as maskComments.
  */
+// CSS keywords that legitimately precede/follow a hex inside a shorthand
+// value (`1px solid #2563eb`); any other word around a hex means the hex
+// is being talked about, not applied.
+const CSS_HEX_NEIGHBOR_KEYWORDS = new Set([
+  'solid', 'dashed', 'dotted', 'double', 'groove', 'ridge', 'inset',
+  'outset', 'thin', 'medium', 'thick',
+]);
+
+/**
+ * A hex mentioned in prose — copy strings ("배경 #2563eb 사용",
+ * "#3182f6 is our brand color") or JSX text — is not a hardcoded style.
+ * Comments are already masked, but string contents stay visible for
+ * className/style values, so without this check --fix rewrote the copy
+ * itself to `var(--accent-primary)`. Style contexts never have a plain
+ * word directly before the hex (they end in `:`, `(`, `[`, `,`, a quote,
+ * a length, or a shorthand keyword) nor a word directly after it
+ * (gradient stops are followed by a position, values by `;`/`"`/`)`).
+ */
+// CSS properties whose value can be a bare hex (`color: #2563eb`).
+// A colon label outside this set — or a Korean label, or a label with a
+// prose word in front of it ("Brand color: #2563eb") — is copy naming a
+// color, not a declaration applying one. Custom properties (--brand:),
+// SCSS/Less variables ($brand: / @brand:) and Tailwind arbitrary
+// properties ([color:#2563eb], no space after the colon) stay style.
+const CSS_HEX_VALUE_PROPERTIES = new Set([
+  'color', 'background', 'background-color', 'border', 'border-color',
+  'border-top', 'border-right', 'border-bottom', 'border-left',
+  'border-top-color', 'border-right-color', 'border-bottom-color',
+  'border-left-color', 'border-block', 'border-inline', 'outline',
+  'outline-color', 'fill', 'stroke', 'box-shadow', 'text-shadow',
+  'caret-color', 'accent-color', 'column-rule', 'column-rule-color',
+  'text-decoration-color', 'scrollbar-color', 'flood-color',
+  'lighting-color', 'stop-color', '-webkit-text-fill-color',
+]);
+
+export function isProseHexContext(line: string, at: number, hexLength: number): boolean {
+  const before = line.slice(0, at);
+  const beforeWord = /([A-Za-z\uAC00-\uD7A3]+)\s+$/.exec(before);
+  if (beforeWord && !CSS_HEX_NEIGHBOR_KEYWORDS.has(beforeWord[1].toLowerCase())) {
+    return true;
+  }
+  const afterWord = /^\s+([A-Za-z\uAC00-\uD7A3]+)/.exec(line.slice(at + hexLength));
+  if (afterWord && !CSS_HEX_NEIGHBOR_KEYWORDS.has(afterWord[1].toLowerCase())) {
+    return true;
+  }
+  // Colon-labelled copy: "브랜드 색상: #2563eb", "Brand color: #2563eb".
+  // The colon breaks the plain-word check above, so the label itself is
+  // judged: Korean, non-property, capitalised, or preceded by another
+  // word means prose; a bare lowercase property after `{`, `;`, a quote
+  // or line start is a declaration.
+  const colonLabel = /([A-Za-z\uAC00-\uD7A3][\w\uAC00-\uD7A3-]*)\s*:\s+$/.exec(before);
+  if (colonLabel) {
+    const label = colonLabel[1];
+    const labelAt = colonLabel.index;
+    const labelPrefix = before.slice(0, labelAt);
+    const isVariable = /(?:--|\$|@)$/.test(labelPrefix);
+    if (!isVariable) {
+      if (/[\uAC00-\uD7A3]/.test(label)) return true;
+      if (label !== label.toLowerCase()) return true;
+      if (!CSS_HEX_VALUE_PROPERTIES.has(label) && !label.includes('color')) return true;
+      if (/[A-Za-z\uAC00-\uD7A3]+\s+$/.test(labelPrefix)) return true;
+    }
+  }
+  // Parenthesised copy: "브랜드 (#2563eb) 사용". Style functions put the
+  // hex right after `name(` with no space before the paren
+  // (linear-gradient(#2563eb, …)), so a spaced paren pair is prose.
+  if (/\s\(\s*$/.test(before) && /^\s*\)/.test(line.slice(at + hexLength))) {
+    return true;
+  }
+  return false;
+}
+
 export function isNonColorHexContext(line: string, at: number): boolean {
   if (line[at - 1] === '&') return true;
   const prefix = line.slice(0, at);
@@ -819,7 +891,8 @@ export function scanAndRefactorDirectory(
             .filter(
               (match) =>
                 !match[0].startsWith('#') ||
-                !isNonColorHexContext(maskedLine, match.index ?? 0),
+                (!isNonColorHexContext(maskedLine, match.index ?? 0) &&
+                  !isProseHexContext(maskedLine, match.index ?? 0, match[0].length)),
             )
             .map((match) => ({
               at: match.index ?? 0,
@@ -865,8 +938,10 @@ export function scanAndRefactorDirectory(
             const before = line.slice(Math.max(0, at - 6), at).toLowerCase();
             if (before.endsWith('url(') || before.endsWith('href="') || before.endsWith("href='")) continue;
             // var() fallbacks, color-mix ingredients and HTML entities
-            // are not hardcoded colors (see isNonColorHexContext).
+            // are not hardcoded colors (see isNonColorHexContext), and a
+            // hex named in copy/JSX prose is not a style (isProseHexContext).
             if (isNonColorHexContext(line, at)) continue;
+            if (isProseHexContext(line, at, hex.length)) continue;
             if (/^\s*\{/.test(line.slice(at + hex.length))) continue;
             const suggestion = suggestNearestSemanticToken(hex, suggestionTokens);
             if (!suggestion) continue;

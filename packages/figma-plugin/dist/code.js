@@ -519,6 +519,40 @@
     if (!norm || norm.includes("-")) return [];
     return [...registeredIds].filter((id) => id.endsWith(`-${norm}`)).sort();
   }
+  var TOKEN_FAMILY_TYPES = {
+    palette: "color",
+    color: "color",
+    bg: "color",
+    text: "color",
+    border: "color",
+    space: "length",
+    layout: "length",
+    radius: "length",
+    container: "length",
+    measure: "length",
+    breakpoint: "length",
+    typography: "length",
+    font: "other",
+    shadow: "other",
+    duration: "other",
+    ease: "other"
+  };
+  var LAYOUT_SLOT_TYPES = {
+    gapToken: "length",
+    paddingToken: "length",
+    radiusToken: "length",
+    backgroundToken: "color"
+  };
+  function layoutTokenTypeMismatch(key, ref) {
+    const slotType = LAYOUT_SLOT_TYPES[key];
+    if (!slotType) return null;
+    const family = ref.match(/^--atom-([a-z]+)-/)?.[1];
+    if (!family) return null;
+    const tokenType = TOKEN_FAMILY_TYPES[family];
+    if (!tokenType || tokenType === slotType) return null;
+    const example = slotType === "length" ? "--atom-space-4" : "--atom-color-primary-subtle";
+    return `${key} needs a ${slotType} token (e.g. "${example}"), but "${ref}" is a ${tokenType === "other" ? family : tokenType} token; the declaration would be dropped and the layout would silently not apply`;
+  }
 
   // src/nameSuggestion.ts
   function nearestName(input, candidates) {
@@ -566,14 +600,15 @@
     }
     const options = [];
     const seen = /* @__PURE__ */ new Set();
-    for (const segment of value.split(",")) {
+    for (const segment of splitPlanEscaped(value, ",")) {
       const trimmed = segment.trim();
       if (!trimmed) {
         return { options: null, error: `${noun} has an empty entry in "${value}"; write "${example}"` };
       }
       const disabled = trimmed.startsWith("disabled:");
       const entry = disabled ? trimmed.slice("disabled:".length).trim() : trimmed;
-      const colon = entry.indexOf(":");
+      const isClockTime = /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(entry);
+      const colon = isClockTime ? -1 : entry.indexOf(":");
       const optionValue = (colon === -1 ? entry : entry.slice(0, colon)).trim();
       let label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
       let href;
@@ -675,7 +710,7 @@
     }
     const points = [];
     const seen = /* @__PURE__ */ new Set();
-    for (const segment of value.split(",")) {
+    for (const segment of splitPlanEscaped(value, ",")) {
       const trimmed = segment.trim();
       const colon = trimmed.lastIndexOf(":");
       const label = colon === -1 ? "" : trimmed.slice(0, colon).trim();
@@ -702,7 +737,7 @@
       return { nodes: null, error: `data must be a non-empty string like "${example}"` };
     }
     const roots = [];
-    for (const segment of value.split(",")) {
+    for (const segment of splitPlanEscaped(value, ",")) {
       const parts = segment.split(">").map((p) => p.trim());
       if (parts.some((p) => !p)) {
         return {
@@ -779,6 +814,24 @@
   }
   var PLAN_TABLE_COLUMNS_EXAMPLE = "\uC774\uB984, \uC0C1\uD0DC, \uAC00\uC785\uC77C";
   var PLAN_TABLE_ROWS_EXAMPLE = "\uD64D\uAE38\uB3D9, \uD65C\uC131, 2026-01-01; \uAE40\uC601\uD76C, \uB300\uAE30, 2026-02-01";
+  function splitPlanEscaped(value, delimiter, unescape = true) {
+    const parts = [];
+    let current = "";
+    for (let i = 0; i < value.length; i += 1) {
+      const ch = value[i];
+      if (ch === "\\" && i + 1 < value.length && ",;\\".includes(value[i + 1])) {
+        current += ch + value[i + 1];
+        i += 1;
+      } else if (ch === delimiter) {
+        parts.push(current);
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    parts.push(current);
+    return unescape ? parts.map((part) => part.replace(/\\([,;\\])/g, "$1")) : parts;
+  }
   function parsePlanTable(columnsValue, rowsValue) {
     let columns = null;
     if (columnsValue !== void 0) {
@@ -789,7 +842,7 @@
           error: `columns must be a non-empty string like "${PLAN_TABLE_COLUMNS_EXAMPLE}"`
         };
       }
-      columns = columnsValue.split(",").map((entry) => {
+      columns = splitPlanEscaped(columnsValue, ",").map((entry) => {
         const text = entry.trim();
         const match = /^sort(?:-(asc|desc))?:\s*(.*)$/.exec(text);
         if (!match) return { label: text, sortable: false, sortDirection: null };
@@ -823,7 +876,9 @@
           error: `rows must be a non-empty string like "${PLAN_TABLE_ROWS_EXAMPLE}"`
         };
       }
-      rows = rowsValue.split(";").map((row) => row.split(",").map((cell) => cell.trim()));
+      rows = splitPlanEscaped(rowsValue, ";", false).map(
+        (row) => splitPlanEscaped(row, ",").map((cell) => cell.trim())
+      );
       const expected = columns?.length ?? rows[0].length;
       for (let i = 0; i < rows.length; i += 1) {
         if (rows[i].every((cell) => !cell)) {
@@ -837,7 +892,7 @@
           return {
             table: null,
             prop: "rows",
-            error: columns ? `rows entry ${i + 1} has ${rows[i].length} cells but columns has ${expected}; write "${PLAN_TABLE_ROWS_EXAMPLE}"` : `rows entry ${i + 1} has ${rows[i].length} cells but the first row has ${expected}; every row needs the same cell count`
+            error: columns ? `rows entry ${i + 1} has ${rows[i].length} cells but columns has ${expected}; write "${PLAN_TABLE_ROWS_EXAMPLE}" (escape a comma/semicolon inside a cell as "\\," / "\\;", e.g. "\u20A9120\\,000")` : `rows entry ${i + 1} has ${rows[i].length} cells but the first row has ${expected}; every row needs the same cell count`
           };
         }
       }
@@ -858,19 +913,19 @@
       return { columns: null, error: `columns must be a non-empty string like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
     }
     const columns = [];
-    for (const group of value.split(";")) {
+    for (const group of splitPlanEscaped(value, ";", false)) {
       const trimmed = group.trim();
       if (!trimmed) {
         return { columns: null, error: `columns has an empty group in "${value}"; separate groups with ";" like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
       }
       const colon = trimmed.indexOf(":");
-      const title = (colon === -1 ? "" : trimmed.slice(0, colon)).trim();
+      const title = (colon === -1 ? "" : trimmed.slice(0, colon)).trim().replace(/\\([,;\\])/g, "$1");
       const rest = colon === -1 ? "" : trimmed.slice(colon + 1).trim();
       if (!title || !rest) {
         return { columns: null, error: `columns group "${trimmed}" needs a title and links, like "\uC81C\uD488:\uAE30\uB2A5=/features"` };
       }
       const links = [];
-      for (const entry of rest.split(",")) {
+      for (const entry of splitPlanEscaped(rest, ",")) {
         const link = entry.trim();
         const eq = link.indexOf("=");
         const label = (eq === -1 ? "" : link.slice(0, eq)).trim();
@@ -966,6 +1021,88 @@
   var KNOWN_ENTER_KEY_HINTS = ["enter", "done", "go", "next", "previous", "search", "send"];
   var KNOWN_AUTO_CAPITALIZE = ["off", "none", "on", "sentences", "words", "characters"];
   var KNOWN_AUTO_CORRECT = ["on", "off"];
+  var KNOWN_AUTOFILL_FIELDS = [
+    "name",
+    "honorific-prefix",
+    "given-name",
+    "additional-name",
+    "family-name",
+    "honorific-suffix",
+    "nickname",
+    "username",
+    "new-password",
+    "current-password",
+    "one-time-code",
+    "organization-title",
+    "organization",
+    "street-address",
+    "address-line1",
+    "address-line2",
+    "address-line3",
+    "address-level4",
+    "address-level3",
+    "address-level2",
+    "address-level1",
+    "country",
+    "country-name",
+    "postal-code",
+    "cc-name",
+    "cc-given-name",
+    "cc-additional-name",
+    "cc-family-name",
+    "cc-number",
+    "cc-exp",
+    "cc-exp-month",
+    "cc-exp-year",
+    "cc-csc",
+    "cc-type",
+    "transaction-currency",
+    "transaction-amount",
+    "language",
+    "bday",
+    "bday-day",
+    "bday-month",
+    "bday-year",
+    "sex",
+    "url",
+    "photo",
+    "tel",
+    "tel-country-code",
+    "tel-national",
+    "tel-area-code",
+    "tel-local",
+    "tel-local-prefix",
+    "tel-local-suffix",
+    "tel-extension",
+    "email",
+    "impp"
+  ];
+  var AUTOFILL_CONTACT_TYPES = ["home", "work", "mobile", "fax", "pager"];
+  function isAutofillContactField(field) {
+    return field === "email" || field === "impp" || field === "tel" || field.startsWith("tel-");
+  }
+  function autofillTokenError(value) {
+    const tokens = value.split(/\s+/).filter(Boolean);
+    const lower = tokens.map((t) => t.toLowerCase());
+    if (lower.length === 1 && (lower[0] === "on" || lower[0] === "off")) return null;
+    let i = 0;
+    if (lower[i]?.startsWith("section-")) {
+      if (lower[i].length === "section-".length) return tokens[i];
+      i += 1;
+    }
+    if (lower[i] === "shipping" || lower[i] === "billing") i += 1;
+    let contactType = null;
+    if (AUTOFILL_CONTACT_TYPES.includes(lower[i] ?? "")) {
+      contactType = lower[i];
+      i += 1;
+    }
+    const field = lower[i];
+    if (!field || !KNOWN_AUTOFILL_FIELDS.includes(field)) return tokens[i] ?? value;
+    if (contactType && !isAutofillContactField(field)) return contactType;
+    i += 1;
+    if (lower[i] === "webauthn") i += 1;
+    return i === tokens.length ? null : tokens[i];
+  }
   var KNOWN_TOOLTIP_POSITIONS = ["top", "bottom"];
   var KNOWN_OFFCANVAS_PLACEMENTS = ["left", "right", "top", "bottom"];
   var KNOWN_LIVE = ["polite", "assertive", "off"];
@@ -983,7 +1120,34 @@
   var KNOWN_SPLIT_GAPS = ["1", "2", "3", "4", "6", "8", "12"];
   var KNOWN_STACK_DIRECTIONS = ["vertical", "horizontal"];
   var KNOWN_STACK_JUSTIFIES = ["start", "center", "end", "between", "around"];
-  var KNOWN_SEMANTIC_ELEMENTS = ["div", "section", "main", "article", "aside", "nav", "header", "footer"];
+  var INTERACTIVE_COMPONENTS = /* @__PURE__ */ new Set([
+    "accordion",
+    "bottom-nav",
+    "button",
+    "calendar",
+    "checkbox",
+    "combobox",
+    "command-palette",
+    "date-picker",
+    "dropdown-menu",
+    "input",
+    "modal",
+    "offcanvas",
+    "pagination",
+    "radio",
+    "rating",
+    "select",
+    "sheet",
+    "slider",
+    "switch",
+    "tabs",
+    "textarea",
+    "theme-switcher",
+    "toggle-group",
+    "token-select",
+    "tree"
+  ]);
+  var KNOWN_SEMANTIC_ELEMENTS = ["div", "section", "main", "article", "aside", "nav", "header", "footer", "form"];
   var LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
   var NODE_KEYS = ["component", "componentId", "props", "layout", "tokenRefs", "children", "slots", "text"];
   var REQUEST_KEYS = ["$schema", "id", "name", "title", "description", "layout", "tokenRefs", "root"];
@@ -1027,6 +1191,9 @@
     const usedComponentCounts = /* @__PURE__ */ new Map();
     const usedTokens = /* @__PURE__ */ new Set();
     const seenNodeIds = /* @__PURE__ */ new Map();
+    const seenFormNames = /* @__PURE__ */ new Map();
+    const formElementIds = /* @__PURE__ */ new Set();
+    const formActionButtons = [];
     let nodeCount = 0;
     const manifestResult = validateAtomManifest(manifestInput, options);
     if (!manifestResult.ok || !manifestResult.manifest) {
@@ -1147,7 +1314,10 @@
         const keyPath = `${path}.${key}`;
         if (LAYOUT_TOKEN_KEYS.includes(key)) {
           const ref = resolveToken(value, keyPath);
-          if (ref) out[key] = ref;
+          const mismatch = ref ? layoutTokenTypeMismatch(key, ref) : null;
+          if (mismatch) {
+            errors.push({ path: keyPath, code: "layout-token-type-mismatch", message: mismatch });
+          } else if (ref) out[key] = ref;
         } else if (key.endsWith("Token")) {
           errors.push({
             path: keyPath,
@@ -1458,6 +1628,21 @@
             });
           } else {
             out[key] = value;
+          }
+          continue;
+        }
+        if (key === "autoComplete") {
+          const bad = typeof value === "string" ? autofillTokenError(value) : String(value);
+          if (bad !== null) {
+            const near = nearestName(bad, KNOWN_AUTOFILL_FIELDS);
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "autoComplete" ("${String(value)}") is not a known autofill token; browsers ignore it and the declared autofill never happens`,
+              suggestion: `"autoComplete": "${near ?? "email"}"`
+            });
+          } else {
+            out[key] = value.split(/\s+/).filter(Boolean).join(" ");
           }
           continue;
         }
@@ -2154,6 +2339,37 @@
             suggestion: '"inputType": "file", "accept": ".json"'
           });
         }
+        const inputType = out.inputType ?? "text";
+        const TEXT_CONSTRAINT_TYPES = ["text", "search", "url", "tel", "email", "password"];
+        for (const key of ["pattern", "minLength", "maxLength"]) {
+          if (out[key] !== void 0 && !TEXT_CONSTRAINT_TYPES.includes(inputType)) {
+            errors.push({
+              path: `${path}.${key}`,
+              code: "invalid-prop-value",
+              message: `prop "${key}" does not apply to a "${inputType}" input; browsers ignore it and the declared constraint never happens`,
+              suggestion: inputType === "number" ? '"inputType": "number", "min": 1, "max": 4' : `"inputType": "text", "${key}": ${key === "pattern" ? '"[0-9]{6}"' : "6"}`
+            });
+          }
+        }
+        for (const key of ["min", "max"]) {
+          if (out[key] !== void 0 && inputType !== "number") {
+            errors.push({
+              path: `${path}.${key}`,
+              code: "invalid-prop-value",
+              message: `prop "${key}" does not apply to a "${inputType}" input; browsers ignore it and the declared bound never happens`,
+              suggestion: inputType === "date" ? 'use "date-picker" with "min"/"max" date strings for a bounded date' : '"inputType": "number", "min": 1, "max": 4'
+            });
+          }
+        }
+        const STEP_TYPES = ["number", "date", "month", "week", "time", "datetime-local"];
+        if (out.step !== void 0 && !STEP_TYPES.includes(inputType)) {
+          errors.push({
+            path: `${path}.step`,
+            code: "invalid-prop-value",
+            message: `prop "step" does not apply to a "${inputType}" input; browsers ignore it and the declared step never happens`,
+            suggestion: '"inputType": "number", "step": 1'
+          });
+        }
       }
       if (["select", "radio", "toggle-group", "token-select"].includes(component.id) && typeof out.defaultValue === "string" && typeof out.options === "string") {
         const parsed = parsePlanOptions(out.options, "options");
@@ -2192,6 +2408,127 @@
           });
         }
       }
+      if ((component.id === "input" || component.id === "textarea") && typeof out.defaultValue === "string" && out.defaultValue !== "") {
+        const value = out.defaultValue;
+        const fail = (message, suggestion) => errors.push({
+          path: `${path}.defaultValue`,
+          code: "invalid-prop-value",
+          message,
+          suggestion
+        });
+        const minLength = num("minLength");
+        const maxLength = num("maxLength");
+        if (maxLength !== void 0 && value.length > maxLength) {
+          fail(
+            `prop "defaultValue" is ${value.length} characters, beyond "maxLength" (${maxLength})`,
+            `"maxLength": ${value.length}`
+          );
+        } else if (minLength !== void 0 && value.length < minLength) {
+          fail(
+            `prop "defaultValue" is ${value.length} characters, below "minLength" (${minLength})`,
+            `"minLength": ${value.length}`
+          );
+        }
+        if (component.id === "input") {
+          const inputType = out.inputType ?? "text";
+          if (typeof out.pattern === "string") {
+            let regex = null;
+            try {
+              regex = new RegExp(`^(?:${out.pattern})$`, "v");
+            } catch {
+              try {
+                regex = new RegExp(`^(?:${out.pattern})$`, "u");
+              } catch {
+                regex = null;
+              }
+            }
+            if (!regex) {
+              errors.push({
+                path: `${path}.pattern`,
+                code: "invalid-prop-value",
+                message: `prop "pattern" ("${out.pattern}") is not a valid regular expression; browsers ignore it`,
+                suggestion: '"pattern": "[0-9]{3}-[0-9]{4}"'
+              });
+            } else if (!regex.test(value)) {
+              fail(
+                `prop "defaultValue" ("${value}") does not match "pattern" ("${out.pattern}")`,
+                '"defaultValue": "010-1234"'
+              );
+            }
+          }
+          if (inputType === "number") {
+            const numeric = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim()) ? Number(value) : NaN;
+            const min = num("min");
+            const max = num("max");
+            const step = num("step");
+            if (!Number.isFinite(numeric)) {
+              fail(
+                `prop "defaultValue" ("${value}") is not a number for inputType "number"`,
+                '"defaultValue": "2"'
+              );
+            } else if (min !== void 0 && numeric < min || max !== void 0 && numeric > max) {
+              fail(
+                `prop "defaultValue" (${numeric}) is outside the min/max range (${min ?? "-\u221E"}-${max ?? "\u221E"})`,
+                `"defaultValue": "${Math.min(Math.max(numeric, min ?? numeric), max ?? numeric)}"`
+              );
+            } else if (step !== void 0 && Math.abs((numeric - (min ?? 0)) / step - Math.round((numeric - (min ?? 0)) / step)) > 1e-9) {
+              fail(
+                `prop "defaultValue" (${numeric}) is not on the "step" (${step}) grid from ${min ?? 0}`,
+                `"defaultValue": "${(min ?? 0) + Math.round((numeric - (min ?? 0)) / step) * step}"`
+              );
+            }
+          } else if (inputType === "email" && !/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(value)) {
+            fail(
+              `prop "defaultValue" ("${value}") is not an email address for inputType "email"`,
+              '"defaultValue": "a@example.com"'
+            );
+          } else if (inputType === "url") {
+            const ok = /^[a-zA-Z][a-zA-Z0-9+.-]*:(?:\/\/[^\s/?#]+[^\s]*|[^\s/][^\s]*)$/.test(value);
+            if (!ok) {
+              fail(
+                `prop "defaultValue" ("${value}") is not an absolute URL for inputType "url"`,
+                '"defaultValue": "https://example.com"'
+              );
+            }
+          } else if (inputType === "date" && !isPlanDateString(value)) {
+            fail(
+              `prop "defaultValue" ("${value}") is not a real calendar date for inputType "date"`,
+              '"defaultValue": "2026-12-25"'
+            );
+          } else if (inputType === "time" && !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(value)) {
+            fail(
+              `prop "defaultValue" ("${value}") is not a clock time for inputType "time"`,
+              '"defaultValue": "10:00"'
+            );
+          } else if (inputType === "datetime-local") {
+            const [date, time] = value.split("T");
+            if (!isPlanDateString(date ?? "") || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(time ?? "")) {
+              fail(
+                `prop "defaultValue" ("${value}") is not a date-time for inputType "datetime-local"`,
+                '"defaultValue": "2026-12-25T10:00"'
+              );
+            }
+          } else if (inputType === "month" && !/^\d{4,}-(?:0[1-9]|1[0-2])$/.test(value)) {
+            fail(
+              `prop "defaultValue" ("${value}") is not a month for inputType "month"`,
+              '"defaultValue": "2026-12"'
+            );
+          } else if (inputType === "week") {
+            const match = /^(\d{4,})-W(\d{2})$/.exec(value);
+            const weeksInYear = (year) => {
+              const jan1 = new Date(Date.UTC(year, 0, 1)).getUTCDay();
+              const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+              return jan1 === 4 || leap && jan1 === 3 ? 53 : 52;
+            };
+            if (!match || Number(match[2]) < 1 || Number(match[2]) > weeksInYear(Number(match[1]))) {
+              fail(
+                `prop "defaultValue" ("${value}") is not a week for inputType "week"`,
+                '"defaultValue": "2026-W52"'
+              );
+            }
+          }
+        }
+      }
       if (component.id === "stepper") {
         const current = num("current");
         const items = typeof out.items === "string" ? parsePlanOptions(out.items, "items", void 0, { allowHref: true }).options : null;
@@ -2228,7 +2565,7 @@
       }
       return Object.keys(out).length > 0 ? out : void 0;
     };
-    const visit = (node, path, depth) => {
+    const visit = (node, path, depth, ancestorBlockedBy = null, ancestorFormPath = null, ancestorLinkPath = null) => {
       nodeCount++;
       if (nodeCount > MAX_NODES) {
         if (nodeCount === MAX_NODES + 1) {
@@ -2289,11 +2626,11 @@
           merged.children = node.text;
           mappings.push({ path, code: "text-mapped", message: 'node "text" mapped to props.children' });
         }
-        return finishNode(component, merged, node, path, depth);
+        return finishNode(component, merged, node, path, depth, ancestorBlockedBy, ancestorFormPath, ancestorLinkPath);
       }
-      return finishNode(component, propsInput, node, path, depth);
+      return finishNode(component, propsInput, node, path, depth, ancestorBlockedBy, ancestorFormPath, ancestorLinkPath);
     };
-    const finishNode = (component, propsInput, node, path, depth) => {
+    const finishNode = (component, propsInput, node, path, depth, ancestorBlockedBy, ancestorFormPath, ancestorLinkPath) => {
       const out = { component: component.id };
       const props = validateProps(
         propsInput,
@@ -2342,6 +2679,111 @@
           }
         }
       }
+      const isFormElement = props?.as === "form" && (component.id === "container" || component.id === "layout");
+      if (isFormElement && props && typeof props.id === "string" && props.id) {
+        formElementIds.add(props.id);
+      }
+      if (component.id === "button" && props && (props.buttonType === "submit" || props.buttonType === "reset")) {
+        formActionButtons.push({
+          path,
+          buttonType: props.buttonType,
+          formProp: typeof props.form === "string" && props.form ? props.form : null,
+          ancestorFormPath
+        });
+      }
+      if (isFormElement && ancestorFormPath) {
+        errors.push({
+          path: `${path}.props.as`,
+          code: "nested-form",
+          message: `form at ${path} is nested inside the form at ${ancestorFormPath}; browsers drop the inner form element, so its fields would submit with the outer form`,
+          suggestion: "keep one form wrapper, or move this form outside the outer one"
+        });
+      }
+      const isLinkSurface = component.id === "card" && props !== void 0 && typeof props.href === "string" && props.href !== "" && props.disabled !== true;
+      if (ancestorLinkPath) {
+        const itemsHref = () => {
+          if (typeof props?.items !== "string") return false;
+          if (component.id === "breadcrumb") {
+            const parsed2 = parsePlanOptions(props.items, "items");
+            return parsed2.options?.some((o) => o.label !== o.value) ?? false;
+          }
+          const parsed = parsePlanOptions(props.items, "items", void 0, { allowHref: true });
+          return parsed.options?.some((o) => o.href && !o.disabled) ?? false;
+        };
+        const interactive = INTERACTIVE_COMPONENTS.has(component.id) || (component.id === "avatar" || component.id === "badge" || component.id === "card") && typeof props?.href === "string" && props.href !== "" && props.disabled !== true || component.id === "badge" && props?.removable === true || (component.id === "alert" || component.id === "toast") && props?.showCloseButton === true || (component.id === "breadcrumb" || component.id === "stepper") && itemsHref();
+        if (interactive) {
+          errors.push({
+            path,
+            code: "nested-interactive",
+            message: `${component.id} is interactive but sits inside the link card at ${ancestorLinkPath}; the generated screen nests it in an <a>, so clicking it navigates instead of acting`,
+            suggestion: 'move it outside the link card, or drop the card "href" and link only the title'
+          });
+        }
+      }
+      if (props && typeof props.name === "string" && props.name && component.id !== "button" && !props.name.endsWith("[]")) {
+        const namePath = `${path}.props.name`;
+        const formKey = typeof props.form === "string" ? props.form : ancestorFormPath ?? "";
+        const key = `${formKey}\0${props.name}`;
+        const firstUse = seenFormNames.get(key);
+        if (firstUse) {
+          const checkboxGroup = component.id === "checkbox" && firstUse.component === "checkbox";
+          if (!checkboxGroup) {
+            errors.push({
+              path: namePath,
+              code: "duplicate-name",
+              message: `duplicate name "${props.name}"; already used at ${firstUse.path} \u2014 two controls submitting under one name lose the second value (FormData.get returns the first only)`,
+              suggestion: `rename one of them, e.g. "${props.name}-2" (a checkbox group or a "${props.name}[]" array name may share)`
+            });
+          }
+        } else {
+          seenFormNames.set(key, { path: namePath, component: component.id });
+        }
+      }
+      const blockedBy = props?.hidden === true ? "hidden" : props?.inert === true ? "inert" : ancestorBlockedBy;
+      if (props && props.required === true) {
+        const satisfied = props.defaultChecked === true || typeof props.defaultValue === "string" && props.defaultValue !== "" || typeof props.defaultValue === "number" && props.defaultValue > 0 || typeof props.selected === "string" && props.selected !== "";
+        if (props.disabled === true) {
+          errors.push({
+            path: `${path}.props.required`,
+            code: "unfillable-required",
+            message: `required ${component.id} is disabled; disabled controls skip required validation and native values are not submitted, so the form would submit without this required value`,
+            suggestion: 'remove "required" or "disabled" (use "readOnly" for a prefilled value the user should not edit)'
+          });
+        } else if (!satisfied) {
+          let unfillable = blockedBy ?? (props.readOnly === true ? "readOnly" : null);
+          if (!unfillable && typeof props.options === "string" && component.id !== "token-select") {
+            const parsed = parsePlanOptions(props.options, "options");
+            if (parsed.options && parsed.options.length > 0 && parsed.options.every((o) => o.disabled)) {
+              unfillable = "disabled in every option";
+            }
+          }
+          if (!unfillable && component.id === "calendar" && typeof props.min === "string" && typeof props.max === "string" && typeof props.disabledDates === "string") {
+            const disabled = new Set(props.disabledDates.split(",").map((d) => d.trim()).filter(Boolean));
+            const start = Date.parse(`${props.min}T00:00:00Z`);
+            const end = Date.parse(`${props.max}T00:00:00Z`);
+            const days = Math.round((end - start) / 864e5) + 1;
+            if (days > 0 && days <= disabled.size) {
+              let allDisabled = true;
+              for (let i = 0; i < days; i += 1) {
+                const day = new Date(start + i * 864e5).toISOString().slice(0, 10);
+                if (!disabled.has(day)) {
+                  allDisabled = false;
+                  break;
+                }
+              }
+              if (allDisabled) unfillable = "disabled on every date in its min/max range";
+            }
+          }
+          if (unfillable) {
+            errors.push({
+              path: `${path}.props.required`,
+              code: "unfillable-required",
+              message: `required ${component.id} is ${unfillable} with no initial value; the user cannot fill it, so submission stays blocked (a hidden field cannot even show the validation message)`,
+              suggestion: 'remove "required", drop the hidden/inert/readOnly/disabled state, or give it a satisfying defaultValue/defaultChecked'
+            });
+          }
+        }
+      }
       const layout = validateLayout(node.layout, `${path}.layout`);
       if (layout) out.layout = layout;
       if (node.tokenRefs !== void 0) {
@@ -2365,7 +2807,7 @@
         if (!Array.isArray(node.children)) {
           errors.push({ path: `${path}.children`, code: "invalid-children", message: "children must be an array of nodes" });
         } else {
-          const children = node.children.map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1)).filter((child) => Boolean(child));
+          const children = node.children.map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1, blockedBy, isFormElement ? path : ancestorFormPath, isLinkSurface ? path : ancestorLinkPath)).filter((child) => Boolean(child));
           if (children.length > 0) out.children = children;
         }
       }
@@ -2388,7 +2830,7 @@
               errors.push({ path: `${path}.slots.${slot}`, code: "invalid-slots", message: `slot "${slot}" must be an array of nodes` });
               continue;
             }
-            const resolved = slotNodes.map((child, i) => visit(child, `${path}.slots.${slot}[${i}]`, depth + 1)).filter((child) => Boolean(child));
+            const resolved = slotNodes.map((child, i) => visit(child, `${path}.slots.${slot}[${i}]`, depth + 1, blockedBy, isFormElement ? path : ancestorFormPath, isLinkSurface ? path : ancestorLinkPath)).filter((child) => Boolean(child));
             if (resolved.length > 0) slots[slot] = resolved;
           }
           if (Object.keys(slots).length > 0) out.slots = slots;
@@ -2403,6 +2845,17 @@
     const hasRoot = isRecord(req.root);
     const rootInput = hasRoot ? req.root : req;
     const root = errors.length === 0 ? visit(rootInput, "root", 0) : null;
+    for (const button of formActionButtons) {
+      const owned = button.formProp ? formElementIds.has(button.formProp) : Boolean(button.ancestorFormPath);
+      if (!owned) {
+        errors.push({
+          path: button.formProp ? `${button.path}.props.form` : `${button.path}.props.buttonType`,
+          code: "orphan-submit-button",
+          message: button.formProp ? `${button.buttonType} button names form "${button.formProp}", but no container/layout with as="form" and that id exists in the plan; the button would do nothing when clicked` : `${button.buttonType} button is not inside a form; the generated screen renders it outside any <form>, so clicking it does nothing and required validation never runs`,
+          suggestion: `wrap the fields and this button in a container/layout with as="form", or set its "form" prop to that form's id`
+        });
+      }
+    }
     const planLayout = hasRoot ? validateLayout(req.layout, "layout") : void 0;
     let planTokenRefs;
     if (hasRoot && req.tokenRefs !== void 0) {
@@ -2550,6 +3003,21 @@
         `\u26A0\uFE0F \uC544\uC9C1 \uB3D9\uAE30\uD654\uB418\uC9C0 \uC54A\uC740 \uCEF4\uD3EC\uB10C\uD2B8: ${assembly.missingComponentIds.join(", ")} \u2014 Components/Sync \uD0ED\uC5D0\uC11C \uBA3C\uC800 \uC0DD\uC131\xB7\uB3D9\uAE30\uD654\uD558\uC138\uC694`
       );
     }
+    if (assembly && assembly.unappliedContentProps.length > 0) {
+      lines.push(
+        `\u26A0\uFE0F Figma \uC778\uC2A4\uD134\uC2A4\uC5D0 \uC790\uB3D9 \uC801\uC6A9\uB418\uC9C0 \uC54A\uC544 \uC218\uB3D9 \uC785\uB825\uC774 \uD544\uC694\uD55C \uB0B4\uC6A9 ${assembly.unappliedContentProps.length}\uAC74: ` + assembly.unappliedContentProps.map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`).join(", ")
+      );
+    }
+    if (assembly && assembly.attemptedContentProps.length > 0) {
+      lines.push(
+        `\u2139\uFE0F \uB77C\uBCA8 \uB808\uC774\uC5B4\xB7\uC0C1\uD0DC variant\uAC00 \uC77C\uCE58\uD558\uBA74 \uC790\uB3D9 \uC801\uC6A9\uC744 \uC2DC\uB3C4\uD558\uB294 \uB0B4\uC6A9 ${assembly.attemptedContentProps.length}\uAC74(\uBD88\uC77C\uCE58 \uC2DC \uC218\uB3D9 \uC785\uB825): ` + assembly.attemptedContentProps.map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`).join(", ")
+      );
+    }
+    if (assembly && assembly.unappliedLayoutProps.length > 0) {
+      lines.push(
+        `\u26A0\uFE0F Figma \uC778\uC2A4\uD134\uC2A4\uC5D0 \uC790\uB3D9 \uC801\uC6A9\uB418\uC9C0 \uC54A\uC544 \uC218\uB3D9 \uC870\uC815\uC774 \uD544\uC694\uD55C \uB808\uC774\uC544\uC6C3 ${assembly.unappliedLayoutProps.length}\uAC74: ` + assembly.unappliedLayoutProps.map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`).join(", ")
+      );
+    }
     for (const warning of warnings ?? []) {
       lines.push(`\u26A0\uFE0F ${warning}`);
     }
@@ -2584,6 +3052,11 @@
         status: typeof node.props?.status === "string" ? node.props.status : null,
         size: typeof node.props?.size === "string" ? node.props.size : null,
         text: typeof node.props?.children === "string" ? node.props.children : null,
+        contentProps: Object.fromEntries(
+          Object.entries(node.props ?? {}).filter(
+            ([key, value]) => !["variant", "variable", "componentType", "type", "status", "size", "children"].includes(key) && (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+          )
+        ),
         layout: node.layout ?? {},
         tokenRefs: node.tokenRefs ?? [],
         childPaths,
@@ -2610,16 +3083,395 @@
       }
     };
     walk(plan.root, "root");
+    const collect = (pick) => steps.flatMap(
+      (step) => pick(step).map((prop) => ({
+        path: step.path,
+        componentId: step.componentId,
+        prop,
+        value: step.contentProps[prop]
+      }))
+    );
+    const unappliedContentProps = collect(unappliedFigmaContentProps);
+    const attemptedContentProps = collect(attemptedFigmaContentProps);
+    const unappliedLayoutProps = steps.filter((step) => step.childPaths.length === 0).flatMap(
+      (step) => Object.entries(step.layout).map(([prop, value]) => ({
+        path: step.path,
+        componentId: step.componentId,
+        prop,
+        value
+      }))
+    );
     return {
       steps,
       missingComponentIds: [...missing].sort(),
-      ready: missing.size === 0
+      ready: missing.size === 0,
+      unappliedContentProps,
+      attemptedContentProps,
+      codeOnlyContentProps: collect(codeOnlyFigmaContentProps),
+      unappliedLayoutProps,
+      contentComplete: unappliedContentProps.length === 0 && attemptedContentProps.length === 0 && unappliedLayoutProps.length === 0
     };
   }
+  var FIGMA_TEXT_CONTENT_PROPS = /* @__PURE__ */ new Set([
+    "label",
+    "title",
+    "description",
+    "placeholder",
+    "content",
+    "trigger",
+    "caption",
+    "fallback",
+    "brand",
+    "copyright",
+    "emptyText",
+    "helperText",
+    "error",
+    "loadingText",
+    "removeLabel",
+    "regionLabel",
+    "separator"
+  ]);
+  var FIGMA_RAW_VALUE_COMPONENTS = /* @__PURE__ */ new Set(["input", "textarea", "date-picker"]);
+  var FIGMA_OPTION_VALUE_COMPONENTS = /* @__PURE__ */ new Set(["select", "combobox", "token-select"]);
+  function figmaVisibleDefaultValue(step) {
+    const value = step.contentProps.defaultValue;
+    if (typeof value !== "string" || value === "") return null;
+    if (FIGMA_RAW_VALUE_COMPONENTS.has(step.componentId)) return value;
+    if (FIGMA_OPTION_VALUE_COMPONENTS.has(step.componentId)) {
+      const options = step.contentProps.options;
+      if (typeof options !== "string") return null;
+      const match = parsePlanOptions(options, "options").options?.find((o) => o.value === value);
+      return match ? match.label : null;
+    }
+    return null;
+  }
+  function figmaContentTextAssignments(step) {
+    const visibleDefault = figmaVisibleDefaultValue(step);
+    const assignments = Object.entries(step.contentProps).filter(
+      ([prop, value]) => FIGMA_TEXT_CONTENT_PROPS.has(prop) && typeof value === "string" && value !== "" && // A shown value replaces the placeholder on screen; writing
+      // both would put copy the prototype never displays into Figma.
+      !(prop === "placeholder" && visibleDefault !== null)
+    ).map(([prop, value]) => ({
+      prop,
+      // required renders as "label *" in every labelled component, so
+      // the marker rides along with the label text into Figma instead
+      // of leaving required as an impossible manual-input instruction.
+      value: prop === "label" && step.contentProps.required === true && !value.trimEnd().endsWith("*") ? `${value} *` : value
+    }));
+    if (visibleDefault !== null) {
+      assignments.push({
+        prop: "defaultValue",
+        value: visibleDefault,
+        // Synced scenes name the shown-value layer after the value or the
+        // placeholder it replaces, rarely after the prop itself.
+        layerNames: ["defaultValue", "value", "selected", "placeholder"]
+      });
+    }
+    return assignments;
+  }
+  var FIGMA_ITEMS_TEXT_COMPONENTS = /* @__PURE__ */ new Set([
+    "stepper",
+    "bottom-nav",
+    "breadcrumb",
+    "dropdown-menu",
+    "command-palette"
+  ]);
+  var FIGMA_OPTIONS_TEXT_COMPONENTS = /* @__PURE__ */ new Set(["radio", "toggle-group"]);
+  function figmaStructuredTextSequences(step) {
+    const sequences = [];
+    if (step.componentId === "table") {
+      const parsed = parsePlanTable(step.contentProps.columns, step.contentProps.rows);
+      if (parsed.table) {
+        const labels = [
+          ...(parsed.table.columns ?? []).map((c) => c.label),
+          ...(parsed.table.rows ?? []).flat()
+        ];
+        if (labels.length > 0) {
+          sequences.push({
+            props: ["columns", "rows"].filter((p) => p in step.contentProps),
+            labels
+          });
+        }
+      }
+      return sequences;
+    }
+    const prop = FIGMA_ITEMS_TEXT_COMPONENTS.has(step.componentId) ? "items" : FIGMA_OPTIONS_TEXT_COMPONENTS.has(step.componentId) ? "options" : null;
+    if (prop && typeof step.contentProps[prop] === "string") {
+      const parsed = parsePlanOptions(step.contentProps[prop], prop, void 0, {
+        allowHref: true,
+        allowBadge: true
+      });
+      if (parsed.options && !parsed.options.some((o) => o.badge)) {
+        sequences.push({ props: [prop], labels: parsed.options.map((o) => o.label) });
+      }
+    }
+    return sequences;
+  }
+  function matchFigmaTextSequence(labels, existingTexts) {
+    if (labels.length === 0) return null;
+    const slots = existingTexts.map((text, index) => ({ text: text.trim(), index })).filter(({ text }) => text !== "" && !/^\d+$/.test(text) && !/^[✓✔›»/·•|—–-]+$/.test(text)).map(({ index }) => index);
+    return slots.length === labels.length ? slots : null;
+  }
+  var FIGMA_CODE_ONLY_PROPS = /* @__PURE__ */ new Set([
+    "name",
+    "form",
+    "buttonType",
+    "id",
+    "className",
+    "href",
+    "autoFocus",
+    "as",
+    "tabIndex",
+    "lang",
+    "dir",
+    "inert",
+    "locale",
+    "target",
+    "rel",
+    "download",
+    "inputType",
+    "autoComplete",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "inputMode",
+    "enterKeyHint",
+    "spellCheck",
+    "autoCapitalize",
+    "autoCorrect",
+    "accept",
+    "multiple",
+    "autoResize",
+    "closeOnBackdrop",
+    "closeOnEscape",
+    "live",
+    "duration",
+    "pageHrefTemplate",
+    "persistKey"
+  ]);
+  function isFigmaCodeOnlyProp(prop) {
+    return FIGMA_CODE_ONLY_PROPS.has(prop) || prop.startsWith("aria-");
+  }
+  var FIGMA_STATE_VARIANT_SYNONYMS = {
+    disabled: ["disabled"],
+    loading: ["loading"],
+    defaultChecked: ["checked", "on", "true"],
+    indeterminate: ["indeterminate"]
+  };
+  var FIGMA_FALSE_DEFAULT_PROPS = /* @__PURE__ */ new Set([
+    ...Object.keys(FIGMA_STATE_VARIANT_SYNONYMS),
+    "readOnly",
+    "required",
+    // hidden=false is how a synced instance already shows.
+    "hidden"
+  ]);
+  function isFigmaAppliedVisibilityProp(step, prop) {
+    return prop === "hidden" && step.contentProps[prop] === true;
+  }
+  var FIGMA_INDEX_STATE_PROPS = {
+    stepper: "current",
+    pagination: "currentPage",
+    "bottom-nav": "active",
+    calendar: "selected",
+    tree: "selectedId",
+    accordion: "openIds"
+  };
+  function isFigmaDefaultIndexProp(step, prop) {
+    if (step.componentId === "pagination" && prop === "currentPage") {
+      return step.contentProps[prop] === 1;
+    }
+    if (step.componentId === "bottom-nav" && prop === "active") {
+      const items = step.contentProps.items;
+      if (typeof items !== "string") return false;
+      const parsed = parsePlanOptions(items, "items", void 0, {
+        allowHref: true,
+        allowBadge: true
+      });
+      const firstEnabled = parsed.options?.find((o) => !o.disabled);
+      return firstEnabled !== void 0 && step.contentProps[prop] === firstEnabled.value;
+    }
+    return false;
+  }
+  function figmaIndexStateProps(step) {
+    const prop = FIGMA_INDEX_STATE_PROPS[step.componentId];
+    if (!prop || !(prop in step.contentProps)) return [];
+    if (isFigmaDefaultIndexProp(step, prop)) return [];
+    return [prop];
+  }
+  var FIGMA_SELECTION_COMPONENTS = /* @__PURE__ */ new Set(["tabs", "toggle-group", "radio"]);
+  function isFigmaDefaultSelectionProp(step, prop) {
+    if (prop !== "defaultValue" || step.componentId !== "tabs") return false;
+    if (typeof step.text !== "string") return false;
+    const parsed = parsePlanTabLabels(step.text);
+    const firstEnabled = parsed.tabs?.find((t) => !t.disabled);
+    return firstEnabled !== void 0 && step.contentProps[prop] === firstEnabled.label;
+  }
+  function figmaSelectionStateProps(step) {
+    if (!FIGMA_SELECTION_COMPONENTS.has(step.componentId)) return [];
+    const value = step.contentProps.defaultValue;
+    if (typeof value !== "string" || value === "") return [];
+    if (isFigmaDefaultSelectionProp(step, "defaultValue")) return [];
+    return ["defaultValue"];
+  }
+  var FIGMA_NUMERIC_STATE_PROPS = {
+    slider: "defaultValue",
+    rating: "defaultValue",
+    progress: "value"
+  };
+  function isFigmaDefaultNumericProp(step, prop) {
+    if (FIGMA_NUMERIC_STATE_PROPS[step.componentId] !== prop) return false;
+    const value = step.contentProps[prop];
+    if (typeof value !== "number") return false;
+    if (step.componentId === "slider") {
+      const min = step.contentProps.min;
+      return value <= (typeof min === "number" && Number.isFinite(min) ? min : 0);
+    }
+    return value <= 0;
+  }
+  function figmaNumericStateProps(step) {
+    const prop = FIGMA_NUMERIC_STATE_PROPS[step.componentId];
+    if (!prop) return [];
+    const value = step.contentProps[prop];
+    if (typeof value !== "number" || !Number.isFinite(value)) return [];
+    if (isFigmaDefaultNumericProp(step, prop)) return [];
+    return [prop];
+  }
+  var FIGMA_NUMERIC_CONFIG_DEFAULTS = {
+    slider: { min: 0, max: 100, showValue: false },
+    rating: { max: 5 },
+    progress: { max: 100, showValue: false }
+  };
+  function isFigmaDefaultNumericConfigProp(step, prop) {
+    const defaults = FIGMA_NUMERIC_CONFIG_DEFAULTS[step.componentId];
+    return !!defaults && prop in defaults && step.contentProps[prop] === defaults[prop];
+  }
+  function isFigmaCodeOnlyNumericConfigProp(step, prop) {
+    return step.componentId === "slider" && prop === "step";
+  }
+  var FIGMA_CALENDAR_DATE_CONFIG_PROPS = ["min", "max"];
+  function figmaDateConfigProps(step) {
+    if (step.componentId !== "calendar") return [];
+    return FIGMA_CALENDAR_DATE_CONFIG_PROPS.filter((prop) => {
+      const value = step.contentProps[prop];
+      return typeof value === "string" && value !== "";
+    });
+  }
+  function isFigmaCodeOnlyConstraintProp(step, prop) {
+    if (step.componentId === "date-picker") return prop === "min" || prop === "max";
+    if (step.componentId === "input") return prop === "min" || prop === "max" || prop === "step";
+    return false;
+  }
+  var FIGMA_BOOLEAN_CONFIG_DEFAULTS = {
+    button: { isIconOnly: false },
+    input: { clearable: false, passwordToggle: false },
+    textarea: { clearable: false },
+    select: { clearable: false },
+    combobox: { clearable: false },
+    "date-picker": { clearable: false },
+    "toggle-group": { clearable: false },
+    rating: { clearable: false },
+    calendar: { clearable: false },
+    "token-select": {
+      clearable: false,
+      showColorSwatch: true,
+      showVarId: true,
+      showValueBadge: true
+    },
+    modal: { showCloseButton: true },
+    sheet: { showCloseButton: true },
+    offcanvas: { showCloseButton: true },
+    toast: { showCloseButton: true },
+    alert: { showCloseButton: false },
+    card: { interactive: false },
+    container: { gutters: true, center: true },
+    nav: { fluid: false },
+    navbar: { sticky: false, bordered: true },
+    sidebar: { collapsed: false },
+    skeleton: { circle: false },
+    table: { striped: false, hoverable: true },
+    chart: { showGrid: true, showPoints: true, showLabels: true, showTooltip: true },
+    "theme-switcher": { showModeBadge: true },
+    section: { bordered: false },
+    media: { bordered: false },
+    stack: { wrap: false }
+  };
+  function isFigmaDefaultBooleanConfigProp(step, prop) {
+    const defaults = FIGMA_BOOLEAN_CONFIG_DEFAULTS[step.componentId];
+    return !!defaults && prop in defaults && step.contentProps[prop] === defaults[prop];
+  }
+  function figmaBooleanConfigProps(step) {
+    const defaults = FIGMA_BOOLEAN_CONFIG_DEFAULTS[step.componentId];
+    if (!defaults) return [];
+    return Object.keys(defaults).filter(
+      (prop) => prop in step.contentProps && typeof step.contentProps[prop] === "boolean" && !isFigmaDefaultBooleanConfigProp(step, prop)
+    );
+  }
+  function figmaNumericConfigProps(step) {
+    const defaults = FIGMA_NUMERIC_CONFIG_DEFAULTS[step.componentId];
+    if (!defaults) return [];
+    return Object.keys(defaults).filter(
+      (prop) => prop in step.contentProps && !isFigmaDefaultNumericConfigProp(step, prop)
+    );
+  }
+  function figmaStateVariantProps(step) {
+    return [
+      ...Object.keys(step.contentProps).filter(
+        (prop) => prop in FIGMA_STATE_VARIANT_SYNONYMS && step.contentProps[prop] === true
+      ),
+      ...figmaIndexStateProps(step),
+      ...figmaSelectionStateProps(step),
+      ...figmaNumericStateProps(step),
+      ...figmaNumericConfigProps(step),
+      ...figmaDateConfigProps(step),
+      ...figmaBooleanConfigProps(step)
+    ];
+  }
+  function figmaStateVariantGroups(step) {
+    return figmaStateVariantProps(step).map((prop) => {
+      if (prop in FIGMA_STATE_VARIANT_SYNONYMS) return FIGMA_STATE_VARIANT_SYNONYMS[prop];
+      const value = String(step.contentProps[prop]).toLowerCase();
+      if (prop === "defaultValue" && figmaNumericStateProps(step).includes(prop)) {
+        return [`defaultvalue=${value}`, `value=${value}`];
+      }
+      if (prop === "defaultValue") {
+        return [`defaultvalue=${value}`, `selected=${value}`, `value=${value}`, `active=${value}`];
+      }
+      return [`${prop.toLowerCase()}=${value}`];
+    });
+  }
+  function isFigmaFalseDefaultProp(step, prop) {
+    return FIGMA_FALSE_DEFAULT_PROPS.has(prop) && step.contentProps[prop] === false;
+  }
+  function isFigmaEmptyDefaultProp(step, prop) {
+    return prop === "defaultValue" && step.contentProps[prop] === "";
+  }
+  function isFigmaHiddenPlaceholderProp(step, prop) {
+    return prop === "placeholder" && figmaVisibleDefaultValue(step) !== null;
+  }
+  function codeOnlyFigmaContentProps(step) {
+    return Object.keys(step.contentProps).filter(
+      (prop) => isFigmaCodeOnlyProp(prop) || isFigmaFalseDefaultProp(step, prop) || isFigmaEmptyDefaultProp(step, prop) || isFigmaHiddenPlaceholderProp(step, prop) || isFigmaDefaultIndexProp(step, prop) || isFigmaDefaultSelectionProp(step, prop) || isFigmaDefaultNumericProp(step, prop) || isFigmaDefaultNumericConfigProp(step, prop) || isFigmaCodeOnlyNumericConfigProp(step, prop) || isFigmaCodeOnlyConstraintProp(step, prop) || isFigmaDefaultBooleanConfigProp(step, prop)
+    );
+  }
+  function attemptedFigmaContentProps(step) {
+    return [
+      ...figmaStructuredTextSequences(step).flatMap((sequence) => sequence.props),
+      ...figmaStateVariantProps(step)
+    ];
+  }
+  function unappliedFigmaContentProps(step) {
+    const applied = new Set(figmaContentTextAssignments(step).map((a) => a.prop));
+    if (applied.has("label") && step.contentProps.required === true) applied.add("required");
+    const attempted = new Set(attemptedFigmaContentProps(step));
+    return Object.keys(step.contentProps).filter(
+      (prop) => !applied.has(prop) && !attempted.has(prop) && !isFigmaCodeOnlyProp(prop) && !isFigmaFalseDefaultProp(step, prop) && !isFigmaEmptyDefaultProp(step, prop) && !isFigmaHiddenPlaceholderProp(step, prop) && !isFigmaDefaultIndexProp(step, prop) && !isFigmaDefaultSelectionProp(step, prop) && !isFigmaDefaultNumericProp(step, prop) && !isFigmaDefaultNumericConfigProp(step, prop) && !isFigmaCodeOnlyNumericConfigProp(step, prop) && !isFigmaCodeOnlyConstraintProp(step, prop) && !isFigmaDefaultBooleanConfigProp(step, prop) && !isFigmaAppliedVisibilityProp(step, prop)
+    );
+  }
   function pickVariantByAxes(names, wanted) {
-    const axes = Object.entries(wanted).filter(([, v]) => v);
+    const { state = [], ...designAxes } = wanted;
+    const axes = Object.entries(designAxes).filter(([, v]) => v);
     if (names.length === 0) return { index: -1, matched: false };
-    if (axes.length === 0) return { index: 0, matched: true };
+    if (axes.length === 0 && state.length === 0) return { index: 0, matched: true };
     let best = 0;
     let bestScore = -1;
     names.forEach((name, i) => {
@@ -2635,12 +3487,21 @@
         const v = value.toLowerCase();
         if (parsed.get(axis.toLowerCase()) === v || segments.includes(v)) score += 1;
       }
+      const parsedValues = [...parsed.values()];
+      for (const group of state) {
+        if (group.some((synonym) => {
+          const eq = synonym.indexOf("=");
+          return eq > 0 ? parsed.get(synonym.slice(0, eq)) === synonym.slice(eq + 1) : parsedValues.includes(synonym) || segments.includes(synonym);
+        })) {
+          score += 1;
+        }
+      }
       if (score > bestScore) {
         bestScore = score;
         best = i;
       }
     });
-    return { index: best, matched: bestScore === axes.length };
+    return { index: best, matched: bestScore === axes.length + state.length };
   }
   function figmaSlotFrameNames(slot) {
     return [`slot:${slot}`, `slot/${slot}`, `AtomSlot / ${slot}`];
@@ -4156,26 +5017,99 @@
     };
   }
   function pickVariantComponent(node, step) {
-    if (node.type !== "COMPONENT_SET") return { component: node, matched: true };
+    const stateGroups = figmaStateVariantGroups(step);
+    if (node.type !== "COMPONENT_SET") {
+      return { component: node, matched: true, stateMatched: stateGroups.length === 0 };
+    }
     const children = node.children.filter((c) => c.type === "COMPONENT");
-    if (children.length === 0) return { component: node.defaultVariant, matched: false };
-    const { index, matched } = pickVariantByAxes(children.map((c) => c.name), {
+    if (children.length === 0) {
+      return { component: node.defaultVariant, matched: false, stateMatched: stateGroups.length === 0 };
+    }
+    const names = children.map((c) => c.name);
+    const design = {
       variant: step.variant ?? void 0,
       type: step.type ?? void 0,
       status: step.status ?? void 0,
       size: step.size ?? void 0
-    });
-    return { component: children[index] ?? node.defaultVariant, matched };
+    };
+    const { index, matched } = pickVariantByAxes(names, { ...design, state: stateGroups });
+    const component = children[index] ?? node.defaultVariant;
+    const stateMatched = stateGroups.length === 0 || pickVariantByAxes([component.name], { state: stateGroups }).matched;
+    return { component, matched, stateMatched };
   }
-  async function applyInstanceText(instance, text) {
-    if (!text) return;
-    const textNode = instance.findOne((n) => n.type === "TEXT");
-    if (!textNode) return;
+  async function setTextNodeCharacters(textNode, text) {
     try {
       const font = textNode.fontName;
       if (font && font.family) await figma.loadFontAsync(font);
       textNode.characters = text;
+      return true;
     } catch (e) {
+      return false;
+    }
+  }
+  async function applyInstanceText(instance, step, warnings) {
+    if (!step.text) return;
+    const textNode = instance.findOne((n) => n.type === "TEXT");
+    if (!textNode || !await setTextNodeCharacters(textNode, step.text)) {
+      warnings.push(
+        `${step.path} (${step.componentId}): text "${step.text}" has no writable text layer in the synced component; set it manually in Figma`
+      );
+    }
+  }
+  async function applyInstanceContentProps(instance, step, warnings) {
+    const assignments = figmaContentTextAssignments(step);
+    const textNodes = instance.findAll((n) => n.type === "TEXT");
+    const used = /* @__PURE__ */ new Set();
+    for (const { prop, value, layerNames } of assignments) {
+      let named;
+      for (const layerName of layerNames ?? [prop]) {
+        named = textNodes.find(
+          (n) => !used.has(n.id) && n.name.toLowerCase().includes(layerName.toLowerCase())
+        );
+        if (named) break;
+      }
+      const sole = !named && assignments.length === 1 && !step.text && textNodes.length === 1 ? textNodes[0] : null;
+      const target = named ?? sole;
+      if (target && await setTextNodeCharacters(target, value)) {
+        used.add(target.id);
+      } else {
+        warnings.push(
+          `${step.path} (${step.componentId}): content prop "${prop}"="${value}" has no matching text layer in the synced component; set it manually in Figma`
+        );
+      }
+    }
+    const appliedStructured = /* @__PURE__ */ new Set();
+    for (const sequence of figmaStructuredTextSequences(step)) {
+      const candidates = textNodes.filter(
+        (n, i) => !used.has(n.id) && !(step.text && i === 0)
+      );
+      const slots = matchFigmaTextSequence(
+        sequence.labels,
+        candidates.map((n) => n.characters)
+      );
+      if (!slots) continue;
+      let allWritten = true;
+      for (let i = 0; i < slots.length; i += 1) {
+        const target = candidates[slots[i]];
+        if (await setTextNodeCharacters(target, sequence.labels[i])) {
+          used.add(target.id);
+        } else {
+          allWritten = false;
+        }
+      }
+      if (allWritten) sequence.props.forEach((p) => appliedStructured.add(p));
+    }
+    for (const prop of [
+      ...unappliedFigmaContentProps(step),
+      // Attempted structured labels whose layers did not line up stay
+      // manual; only a fully written sequence counts as applied.
+      ...attemptedFigmaContentProps(step).filter(
+        (p) => !appliedStructured.has(p) && !figmaStateVariantProps(step).includes(p)
+      )
+    ]) {
+      warnings.push(
+        `${step.path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} is not applied to the Figma instance automatically; set it manually in Figma`
+      );
     }
   }
   function backgroundPaints(tokenId) {
@@ -4189,6 +5123,26 @@
       return [];
     }
   }
+  function applyLayoutToFrame(frame, layout, clearBackground = false) {
+    frame.layoutMode = layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
+    const alignment = figmaAutoLayoutAlignment(layout);
+    frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+    frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+    if (layout.backgroundToken || clearBackground) frame.fills = backgroundPaints(layout.backgroundToken);
+    bindLayoutToken(frame, "itemSpacing", layout.gapToken);
+    bindLayoutToken(frame, "paddingTop", layout.paddingToken);
+    bindLayoutToken(frame, "paddingBottom", layout.paddingToken);
+    bindLayoutToken(frame, "paddingLeft", layout.paddingToken);
+    bindLayoutToken(frame, "paddingRight", layout.paddingToken);
+    if (alignment.stretchChildren) {
+      for (const child of frame.children) {
+        try {
+          child.layoutAlign = "STRETCH";
+        } catch (e) {
+        }
+      }
+    }
+  }
   function bindLayoutToken(frame, field, tokenId) {
     if (!tokenId) return;
     const variable = findVariableByTokenId(tokenId);
@@ -4198,18 +5152,30 @@
     } catch (e) {
     }
   }
+  function applyPlanVisibility(node, step) {
+    if (step.contentProps.hidden === true) node.visible = false;
+    return node;
+  }
   async function assembleCompositionNode(node, stepByPath, nodeById, path, warnings) {
     const step = stepByPath[path];
     const source = nodeById[step.existingNodeId];
-    const { component, matched } = pickVariantComponent(source, step);
-    if (!matched) {
+    const { component, matched, stateMatched } = pickVariantComponent(source, step);
+    if (!matched && stateMatched) {
       warnings.push(
         `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? "-"} type=${step.type ?? "-"}; used "${component.name}"`
       );
     }
+    if (!stateMatched) {
+      for (const prop of figmaStateVariantProps(step)) {
+        warnings.push(
+          `${path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} has no matching state variant in the synced component; set it manually in Figma`
+        );
+      }
+    }
     const instance = component.createInstance();
     instance.name = step.figmaName;
-    await applyInstanceText(instance, step.text);
+    await applyInstanceText(instance, step, warnings);
+    await applyInstanceContentProps(instance, step, warnings);
     const childEntries = [];
     (node.children ?? []).forEach(
       (child, i) => childEntries.push({ child, childPath: `${path}.children[${i}]`, slot: "default" })
@@ -4219,7 +5185,14 @@
         (child, i) => childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]`, slot })
       );
     }
-    if (childEntries.length === 0) return instance;
+    if (childEntries.length === 0) {
+      for (const [prop, value] of Object.entries(step.layout)) {
+        warnings.push(
+          `${path} (${step.componentId}): layout.${prop}=${JSON.stringify(value)} is not applied to the Figma instance automatically; set it manually in Figma`
+        );
+      }
+      return applyPlanVisibility(instance, step);
+    }
     const assembled = [];
     for (const { child, childPath, slot } of childEntries) {
       assembled.push({
@@ -4228,6 +5201,7 @@
       });
     }
     const unplaced = [];
+    const usedHosts = /* @__PURE__ */ new Set();
     for (const { node: childNode, slot } of assembled) {
       const names = figmaSlotFrameNames(slot);
       const host = instance.findOne(
@@ -4238,40 +5212,43 @@
         try {
           host.appendChild(childNode);
           placed = true;
+          if (host.type === "FRAME") usedHosts.add(host);
         } catch (e) {
         }
       }
       if (!placed) unplaced.push(childNode);
     }
-    if (unplaced.length === 0) return instance;
+    if (unplaced.length === 0) {
+      if (Object.keys(step.layout).length > 0) {
+        let applied = false;
+        for (const host of usedHosts) {
+          try {
+            applyLayoutToFrame(host, step.layout);
+            applied = true;
+          } catch (e) {
+          }
+        }
+        if (!applied) {
+          for (const [prop, value] of Object.entries(step.layout)) {
+            warnings.push(
+              `${path} (${step.componentId}): layout.${prop}=${JSON.stringify(value)} could not be written to the slot host frame; set it manually in Figma`
+            );
+          }
+        }
+      }
+      return applyPlanVisibility(instance, step);
+    }
     warnings.push(
       `${path} (${step.componentId}): no slot host frame in synced component; ${unplaced.length} child node(s) placed in wrapper frame`
     );
     const frame = figma.createFrame();
     frame.name = `${step.figmaName} / composition`;
-    frame.layoutMode = step.layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
     frame.primaryAxisSizingMode = "AUTO";
     frame.counterAxisSizingMode = "AUTO";
-    const alignment = figmaAutoLayoutAlignment(step.layout);
-    frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
-    frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
-    frame.fills = backgroundPaints(step.layout.backgroundToken);
-    bindLayoutToken(frame, "itemSpacing", step.layout.gapToken);
-    bindLayoutToken(frame, "paddingTop", step.layout.paddingToken);
-    bindLayoutToken(frame, "paddingBottom", step.layout.paddingToken);
-    bindLayoutToken(frame, "paddingLeft", step.layout.paddingToken);
-    bindLayoutToken(frame, "paddingRight", step.layout.paddingToken);
     frame.appendChild(instance);
     for (const childNode of unplaced) frame.appendChild(childNode);
-    if (alignment.stretchChildren) {
-      for (const child of frame.children) {
-        try {
-          child.layoutAlign = "STRETCH";
-        } catch (e) {
-        }
-      }
-    }
-    return frame;
+    applyLayoutToFrame(frame, step.layout, true);
+    return applyPlanVisibility(frame, step);
   }
   function emptyCompositionReport(code, message, suggestion) {
     return {

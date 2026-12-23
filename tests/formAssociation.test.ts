@@ -78,10 +78,19 @@ describe('form association reaches the submitting input', () => {
         props.options = 'a:A, b:B';
       }
       if (component === 'button') props.buttonType = 'submit';
-      const { plan, report } = validateCompositionRequest(
-        { root: { component, props } },
-        manifest,
-      );
+      // A submit button's form prop must name an as="form" element in
+      // the plan (orphan-submit-button); controls may associate with a
+      // form the host screen owns.
+      const root = component === 'button'
+        ? {
+            component: 'container',
+            children: [
+              { component: 'container', props: { as: 'form', id: FORM_ID } },
+              { component, props },
+            ],
+          }
+        : { component, props };
+      const { plan, report } = validateCompositionRequest({ root }, manifest);
       expect(report.ok, `${component}: ${JSON.stringify(report.errors)}`).toBe(true);
       expect(planToReactCode(plan!, manifest), component).toContain(`form="${FORM_ID}"`);
       expect(planToHtmlCode(plan!, manifest), component).toContain(`form="${FORM_ID}"`);

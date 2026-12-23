@@ -587,6 +587,21 @@
       logBox.scrollTop = logBox.scrollHeight;
     }
 
+    // Registry/manifest fields come from project files (a cloned
+    // tokens.json / atom.manifest.json served by the local studio), so
+    // they must never reach innerHTML raw: a crafted token/theme/
+    // component/template name would run script in this plugin UI, which
+    // can postMessage sync/assembly commands to the plugin main thread
+    // and mutate the Figma document.
+    function escHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // Tab Switching
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.onclick = () => {
@@ -759,10 +774,10 @@
           row.className = 'token-row';
           row.innerHTML = `
             <div class="token-meta">
-              <div class="swatch" style="background:${val};" title="${st.paletteId} (${val})"></div>
+              <div class="swatch" style="background:${escHtml(val)};" title="${escHtml(st.paletteId)} (${escHtml(val)})"></div>
               <div style="min-width:0;">
-                <div class="token-id">${st.id}</div>
-                <div style="font-size:10px; color:var(--text-muted);">${st.name}</div>
+                <div class="token-id">${escHtml(st.id)}</div>
+                <div style="font-size:10px; color:var(--text-muted);">${escHtml(st.name)}</div>
               </div>
             </div>
             <select class="binding-select semantic-pal-select" style="max-width:130px;"></select>
@@ -829,15 +844,15 @@
         row.innerHTML = `
           <div class="token-meta">
             ${isColor
-              ? `<input type="color" class="swatch" value="${item.value.slice(0, 7)}" style="padding:0; background:none;" />`
-              : `<span class="metric-chip">${item.value}</span>`
+              ? `<input type="color" class="swatch" value="${escHtml(item.value.slice(0, 7))}" style="padding:0; background:none;" />`
+              : `<span class="metric-chip">${escHtml(item.value)}</span>`
             }
             <div style="min-width:0;">
-              <div class="token-id">${item.id.replace('--atom-', '')}</div>
-              <div style="font-size:10px; color:var(--text-muted);">${item.name || ''}</div>
+              <div class="token-id">${escHtml(item.id.replace('--atom-', ''))}</div>
+              <div style="font-size:10px; color:var(--text-muted);">${escHtml(item.name || '')}</div>
             </div>
           </div>
-          <input class="token-val-input" value="${item.value}" />
+          <input class="token-val-input" value="${escHtml(item.value)}" />
           <div class="apply-group">
             ${isColor
               ? `<button class="apply-chip" data-action="fill">Fill</button><button class="apply-chip" data-action="stroke">Border</button>`
@@ -1220,7 +1235,7 @@
 
         // Sparkle SVG Icon for FAB / Badge / Icon slot
         if (typeId.includes('floating')) {
-          root.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${txtVal}" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>`;
+          root.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${escHtml(txtVal)}" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>`;
         }
 
         const span = document.createElement('span');
@@ -1568,10 +1583,10 @@
         card.style.borderColor = isCurrent ? 'var(--accent)' : 'var(--border-subtle)';
         card.innerHTML = `
           <div class="token-meta">
-            <span class="badge">${th.mode || 'light'}</span>
+            <span class="badge">${escHtml(th.mode || 'light')}</span>
             <div>
-              <div style="font-weight:700; font-size:12px;">${th.name}</div>
-              <div style="font-size:10px; color:var(--text-muted);">${th.description || th.id}</div>
+              <div style="font-weight:700; font-size:12px;">${escHtml(th.name)}</div>
+              <div style="font-size:10px; color:var(--text-muted);">${escHtml(th.description || th.id)}</div>
             </div>
           </div>
           <button class="btn ${isCurrent ? '' : 'secondary'} sm">${isCurrent ? '✓ 활성 테마' : '테마 적용'}</button>
@@ -1617,7 +1632,7 @@
         lbl.style.alignItems = 'center';
         lbl.style.gap = '4px';
         lbl.style.fontSize = '10px';
-        lbl.innerHTML = `<input type="checkbox" name="batchCompCb" value="${c.id}" checked /> <span>${c.id}</span>`;
+        lbl.innerHTML = `<input type="checkbox" name="batchCompCb" value="${escHtml(c.id)}" checked /> <span>${escHtml(c.id)}</span>`;
         lbl.querySelector('input').onchange = updateBatchCount;
         grid.appendChild(lbl);
       });
@@ -1837,7 +1852,7 @@
       if (sel) {
         const templates = (atomManifest && atomManifest.templates) || [];
         sel.innerHTML = templates.length
-          ? templates.map((t) => `<option value="${t.id}">${t.name || t.id}</option>`).join('')
+          ? templates.map((t) => `<option value="${escHtml(t.id)}">${escHtml(t.name || t.id)}</option>`).join('')
           : '<option value="">manifest 템플릿 선택 (Pull 필요)</option>';
       }
       const badge = document.getElementById('planManifestBadge');

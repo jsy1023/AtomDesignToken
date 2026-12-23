@@ -63,14 +63,19 @@ export function parsePlanOptions(
   }
   const options: PlanOption[] = [];
   const seen = new Set<string>();
-  for (const segment of value.split(',')) {
+  for (const segment of splitPlanEscaped(value, ',')) {
     const trimmed = segment.trim();
     if (!trimmed) {
       return { options: null, error: `${noun} has an empty entry in "${value}"; write "${example}"` };
     }
     const disabled = trimmed.startsWith('disabled:');
     const entry = disabled ? trimmed.slice('disabled:'.length).trim() : trimmed;
-    const colon = entry.indexOf(':');
+    // A bare clock time ("10:00") is one choice, not value "10" with
+    // label "00": booking/reservation plans list times this way, and
+    // splitting at the colon silently changed the chosen time in the
+    // generated screen while validation passed.
+    const isClockTime = /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(entry);
+    const colon = isClockTime ? -1 : entry.indexOf(':');
     const optionValue = (colon === -1 ? entry : entry.slice(0, colon)).trim();
     let label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
     let href: string | undefined;
@@ -208,7 +213,7 @@ export function parsePlanChartData(
   }
   const points: PlanChartPoint[] = [];
   const seen = new Set<string>();
-  for (const segment of value.split(',')) {
+  for (const segment of splitPlanEscaped(value, ',')) {
     const trimmed = segment.trim();
     const colon = trimmed.lastIndexOf(':');
     const label = colon === -1 ? '' : trimmed.slice(0, colon).trim();
@@ -257,7 +262,7 @@ export function parsePlanTreeData(
     return { nodes: null, error: `data must be a non-empty string like "${example}"` };
   }
   const roots: PlanTreeNode[] = [];
-  for (const segment of value.split(',')) {
+  for (const segment of splitPlanEscaped(value, ',')) {
     const parts = segment.split('>').map((p) => p.trim());
     if (parts.some((p) => !p)) {
       return {
@@ -359,6 +364,36 @@ export interface PlanTable {
 export const PLAN_TABLE_COLUMNS_EXAMPLE = '이름, 상태, 가입일';
 export const PLAN_TABLE_ROWS_EXAMPLE = '홍길동, 활성, 2026-01-01; 김영희, 대기, 2026-02-01';
 
+// Split on a delimiter that is not backslash-escaped, unescaping
+// "\,", "\;" and "\\" in the pieces. A payment-summary cell such as
+// "₩120,000" otherwise splits at the thousand comma and the row is
+// rejected as ragged, so prices could not be written in a plan table
+// at all (mobile-booking prototype proof); the same escape carries a
+// priced room option ("standard:스탠다드 ₩120\,000") or a sentence
+// comma in an item label through every comma-separated plan spelling
+// (options/items, chart data, tree paths, footer columns). Other
+// backslashes stay.
+function splitPlanEscaped(value: string, delimiter: string, unescape = true): string[] {
+  // Keep escape sequences raw while splitting so an escaped comma
+  // survives the semicolon pass (and vice versa); unescape per piece.
+  const parts: string[] = [];
+  let current = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === '\\' && i + 1 < value.length && ',;\\'.includes(value[i + 1])) {
+      current += ch + value[i + 1];
+      i += 1;
+    } else if (ch === delimiter) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  parts.push(current);
+  return unescape ? parts.map((part) => part.replace(/\\([,;\\])/g, '$1')) : parts;
+}
+
 export function parsePlanTable(
   columnsValue: unknown,
   rowsValue: unknown,
@@ -371,7 +406,7 @@ export function parsePlanTable(
         error: `columns must be a non-empty string like "${PLAN_TABLE_COLUMNS_EXAMPLE}"`,
       };
     }
-    columns = columnsValue.split(',').map((entry) => {
+    columns = splitPlanEscaped(columnsValue, ',').map((entry) => {
       const text = entry.trim();
       const match = /^sort(?:-(asc|desc))?:\s*(.*)$/.exec(text);
       if (!match) return { label: text, sortable: false, sortDirection: null };
@@ -403,7 +438,9 @@ export function parsePlanTable(
         error: `rows must be a non-empty string like "${PLAN_TABLE_ROWS_EXAMPLE}"`,
       };
     }
-    rows = rowsValue.split(';').map((row) => row.split(',').map((cell) => cell.trim()));
+    rows = splitPlanEscaped(rowsValue, ';', false).map((row) =>
+      splitPlanEscaped(row, ',').map((cell) => cell.trim()),
+    );
     const expected = columns?.length ?? rows[0].length;
     for (let i = 0; i < rows.length; i += 1) {
       if (rows[i].every((cell) => !cell)) {
@@ -416,7 +453,7 @@ export function parsePlanTable(
         return {
           table: null, prop: 'rows',
           error: columns
-            ? `rows entry ${i + 1} has ${rows[i].length} cells but columns has ${expected}; write "${PLAN_TABLE_ROWS_EXAMPLE}"`
+            ? `rows entry ${i + 1} has ${rows[i].length} cells but columns has ${expected}; write "${PLAN_TABLE_ROWS_EXAMPLE}" (escape a comma/semicolon inside a cell as "\\," / "\\;", e.g. "₩120\\,000")`
             : `rows entry ${i + 1} has ${rows[i].length} cells but the first row has ${expected}; every row needs the same cell count`,
         };
       }
@@ -460,19 +497,19 @@ export function parsePlanFooterColumns(
     return { columns: null, error: `columns must be a non-empty string like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
   }
   const columns: PlanFooterColumn[] = [];
-  for (const group of value.split(';')) {
+  for (const group of splitPlanEscaped(value, ';', false)) {
     const trimmed = group.trim();
     if (!trimmed) {
       return { columns: null, error: `columns has an empty group in "${value}"; separate groups with ";" like "${PLAN_FOOTER_COLUMNS_EXAMPLE}"` };
     }
     const colon = trimmed.indexOf(':');
-    const title = (colon === -1 ? '' : trimmed.slice(0, colon)).trim();
+    const title = (colon === -1 ? '' : trimmed.slice(0, colon)).trim().replace(/\\([,;\\])/g, '$1');
     const rest = colon === -1 ? '' : trimmed.slice(colon + 1).trim();
     if (!title || !rest) {
       return { columns: null, error: `columns group "${trimmed}" needs a title and links, like "제품:기능=/features"` };
     }
     const links: PlanFooterLink[] = [];
-    for (const entry of rest.split(',')) {
+    for (const entry of splitPlanEscaped(rest, ',')) {
       const link = entry.trim();
       const eq = link.indexOf('=');
       const label = (eq === -1 ? '' : link.slice(0, eq)).trim();

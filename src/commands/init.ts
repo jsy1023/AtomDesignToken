@@ -9,7 +9,7 @@ import { readAtomManifest } from '../../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
 import { INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags, previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit } from '../../lib/services/initComponentSelection';
-import { componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
+import { componentDestinations, componentSources, installUiComponent, installedComponentFileName, warnMissingExternalPackages } from './add';
 import { PKG_ROOT, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, isPromptCancellation, refuseMalformedSsot, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
 
 const INIT_TEMPLATE_NAMES = ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results'];
@@ -209,7 +209,7 @@ async function runInit(): Promise<InitResult> {
     path.join('tokens', 'tokens.json'),
     path.join('css', 'atom-ui.css'),
     ...INIT_TEMPLATE_NAMES.map((name) => path.join('templates', `${name}.template.json`)),
-    ...(selectedComponents.length > 0 ? componentDestinations(previewSelection(selectedComponents).installOrder) : []),
+    ...(selectedComponents.length > 0 ? componentDestinations(previewSelection(selectedComponents).installOrder, cwd) : []),
     'atom.manifest.json',
     ...(args.includes('--mcp') ? ['.mcp.json'] : []),
     // Only existing global CSS entries are read/edited; a missing one
@@ -317,15 +317,15 @@ async function runInit(): Promise<InitResult> {
     // installUiComponent reports deps it recursed into as 'kept' on the
     // outer loop, so classify by whether the file existed before init.
     const preExisting = new Set(
-      componentDestinations(preview.installOrder).filter((rel) => fs.existsSync(path.join(cwd, rel)))
+      componentDestinations(preview.installOrder, cwd).filter((rel) => fs.existsSync(path.join(cwd, rel)))
     );
     const visitedInstalls = new Set<string>();
     for (const id of preview.installOrder) installUiComponent(cwd, id, visitedInstalls);
-    for (const rel of componentDestinations(preview.installOrder)) {
+    for (const rel of componentDestinations(preview.installOrder, cwd)) {
       track(rel, force || !preExisting.has(rel));
     }
     for (const id of preview.installOrder) {
-      const rel = path.join('components', 'ui', COMPONENT_MAP[id] ?? '');
+      const rel = path.join('components', 'ui', installedComponentFileName(cwd, id) ?? COMPONENT_MAP[id] ?? '');
       (force || !preExisting.has(rel) ? componentReport.installed : componentReport.kept).push(id);
     }
     missingPackages = warnMissingExternalPackages(cwd, componentSources(preview.installOrder));

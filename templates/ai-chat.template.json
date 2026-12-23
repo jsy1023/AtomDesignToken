@@ -102,6 +102,7 @@
             "gapToken": "--atom-space-4"
         },
         "props": {
+            "as": "form",
             "componentType": "boxed",
             "variant": "standard"
         }

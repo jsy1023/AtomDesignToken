@@ -204,14 +204,27 @@ export function handlePlan() {
     const existing = synced.map((id) => ({ nodeId: `synced:${id}`, name: id, manifestId: id, isComponentSet: true }));
     const assembly = planCompositionAssembly(plan, manifest as never, existing);
     if (json) {
-      console.log(JSON.stringify({ ok: true, ready: assembly.ready, missingComponentIds: assembly.missingComponentIds, steps: assembly.steps }, null, 2));
+      console.log(JSON.stringify({ ok: true, ready: assembly.ready, contentComplete: assembly.contentComplete, unappliedContentProps: assembly.unappliedContentProps, attemptedContentProps: assembly.attemptedContentProps, unappliedLayoutProps: assembly.unappliedLayoutProps, codeOnlyContentProps: assembly.codeOnlyContentProps, missingComponentIds: assembly.missingComponentIds, steps: assembly.steps }, null, 2));
     } else {
-      console.log(`\n🧩 Figma 조립 dry-run · 노드 ${assembly.steps.length}개 · ${assembly.ready ? '조립 준비 완료' : '동기화 필요'}`);
+      console.log(`\n🧩 Figma 조립 dry-run · 노드 ${assembly.steps.length}개 · ${assembly.ready ? (assembly.contentComplete ? '조립 준비 완료' : `컴포넌트 준비 완료 · 수동 입력 내용 ${assembly.unappliedContentProps.length}건 · 자동 적용 시도 ${assembly.attemptedContentProps.length}건(레이어·variant 일치 시) · 수동 조정 레이아웃 ${assembly.unappliedLayoutProps.length}건`) : '동기화 필요'}`);
       for (const step of assembly.steps) {
-        console.log(`  ${step.action === 'instantiate' ? '✓' : '✗'} ${step.path} ${step.figmaName}${step.variant ? ` variant=${step.variant}` : ''}${step.type ? ` type=${step.type}` : ''}`);
+        const content = Object.entries(step.contentProps).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(' ');
+        console.log(`  ${step.action === 'instantiate' ? '✓' : '✗'} ${step.path} ${step.figmaName}${step.variant ? ` variant=${step.variant}` : ''}${step.type ? ` type=${step.type}` : ''}${content ? ` content: ${content}` : ''}${Object.keys(step.layout).length ? ` layout: ${Object.entries(step.layout).map(([k, v]) => `${k}=${v}`).join(' ')}` : ''}`);
       }
       if (assembly.missingComponentIds.length > 0) {
         console.log(`⚠️ 먼저 동기화할 컴포넌트: ${assembly.missingComponentIds.join(', ')}`);
+      }
+      if (assembly.codeOnlyContentProps.length > 0) {
+        console.log(`ℹ️ 코드 전용 prop ${assembly.codeOnlyContentProps.length}건(name·buttonType 등)은 Figma 입력 대상이 아니며 plan/생성 코드에만 남습니다`);
+      }
+      for (const u of assembly.attemptedContentProps) {
+        console.log(`ℹ️ 자동 적용 시도: ${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)} — 라벨 레이어 수나 상태 variant가 일치하면 Figma 인스턴스에 자동 적용되고, 불일치하면 수동 입력이 필요합니다`);
+      }
+      for (const u of assembly.unappliedContentProps) {
+        console.log(`⚠️ 수동 입력 필요: ${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)} — Figma 인스턴스에 자동 적용되지 않습니다`);
+      }
+      for (const u of assembly.unappliedLayoutProps) {
+        console.log(`⚠️ 수동 조정 필요: ${u.path} (${u.componentId}) layout.${u.prop}=${JSON.stringify(u.value)} — 자식 없는 노드의 레이아웃은 Figma 인스턴스에 자동 적용되지 않습니다`);
       }
       console.log('');
     }

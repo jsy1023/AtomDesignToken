@@ -7,11 +7,17 @@ import {
   resolveManifestPaths,
   writeAtomManifest,
 } from '../lib/services/atomManifest';
-import { aiInstructionsStatus, refreshAiInstructions } from '../lib/services/aiInstructions';
+import {
+  AI_INSTRUCTION_TARGETS,
+  aiInstructionsStatus,
+  refreshAiInstructions,
+} from '../lib/services/aiInstructions';
+import { blockedDestinations } from '../lib/services/destinationShape';
 import { runDoctorChecks, type DoctorCheck } from '../lib/services/doctor';
+import { exportFigmaVariables, type FigmaVariablesExport } from '../lib/services/figmaVariablesExport';
 import { evaluateAtomsystemMcpEntry } from '../lib/services/mcpConfigEntry';
 import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../lib/services/studioRegistryServer';
-import { mcpConfigSnippet } from './mcp/tools';
+import { mcpConfigSnippet, writeMcpConfig } from './mcp/tools';
 import { applyThemeById } from './themeFloatingServer';
 
 /**
@@ -35,7 +41,29 @@ export interface GatewayThemePreset {
   category: string;
 }
 
+/**
+ * Last time the Figma plugin actually fetched the manifest, per project.
+ * In-memory only: a studio restart honestly reports "never" again
+ * instead of inventing a connection state.
+ */
+const lastFigmaPingByCwd = new Map<string, number>();
+
+export function recordFigmaManifestPing(cwd: string): void {
+  lastFigmaPingByCwd.set(path.resolve(cwd), Date.now());
+}
+
+export function lastFigmaPingAt(cwd: string): string | null {
+  const at = lastFigmaPingByCwd.get(path.resolve(cwd));
+  return at ? new Date(at).toISOString() : null;
+}
+
 export interface StudioGatewayStatus {
+  studio: {
+    host: string;
+    port: number | null;
+    /** Newest mtime among the SSOT files, or null when none exist yet. */
+    lastSsotSavedAt: string | null;
+  };
   ssot: {
     tokensPath: string;
     tokensExists: boolean;
@@ -56,14 +84,26 @@ export interface StudioGatewayStatus {
   };
   figma: {
     componentSetCount: number;
-    componentSets: { id: string; componentSetName: string; installed: boolean }[];
+    componentSets: {
+      id: string;
+      name: string;
+      category: string;
+      componentSetName: string;
+      installed: boolean;
+      /** Local half of drift: built manifest vs the manifest on disk. */
+      drift: boolean;
+    }[];
     /** Manifest drift is the local half of Figma drift; the plugin checks the file side. */
     driftOk: boolean;
     changedPaths: string[];
+    /** ISO time of the plugin's last manifest fetch, null = never this run. */
+    lastFigmaPingAt: string | null;
   };
   mcp: {
     configPath: string;
     configExists: boolean;
+    /** Exists but is not a JSON object — merging must refuse, not overwrite. */
+    configMalformed: boolean;
     hasAtomsystemServer: boolean;
     /** Copy-ready `.mcp.json` snippet, identical to `atomsystem mcp --print-config`. */
     configText: string;
@@ -93,7 +133,10 @@ function readJsonFile(file: string): Record<string, unknown> | null {
   }
 }
 
-export function buildStudioGatewayStatus(cwd: string): StudioGatewayStatus {
+export function buildStudioGatewayStatus(
+  cwd: string,
+  options: { port?: number | null } = {}
+): StudioGatewayStatus {
   const paths = resolveManifestPaths(cwd);
   const { registry } = loadProjectRegistry(cwd);
   const { manifest } = buildAtomManifest(cwd, registry);
@@ -124,7 +167,39 @@ export function buildStudioGatewayStatus(cwd: string): StudioGatewayStatus {
 
   const checks = runDoctorChecks(cwd);
 
+  const ssotMtimes = [paths.tokensRelPath, paths.cssRelPath, ATOM_MANIFEST_REL_PATH]
+    .map((rel) => {
+      try {
+        return fs.statSync(path.join(cwd, rel)).mtimeMs;
+      } catch {
+        return null;
+      }
+    })
+    .filter((mtime): mtime is number => mtime !== null);
+
+  // Per-component local drift: the manifest on disk is what Figma last
+  // synced from; a component whose fingerprint inputs moved since then
+  // needs a re-sync. No manifest on disk = everything is unsynced.
+  const diskManifest = readJsonFile(path.join(cwd, ATOM_MANIFEST_REL_PATH));
+  const diskComponents = new Map<string, Record<string, unknown>>();
+  if (Array.isArray(diskManifest?.components)) {
+    for (const entry of diskManifest.components as unknown[]) {
+      if (entry && typeof entry === 'object' && typeof (entry as { id?: unknown }).id === 'string') {
+        diskComponents.set((entry as { id: string }).id, entry as Record<string, unknown>);
+      }
+    }
+  }
+
+  const mcpConfigExists = fs.existsSync(mcpConfigPath);
+
   return {
+    studio: {
+      host: '127.0.0.1',
+      port: options.port ?? null,
+      lastSsotSavedAt: ssotMtimes.length
+        ? new Date(Math.max(...ssotMtimes)).toISOString()
+        : null,
+    },
     ssot: {
       tokensPath: paths.tokensRelPath,
       tokensExists: fs.existsSync(path.join(cwd, paths.tokensRelPath)),
@@ -151,17 +226,29 @@ export function buildStudioGatewayStatus(cwd: string): StudioGatewayStatus {
     },
     figma: {
       componentSetCount: manifest.components.length,
-      componentSets: manifest.components.map((c) => ({
-        id: c.id,
-        componentSetName: c.figma.componentSetName,
-        installed: c.installed,
-      })),
+      componentSets: manifest.components.map((c) => {
+        const disk = diskComponents.get(c.id);
+        return {
+          id: c.id,
+          name: c.name,
+          category: c.category,
+          componentSetName: c.figma.componentSetName,
+          installed: c.installed,
+          drift:
+            !disk ||
+            disk.installed !== c.installed ||
+            disk.sourceHash !== c.sourceHash ||
+            disk.tokenValueHash !== c.tokenValueHash,
+        };
+      }),
       driftOk: drift.ok,
       changedPaths: drift.changedPaths,
+      lastFigmaPingAt: lastFigmaPingAt(cwd),
     },
     mcp: {
       configPath: '.mcp.json',
-      configExists: fs.existsSync(mcpConfigPath),
+      configExists: mcpConfigExists,
+      configMalformed: mcpConfigExists && mcpDoc === null,
       // Same verdict as doctor: a key that does not launch this
       // project's server is not a registered server.
       hasAtomsystemServer: evaluateAtomsystemMcpEntry(mcpServers.atomsystem, cwd).ok,
@@ -217,4 +304,82 @@ export function applyGatewayTheme(
     (file, content) => fs.writeFileSync(path.join(cwd, file), content)
   );
   return { themeId, name: applied.name, mode: applied.mode, status: buildStudioGatewayStatus(cwd) };
+}
+
+function refuseMalformedSsot(cwd: string, action: string): void {
+  const malformedFiles = findMalformedSsotFiles(cwd);
+  if (malformedFiles.length > 0) {
+    throw new Error(
+      `${malformedSsotMessage(malformedFiles)} Nothing was written; ${action}.`
+    );
+  }
+}
+
+/**
+ * One-click `.mcp.json` create/merge from the Gateway Hub. Reuses the
+ * CLI merge: other servers are preserved and a malformed existing file
+ * throws instead of being overwritten.
+ */
+export function writeGatewayMcpConfig(cwd: string): {
+  created: boolean;
+  status: StudioGatewayStatus;
+} {
+  const result = writeMcpConfig(cwd);
+  return { created: result.created, status: buildStudioGatewayStatus(cwd) };
+}
+
+/**
+ * One-click drift recovery: regenerate atom.manifest.json and the AI
+ * instruction blocks (AGENTS.md, CLAUDE.md, …) without a terminal.
+ * Destination shapes are validated before the first write so a blocked
+ * target cannot leave a half-refreshed project behind a success reply.
+ */
+export function refreshGatewayManifest(cwd: string): {
+  contentHash: string;
+  instructionsUpdated: string[];
+  status: StudioGatewayStatus;
+} {
+  refuseMalformedSsot(cwd, 'atom.manifest.json was not regenerated from defaults');
+  const instructionFiles = Object.values(AI_INSTRUCTION_TARGETS);
+  const blocked = blockedDestinations(cwd, [ATOM_MANIFEST_REL_PATH, ...instructionFiles]);
+  if (blocked.length > 0) {
+    throw new Error(
+      `Cannot refresh manifest; blocked destination(s): ${blocked.join('; ')}. Nothing was written.`
+    );
+  }
+  const { registry } = loadProjectRegistry(cwd);
+  writeAtomManifest(cwd, registry);
+  const { manifest } = buildAtomManifest(cwd, registry);
+  const refreshed = refreshAiInstructions(
+    manifest,
+    (file) => {
+      try {
+        return fs.readFileSync(path.join(cwd, file), 'utf-8');
+      } catch {
+        return null;
+      }
+    },
+    (file, content) => fs.writeFileSync(path.join(cwd, file), content)
+  );
+  return {
+    contentHash: manifest.contentHash,
+    instructionsUpdated: refreshed.filter((entry) => entry.updated).map((entry) => entry.file),
+    status: buildStudioGatewayStatus(cwd),
+  };
+}
+
+/**
+ * DTCG / Figma Variables JSON for one-click download, so tokens can be
+ * imported into Figma as a file without the plugin round-trip.
+ */
+export function exportGatewayFigmaVariables(cwd: string): FigmaVariablesExport {
+  refuseMalformedSsot(cwd, 'no Figma variables were exported from defaults');
+  const paths = resolveManifestPaths(cwd);
+  const ssot = readJsonFile(path.join(cwd, paths.tokensRelPath));
+  if (!ssot) {
+    throw new Error(
+      `Cannot export Figma variables: ${paths.tokensRelPath} is missing or not a JSON object.`
+    );
+  }
+  return exportFigmaVariables(ssot);
 }

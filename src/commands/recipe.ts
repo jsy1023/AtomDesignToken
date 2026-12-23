@@ -4,7 +4,7 @@ import { readAtomManifest } from '../../lib/services/atomManifest';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { RECIPES, formatRecipeDetailLines, formatRecipeListLines, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../lib/services/recipes';
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
-import { componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
+import { caseVariantFile, componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, refuseMalformedSsot, refreshManifest } from './context';
 
 /** Purpose-first entry: recipe list/detail/apply over existing templates. */
@@ -80,7 +80,7 @@ export function handleRecipe() {
   // after earlier components were already installed. The manifest and
   // instruction files refreshManifest rewrites are checked too.
   const blocked = blockedDestinations(cwd, [
-    ...componentDestinations(components),
+    ...componentDestinations(components, cwd),
     templatePath,
     ...REFRESH_MANIFEST_DESTINATIONS,
   ]);
@@ -98,7 +98,8 @@ export function handleRecipe() {
   const preExisting = new Set(
     components.filter((id) => {
       const fileName = COMPONENT_MAP[id];
-      return !force && fileName && fs.existsSync(path.join(cwd, 'components', 'ui', fileName));
+      return !force && fileName && (fs.existsSync(path.join(cwd, 'components', 'ui', fileName))
+        || caseVariantFile(path.join(cwd, 'components', 'ui'), fileName) !== null);
     }),
   );
   const log = console.log;

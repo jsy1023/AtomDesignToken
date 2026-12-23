@@ -65,7 +65,12 @@ describe('atomsystem doctor', () => {
     expect(fs.existsSync(path.join(dir, 'tokens', 'tokens.json'))).toBe(true);
     expect(fs.existsSync(path.join(dir, 'css', 'atom-ui.css'))).toBe(true);
     expect(fs.readFileSync(path.join(dir, 'app', 'globals.css'), 'utf-8')).toContain('atom-ui.css');
-    const tsconfig = JSON.parse(fs.readFileSync(path.join(dir, 'tsconfig.json'), 'utf-8'));
+    const tsconfigText = fs.readFileSync(path.join(dir, 'tsconfig.json'), 'utf-8');
+    // Adding the alias must not delete the user's tsconfig comments.
+    expect(tsconfigText).toContain('// user comment');
+    const tsconfig = JSON.parse(
+      tsconfigText.replace(/\/\/[^\n]*/g, '').replace(/,\s*([}\]])/g, '$1'),
+    );
     expect(tsconfig.compilerOptions.strict).toBe(true);
     expect(tsconfig.compilerOptions.paths['@/*']).toEqual(['./*']);
     expect(fs.existsSync(path.join(dir, 'components', 'ui', 'Input.tsx'))).toBe(true);
@@ -85,10 +90,15 @@ describe('atomsystem doctor', () => {
   it('--fix never overwrites a malformed .mcp.json or auto-fixes contrast', () => {
     const dir = brokenProject();
     fs.writeFileSync(path.join(dir, '.mcp.json'), '{ not json');
-    // White primary fill: onPrimary white text on white fails AA.
+    // A mid-tone primary fill (purple.500) fails AA with both white and
+    // dark on-primary text. (Text roles and accent text are AA-adjusted
+    // at compile time, so a preset text color equal to its background no
+    // longer renders unreadable; the fill pair is the remaining
+    // unfixable-by-emission contrast failure doctor must report.)
     fs.mkdirSync(path.join(dir, 'tokens'), { recursive: true });
     const tokens = JSON.parse(fs.readFileSync(path.join(REPO, 'tokens', 'tokens.json'), 'utf-8'));
-    tokens.theme.semantic.primary.$value = '#ffffff';
+    const activePreset = tokens.theme.presets[tokens.theme.activeThemeId];
+    activePreset.tokens.primary.$value = '{palette.color.purple.500}';
     fs.writeFileSync(path.join(dir, 'tokens', 'tokens.json'), JSON.stringify(tokens));
 
     const fix = runCli(dir, ['doctor', '--fix', '--json']);
@@ -101,6 +111,7 @@ describe('atomsystem doctor', () => {
     expect(fs.readFileSync(path.join(dir, '.mcp.json'), 'utf-8')).toBe('{ not json');
     // The user's token edit is untouched.
     const after = JSON.parse(fs.readFileSync(path.join(dir, 'tokens', 'tokens.json'), 'utf-8'));
-    expect(after.theme.semantic.primary.$value).toBe('#ffffff');
+    const afterPreset = after.theme.presets[after.theme.activeThemeId];
+    expect(afterPreset.tokens.primary.$value).toBe('{palette.color.purple.500}');
   }, 180_000);
 });

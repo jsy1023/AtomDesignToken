@@ -18,13 +18,34 @@ describe('figma variables DTCG export', () => {
     expect(primary.$type).toBe('color');
     expect(primary.$value).toMatch(/^#[0-9a-f]{6}$/i);
     expect(primary.$extensions['com.figma'].variableName).toBe('atom/color/primary');
-    expect(primary.$extensions['com.atomsystem'].sourcePath).toBe('theme.semantic.primary');
+    expect(primary.$extensions['com.atomsystem'].sourcePath).toBe(`theme.presets.${ssot.theme.activeThemeId}.tokens.primary`);
     // Composite typography references resolve recursively.
     const display = result.tokens['--atom-font-display'];
     expect((display.$value as Record<string, unknown>).fontSize).toMatch(/px$/);
     // No unresolved references anywhere.
     expect(JSON.stringify(result.tokens)).not.toContain('{palette.');
     expect(JSON.stringify(result.tokens)).not.toContain('{theme.');
+  });
+
+
+  it('exports the active theme preset values, not the base semantic colors', () => {
+    // theme --set=dark-cyber recompiles CSS with the preset overlaid on
+    // :root, but the Figma export read only theme.semantic, so a designer
+    // importing variables after applying a dark brand theme silently got
+    // the light base palette (white bg, blue.600 primary) in Figma.
+    const dark = JSON.parse(JSON.stringify(ssot));
+    dark.theme.activeThemeId = 'dark-cyber';
+    const result = exportFigmaVariables(dark);
+    const palette = (path: string) =>
+      path.split('.').reduce((node: any, key: string) => node[key], dark.palette.color).$value;
+    expect(result.tokens['--atom-color-primary'].$value).toBe(palette('blue.400'));
+    expect(result.tokens['--atom-bg-primary'].$value).toBe(palette('gray.900'));
+    expect(result.tokens['--atom-text-primary'].$value).toBe(palette('gray.50'));
+    // Light primary fill needs dark on-primary text, as compiled CSS emits.
+    expect(result.tokens['--atom-text-on-primary'].$value).toBe(palette('gray.900'));
+    expect(result.tokens['--atom-color-primary'].$extensions['com.atomsystem'].sourcePath)
+      .toBe('theme.presets.dark-cyber.tokens.primary');
+    expect(result.exported).toEqual([...manifest.tokens.ids].sort());
   });
 
   it('is deterministic and survives reference cycles', () => {

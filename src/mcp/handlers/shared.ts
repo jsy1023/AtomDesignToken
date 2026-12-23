@@ -133,6 +133,33 @@ export function assertPathInsideProject(root: string, candidate: string, label: 
   if (!inside(resolvedRoot, resolved)) {
     throw new McpToolError(`"${label}" must stay inside the project directory (${resolvedRoot}).`);
   }
+  // Symlink escape, including broken links: a destination (or ancestor)
+  // that is a symlink to outside redirects the write there, and a
+  // broken link's target is created by that write, so existence-based
+  // realpath checks alone miss it. Walk each path component and check
+  // where every link actually points.
+  let realRootForLinks = resolvedRoot;
+  try {
+    realRootForLinks = fs.realpathSync(resolvedRoot);
+  } catch { /* root missing: lexical root is the only reference */ }
+  const relParts = path.relative(resolvedRoot, resolved).split(path.sep).filter(Boolean);
+  let prefix = resolvedRoot;
+  for (const part of relParts) {
+    prefix = path.join(prefix, part);
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(prefix);
+    } catch {
+      break; // missing component: nothing below it can be a link
+    }
+    if (!stat.isSymbolicLink()) continue;
+    const target = path.resolve(path.dirname(prefix), fs.readlinkSync(prefix));
+    if (!inside(resolvedRoot, target) && !inside(realRootForLinks, target)) {
+      throw new McpToolError(
+        `"${label}" resolves outside the project directory through a symlink (${path.relative(resolvedRoot, prefix)}). Nothing was written.`,
+      );
+    }
+  }
   // Symlink escape: the nearest existing ancestor must also resolve inside.
   let ancestor = resolved;
   while (!fs.existsSync(ancestor) && ancestor !== resolvedRoot) {
@@ -149,6 +176,17 @@ export function assertPathInsideProject(root: string, candidate: string, label: 
     // Root itself missing/unreadable: the lexical check above already ran.
   }
   return resolved;
+}
+
+/** Every file an execution tool is about to write must stay inside the
+ * project root, symlinked destinations included. Checking only the
+ * target directory let a symlinked AGENTS.md / css/atom-ui.css /
+ * .mcp.json redirect the manifest, theme, and doctor writes outside
+ * the project the server was started for. */
+export function assertDestinationsInsideProject(root: string, relPaths: string[]): void {
+  for (const rel of [...new Set(relPaths)]) {
+    assertPathInsideProject(root, rel, rel);
+  }
 }
 
 /** Optional targetDir arg -> guarded absolute project (sub)root. */

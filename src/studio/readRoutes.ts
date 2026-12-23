@@ -23,7 +23,7 @@ import {
   searchStudioTokens,
   TokenSearchQueryError,
 } from '../../lib/services/studioTokenSearch';
-import { buildStudioGatewayStatus } from '../studioGateway';
+import { buildStudioGatewayStatus, recordFigmaManifestPing } from '../studioGateway';
 import {
   formatJudgmentLines,
   JUDGMENT_LOG_RELATIVE_PATH,
@@ -36,6 +36,8 @@ export interface StudioReadContext {
   cwd: string;
   tokenJsonPath: string;
   readProjectFile: (cwd: string, file: string) => string | null;
+  /** Actual bound port, for the Gateway Hub "running" badge. */
+  getPort?: () => number | null;
 }
 
 /**
@@ -78,6 +80,9 @@ export function handleStudioReadRoutes(
   }
   // 0. Manifest contract + drift status (studio <-> project <-> templates)
   if (url.pathname === '/api/studio/manifest' && req.method === 'GET') {
+    // Origin "null" is the Figma plugin (the studio UI is same-origin):
+    // record it so the Gateway Hub can honestly show last plugin contact.
+    if (req.headers.origin === 'null') recordFigmaManifestPing(cwd);
     try {
       const { registry } = loadProjectRegistry(cwd);
       const drift = checkManifestDrift(cwd, registry);
@@ -174,7 +179,10 @@ export function handleStudioReadRoutes(
   // required by the CORS guard above, like every file-writing endpoint).
   if (url.pathname === '/api/studio/gateway' && req.method === 'GET') {
     try {
-      sendJson(res, 200, { success: true, gateway: buildStudioGatewayStatus(cwd) });
+      sendJson(res, 200, {
+        success: true,
+        gateway: buildStudioGatewayStatus(cwd, { port: ctx.getPort?.() ?? null }),
+      });
     } catch (err: unknown) {
       sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
     }
@@ -184,7 +192,7 @@ export function handleStudioReadRoutes(
   // (.atomsystem/judgments.json); POST appends one approve/reject
   // judgment. POST writes a project file, so the CORS guard above
   // already restricts it to a localhost origin (Origin "null" only
-  // reaches GET reads and plan validation).
+  // reaches the Figma plugin pulls and plan validation).
   if (url.pathname === '/api/studio/feedback' && req.method === 'GET') {
     try {
       // Same silent-fallback trap as the token filters: threshold=abc
@@ -258,7 +266,18 @@ export function handleStudioReadRoutes(
       res.end('Component source file not found in project');
       return true;
     }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    // The preview bundles and runs arbitrary project component code
+    // (AI-submitted or cloned). Serve it as an opaque-origin sandboxed
+    // document so rendering a preview cannot call the studio write APIs
+    // with the studio's own origin; its fetches carry Origin "null" and
+    // only the read-only allowlist answers. postMessage height/props
+    // updates still work across the sandbox.
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      'Content-Security-Policy': 'sandbox allow-scripts',
+      'X-Content-Type-Options': 'nosniff',
+    });
     res.end(preview.html);
     return true;
   }
