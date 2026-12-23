@@ -4,14 +4,14 @@
 import fs from 'fs';
 import path from 'path';
 import { BLOCK_MAP, COMPONENT_MAP, resolveAddName, transitiveComponentDeps } from '../../../lib/services/componentDeps';
-import { runDoctor, runDoctorChecks } from '../../../lib/services/doctor';
-import { ensureLocalCssLinked } from '../../cssLinker';
-import { componentDestinations, installUiComponent } from '../../commands/add';
+import { missingComponentDeps, runDoctor, runDoctorChecks } from '../../../lib/services/doctor';
+import { GLOBAL_CSS_CANDIDATES, ensureLocalCssLinked } from '../../cssLinker';
+import { componentDestinations, installUiComponent, installedComponentFileName } from '../../commands/add';
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, refreshManifest } from '../../commands/context';
 import { applyGatewayTheme } from '../../studioGateway';
 import { findMalformedSsotFiles, malformedSsotMessage } from '../../../lib/services/studioRegistryServer';
 import { JUDGMENT_LOG_RELATIVE_PATH, appendJudgment, formatJudgmentLines, readJudgmentLog, summarizeJudgments } from '../../../lib/services/judgmentFeedback';
-import { McpToolError, requireString, optionalString, optionalStringArray, assertPathInsideProject, targetRoot, quiet, themePresets , type ToolHandler } from './shared';
+import { McpToolError, requireString, optionalString, optionalStringArray, assertDestinationsInsideProject, assertPathInsideProject, targetRoot, quiet, themePresets , type ToolHandler } from './shared';
 import { writeMcpConfig } from './config';
 
 export const executionHandlers: Record<string, ToolHandler> = {
@@ -34,6 +34,14 @@ export const executionHandlers: Record<string, ToolHandler> = {
       'atom.manifest.json',
       'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
     ];
+    // The write set below must stay inside the project even when a
+    // destination file itself is a symlink to outside it.
+    assertDestinationsInsideProject(root, [
+      'tokens/tokens.json',
+      'css/tokens.css',
+      'css/atom-ui.css',
+      ...REFRESH_MANIFEST_DESTINATIONS,
+    ]);
     if (dryRun) {
       return { dryRun: true, themeId: preset.id, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite };
     }
@@ -87,11 +95,15 @@ export const executionHandlers: Record<string, ToolHandler> = {
     }
     const { installOrder } = transitiveComponentDeps(requested);
     const uiDir = assertPathInsideProject(root, path.join('components', 'ui'), 'components/ui');
+    // The on-disk name may be the user's case variant (button.tsx):
+    // installUiComponent keeps that file, so planning/reporting the
+    // packaged Button.tsx would claim an install that never landed.
+    const fileOf = (id: string) => installedComponentFileName(root, id) ?? COMPONENT_MAP[id];
     const statusOf = (id: string) =>
-      fs.existsSync(path.join(uiDir, COMPONENT_MAP[id])) ? 'exists' : 'missing';
+      fs.existsSync(path.join(uiDir, fileOf(id))) ? 'exists' : 'missing';
     const plan = installOrder.map((id) => ({
       id,
-      file: `components/ui/${COMPONENT_MAP[id]}`,
+      file: `components/ui/${fileOf(id)}`,
       before: statusOf(id),
       action: statusOf(id) === 'missing' ? 'install' : force ? 'overwrite' : 'keep',
     }));
@@ -99,8 +111,12 @@ export const executionHandlers: Record<string, ToolHandler> = {
     // directory at a component path counted as "kept" behind success,
     // and a directory at atom.manifest.json died with a raw EISDIR
     // after earlier components were already installed.
+    assertDestinationsInsideProject(root, [
+      ...componentDestinations(requested, root),
+      ...REFRESH_MANIFEST_DESTINATIONS,
+    ]);
     const blocked = blockedDestinations(root, [
-      ...componentDestinations(requested),
+      ...componentDestinations(requested, root),
       ...REFRESH_MANIFEST_DESTINATIONS,
     ]);
     if (blocked.length > 0) {
@@ -161,6 +177,30 @@ export const executionHandlers: Record<string, ToolHandler> = {
         wouldFix: checks.filter((c) => c.status !== 'pass' && c.fixable).map((c) => c.id),
       };
     }
+    // Doctor repairs write the SSOT/CSS copies, the global CSS link,
+    // tsconfig, missing components, .mcp.json, and the manifest/guide
+    // refresh; none of those destinations may be a symlink out of the
+    // project (the CLI keeps shared-file symlinks, MCP writes are
+    // confined to the root the server was started for).
+    const { missing, barrelMissing } = missingComponentDeps(root);
+    const doctorComponentIds = [
+      ...new Set([
+        ...Object.values(missing).flat().filter((id) => COMPONENT_MAP[id]),
+        ...barrelMissing,
+      ]),
+    ];
+    assertDestinationsInsideProject(root, [
+      'tokens/tokens.json',
+      'css/atom-ui.css',
+      ...GLOBAL_CSS_CANDIDATES,
+      'tsconfig.json',
+      '.mcp.json',
+      ...componentDestinations(doctorComponentIds, root),
+      ...Object.values(missing).flat()
+        .filter((id) => !COMPONENT_MAP[id])
+        .map((id) => `components/ui/${id}.ts`),
+      ...REFRESH_MANIFEST_DESTINATIONS,
+    ]);
     const { result, log } = quiet(() =>
       runDoctor(root, {
         fix: true,

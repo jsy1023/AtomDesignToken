@@ -176,11 +176,20 @@
       "--atom-space-section-lg",
       "--atom-space-section-md",
       "--atom-space-section-sm",
+      "--atom-text-danger-accent",
+      "--atom-text-info-accent",
       "--atom-text-inverse",
       "--atom-text-muted",
+      "--atom-text-on-danger",
+      "--atom-text-on-info",
       "--atom-text-on-primary",
+      "--atom-text-on-success",
+      "--atom-text-on-warning",
       "--atom-text-primary",
+      "--atom-text-primary-accent",
       "--atom-text-secondary",
+      "--atom-text-success-accent",
+      "--atom-text-warning-accent",
       "--atom-typography-2xl",
       "--atom-typography-3xl",
       "--atom-typography-4xl",
@@ -290,7 +299,7 @@
       "category": "Feedback",
       "sourcePath": "components/ui/Alert.tsx",
       "installed": true,
-      "sourceHash": "0f931d5b3e2c183ddcf0de7892ae97587bb330ab470c9a9edf6cf854ed2c191d",
+      "sourceHash": "d58652720386b65cec393d6828b1c3000128744bd2b419d85980635d5e585025",
       "props": [
         "title",
         "description",
@@ -419,13 +428,20 @@
         "--atom-space-2-5",
         "--atom-space-3",
         "--atom-space-4",
-        "--atom-text-on-primary",
+        "--atom-text-danger-accent",
+        "--atom-text-info-accent",
+        "--atom-text-on-danger",
+        "--atom-text-on-info",
+        "--atom-text-on-success",
+        "--atom-text-on-warning",
         "--atom-text-primary",
         "--atom-text-secondary",
+        "--atom-text-success-accent",
+        "--atom-text-warning-accent",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "d3620ef7092c3808635a1f95c4cdaa0d9772d1ba0912eca3b0f9493e85b453ff",
+      "tokenValueHash": "ff668e994976acdfcd617b9366ce18f16b608749ca6614c923c05971ef8447a8",
       "figma": {
         "componentSetName": "Alert",
         "variantProperties": {
@@ -685,11 +701,18 @@
         "--atom-radius-sm",
         "--atom-space-1",
         "--atom-space-2",
+        "--atom-text-danger-accent",
+        "--atom-text-on-danger",
         "--atom-text-on-primary",
+        "--atom-text-on-success",
+        "--atom-text-on-warning",
         "--atom-text-primary",
-        "--atom-text-secondary"
+        "--atom-text-primary-accent",
+        "--atom-text-secondary",
+        "--atom-text-success-accent",
+        "--atom-text-warning-accent"
       ],
-      "tokenValueHash": "766f150743925e0d88bbbb33d60391d61bfd27a9c8693c44dea78168aa3a512d",
+      "tokenValueHash": "ee413e88163409a1bb7499d84c3c5bd4a4709a9f336d8613a91de436348f9fee",
       "figma": {
         "componentSetName": "Badge",
         "variantProperties": {
@@ -1077,15 +1100,24 @@
         "--atom-space-3",
         "--atom-space-4",
         "--atom-space-5",
+        "--atom-text-danger-accent",
+        "--atom-text-info-accent",
+        "--atom-text-on-danger",
+        "--atom-text-on-info",
         "--atom-text-on-primary",
+        "--atom-text-on-success",
+        "--atom-text-on-warning",
         "--atom-text-primary",
+        "--atom-text-primary-accent",
         "--atom-text-secondary",
+        "--atom-text-success-accent",
+        "--atom-text-warning-accent",
         "--atom-typography-base",
         "--atom-typography-lg",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "6f9b69481227923b7bb7e2771e1a3ae7d8d6a651c5eb83790c92877229d09ae5",
+      "tokenValueHash": "fc05046c88ae7e626e4e2691b8d24f469ccab18f848af719fd22b5792206968a",
       "figma": {
         "componentSetName": "Button",
         "variantProperties": {
@@ -1191,6 +1223,7 @@
         "--atom-space-1",
         "--atom-space-3",
         "--atom-space-4",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-on-primary",
         "--atom-text-primary",
@@ -1198,7 +1231,7 @@
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "eff5632bacf5f8b208f351cee2d5fd3f3571482b0a3e625e230abcc434159e18",
+      "tokenValueHash": "6e418eae49148b1e54ed24aa45b40a68cca583e84b4e4714a86eabe8223fefbd",
       "figma": {
         "componentSetName": "Calendar",
         "variantProperties": {
@@ -1590,13 +1623,14 @@
         "--atom-radius-sm",
         "--atom-space-1",
         "--atom-space-2-5",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-on-primary",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "91e26c06adec4e8dc244059ce76424d3a9d248af1729831536aaa2bd731302f5",
+      "tokenValueHash": "9e6b0256e275ea2f85ebe7cf25da0951d49f17972f431e65f8f19d1e93f5b5a0",
       "figma": {
         "componentSetName": "Checkbox",
         "variantProperties": {
@@ -1691,13 +1725,14 @@
         "--atom-space-1",
         "--atom-space-2",
         "--atom-space-3",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "8daf852f85c62b6040c3401b10a7fb91e3de9b37b5c4cc520fc25b753a54f532",
+      "tokenValueHash": "71d5f51c8af0f9531a077bb42e690432800bcc75316d835f1db42f5ae7f9e195",
       "figma": {
         "componentSetName": "Combobox",
         "variantProperties": {
@@ -2001,13 +2036,14 @@
         "--atom-space-1",
         "--atom-space-2",
         "--atom-space-3",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "342cfae64ecfceab930a21d02efa96e536fa0a3283496906df4c8f8e14ddbb81",
+      "tokenValueHash": "c23223b1c2cb3c7feb6434a75fbcf7350abcf9c1bc64f6088810abb62e521a24",
       "figma": {
         "componentSetName": "DatePicker",
         "variantProperties": {
@@ -2087,11 +2123,12 @@
         "--atom-space-1",
         "--atom-space-2",
         "--atom-space-3",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-typography-sm"
       ],
-      "tokenValueHash": "973f2a055ec98dc40ee00a3c88593893a51e67656a146001de07b3679c45a708",
+      "tokenValueHash": "673c8ca8c157fd1dd42123fb93ed66dcd33b58a24bb7be1e03766f1e4f0cbc5e",
       "figma": {
         "componentSetName": "DropdownMenu",
         "variantProperties": {
@@ -2588,13 +2625,14 @@
         "--atom-space-3",
         "--atom-space-3-5",
         "--atom-space-4",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "2834cec068e597b2926ad6688f912ff11a27ba4895ef4681d9fb8f6f5edd23aa",
+      "tokenValueHash": "215c07df1c6e573a7a7e8d3e8c1dbed9760abc2193a544e9d33a965de008a515",
       "figma": {
         "componentSetName": "Input",
         "variantProperties": {
@@ -2992,6 +3030,7 @@
       },
       "tokenRefs": [
         "--atom-bg-primary",
+        "--atom-border-subtle",
         "--atom-color-primary",
         "--atom-container-full",
         "--atom-container-lg",
@@ -3016,11 +3055,12 @@
         "--atom-space-4",
         "--atom-space-6",
         "--atom-text-primary",
+        "--atom-text-secondary",
         "--atom-typography-base",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "94f01f5f7b7044052571b86ee21c671cd0573d506698f2633c3f430a5156cc67",
+      "tokenValueHash": "d9aa6466a725cdb3e9353bbcbc71be37947eedf52e5389c8e281bfabb2ec9cee",
       "figma": {
         "componentSetName": "Nav",
         "variantProperties": {
@@ -3463,6 +3503,7 @@
         }
       },
       "tokenRefs": [
+        "--atom-border-subtle",
         "--atom-color-primary",
         "--atom-color-success",
         "--atom-color-warning",
@@ -3475,7 +3516,7 @@
         "--atom-text-secondary",
         "--atom-typography-sm"
       ],
-      "tokenValueHash": "ab617e0504416d9c3b74e2009e6e824100280e6a7a70cde63d17af22f1248b7d",
+      "tokenValueHash": "9636c85a2651fa07562f10ceefe05024cb7b1fe7dd53695339d620d62f7f8ed2",
       "figma": {
         "componentSetName": "Progress",
         "variantProperties": {
@@ -3564,13 +3605,14 @@
         "--atom-palette-gray-800",
         "--atom-space-1",
         "--atom-space-2",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "d0171a4eabf5e295c266704666bb0ec2186d4e08d90b7a74d6c2ebab2e5cf6da",
+      "tokenValueHash": "bf4080406c12b52656a78e5d056b3df600006fe192a278bad5de3c2145c7435a",
       "figma": {
         "componentSetName": "Radio",
         "variantProperties": {
@@ -3654,15 +3696,17 @@
         "--atom-radius-sm",
         "--atom-space-1",
         "--atom-space-2",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
+        "--atom-text-warning-accent",
         "--atom-typography-base",
         "--atom-typography-sm",
         "--atom-typography-xl",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "a56bc3d7394e8d924212c69bb21e57a83ffce93512906649cd0368046b19964d",
+      "tokenValueHash": "bdaa6a8ea865bc6e076eaac3c90d550d831a82d6ada683de6f097731076a1263",
       "figma": {
         "componentSetName": "Rating",
         "variantProperties": {
@@ -3865,13 +3909,14 @@
         "--atom-space-1",
         "--atom-space-2",
         "--atom-space-3",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "2e16703cab6aeba5214743ef1ecd4e01a14c3121cd4af78a9af54813b410d7f6",
+      "tokenValueHash": "f3eb0e1440420910dfd4e93264eea4034123c3f474eaeba7a2a0e9860d828ac2",
       "figma": {
         "componentSetName": "Select",
         "variantProperties": {
@@ -4270,12 +4315,13 @@
         }
       },
       "tokenRefs": [
+        "--atom-border-subtle",
         "--atom-palette-gray-200",
         "--atom-radius-full",
         "--atom-radius-md",
         "--atom-radius-sm"
       ],
-      "tokenValueHash": "9b0fa25ad51c1b7c87288ffad1c64ba7b89e571557e16964bca4708438e343c1",
+      "tokenValueHash": "06bb4892f8f4a29a0d97aeb778c3af7c45c55b89a3719c7397df12c385c1e598",
       "figma": {
         "componentSetName": "Skeleton",
         "variantProperties": {
@@ -4362,12 +4408,13 @@
         "--atom-palette-white",
         "--atom-space-1",
         "--atom-space-2",
+        "--atom-text-danger-accent",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "7d3d5b3ed6c09729b5e176ae1709acceafc23df78481d2ea23cf52e75b28a7ac",
+      "tokenValueHash": "3320b6760138ce2436bcafbdf187251401c1a9bc4eb1c60960159298c94c04c1",
       "figma": {
         "componentSetName": "Slider",
         "variantProperties": {
@@ -4642,11 +4689,12 @@
         "--atom-text-muted",
         "--atom-text-on-primary",
         "--atom-text-primary",
+        "--atom-text-primary-accent",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "ab129a6b8dc9be668f28f763a18b77e7ebf279ad45947337841f55bc82ba7b06",
+      "tokenValueHash": "228d10c4ba5af9d29689892fd8106eafb3f0547febdb11f7b20c916d78d72190",
       "figma": {
         "componentSetName": "Stepper",
         "variantProperties": {
@@ -4742,13 +4790,14 @@
         "--atom-shadow-sm",
         "--atom-space-1",
         "--atom-space-2-5",
+        "--atom-text-danger-accent",
         "--atom-text-inverse",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "8579aaec42d5f4c232ac77c1e6bf219def72565d23ab49dd83e06b9263355fc6",
+      "tokenValueHash": "68aa136a3953b05342419fef87d7c0f782874a1177f8b0f76f49aadb253c4045",
       "figma": {
         "componentSetName": "Switch",
         "variantProperties": {
@@ -4838,11 +4887,12 @@
         "--atom-space-3",
         "--atom-text-muted",
         "--atom-text-primary",
+        "--atom-text-primary-accent",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "6b032dbf01bcbdd0c01ec47a3bd7074c469a6a9d673f02526c96a333c563e36d",
+      "tokenValueHash": "12808eb9915a89542bf63f1648121dfd8ff643a2a336d697c8459b74211ef65f",
       "figma": {
         "componentSetName": "Table",
         "variantProperties": {
@@ -5130,13 +5180,14 @@
         "--atom-radius-sm",
         "--atom-space-1",
         "--atom-space-3",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "1f41b11e4c0cdccaac62eb1dd0383352d033b629940da91c6347ab0b2b5cd8e0",
+      "tokenValueHash": "5f2fd393d5fd857ed34a42d39f77c380bf679e0bd9a32adef3c6edcafe542d81",
       "figma": {
         "componentSetName": "Textarea",
         "variantProperties": {
@@ -5542,13 +5593,14 @@
         "--atom-space-1",
         "--atom-space-2",
         "--atom-space-3",
+        "--atom-text-danger-accent",
         "--atom-text-muted",
         "--atom-text-primary",
         "--atom-text-secondary",
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "d059fd27523ee1ae73980154fb0c52d30dfe5b3901c9981d95a6a6c6db0f19d2",
+      "tokenValueHash": "278a760a85fdce0a4f81c1c4da46852ea6686caac85918f8e6defd5aece97226",
       "figma": {
         "componentSetName": "ToggleGroup",
         "variantProperties": {
@@ -5677,6 +5729,7 @@
         "--atom-space-2-5",
         "--atom-space-3",
         "--atom-space-4",
+        "--atom-text-danger-accent",
         "--atom-text-inverse",
         "--atom-text-muted",
         "--atom-text-primary",
@@ -5684,7 +5737,7 @@
         "--atom-typography-sm",
         "--atom-typography-xs"
       ],
-      "tokenValueHash": "b31f3f25cb174f9a6158f5a15940cd44c44463cae311699763f2b5825cf5cafa",
+      "tokenValueHash": "50dc710c665aafaf4d0bdf929287e4c989b44e06287df7718ff95db9d6783769",
       "figma": {
         "componentSetName": "TokenSelect",
         "variantProperties": {
@@ -5903,7 +5956,7 @@
       "id": "ai-chat",
       "name": "AI Chat (AI 채팅)",
       "path": "templates/ai-chat.template.json",
-      "hash": "5268b957d98a1d333ffe9e5f9c743b1786d8d6c170dcc9a1097973af35b4f409",
+      "hash": "6a4e4d99e7e981cb42fc4a82d07c3cf1b1dea8951329fe9ae9c839a03f39afeb",
       "componentRefs": [
         "alert",
         "avatar",
@@ -6026,6 +6079,7 @@
             "gapToken": "--atom-space-4"
           },
           "props": {
+            "as": "form",
             "componentType": "boxed",
             "variant": "standard"
           }
@@ -7427,7 +7481,7 @@
       "id": "login",
       "name": "Login (로그인)",
       "path": "templates/login.template.json",
-      "hash": "a54b61153c9ca1273bc028f1684725f0b214071039df54d3ee1023ad83ea473c",
+      "hash": "eccbcae4a5fd11a025fc16ecf04ed85f2a9d7d840c1fe100f7981f5ef1d553a1",
       "componentRefs": [
         "badge",
         "button",
@@ -7553,6 +7607,7 @@
             "gapToken": "--atom-space-4"
           },
           "props": {
+            "as": "form",
             "componentType": "centered",
             "variant": "standard"
           }
@@ -7849,7 +7904,7 @@
       "id": "onboarding-wizard",
       "name": "Onboarding Wizard (온보딩 마법사)",
       "path": "templates/onboarding-wizard.template.json",
-      "hash": "a5f06d74d205d679712c46979471df74cf4324fc9976bf01da5c7eee5864a45d",
+      "hash": "168b9684ef074a6748e7053b0521650054c9aed771c37bf730af50353da84e09",
       "componentRefs": [
         "badge",
         "button",
@@ -7986,6 +8041,7 @@
             "gapToken": "--atom-space-4"
           },
           "props": {
+            "as": "form",
             "componentType": "centered",
             "variant": "standard"
           }
@@ -8363,7 +8419,7 @@
       "id": "settings",
       "name": "Settings (설정)",
       "path": "templates/settings.template.json",
-      "hash": "89d69685e2eabf67651c223caf26a2dfa07ee1fe7c91a445cac7eb9de66c166e",
+      "hash": "74fe63c739653c0a6f27d91fbae666d4360936b159605f944e659446fe971def",
       "componentRefs": [
         "alert",
         "avatar",
@@ -8533,6 +8589,7 @@
             "gapToken": "--atom-space-4"
           },
           "props": {
+            "as": "form",
             "componentType": "boxed",
             "variant": "standard"
           }
@@ -8542,7 +8599,7 @@
   ],
   "hashes": {
     "components/ui/Accordion.tsx": "0592dd7dc9cdafb1e989b4d9d80c0171708255feb5b182886f46424d48d5776f",
-    "components/ui/Alert.tsx": "0f931d5b3e2c183ddcf0de7892ae97587bb330ab470c9a9edf6cf854ed2c191d",
+    "components/ui/Alert.tsx": "d58652720386b65cec393d6828b1c3000128744bd2b419d85980635d5e585025",
     "components/ui/Avatar.tsx": "9e16724058f505e0043d921874eab1f24e89e617c05e03ecf47e71a3682c397b",
     "components/ui/Badge.tsx": "bc3b1c6514af8ab36231259b9caa5d092641453001c77fed3b5f6f64c87d4c55",
     "components/ui/BottomNav.tsx": "70e4cc3f5c2c8a7f9f5729612a22baf5ac0f354091e05db8fc63bc56c5086611",
@@ -8587,22 +8644,22 @@
     "components/ui/Tooltip.tsx": "a3341dbb2efa6b1585437ede8b4e0b93bdb52a5e38f7ebe1109791205082ee1e",
     "components/ui/Tree.tsx": "7389dd5469f72274a900f8d9e6bf38631ef2886cb43007dc5989c2b77907cd40",
     "components/ui/Typography.tsx": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
-    "css/atom-ui.css": "0af8e809aed692e13dd09a698617732e4528a2dffea283b776b64d7ade0bb048",
-    "css/tokens.css": "91d73c5cb6a9c1718b9cc7624503a14bc1db0e5d67ad18f7af07a99dcd898053",
-    "templates/ai-chat.template.json": "5268b957d98a1d333ffe9e5f9c743b1786d8d6c170dcc9a1097973af35b4f409",
+    "css/atom-ui.css": "25c92f7f74747ce83b011011820467d50d02f49b7fa9eb517e0297cb137262d6",
+    "css/tokens.css": "bb9456bd402dd37b12d588205db0487d0bd1891b14672fbb846e9eda33b739c4",
+    "templates/ai-chat.template.json": "6a4e4d99e7e981cb42fc4a82d07c3cf1b1dea8951329fe9ae9c839a03f39afeb",
     "templates/dashboard.template.json": "b8fa1358f1e0b121702ee09095e092110c830271501f5cef4bd462d290e106f2",
     "templates/landing-devtool.template.json": "043efbfe37910c5f0fd5cfee2169d30fff9ce51e9badd69c171007b3b9fe27ab",
     "templates/landing-editorial.template.json": "8342a35722f18ca6cbb91353a678f475ae4674acda0943dc77888f8bef3d7cde",
     "templates/landing-saas.template.json": "3149187100973781e61eebb075795d5d74add118273f6e6fc94afd732f3face5",
     "templates/list-detail.template.json": "fa5ab4db93fb8ac1d6543343018055e35ad766230e89b4983c462fc530e03bb8",
-    "templates/login.template.json": "a54b61153c9ca1273bc028f1684725f0b214071039df54d3ee1023ad83ea473c",
+    "templates/login.template.json": "eccbcae4a5fd11a025fc16ecf04ed85f2a9d7d840c1fe100f7981f5ef1d553a1",
     "templates/mobile-detail-form.template.json": "21a16569269397c116866c3079e6c31476c5db18eb09b2b5b5fba73595aa072d",
     "templates/mobile-list.template.json": "640087262db49b713d3dfcba11169b0d874a13fcae21b2a06611da4e65f8c3c8",
-    "templates/onboarding-wizard.template.json": "a5f06d74d205d679712c46979471df74cf4324fc9976bf01da5c7eee5864a45d",
+    "templates/onboarding-wizard.template.json": "168b9684ef074a6748e7053b0521650054c9aed771c37bf730af50353da84e09",
     "templates/pricing.template.json": "aa1925f86a5b0790358158afde32176a7042d7304a9bef06f6ed6ef28564200a",
     "templates/search-results.template.json": "a7799e44a1508ae92f726e5fd896068a398220b931e275d7ab945bfe515a52f3",
-    "templates/settings.template.json": "89d69685e2eabf67651c223caf26a2dfa07ee1fe7c91a445cac7eb9de66c166e",
-    "tokens/tokens.json": "86c21bc4fd722c4edba2a107218cf346005fd8a30282ae02362643e8efd5f403"
+    "templates/settings.template.json": "74fe63c739653c0a6f27d91fbae666d4360936b159605f944e659446fe971def",
+    "tokens/tokens.json": "560594df02401108c229555344a2b0075b235529ce49443bc4f2822573a9719f"
   },
-  "contentHash": "0458b6037a11f2996995fd61a9735298a62f067116ebaff977f56f22ba6ba8c4"
+  "contentHash": "e0b9695007e0d3a023286fd94d971cd303f1f9aa593382718d34abbfd7a3ed3a"
 }

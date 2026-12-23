@@ -43,3 +43,37 @@ export function blockedDestinations(cwd: string, relPaths: string[]): string[] {
   }
   return [...new Set(blocked)];
 }
+
+/** Destination paths whose existing file (or nearest existing ancestor)
+ * resolves through a symlink to outside the project root. Writing
+ * through such a link would modify a file the project does not own;
+ * callers that regenerate project files (manifest, AI guides,
+ * .mcp.json) must refuse instead. A symlink that stays inside the
+ * project is the user's shared file and remains writable. */
+export function destinationsOutsideProject(cwd: string, relPaths: string[]): string[] {
+  let realRoot: string;
+  try {
+    realRoot = fs.realpathSync(cwd);
+  } catch {
+    return [];
+  }
+  const inside = (target: string) =>
+    target === realRoot || target.startsWith(`${realRoot}${path.sep}`);
+  const outside: string[] = [];
+  for (const rel of relPaths) {
+    let ancestor = path.join(cwd, rel);
+    while (!fs.existsSync(ancestor) && ancestor !== cwd) {
+      const parent = path.dirname(ancestor);
+      if (parent === ancestor) break;
+      ancestor = parent;
+    }
+    try {
+      if (!inside(fs.realpathSync(ancestor))) {
+        outside.push(`${rel} resolves through a symlink to outside the project`);
+      }
+    } catch {
+      // Broken link: blockedDestinations already reports the shape.
+    }
+  }
+  return [...new Set(outside)];
+}

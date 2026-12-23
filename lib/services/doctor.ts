@@ -124,6 +124,94 @@ function parseJsonc(text: string): unknown {
   return JSON.parse(stripped);
 }
 
+/**
+ * Minimal JSONC object scanner for --fix edits. Rewriting tsconfig.json
+ * through JSON.parse + JSON.stringify silently deleted every comment
+ * (and the user's formatting) when doctor only meant to add one alias,
+ * so the fix inserts/replaces text spans and leaves the rest untouched.
+ * Callers validate the parsed shape first; this only locates members.
+ */
+interface JsoncMember { key: string; valueStart: number; valueEnd: number }
+interface JsoncObject { start: number; members: JsoncMember[] }
+
+function skipJsoncTrivia(text: string, i: number): number {
+  for (;;) {
+    while (i < text.length && /\s/.test(text[i])) i += 1;
+    if (text.startsWith('//', i)) {
+      const nl = text.indexOf('\n', i);
+      i = nl === -1 ? text.length : nl + 1;
+    } else if (text.startsWith('/*', i)) {
+      const end = text.indexOf('*/', i + 2);
+      i = end === -1 ? text.length : end + 2;
+    } else return i;
+  }
+}
+
+function scanJsoncString(text: string, i: number): number {
+  i += 1;
+  while (i < text.length) {
+    if (text[i] === '\\') i += 2;
+    else if (text[i] === '"') return i + 1;
+    else i += 1;
+  }
+  return i;
+}
+
+function scanJsoncValue(text: string, i: number): number {
+  if (text[i] === '"') return scanJsoncString(text, i);
+  if (text[i] === '{' || text[i] === '[') {
+    const stack = [text[i] === '{' ? '}' : ']'];
+    i += 1;
+    while (i < text.length && stack.length > 0) {
+      const ch = text[i];
+      if (ch === '"') i = scanJsoncString(text, i);
+      else if (text.startsWith('//', i) || text.startsWith('/*', i)) i = skipJsoncTrivia(text, i);
+      else if (ch === '{' || ch === '[') { stack.push(ch === '{' ? '}' : ']'); i += 1; }
+      else if (ch === stack[stack.length - 1]) { stack.pop(); i += 1; }
+      else i += 1;
+    }
+    return i;
+  }
+  // Primitive (number/true/false/null): ends at the last meaningful
+  // character before the member separator, so a trailing comment
+  // after the value is not part of the span.
+  let end = i;
+  while (i < text.length && !',}]'.includes(text[i])) {
+    if (text.startsWith('//', i) || text.startsWith('/*', i)) i = skipJsoncTrivia(text, i);
+    else if (/\s/.test(text[i])) i += 1;
+    else { i += 1; end = i; }
+  }
+  return end;
+}
+
+function scanJsoncObject(text: string, start: number): JsoncObject {
+  const members: JsoncMember[] = [];
+  let i = skipJsoncTrivia(text, start + 1);
+  while (i < text.length && text[i] !== '}') {
+    const keyEnd = scanJsoncString(text, i);
+    const key = JSON.parse(text.slice(i, keyEnd)) as string;
+    i = skipJsoncTrivia(text, keyEnd);
+    i = skipJsoncTrivia(text, i + 1); // ':' separator
+    const valueStart = i;
+    const valueEnd = scanJsoncValue(text, i);
+    members.push({ key, valueStart, valueEnd });
+    i = skipJsoncTrivia(text, valueEnd);
+    if (text[i] === ',') i = skipJsoncTrivia(text, i + 1);
+  }
+  return { start, members };
+}
+
+/** Last occurrence wins, matching JSON.parse duplicate-key semantics. */
+function jsoncMember(obj: JsoncObject, key: string): JsoncMember | undefined {
+  return [...obj.members].reverse().find((m) => m.key === key);
+}
+
+function insertJsoncMember(text: string, obj: JsoncObject, entry: string): string {
+  const at = obj.start + 1;
+  const insertion = obj.members.length === 0 ? entry : `\n${entry},`;
+  return `${text.slice(0, at)}${insertion}${text.slice(at)}`;
+}
+
 function checkTokensCss(cwd: string): DoctorCheck {
   const problems: string[] = [];
   // A shape-wrong SSOT (`[]`, `{"tokens":"x"}`) parses fine but is not a
@@ -755,6 +843,88 @@ function copyIfMissing(cwd: string, src: string, rel: string): boolean {
   return true;
 }
 
+function toPosixPath(p: string): string {
+  return p.split(path.sep).join('/');
+}
+
+/**
+ * The `@/*` entry that resolves to the project root from wherever TS
+ * will resolve it: the effective baseUrl directory when one is set
+ * (possibly inherited, e.g. ./src, where "./*" would land in src/ and
+ * the re-check would still fail), else the local config's directory.
+ */
+function aliasEntryForRoot(cwd: string, eff: EffectiveTsconfig | null): string {
+  const baseDir = eff?.baseUrl !== undefined
+    ? path.resolve(eff.baseUrlDir, eff.baseUrl)
+    : cwd;
+  const rel = toPosixPath(path.relative(baseDir, cwd));
+  if (rel === '') return './*';
+  return rel.startsWith('..') ? `${rel}/*` : `./${rel}/*`;
+}
+
+/**
+ * Re-express an inherited paths entry relative to the project root.
+ * Without a baseUrl, entries resolve from the config that declared
+ * them, so copying `./src/*` verbatim from config/tsconfig.base.json
+ * into the root tsconfig would silently repoint it at ./src.
+ */
+function rebasePathsEntry(entry: string, fromDir: string, toDir: string): string {
+  if (!entry.startsWith('./') && !entry.startsWith('../')) return entry;
+  const star = entry.indexOf('*');
+  const prefix = star === -1 ? entry : entry.slice(0, star);
+  const rel = toPosixPath(path.relative(toDir, path.resolve(fromDir, prefix)));
+  const rebased = rel === '' ? '.' : rel.startsWith('..') ? rel : `./${rel}`;
+  return star === -1 ? rebased : `${rebased}/*`;
+}
+
+/**
+ * Add (or repair) the `@/*` alias in an existing tsconfig by text
+ * insertion, preserving comments and formatting. When the local file
+ * has no paths of its own, inherited aliases are copied in first: TS
+ * replaces paths wholesale across extends, so a local block holding
+ * only @/* would silently delete every inherited alias.
+ */
+function addAliasToTsconfigText(cwd: string, text: string, raw: Record<string, unknown>): string {
+  const effResult = loadEffectiveTsconfig(cwd, path.join(cwd, 'tsconfig.json'), raw, new Set());
+  const eff = 'error' in effResult ? null : effResult;
+  const aliasEntry = `"@/*": ${JSON.stringify([aliasEntryForRoot(cwd, eff)])}`;
+
+  const root = scanJsoncObject(text, skipJsoncTrivia(text, 0));
+  const optionsMember = jsoncMember(root, 'compilerOptions');
+  if (!optionsMember) {
+    return insertJsoncMember(text, root, `"compilerOptions": { "paths": { ${pathsWithInherited(cwd, eff, aliasEntry)} } }`);
+  }
+  const options = scanJsoncObject(text, optionsMember.valueStart);
+  const pathsMember = jsoncMember(options, 'paths');
+  if (!pathsMember) {
+    return insertJsoncMember(text, options, `"paths": { ${pathsWithInherited(cwd, eff, aliasEntry)} }`);
+  }
+  const paths = scanJsoncObject(text, pathsMember.valueStart);
+  const aliasMember = jsoncMember(paths, '@/*');
+  if (!aliasMember) return insertJsoncMember(text, paths, aliasEntry);
+  // Present but not a valid pattern (the fixable case): replace only
+  // its value span, keeping surrounding comments and other aliases.
+  return `${text.slice(0, aliasMember.valueStart)}${JSON.stringify([aliasEntryForRoot(cwd, eff)])}${text.slice(aliasMember.valueEnd)}`;
+}
+
+function pathsWithInherited(cwd: string, eff: EffectiveTsconfig | null, aliasEntry: string): string {
+  const entries: string[] = [];
+  if (eff?.paths && eff.pathsSource !== 'tsconfig.json') {
+    for (const [key, value] of Object.entries(eff.paths)) {
+      if (key === '@/*') continue;
+      // With an effective baseUrl, entries resolve from it wherever
+      // they are declared, so they copy verbatim; without one they
+      // resolve from the declaring config and must be rebased.
+      const copied = Array.isArray(value) && eff.baseUrl === undefined
+        ? value.map((v) => (typeof v === 'string' ? rebasePathsEntry(v, eff.pathsDir, cwd) : v))
+        : value;
+      entries.push(`${JSON.stringify(key)}: ${JSON.stringify(copied)}`);
+    }
+  }
+  entries.push(aliasEntry);
+  return entries.join(', ');
+}
+
 /**
  * Apply the mechanical repairs for every fixable non-pass check, in
  * dependency order (SSOT/CSS first so manifest regeneration sees them,
@@ -791,28 +961,33 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
           && !isPlainObject(raw.compilerOptions.paths))) {
         throw new Error('tsconfig.json shape is not mergeable');
       }
-      const parsed = raw as {
-        compilerOptions?: { paths?: Record<string, string[]> } & Record<string, unknown>;
-      };
-      // A brand-new tsconfig needs more than the alias: installed
-      // components and plan --code output are .tsx, so a paths-only
-      // file fails tsc with "--jsx is not set" right after doctor
-      // reported the fix. Existing files only gain the alias.
-      parsed.compilerOptions = parsed.compilerOptions ?? (existing ? {} : {
-        target: 'ES2022',
-        lib: ['DOM', 'DOM.Iterable', 'ES2022'],
-        module: 'ESNext',
-        moduleResolution: 'bundler',
-        jsx: 'react-jsx',
-        strict: true,
-        esModuleInterop: true,
-        skipLibCheck: true,
-        forceConsistentCasingInFileNames: true,
-        isolatedModules: true,
-        noEmit: true,
-      });
-      parsed.compilerOptions.paths = { ...(parsed.compilerOptions.paths ?? {}), '@/*': ['./*'] };
-      fs.writeFileSync(tsconfigPath, `${JSON.stringify(parsed, null, 2)}\n`);
+      if (existing) {
+        // Existing files only gain the alias, by text insertion:
+        // reserializing the parsed JSONC deleted every comment.
+        fs.writeFileSync(tsconfigPath, addAliasToTsconfigText(cwd, existing, raw));
+      } else {
+        // A brand-new tsconfig needs more than the alias: installed
+        // components and plan --code output are .tsx, so a paths-only
+        // file fails tsc with "--jsx is not set" right after doctor
+        // reported the fix.
+        const created = {
+          compilerOptions: {
+            target: 'ES2022',
+            lib: ['DOM', 'DOM.Iterable', 'ES2022'],
+            module: 'ESNext',
+            moduleResolution: 'bundler',
+            jsx: 'react-jsx',
+            strict: true,
+            esModuleInterop: true,
+            skipLibCheck: true,
+            forceConsistentCasingInFileNames: true,
+            isolatedModules: true,
+            noEmit: true,
+            paths: { '@/*': ['./*'] },
+          },
+        };
+        fs.writeFileSync(tsconfigPath, `${JSON.stringify(created, null, 2)}\n`);
+      }
       fixed.push(existing ? 'tsconfig.json에 "@/*" alias 추가' : 'tsconfig.json 생성 ("@/*" alias 포함)');
     } catch {
       // Unparseable tsconfig: reported as unfixable by the check itself.

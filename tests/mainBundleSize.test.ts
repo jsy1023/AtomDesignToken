@@ -15,11 +15,14 @@ const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
 // 47 components) pushed the built bundle to 1,400,890, and to
 // 1,435,000 when Footer/Section/Split (50 components) pushed it to
 // 1,425,996, and to 1,460,000 when Grid/Stack registration
-// (52 components) plus plan prop wiring pushed it to 1,443,152.
+// (52 components) plus plan prop wiring pushed it to 1,443,152, and
+// to 1,475,000 when the studio code-export CSS safety validation
+// (cssValueSafety, shared with the token compiler) pushed the built
+// bundle to 1,463,043.
 // The bundle now exceeds the pre-split size on component growth
-// alone, but a dataset re-import (~150KB on top, ~1.59MB) still
+// alone, but a dataset re-import (~150KB on top, ~1.61MB) still
 // fails this cap by a wide margin.
-const MAIN_BUNDLE_CAP_BYTES = 1_460_000;
+const MAIN_BUNDLE_CAP_BYTES = 1_475_000;
 
 describe('main bundle theme-data split (Sprint 1-6)', () => {
   it('main entry graph does not statically import the curated theme dataset', () => {

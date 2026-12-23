@@ -1,4 +1,15 @@
 import { ThemeConfig } from '@/lib/data/themeEditorDefaults';
+import { accessibleAccentText, accessibleTextColor, accentTextBackgrounds, pickOnPrimaryColor } from './tokenContrast';
+
+/** Text roles render normal-size copy, but most presets put textMuted
+ *  below AA on their own background (3.75:1 on dark-cyber). Live theme
+ *  emission adjusts like preset compile; readable/non-hex values pass
+ *  through unchanged. */
+function readableTextColor(hex: string, bgPrimary: string, bgSecondary: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(hex.trim())
+    ? accessibleTextColor(hex.trim(), [bgPrimary, bgSecondary])
+    : hex;
+}
 
 const STYLE_ELEMENT_ID = 'atom-theme-live-engine-style';
 
@@ -55,12 +66,33 @@ export function generateThemeCSS(theme: ThemeConfig): string {
   const safePrimary = hasCustomPrimary ? color.primary : 'var(--accent-primary)';
   const safePrimaryHover = hasCustomPrimaryHover ? color.primaryHover : 'var(--accent-primary-hover)';
   const primaryDecls = hasCustomPrimary
-    ? `--accent-primary: ${color.primary};\n  --atom-color-primary: ${color.primary};`
+    ? `--accent-primary: ${color.primary};\n  --atom-color-primary: ${color.primary};${
+        /^#[0-9a-fA-F]{6}$/.test(color.primary.trim())
+          ? `\n  --atom-text-on-primary: ${pickOnPrimaryColor(color.primary.trim())};`
+          : ''
+      }`
     : '';
   const primaryHoverDecls = hasCustomPrimaryHover
     ? `--accent-hover: ${color.primaryHover};\n  --accent-primary-hover: ${color.primaryHover};\n  --atom-color-primary-hover: ${color.primaryHover};`
     : '';
   const isDark = isDarkColor(color.bgPrimary);
+  const textPrimary = readableTextColor(color.textPrimary, color.bgPrimary, color.bgSecondary);
+  const textSecondary = readableTextColor(color.textSecondary, color.bgPrimary, color.bgSecondary);
+  const textMuted = readableTextColor(color.textMuted, color.bgPrimary, color.bgSecondary);
+  // Accent-as-text (ghost/soft buttons, subtle badges, errors): adjust
+  // each accent against this theme's backgrounds, mirroring preset
+  // compile, so a light brand color does not vanish as text. Info has no
+  // live-theme color; its base fill (#1b64da, palette blue.600) stays.
+  const accentDecl = (name: string, hex: string) =>
+    /^#[0-9a-fA-F]{6}$/.test(hex.trim())
+      ? `\n  --atom-text-${name}-accent: ${accessibleAccentText(hex.trim(), accentTextBackgrounds(hex.trim(), [color.bgPrimary, color.bgSecondary]))};`
+      : '';
+  const accentDecls =
+    accentDecl('primary', hasCustomPrimary ? color.primary : '#1b64da') + // atom-ignore: base primary fill when theme keeps the default
+    accentDecl('success', color.statusSuccess) +
+    accentDecl('danger', color.statusDanger) +
+    accentDecl('warning', color.statusWarning) +
+    accentDecl('info', '#1b64da'); // atom-ignore: base info fill, no live-theme info color
   // atom-ignore-start: secondary fallbacks are raw color data written into the generated theme CSS
   const secondaryFallback = isDark ? '#334155' : '#e2e8f0';
   const secondaryHoverFallback = isDark ? '#475569' : '#cbd5e1';
@@ -89,27 +121,27 @@ ${fontImportCSS}/* [AtomDesignToken] Live Injected Theme Variables */
   --accent-light: ${color.primaryLight};
   --bg-primary: ${color.bgPrimary};
   --bg-secondary: ${color.bgSecondary};
-  --text-primary: ${color.textPrimary};
-  --text-secondary: ${color.textSecondary};
-  --text-muted: ${color.textMuted};
+  --text-primary: ${textPrimary};
+  --text-secondary: ${textSecondary};
+  --text-muted: ${textMuted};
   --border-subtle: ${color.borderSubtle};
   --border-strong: ${color.borderStrong};
 
   /* Atom System Specific Variables & Universal Aliases */
-  --atom-text-primary: ${color.textPrimary};
-  --atom-text-secondary: ${color.textSecondary};
-  --atom-text-muted: ${color.textMuted};
+  --atom-text-primary: ${textPrimary};
+  --atom-text-secondary: ${textSecondary};
+  --atom-text-muted: ${textMuted};
   --atom-bg-primary: ${color.bgPrimary};
   --atom-bg-secondary: ${color.bgSecondary};
   --atom-border-subtle: ${color.borderSubtle};
   --atom-border-strong: ${color.borderStrong};
   --atom-navbar-default-background: ${color.bgPrimary};
   --atom-navbar-default-borderColor: ${color.borderSubtle};
-  --atom-navbar-default-textColor: ${color.textSecondary};
+  --atom-navbar-default-textColor: ${textSecondary};
   --atom-navbar-default-activeText: ${safePrimary};
-  --atom-nav-default-textColor: ${color.textSecondary};
+  --atom-nav-default-textColor: ${textSecondary};
   --atom-nav-default-activeBackground: ${color.bgSecondary};
-  --atom-nav-default-activeText: ${color.textPrimary};
+  --atom-nav-default-activeText: ${textPrimary};
 
   /* Atom System Specific Variables */
   --atom-color-primary-subtle: ${color.primaryLight};
@@ -121,12 +153,15 @@ ${fontImportCSS}/* [AtomDesignToken] Live Injected Theme Variables */
   --atom-secondary-light: var(--atom-color-secondary-subtle);
   --atom-color-bg: ${color.bgPrimary};
   --atom-color-surface: ${color.bgSecondary};
-  --atom-color-text: ${color.textPrimary};
-  --atom-color-text-secondary: ${color.textSecondary};
+  --atom-color-text: ${textPrimary};
+  --atom-color-text-secondary: ${textSecondary};
   --atom-color-border: ${color.borderSubtle};
   --atom-status-success: ${color.statusSuccess};
   --atom-status-danger: ${color.statusDanger};
   --atom-status-warning: ${color.statusWarning};
+  --atom-color-success: ${color.statusSuccess};
+  --atom-color-danger: ${color.statusDanger};
+  --atom-color-warning: ${color.statusWarning};${/^#[0-9a-fA-F]{6}$/.test(color.statusSuccess.trim()) ? `\n  --atom-text-on-success: ${pickOnPrimaryColor(color.statusSuccess.trim())};` : ''}${/^#[0-9a-fA-F]{6}$/.test(color.statusDanger.trim()) ? `\n  --atom-text-on-danger: ${pickOnPrimaryColor(color.statusDanger.trim())};` : ''}${/^#[0-9a-fA-F]{6}$/.test(color.statusWarning.trim()) ? `\n  --atom-text-on-warning: ${pickOnPrimaryColor(color.statusWarning.trim())};` : ''}${accentDecls}
   --atom-radius: ${borderRadius};
 
   /* All Atom UI Component CSS Variable Mappings */
@@ -243,7 +278,7 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6 {
 
 body {
   background-color: ${color.bgPrimary};
-  color: ${color.textPrimary};
+  color: ${textPrimary};
 }
 
 .atom-body, p:not([class*="text-xs"]):not([class*="text-sm"]) {
@@ -371,9 +406,12 @@ export function applyThemeToDOM(theme: ThemeConfig): void {
   const inlineVars: Array<[string, string]> = [
     ['--bg-primary', c.bgPrimary], ['--atom-bg-primary', c.bgPrimary],
     ['--bg-secondary', c.bgSecondary], ['--atom-bg-secondary', c.bgSecondary],
-    ['--text-primary', c.textPrimary], ['--atom-text-primary', c.textPrimary],
-    ['--text-secondary', c.textSecondary], ['--atom-text-secondary', c.textSecondary],
-    ['--text-muted', c.textMuted], ['--atom-text-muted', c.textMuted],
+    ['--text-primary', readableTextColor(c.textPrimary, c.bgPrimary, c.bgSecondary)],
+    ['--atom-text-primary', readableTextColor(c.textPrimary, c.bgPrimary, c.bgSecondary)],
+    ['--text-secondary', readableTextColor(c.textSecondary, c.bgPrimary, c.bgSecondary)],
+    ['--atom-text-secondary', readableTextColor(c.textSecondary, c.bgPrimary, c.bgSecondary)],
+    ['--text-muted', readableTextColor(c.textMuted, c.bgPrimary, c.bgSecondary)],
+    ['--atom-text-muted', readableTextColor(c.textMuted, c.bgPrimary, c.bgSecondary)],
     ['--border-subtle', c.borderSubtle], ['--atom-border-subtle', c.borderSubtle],
     ['--border-strong', c.borderStrong], ['--atom-border-strong', c.borderStrong],
   ];

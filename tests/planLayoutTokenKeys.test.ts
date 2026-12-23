@@ -57,4 +57,44 @@ describe('plan layout token keys', () => {
       { component: 'card', layout: { margin: '--atom-space-4' }, text: '본문' }, manifest);
     expect(JSON.stringify(fixed.fixed)).not.toContain('marginToken');
   });
+
+  it('rejects layout tokens whose value type cannot fill the slot', () => {
+    // A color token in gapToken validates today, then every consumer
+    // silently drops it: browsers discard `gap: var(--atom-color-*)`,
+    // Figma bindLayoutToken swallows the bind error, and
+    // backgroundPaints returns [] for a non-COLOR variable. The plan
+    // reports success while the spacing/background never appears.
+    const mismatches: Array<[string, string]> = [
+      ['gapToken', '--atom-color-primary'],
+      ['paddingToken', '--atom-palette-blue-600'],
+      ['backgroundToken', '--atom-space-4'],
+      ['radiusToken', '--atom-color-primary'],
+      ['gapToken', '--atom-shadow-md'],
+      ['backgroundToken', '--atom-duration-fast'],
+    ];
+    for (const [key, ref] of mismatches) {
+      const { plan, report } = validateCompositionRequest(
+        { component: 'card', layout: { [key]: ref }, text: '본문' }, manifest);
+      expect(report.ok, `${key}=${ref}`).toBe(false);
+      expect(plan, `${key}=${ref}`).toBeNull();
+      expect(report.errors, `${key}=${ref}`).toContainEqual(expect.objectContaining({
+        path: `root.layout.${key}`, code: 'layout-token-type-mismatch',
+      }));
+    }
+  });
+
+  it('still accepts role-correct and custom-named layout tokens', () => {
+    const { report } = validateCompositionRequest(
+      {
+        component: 'card',
+        layout: {
+          gapToken: '--atom-layout-gap',
+          paddingToken: '--atom-space-4',
+          backgroundToken: '--atom-bg-surface',
+          radiusToken: '--atom-radius-lg',
+        },
+        text: '본문',
+      }, manifest);
+    expect(report.ok).toBe(true);
+  });
 });

@@ -4,6 +4,9 @@ import path from 'path';
 import { compileTokensToCss } from '@/src/tokenCompiler';
 import { isUnifiedTokensDocument } from '@/lib/tokens';
 import { blockedDestinations } from '@/lib/services/destinationShape';
+import { loadProjectRegistry } from '@/lib/services/studioRegistryServer';
+import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '@/lib/services/atomManifest';
+import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '@/lib/services/aiInstructions';
 
 export async function GET() {
   const cwd = process.cwd();
@@ -33,12 +36,12 @@ export async function GET() {
 
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
 
-function getCorsHeaders(origin: string | null, allowNull = false): Record<string, string> {
+function getCorsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Atom-Client',
   };
-  if (origin && (LOCAL_ORIGIN_RE.test(origin) || (allowNull && origin === 'null'))) {
+  if (origin && LOCAL_ORIGIN_RE.test(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Vary'] = 'Origin';
   }
@@ -46,13 +49,16 @@ function getCorsHeaders(origin: string | null, allowNull = false): Record<string
 }
 
 export async function OPTIONS(req: NextRequest) {
+  // Preflight for the POST write below: same origin policy. Origin
+  // "null" (Figma plugin, but also any sandboxed iframe on any site)
+  // may read tokens through the studio server; it must not write them.
   const origin = req.headers.get('origin');
-  if (origin && !LOCAL_ORIGIN_RE.test(origin) && origin !== 'null') {
+  if (origin && !LOCAL_ORIGIN_RE.test(origin)) {
     return NextResponse.json({ error: 'Forbidden origin' }, { status: 403 });
   }
   return new NextResponse(null, {
     status: 204,
-    headers: getCorsHeaders(origin, true),
+    headers: getCorsHeaders(origin),
   });
 }
 
@@ -61,12 +67,18 @@ export async function POST(req: NextRequest) {
   const host = req.headers.get('host') || '';
   const origin = req.headers.get('origin');
   const secFetchSite = req.headers.get('sec-fetch-site');
+  // Exact host match: a rebinding name like localhost.evil.example
+  // starts with "localhost" but is not this dev server.
   const isLocalHost =
-    (host.startsWith('localhost') || host.startsWith('127.0.0.1')) &&
+    /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host) &&
     process.env.NODE_ENV !== 'production';
+  // No Origin "null" here: that is the Figma plugin's read identity and
+  // equally any sandboxed iframe; this POST rewrites the SSOT and CSS
+  // (including caller-supplied customCss), so writes need a localhost
+  // origin, exactly like the studio server's write endpoints.
   const isAllowedOrigin = !origin
     ? secFetchSite !== 'cross-site'
-    : LOCAL_ORIGIN_RE.test(origin) || origin === 'null';
+    : LOCAL_ORIGIN_RE.test(origin);
 
   if (!isLocalHost || !isAllowedOrigin) {
     return NextResponse.json({
@@ -102,7 +114,13 @@ export async function POST(req: NextRequest) {
 
     // Check destination shapes before the first write so a directory at
     // css/atom-ui.css cannot leave the SSOT changed behind an error.
-    const blocked = blockedDestinations(cwd, ['tokens/tokens.json', 'css/atom-ui.css']);
+    const blocked = blockedDestinations(cwd, [
+      'tokens/tokens.json',
+      'css/tokens.css',
+      'css/atom-ui.css',
+      ATOM_MANIFEST_REL_PATH,
+      ...Object.values(AI_INSTRUCTION_TARGETS),
+    ]);
     if (blocked.length > 0) {
       return NextResponse.json({
         error: `Cannot save tokens: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`,
@@ -122,11 +140,36 @@ export async function POST(req: NextRequest) {
     fs.mkdirSync(path.dirname(tokensJsonPath), { recursive: true });
     fs.mkdirSync(path.dirname(cssPath), { recursive: true });
     fs.writeFileSync(tokensJsonPath, `${JSON.stringify(newTokens, null, 2)}\n`, 'utf-8');
+    fs.writeFileSync(path.join(cwd, 'css', 'tokens.css'), `${compiledCss.trimEnd()}\n`, 'utf-8');
     fs.writeFileSync(cssPath, fullCss, 'utf-8');
+
+    // Same sync contract as the local studio save paths: a token value
+    // change moves the manifest contentHash, so manifest + generated AI
+    // instruction blocks must be refreshed in the same save — otherwise
+    // this route reports success while css/tokens.css, atom.manifest.json
+    // and AGENTS.md keep describing the old tokens.
+    const { registry } = loadProjectRegistry(cwd);
+    const manifestResult = writeAtomManifest(cwd, registry);
+    const instructions = refreshAiInstructions(
+      manifestResult.manifest,
+      (file) => {
+        try { return fs.readFileSync(path.join(cwd, file), 'utf-8'); } catch { return null; }
+      },
+      (file, content) => fs.writeFileSync(path.join(cwd, file), content, 'utf-8')
+    );
 
     return NextResponse.json({
       success: true,
       message: 'Successfully updated tokens/tokens.json and recompiled css/atom-ui.css',
+      filesWritten: [
+        'tokens/tokens.json',
+        'css/tokens.css',
+        'css/atom-ui.css',
+        manifestResult.relPath,
+        ...instructions.filter((s) => s.updated).map((s) => s.file),
+      ],
+      templateErrors: manifestResult.templateErrors,
+      instructions,
     });
   } catch (error: any) {
     return NextResponse.json({ error: 'Failed to save tokens: ' + error.message }, { status: 500 });

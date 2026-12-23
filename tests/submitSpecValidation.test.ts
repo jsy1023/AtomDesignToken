@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateSubmissionSpec } from '../lib/services/componentScaffold';
+import { generateComponentTsx, validateSubmissionSpec } from '../lib/services/componentScaffold';
 import { AI_COMPONENT_SUBMISSION_TEMPLATE } from '../lib/data/studioData';
 
 const base = {
@@ -90,6 +90,58 @@ describe('validateSubmissionSpec strictness', () => {
       }).join(' ')
     ).toContain('colour');
     expect(errorsOf({ ...base, properties: 'background' }).join(' ')).toContain('properties');
+  });
+
+  it('rejects type/variable ids and bindings that would inject into generated TSX/CSS', () => {
+    // Ids land in generated string literals, class selectors, and
+    // custom-property names; binding values land in var(...) declarations.
+    expect(
+      errorsOf({
+        ...base,
+        types: [{ id: "soft'; evil(); //", name: 'Soft', whenToUse: 'x' }],
+      }).join(' ')
+    ).toContain('types[0].id');
+    expect(
+      errorsOf({
+        ...base,
+        variables: [
+          { id: 'primary} body{display:none} .x{', name: 'P', tokenBindings: { background: '--atom-color-primary' } },
+        ],
+      }).join(' ')
+    ).toContain('variables[0].id');
+    expect(
+      errorsOf({
+        ...base,
+        variables: [
+          {
+            id: 'primary',
+            name: 'P',
+            tokenBindings: { background: '--atom-color-primary); } body{display:none} /*' },
+          },
+        ],
+      }).join(' ')
+    ).toContain('tokenBindings.background');
+    expect(
+      errorsOf({
+        ...base,
+        properties: [
+          { key: 'background;evil', label: 'BG', category: 'color', defaultPaletteId: 'red; } x{' },
+        ],
+      }).join(' ')
+    ).toContain('properties[0]');
+  });
+
+  it('keeps a description containing */ inside the generated comment', () => {
+    const result = validateSubmissionSpec({
+      ...base,
+      description: 'x */\nconsole.log("INJECTED");\n/*',
+    });
+    expect(result.valid).toBe(true);
+    if (result.valid) {
+      const tsx = generateComponentTsx(result.spec);
+      expect(tsx).not.toContain('x */');
+      expect(tsx).toContain('x * /');
+    }
   });
 
   it('rejects wrong-typed optional fields instead of ignoring them', () => {

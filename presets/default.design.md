@@ -161,7 +161,16 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 | text | `--atom-text-primary` | `#0f172a` | 가장 높은 명도 대비를 갖는 핵심 본문 및 헤드라인 텍스트 |
 | text | `--atom-text-secondary` | `#334155` | 설명문, 부가 라벨, 플레이스홀더, 서브 텍스트 |
 | text | `--atom-text-muted` | `#64748b` | 타임스탬프, 비활성화된 라벨, 장식성 힌트 텍스트 |
-| text | `--atom-text-on-primary` | `#ffffff` | Primary·상태 색상 배경 위에 올라가는 전경 텍스트/아이콘 (palette-white 직접 사용 금지) |
+| text | `--atom-text-on-primary` | `#ffffff` | Primary 배경 위에 올라가는 전경 텍스트/아이콘 (palette-white 직접 사용 금지). 상태 채움은 onSuccess/onDanger/onWarning/onInfo를 쓴다 |
+| text | `--atom-text-on-success` | `#ffffff` | Success 채움 배경 위에 올라가는 전경 텍스트/아이콘. 프리셋 컴파일이 채움색 대비로 흰색/회900 중 읽히는 쪽을 방출한다 |
+| text | `--atom-text-on-danger` | `#ffffff` | Danger 채움 배경 위에 올라가는 전경 텍스트/아이콘. 프리셋 컴파일이 채움색 대비로 흰색/회900 중 읽히는 쪽을 방출한다 |
+| text | `--atom-text-on-warning` | `#ffffff` | Warning 채움 배경 위에 올라가는 전경 텍스트/아이콘. 프리셋 컴파일이 채움색 대비로 흰색/회900 중 읽히는 쪽을 방출한다 |
+| text | `--atom-text-on-info` | `#ffffff` | Info 채움 배경 위에 올라가는 전경 텍스트/아이콘 |
+| text | `--atom-text-primary-accent` | `#1b64da` | Primary 색을 글자로 쓸 때(ghost/outline/soft 버튼, 스테퍼 현재 단계). 프리셋 컴파일이 테마 배경 대비 AA를만족하도록 밝은 브랜드 색을 조정해 방출한다 |
+| text | `--atom-text-success-accent` | `#047857` | Success 색을 글자로 쓸 때. 프리셋 컴파일이 테마 배경 대비 AA를만족하도록 조정해 방출한다 |
+| text | `--atom-text-danger-accent` | `#e11d48` | Danger 색을 글자로 쓸 때(폼 에러, 삭제 항목). 프리셋 컴파일이 테마 배경 대비 AA를만족하도록 조정해 방출한다 |
+| text | `--atom-text-warning-accent` | `#b45309` | Warning 색을 글자로 쓸 때. 프리셋 컴파일이 테마 배경 대비 AA를만족하도록 조정해 방출한다 |
+| text | `--atom-text-info-accent` | `#1b64da` | Info 색을 글자로 쓸 때. 프리셋 컴파일이 테마 배경 대비 AA를만족하도록 조정해 방출한다 |
 | text | `--atom-text-inverse` | `#ffffff` | 어두운/반전 표면 위에 올라가는 전경 텍스트/아이콘 |
 | border | `--atom-border-subtle` | `#e2e8f0` | 카드 구분선, 리스트 경계선 등 부드러운 분리선 |
 | border | `--atom-border-strong` | `#cbd5e1` | 인풋 필드 외곽선, 명확한 아웃라인 버튼, 모달 경계선 |

@@ -29,8 +29,8 @@ import {
   type ManifestComponentLike,
 } from './manifestSync';
 import { resolveComponentAlias } from './componentAliases';
-import { resolveTokenAlias, tokenSuffixCandidates } from './tokenAliases';
-import { didYouMean } from './nameSuggestion';
+import { layoutTokenTypeMismatch, resolveTokenAlias, tokenSuffixCandidates } from './tokenAliases';
+import { didYouMean, nearestName } from './nameSuggestion';
 import {
   isPlanDateString,
   parsePlanChartData,
@@ -185,6 +185,54 @@ const KNOWN_INPUT_MODES = ['none', 'text', 'decimal', 'numeric', 'tel', 'search'
 const KNOWN_ENTER_KEY_HINTS = ['enter', 'done', 'go', 'next', 'previous', 'search', 'send'];
 const KNOWN_AUTO_CAPITALIZE = ['off', 'none', 'on', 'sentences', 'words', 'characters'];
 const KNOWN_AUTO_CORRECT = ['on', 'off'];
+// WHATWG autofill field names. autoComplete used to be a free string, so
+// a typo ("emial") validated clean and reached the generated screen,
+// where browsers ignore unknown autofill tokens — the declared autofill
+// silently never happens. Modifier grammar: [section-*] [shipping|
+// billing] [home|work|mobile|fax|pager (contact fields only)] field
+// [webauthn], or a lone "on"/"off".
+const KNOWN_AUTOFILL_FIELDS = [
+  'name', 'honorific-prefix', 'given-name', 'additional-name', 'family-name',
+  'honorific-suffix', 'nickname', 'username', 'new-password',
+  'current-password', 'one-time-code', 'organization-title', 'organization',
+  'street-address', 'address-line1', 'address-line2', 'address-line3',
+  'address-level4', 'address-level3', 'address-level2', 'address-level1',
+  'country', 'country-name', 'postal-code', 'cc-name', 'cc-given-name',
+  'cc-additional-name', 'cc-family-name', 'cc-number', 'cc-exp',
+  'cc-exp-month', 'cc-exp-year', 'cc-csc', 'cc-type', 'transaction-currency',
+  'transaction-amount', 'language', 'bday', 'bday-day', 'bday-month',
+  'bday-year', 'sex', 'url', 'photo', 'tel', 'tel-country-code',
+  'tel-national', 'tel-area-code', 'tel-local', 'tel-local-prefix',
+  'tel-local-suffix', 'tel-extension', 'email', 'impp',
+];
+const AUTOFILL_CONTACT_TYPES = ['home', 'work', 'mobile', 'fax', 'pager'];
+function isAutofillContactField(field: string): boolean {
+  return field === 'email' || field === 'impp' || field === 'tel' || field.startsWith('tel-');
+}
+/** Returns the offending token when `value` is not a valid autofill
+ *  token sequence, or null when browsers will honor it. */
+function autofillTokenError(value: string): string | null {
+  const tokens = value.split(/\s+/).filter(Boolean);
+  const lower = tokens.map((t) => t.toLowerCase());
+  if (lower.length === 1 && (lower[0] === 'on' || lower[0] === 'off')) return null;
+  let i = 0;
+  if (lower[i]?.startsWith('section-')) {
+    if (lower[i].length === 'section-'.length) return tokens[i];
+    i += 1;
+  }
+  if (lower[i] === 'shipping' || lower[i] === 'billing') i += 1;
+  let contactType: string | null = null;
+  if (AUTOFILL_CONTACT_TYPES.includes(lower[i] ?? '')) {
+    contactType = lower[i];
+    i += 1;
+  }
+  const field = lower[i];
+  if (!field || !KNOWN_AUTOFILL_FIELDS.includes(field)) return tokens[i] ?? value;
+  if (contactType && !isAutofillContactField(field)) return contactType;
+  i += 1;
+  if (lower[i] === 'webauthn') i += 1;
+  return i === tokens.length ? null : tokens[i];
+}
 const KNOWN_TOOLTIP_POSITIONS = ['top', 'bottom'];
 const KNOWN_OFFCANVAS_PLACEMENTS = ['left', 'right', 'top', 'bottom'];
 const KNOWN_LIVE = ['polite', 'assertive', 'off'];
@@ -202,10 +250,25 @@ const KNOWN_SPLIT_ALIGNS = ['start', 'center', 'end', 'stretch'];
 const KNOWN_SPLIT_GAPS = ['1', '2', '3', '4', '6', '8', '12'];
 const KNOWN_STACK_DIRECTIONS = ['vertical', 'horizontal'];
 const KNOWN_STACK_JUSTIFIES = ['start', 'center', 'end', 'between', 'around'];
-// Semantic wrapper elements for Container/Layout `as`: sectioning and
-// landmark tags only — interactive/void/script tags would break the
-// wrapper contract and must never reach HTML codegen as a tag name.
-const KNOWN_SEMANTIC_ELEMENTS = ['div', 'section', 'main', 'article', 'aside', 'nav', 'header', 'footer'];
+// Semantic wrapper elements for Container/Layout `as`: sectioning,
+// landmark and form tags only — interactive/void/script tags would
+// break the wrapper contract and must never reach HTML codegen as a
+// tag name. `form` is how a plan assembles named/required fields and a
+// submit button into a working form; without it the generated
+// prototype's submit did nothing and required validation never ran.
+// Components that always render their own button/link/form control, so
+// they can never sit inside a link surface (see nested-interactive).
+// Link surfaces (avatar/badge/card with href), removable badges,
+// closable alert/toast and href-carrying breadcrumb/stepper items are
+// conditional and checked at the node.
+const INTERACTIVE_COMPONENTS = new Set([
+  'accordion', 'bottom-nav', 'button', 'calendar', 'checkbox', 'combobox',
+  'command-palette', 'date-picker', 'dropdown-menu', 'input', 'modal',
+  'offcanvas', 'pagination', 'radio', 'rating', 'select', 'sheet',
+  'slider', 'switch', 'tabs', 'textarea', 'theme-switcher',
+  'toggle-group', 'token-select', 'tree',
+]);
+const KNOWN_SEMANTIC_ELEMENTS = ['div', 'section', 'main', 'article', 'aside', 'nav', 'header', 'footer', 'form'];
 // BCP 47 shape (language[-subtag...]); full registry lookup is out of
 // scope, but free text like "not a lang!" must not reach generated code.
 const LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
@@ -295,6 +358,30 @@ export function validateCompositionRequest(
   // format; two nodes sharing one ship duplicate id attributes and every
   // #anchor / label for= / aria reference resolves to the first only.
   const seenNodeIds = new Map<string, string>();
+  // A form control's name is its submission key, emitted verbatim by
+  // codegen; two single-value controls sharing one name in the same
+  // form ship a screen where FormData.get(name) can only return the
+  // first value and the second field's input is silently lost.
+  // Keyed by form + name; checkbox groups, "tags[]" array names, and
+  // submit buttons share a name legitimately and are exempt.
+  const seenFormNames = new Map<string, { path: string; component: string }>();
+  // A submit/reset button only acts through its form owner: nested in an
+  // as="form" wrapper, or associated by its `form` prop naming that
+  // form's id. Without one the generated screen's primary action is
+  // dead (click/Enter do nothing, required validation never runs) yet
+  // validation reported success. Collected during the walk and judged
+  // after it, since a `form` prop may reference a form declared later.
+  const formElementIds = new Set<string>();
+  const formActionButtons: Array<{
+    path: string;
+    buttonType: string;
+    formProp: string | null;
+    ancestorFormPath: string | null;
+  }> = [];
+  // Same post-walk judgment for controls: an explicit `form` prop
+  // overrides ancestor nesting in the browser, so a typo'd id detaches
+  // the control from its form (value omitted, required never checked).
+  const formPropControls: Array<{ path: string; component: string; formProp: string }> = [];
   let nodeCount = 0;
 
   const manifestResult = validateAtomManifest(manifestInput, options);
@@ -448,7 +535,10 @@ export function validateCompositionRequest(
       const keyPath = `${path}.${key}`;
       if (LAYOUT_TOKEN_KEYS.includes(key)) {
         const ref = resolveToken(value, keyPath);
-        if (ref) out[key] = ref;
+        const mismatch = ref ? layoutTokenTypeMismatch(key, ref) : null;
+        if (mismatch) {
+          errors.push({ path: keyPath, code: 'layout-token-type-mismatch', message: mismatch });
+        } else if (ref) out[key] = ref;
       } else if (key.endsWith('Token')) {
         errors.push({
           path: keyPath,
@@ -850,6 +940,21 @@ export function validateCompositionRequest(
           });
         } else {
           out[key] = value;
+        }
+        continue;
+      }
+      if (key === 'autoComplete') {
+        const bad = typeof value === 'string' ? autofillTokenError(value) : String(value);
+        if (bad !== null) {
+          const near = nearestName(bad, KNOWN_AUTOFILL_FIELDS);
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "autoComplete" ("${String(value)}") is not a known autofill token; browsers ignore it and the declared autofill never happens`,
+            suggestion: `"autoComplete": "${near ?? 'email'}"`,
+          });
+        } else {
+          out[key] = (value as string).split(/\s+/).filter(Boolean).join(' ');
         }
         continue;
       }
@@ -1761,6 +1866,48 @@ export function validateCompositionRequest(
           suggestion: '"inputType": "file", "accept": ".json"',
         });
       }
+      // Constraint applicability: browsers ignore pattern/minLength/
+      // maxLength outside text-like types and numeric min/max outside
+      // number (a date input's min is a date string, which the plan's
+      // numeric spelling cannot express — date-picker owns that), so
+      // a guest count declaring pattern/maxLength or a name declaring
+      // min/max validated clean and enforced neither. step also
+      // applies to the date/time types, where it is numeric.
+      const inputType = (out.inputType as string | undefined) ?? 'text';
+      const TEXT_CONSTRAINT_TYPES = ['text', 'search', 'url', 'tel', 'email', 'password'];
+      for (const key of ['pattern', 'minLength', 'maxLength'] as const) {
+        if (out[key] !== undefined && !TEXT_CONSTRAINT_TYPES.includes(inputType)) {
+          errors.push({
+            path: `${path}.${key}`,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" does not apply to a "${inputType}" input; browsers ignore it and the declared constraint never happens`,
+            suggestion: inputType === 'number'
+              ? '"inputType": "number", "min": 1, "max": 4'
+              : `"inputType": "text", "${key}": ${key === 'pattern' ? '"[0-9]{6}"' : '6'}`,
+          });
+        }
+      }
+      for (const key of ['min', 'max'] as const) {
+        if (out[key] !== undefined && inputType !== 'number') {
+          errors.push({
+            path: `${path}.${key}`,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" does not apply to a "${inputType}" input; browsers ignore it and the declared bound never happens`,
+            suggestion: inputType === 'date'
+              ? 'use "date-picker" with "min"/"max" date strings for a bounded date'
+              : '"inputType": "number", "min": 1, "max": 4',
+          });
+        }
+      }
+      const STEP_TYPES = ['number', 'date', 'month', 'week', 'time', 'datetime-local'];
+      if (out.step !== undefined && !STEP_TYPES.includes(inputType)) {
+        errors.push({
+          path: `${path}.step`,
+          code: 'invalid-prop-value',
+          message: `prop "step" does not apply to a "${inputType}" input; browsers ignore it and the declared step never happens`,
+          suggestion: '"inputType": "number", "step": 1',
+        });
+      }
     }
     // Initial-value coherence: a default naming no option (or a
     // disabled one) selects nothing, and an out-of-range numeric
@@ -1804,6 +1951,109 @@ export function validateCompositionRequest(
           message: `prop "defaultValue" (${defaultValue}) is beyond "max" (${max})`,
           suggestion: `"defaultValue": ${max}`,
         });
+      }
+    }
+    // Text/number initial-value coherence: choice, date-picker and
+    // slider defaults are range-checked above, but an input/textarea
+    // preset breaking its own declared constraints (guest count "9"
+    // over max 4, a name longer than maxLength, a date input preset
+    // to "2026-02-30") validated clean — the generated screen opened
+    // already invalid, or silently empty after browser sanitization.
+    // An empty default is the deliberate no-value state and is exempt.
+    if ((component.id === 'input' || component.id === 'textarea')
+      && typeof out.defaultValue === 'string' && out.defaultValue !== '') {
+      const value = out.defaultValue;
+      const fail = (message: string, suggestion: string) => errors.push({
+        path: `${path}.defaultValue`, code: 'invalid-prop-value', message, suggestion,
+      });
+      const minLength = num('minLength');
+      const maxLength = num('maxLength');
+      if (maxLength !== undefined && value.length > maxLength) {
+        fail(`prop "defaultValue" is ${value.length} characters, beyond "maxLength" (${maxLength})`,
+          `"maxLength": ${value.length}`);
+      } else if (minLength !== undefined && value.length < minLength) {
+        fail(`prop "defaultValue" is ${value.length} characters, below "minLength" (${minLength})`,
+          `"minLength": ${value.length}`);
+      }
+      if (component.id === 'input') {
+        const inputType = (out.inputType as string | undefined) ?? 'text';
+        if (typeof out.pattern === 'string') {
+          let regex: RegExp | null = null;
+          try { regex = new RegExp(`^(?:${out.pattern})$`, 'v'); } catch {
+            try { regex = new RegExp(`^(?:${out.pattern})$`, 'u'); } catch { regex = null; }
+          }
+          if (!regex) {
+            errors.push({
+              path: `${path}.pattern`, code: 'invalid-prop-value',
+              message: `prop "pattern" ("${out.pattern}") is not a valid regular expression; browsers ignore it`,
+              suggestion: '"pattern": "[0-9]{3}-[0-9]{4}"',
+            });
+          } else if (!regex.test(value)) {
+            fail(`prop "defaultValue" ("${value}") does not match "pattern" ("${out.pattern}")`,
+              '"defaultValue": "010-1234"');
+          }
+        }
+        if (inputType === 'number') {
+          const numeric = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim())
+            ? Number(value) : NaN;
+          const min = num('min');
+          const max = num('max');
+          const step = num('step');
+          if (!Number.isFinite(numeric)) {
+            fail(`prop "defaultValue" ("${value}") is not a number for inputType "number"`,
+              '"defaultValue": "2"');
+          } else if ((min !== undefined && numeric < min) || (max !== undefined && numeric > max)) {
+            fail(`prop "defaultValue" (${numeric}) is outside the min/max range (${min ?? '-∞'}-${max ?? '∞'})`,
+              `"defaultValue": "${Math.min(Math.max(numeric, min ?? numeric), max ?? numeric)}"`);
+          } else if (step !== undefined
+            && Math.abs((numeric - (min ?? 0)) / step - Math.round((numeric - (min ?? 0)) / step)) > 1e-9) {
+            fail(`prop "defaultValue" (${numeric}) is not on the "step" (${step}) grid from ${min ?? 0}`,
+              `"defaultValue": "${(min ?? 0) + Math.round((numeric - (min ?? 0)) / step) * step}"`);
+          }
+        } else if (inputType === 'email'
+          && !/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(value)) {
+          fail(`prop "defaultValue" ("${value}") is not an email address for inputType "email"`,
+            '"defaultValue": "a@example.com"');
+        } else if (inputType === 'url') {
+          // No URL global in the Figma plugin sandbox (and its tsconfig
+          // has no DOM lib): an absolute URL is a scheme plus a
+          // non-empty, space-free rest; '//' forms need a host.
+          const ok = /^[a-zA-Z][a-zA-Z0-9+.-]*:(?:\/\/[^\s/?#]+[^\s]*|[^\s/][^\s]*)$/.test(value);
+          if (!ok) {
+            fail(`prop "defaultValue" ("${value}") is not an absolute URL for inputType "url"`,
+              '"defaultValue": "https://example.com"');
+          }
+        } else if (inputType === 'date' && !isPlanDateString(value)) {
+          fail(`prop "defaultValue" ("${value}") is not a real calendar date for inputType "date"`,
+            '"defaultValue": "2026-12-25"');
+        } else if (inputType === 'time'
+          && !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(value)) {
+          fail(`prop "defaultValue" ("${value}") is not a clock time for inputType "time"`,
+            '"defaultValue": "10:00"');
+        } else if (inputType === 'datetime-local') {
+          const [date, time] = value.split('T');
+          if (!isPlanDateString(date ?? '')
+            || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(time ?? '')) {
+            fail(`prop "defaultValue" ("${value}") is not a date-time for inputType "datetime-local"`,
+              '"defaultValue": "2026-12-25T10:00"');
+          }
+        } else if (inputType === 'month' && !/^\d{4,}-(?:0[1-9]|1[0-2])$/.test(value)) {
+          fail(`prop "defaultValue" ("${value}") is not a month for inputType "month"`,
+            '"defaultValue": "2026-12"');
+        } else if (inputType === 'week') {
+          const match = /^(\d{4,})-W(\d{2})$/.exec(value);
+          // ISO years have 53 weeks only when Jan 1 is Thursday, or a
+          // leap year starting Wednesday; otherwise W53 sanitizes away.
+          const weeksInYear = (year: number) => {
+            const jan1 = new Date(Date.UTC(year, 0, 1)).getUTCDay();
+            const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+            return jan1 === 4 || (leap && jan1 === 3) ? 53 : 52;
+          };
+          if (!match || Number(match[2]) < 1 || Number(match[2]) > weeksInYear(Number(match[1]))) {
+            fail(`prop "defaultValue" ("${value}") is not a week for inputType "week"`,
+              '"defaultValue": "2026-W52"');
+          }
+        }
       }
     }
     if (component.id === 'stepper') {
@@ -1855,7 +2105,12 @@ export function validateCompositionRequest(
     return Object.keys(out).length > 0 ? out : undefined;
   };
 
-  const visit = (node: unknown, path: string, depth: number): CompositionNode | null => {
+  const visit = (
+    node: unknown, path: string, depth: number,
+    ancestorBlockedBy: 'hidden' | 'inert' | null = null,
+    ancestorFormPath: string | null = null,
+    ancestorLinkPath: string | null = null,
+  ): CompositionNode | null => {
     nodeCount++;
     if (nodeCount > MAX_NODES) {
       if (nodeCount === MAX_NODES + 1) {
@@ -1924,9 +2179,9 @@ export function validateCompositionRequest(
         merged.children = node.text;
         mappings.push({ path, code: 'text-mapped', message: 'node "text" mapped to props.children' });
       }
-      return finishNode(component, merged, node, path, depth);
+      return finishNode(component, merged, node, path, depth, ancestorBlockedBy, ancestorFormPath, ancestorLinkPath);
     }
-    return finishNode(component, propsInput, node, path, depth);
+    return finishNode(component, propsInput, node, path, depth, ancestorBlockedBy, ancestorFormPath, ancestorLinkPath);
   };
 
   const finishNode = (
@@ -1934,7 +2189,10 @@ export function validateCompositionRequest(
     propsInput: unknown,
     node: Record<string, unknown>,
     path: string,
-    depth: number
+    depth: number,
+    ancestorBlockedBy: 'hidden' | 'inert' | null,
+    ancestorFormPath: string | null,
+    ancestorLinkPath: string | null,
   ): CompositionNode => {
     const out: CompositionNode = { component: component.id };
     const props = validateProps(
@@ -1990,6 +2248,159 @@ export function validateCompositionRequest(
         }
       }
     }
+    const isFormElement =
+      props?.as === 'form' && (component.id === 'container' || component.id === 'layout');
+    if (isFormElement && props && typeof props.id === 'string' && props.id) {
+      formElementIds.add(props.id);
+    }
+    if (
+      props && typeof props.form === 'string' && props.form &&
+      !(component.id === 'button' && (props.buttonType === 'submit' || props.buttonType === 'reset'))
+    ) {
+      formPropControls.push({ path, component: component.id, formProp: props.form });
+    }
+    if (
+      component.id === 'button' && props &&
+      (props.buttonType === 'submit' || props.buttonType === 'reset')
+    ) {
+      formActionButtons.push({
+        path,
+        buttonType: props.buttonType,
+        formProp: typeof props.form === 'string' && props.form ? props.form : null,
+        ancestorFormPath,
+      });
+    }
+    if (isFormElement && ancestorFormPath) {
+      errors.push({
+        path: `${path}.props.as`,
+        code: 'nested-form',
+        message: `form at ${path} is nested inside the form at ${ancestorFormPath}; browsers drop the inner form element, so its fields would submit with the outer form`,
+        suggestion: 'keep one form wrapper, or move this form outside the outer one',
+      });
+    }
+    // A link card renders an <a> around its children, so an interactive
+    // descendant (button, form control, another link surface, a widget
+    // with its own buttons) becomes <a><button></a>: invalid HTML where
+    // clicking the inner control navigates instead of acting. Plain
+    // content (text, a label badge, an href-less breadcrumb) is fine,
+    // and a disabled link card drops its href, so it is not a link.
+    const isLinkSurface =
+      component.id === 'card' && props !== undefined &&
+      typeof props.href === 'string' && props.href !== '' && props.disabled !== true;
+    if (ancestorLinkPath) {
+      const itemsHref = () => {
+        if (typeof props?.items !== 'string') return false;
+        if (component.id === 'breadcrumb') {
+          const parsed = parsePlanOptions(props.items, 'items');
+          return parsed.options?.some((o) => o.label !== o.value) ?? false;
+        }
+        const parsed = parsePlanOptions(props.items, 'items', undefined, { allowHref: true });
+        return parsed.options?.some((o) => o.href && !o.disabled) ?? false;
+      };
+      const interactive =
+        INTERACTIVE_COMPONENTS.has(component.id) ||
+        ((component.id === 'avatar' || component.id === 'badge' || component.id === 'card') &&
+          typeof props?.href === 'string' && props.href !== '' && props.disabled !== true) ||
+        (component.id === 'badge' && props?.removable === true) ||
+        ((component.id === 'alert' || component.id === 'toast') && props?.showCloseButton === true) ||
+        ((component.id === 'breadcrumb' || component.id === 'stepper') && itemsHref());
+      if (interactive) {
+        errors.push({
+          path,
+          code: 'nested-interactive',
+          message: `${component.id} is interactive but sits inside the link card at ${ancestorLinkPath}; the generated screen nests it in an <a>, so clicking it navigates instead of acting`,
+          suggestion: 'move it outside the link card, or drop the card "href" and link only the title',
+        });
+      }
+    }
+    if (
+      props && typeof props.name === 'string' && props.name &&
+      component.id !== 'button' && !props.name.endsWith('[]')
+    ) {
+      const namePath = `${path}.props.name`;
+      // Submission scope: an explicit `form` prop wins, otherwise the
+      // enclosing as="form" wrapper; separate forms may reuse a name.
+      const formKey = typeof props.form === 'string' ? props.form : ancestorFormPath ?? '';
+      const key = `${formKey}\0${props.name}`;
+      const firstUse = seenFormNames.get(key);
+      if (firstUse) {
+        // A checkbox group submits every checked value under one name;
+        // anything else sharing the key overwrites/hides a value (two
+        // radio groups even merge into one native group).
+        const checkboxGroup =
+          component.id === 'checkbox' && firstUse.component === 'checkbox';
+        if (!checkboxGroup) {
+          errors.push({
+            path: namePath,
+            code: 'duplicate-name',
+            message: `duplicate name "${props.name}"; already used at ${firstUse.path} — two controls submitting under one name lose the second value (FormData.get returns the first only)`,
+            suggestion: `rename one of them, e.g. "${props.name}-2" (a checkbox group or a "${props.name}[]" array name may share)`,
+          });
+        }
+      } else {
+        seenFormNames.set(key, { path: namePath, component: component.id });
+      }
+    }
+    // A required control the user cannot reach or edit (hidden/inert on
+    // itself or an ancestor, or readOnly) with an empty initial value
+    // blocks submission on a field nobody can fill; a hidden one is not
+    // even focusable, so the browser cannot show the validation message.
+    // A disabled required control is the mirror failure: it is barred
+    // from constraint validation (and a native control's value is not
+    // submitted at all), so the form silently submits without the
+    // required value. The same holds when every choice is disabled:
+    // all options of a select/combobox/radio/toggle-group, or every
+    // date in a calendar's min..max range.
+    const blockedBy = props?.hidden === true ? 'hidden'
+      : props?.inert === true ? 'inert'
+      : ancestorBlockedBy;
+    if (props && props.required === true) {
+      const satisfied =
+        props.defaultChecked === true ||
+        (typeof props.defaultValue === 'string' && props.defaultValue !== '') ||
+        (typeof props.defaultValue === 'number' && props.defaultValue > 0) ||
+        (typeof props.selected === 'string' && props.selected !== '');
+      if (props.disabled === true) {
+        errors.push({
+          path: `${path}.props.required`,
+          code: 'unfillable-required',
+          message: `required ${component.id} is disabled; disabled controls skip required validation and native values are not submitted, so the form would submit without this required value`,
+          suggestion: 'remove "required" or "disabled" (use "readOnly" for a prefilled value the user should not edit)',
+        });
+      } else if (!satisfied) {
+        let unfillable = blockedBy ?? (props.readOnly === true ? 'readOnly' : null);
+        if (!unfillable && typeof props.options === 'string' && component.id !== 'token-select') {
+          const parsed = parsePlanOptions(props.options, 'options');
+          if (parsed.options && parsed.options.length > 0 && parsed.options.every((o) => o.disabled)) {
+            unfillable = 'disabled in every option';
+          }
+        }
+        if (!unfillable && component.id === 'calendar'
+          && typeof props.min === 'string' && typeof props.max === 'string'
+          && typeof props.disabledDates === 'string') {
+          const disabled = new Set(props.disabledDates.split(',').map((d) => d.trim()).filter(Boolean));
+          const start = Date.parse(`${props.min}T00:00:00Z`);
+          const end = Date.parse(`${props.max}T00:00:00Z`);
+          const days = Math.round((end - start) / 86_400_000) + 1;
+          if (days > 0 && days <= disabled.size) {
+            let allDisabled = true;
+            for (let i = 0; i < days; i += 1) {
+              const day = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+              if (!disabled.has(day)) { allDisabled = false; break; }
+            }
+            if (allDisabled) unfillable = 'disabled on every date in its min/max range';
+          }
+        }
+        if (unfillable) {
+          errors.push({
+            path: `${path}.props.required`,
+            code: 'unfillable-required',
+            message: `required ${component.id} is ${unfillable} with no initial value; the user cannot fill it, so submission stays blocked (a hidden field cannot even show the validation message)`,
+            suggestion: 'remove "required", drop the hidden/inert/readOnly/disabled state, or give it a satisfying defaultValue/defaultChecked',
+          });
+        }
+      }
+    }
     const layout = validateLayout(node.layout, `${path}.layout`);
     if (layout) out.layout = layout;
     if (node.tokenRefs !== undefined) {
@@ -2019,7 +2430,7 @@ export function validateCompositionRequest(
         errors.push({ path: `${path}.children`, code: 'invalid-children', message: 'children must be an array of nodes' });
       } else {
         const children = node.children
-          .map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1))
+          .map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1, blockedBy, isFormElement ? path : ancestorFormPath, isLinkSurface ? path : ancestorLinkPath))
           .filter((child): child is CompositionNode => Boolean(child));
         if (children.length > 0) out.children = children;
       }
@@ -2044,7 +2455,7 @@ export function validateCompositionRequest(
             continue;
           }
           const resolved = slotNodes
-            .map((child, i) => visit(child, `${path}.slots.${slot}[${i}]`, depth + 1))
+            .map((child, i) => visit(child, `${path}.slots.${slot}[${i}]`, depth + 1, blockedBy, isFormElement ? path : ancestorFormPath, isLinkSurface ? path : ancestorLinkPath))
             .filter((child): child is CompositionNode => Boolean(child));
           if (resolved.length > 0) slots[slot] = resolved;
         }
@@ -2061,6 +2472,36 @@ export function validateCompositionRequest(
   const hasRoot = isRecord(req.root);
   const rootInput = hasRoot ? req.root : req;
   const root = errors.length === 0 ? visit(rootInput, 'root', 0) : null;
+
+  for (const control of formPropControls) {
+    if (!formElementIds.has(control.formProp)) {
+      errors.push({
+        path: `${control.path}.props.form`,
+        code: 'unknown-form-owner',
+        message: `${control.component} names form "${control.formProp}", but no container/layout with as="form" and that id exists in the plan; an explicit form attribute overrides nesting, so its value would be omitted from submission and required validation would not run`,
+        suggestion: 'set its "form" prop to the id of an as="form" container/layout in the plan, or remove it to use the enclosing form',
+      });
+    }
+  }
+
+  for (const button of formActionButtons) {
+    // An explicit `form` prop overrides ancestry in the browser, so it
+    // must name an as="form" element in this plan; without one, the
+    // enclosing form (if any) is the owner.
+    const owned = button.formProp
+      ? formElementIds.has(button.formProp)
+      : Boolean(button.ancestorFormPath);
+    if (!owned) {
+      errors.push({
+        path: button.formProp ? `${button.path}.props.form` : `${button.path}.props.buttonType`,
+        code: 'orphan-submit-button',
+        message: button.formProp
+          ? `${button.buttonType} button names form "${button.formProp}", but no container/layout with as="form" and that id exists in the plan; the button would do nothing when clicked`
+          : `${button.buttonType} button is not inside a form; the generated screen renders it outside any <form>, so clicking it does nothing and required validation never runs`,
+        suggestion: 'wrap the fields and this button in a container/layout with as="form", or set its "form" prop to that form\'s id',
+      });
+    }
+  }
 
   const planLayout = hasRoot ? validateLayout(req.layout, 'layout') : undefined;
   let planTokenRefs: string[] | undefined;
@@ -2282,6 +2723,30 @@ export function formatCompositionReportLines(
       `⚠️ 아직 동기화되지 않은 컴포넌트: ${assembly.missingComponentIds.join(', ')} — Components/Sync 탭에서 먼저 생성·동기화하세요`
     );
   }
+  if (assembly && assembly.unappliedContentProps.length > 0) {
+    lines.push(
+      `⚠️ Figma 인스턴스에 자동 적용되지 않아 수동 입력이 필요한 내용 ${assembly.unappliedContentProps.length}건: ` +
+        assembly.unappliedContentProps
+          .map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`)
+          .join(', ')
+    );
+  }
+  if (assembly && assembly.attemptedContentProps.length > 0) {
+    lines.push(
+      `ℹ️ 라벨 레이어·상태 variant가 일치하면 자동 적용을 시도하는 내용 ${assembly.attemptedContentProps.length}건(불일치 시 수동 입력): ` +
+        assembly.attemptedContentProps
+          .map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`)
+          .join(', ')
+    );
+  }
+  if (assembly && assembly.unappliedLayoutProps.length > 0) {
+    lines.push(
+      `⚠️ Figma 인스턴스에 자동 적용되지 않아 수동 조정이 필요한 레이아웃 ${assembly.unappliedLayoutProps.length}건: ` +
+        assembly.unappliedLayoutProps
+          .map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`)
+          .join(', ')
+    );
+  }
   for (const warning of warnings ?? []) {
     lines.push(`⚠️ ${warning}`);
   }
@@ -2300,6 +2765,14 @@ export interface AssemblyStep {
   status: string | null;
   size: string | null;
   text: string | null;
+  /**
+   * Validated content props (label, items, options, columns/rows, state…)
+   * carried into the handoff. Axis props (variant/type/status/size) and
+   * children (text) live on their own fields; everything else the plan
+   * asked for must appear here so Figma assembly never silently drops the
+   * prototype's content and hands the designer empty shells.
+   */
+  contentProps: Record<string, string | number | boolean>;
   layout: Record<string, string>;
   tokenRefs: string[];
   childPaths: string[];
@@ -2312,6 +2785,57 @@ export interface AssemblyPlan {
   missingComponentIds: string[];
   /** True only when every node can be instantiated from a synced set. */
   ready: boolean;
+  /**
+   * Content props the adapter cannot write into a synced instance
+   * (structured data, state, form wiring). `ready` alone must never be
+   * read as a finished handoff while this is non-empty — the designer
+   * would receive shells and have to retype the prototype's content.
+   */
+  unappliedContentProps: {
+    path: string;
+    componentId: string;
+    prop: string;
+    value: string | number | boolean;
+  }[];
+  /**
+   * Props with no Figma representation at all (form name, buttonType,
+   * aria wiring…). They stay in the plan/generated code; telling the
+   * designer to type them into an instance is wrong guidance, so they
+   * are reported separately and never count as manual Figma input.
+   */
+  codeOnlyContentProps: {
+    path: string;
+    componentId: string;
+    prop: string;
+    value: string | number | boolean;
+  }[];
+  /**
+   * Structured label props (stepper/table/nav items…) the adapter writes
+   * into the instance's label layers when they line up exactly. Not
+   * manual input — telling the designer to retype them contradicts the
+   * adapter — but not guaranteed either, so they still block
+   * `contentComplete` until assembly actually writes them.
+   */
+  attemptedContentProps: {
+    path: string;
+    componentId: string;
+    prop: string;
+    value: string | number | boolean;
+  }[];
+  /**
+   * Layout fields on leaf nodes (no children): there is no slot host or
+   * wrapper frame to write gap/padding/background onto, so the adapter
+   * cannot apply them inside a synced instance. Layout on a node with
+   * children is applied to its slot host frame (or wrapper fallback).
+   */
+  unappliedLayoutProps: {
+    path: string;
+    componentId: string;
+    prop: string;
+    value: string;
+  }[];
+  /** True only when every content prop and layout field is applied. */
+  contentComplete: boolean;
 }
 
 /**
@@ -2364,6 +2888,13 @@ export function planCompositionAssembly(
       status: typeof node.props?.status === 'string' ? node.props.status : null,
       size: typeof node.props?.size === 'string' ? node.props.size : null,
       text: typeof node.props?.children === 'string' ? node.props.children : null,
+      contentProps: Object.fromEntries(
+        Object.entries(node.props ?? {}).filter(
+          ([key, value]) =>
+            !['variant', 'variable', 'componentType', 'type', 'status', 'size', 'children'].includes(key) &&
+            (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+        )
+      ) as Record<string, string | number | boolean>,
       layout: node.layout ?? {},
       tokenRefs: node.tokenRefs ?? [],
       childPaths,
@@ -2391,11 +2922,562 @@ export function planCompositionAssembly(
   };
 
   walk(plan.root, 'root');
+  const collect = (pick: (step: AssemblyStep) => string[]) =>
+    steps.flatMap((step) =>
+      pick(step).map((prop) => ({
+        path: step.path,
+        componentId: step.componentId,
+        prop,
+        value: step.contentProps[prop],
+      }))
+    );
+  const unappliedContentProps = collect(unappliedFigmaContentProps);
+  const attemptedContentProps = collect(attemptedFigmaContentProps);
+  const unappliedLayoutProps = steps
+    .filter((step) => step.childPaths.length === 0)
+    .flatMap((step) =>
+      Object.entries(step.layout).map(([prop, value]) => ({
+        path: step.path,
+        componentId: step.componentId,
+        prop,
+        value,
+      }))
+    );
   return {
     steps,
     missingComponentIds: [...missing].sort(),
     ready: missing.size === 0,
+    unappliedContentProps,
+    attemptedContentProps,
+    codeOnlyContentProps: collect(codeOnlyFigmaContentProps),
+    unappliedLayoutProps,
+    contentComplete:
+      unappliedContentProps.length === 0 &&
+      attemptedContentProps.length === 0 &&
+      unappliedLayoutProps.length === 0,
   };
+}
+
+/**
+ * Content props whose string value is human-readable copy the Figma
+ * adapter can write into a matching text node inside the instance
+ * (matched by node name, e.g. a "label" text layer). Everything else —
+ * structured data (items/options/columns/rows/data), state
+ * (defaultChecked/current/active/selected…), form wiring (name/form) —
+ * cannot be rendered into a synced instance generically, so the adapter
+ * reports it as unapplied instead of dropping it silently.
+ */
+const FIGMA_TEXT_CONTENT_PROPS = new Set([
+  'label', 'title', 'description', 'placeholder', 'content', 'trigger',
+  'caption', 'fallback', 'brand', 'copyright', 'emptyText', 'helperText',
+  'error', 'loadingText', 'removeLabel', 'regionLabel', 'separator',
+]);
+
+/**
+ * defaultValue that is literally the text the closed/typed control
+ * shows: input/textarea/date-picker display it as-is, and a closed
+ * select/combobox/token-select displays the chosen option's label.
+ * Writing the placeholder instead (or the raw option id "2") hands the
+ * designer a different screen than the prototype, so the resolved
+ * display text is a text assignment and the placeholder is suppressed
+ * while a value shows. Selection-as-highlight (radio/toggle-group/
+ * tabs) has no text form and is attempted through an exact state
+ * variant instead (see figmaSelectionStateProps); numeric state
+ * (slider/rating/progress) likewise (see figmaNumericStateProps).
+ * An option id with no options to
+ * resolve against also stays
+ * manual rather than leaking the id into the instance as copy.
+ */
+const FIGMA_RAW_VALUE_COMPONENTS = new Set(['input', 'textarea', 'date-picker']);
+const FIGMA_OPTION_VALUE_COMPONENTS = new Set(['select', 'combobox', 'token-select']);
+
+export function figmaVisibleDefaultValue(step: AssemblyStep): string | null {
+  const value = step.contentProps.defaultValue;
+  if (typeof value !== 'string' || value === '') return null;
+  if (FIGMA_RAW_VALUE_COMPONENTS.has(step.componentId)) return value;
+  if (FIGMA_OPTION_VALUE_COMPONENTS.has(step.componentId)) {
+    const options = step.contentProps.options;
+    if (typeof options !== 'string') return null;
+    const match = parsePlanOptions(options, 'options').options?.find((o) => o.value === value);
+    return match ? match.label : null;
+  }
+  return null;
+}
+
+export function figmaContentTextAssignments(
+  step: AssemblyStep
+): { prop: string; value: string; layerNames?: string[] }[] {
+  const visibleDefault = figmaVisibleDefaultValue(step);
+  const assignments: { prop: string; value: string; layerNames?: string[] }[] =
+    Object.entries(step.contentProps)
+      .filter(
+        ([prop, value]) =>
+          FIGMA_TEXT_CONTENT_PROPS.has(prop) &&
+          typeof value === 'string' &&
+          value !== '' &&
+          // A shown value replaces the placeholder on screen; writing
+          // both would put copy the prototype never displays into Figma.
+          !(prop === 'placeholder' && visibleDefault !== null)
+      )
+      .map(([prop, value]) => ({
+        prop,
+        // required renders as "label *" in every labelled component, so
+        // the marker rides along with the label text into Figma instead
+        // of leaving required as an impossible manual-input instruction.
+        value:
+          prop === 'label' && step.contentProps.required === true && !(value as string).trimEnd().endsWith('*')
+            ? `${value} *`
+            : (value as string),
+      }));
+  if (visibleDefault !== null) {
+    assignments.push({
+      prop: 'defaultValue',
+      value: visibleDefault,
+      // Synced scenes name the shown-value layer after the value or the
+      // placeholder it replaces, rarely after the prop itself.
+      layerNames: ['defaultValue', 'value', 'selected', 'placeholder'],
+    });
+  }
+  return assignments;
+}
+
+/**
+ * Structured props whose labels are all visible at once in the synced
+ * instance (stepper/bottom-nav/breadcrumb/dropdown/command items, radio
+ * and toggle-group options, table header + cells), decomposed into the
+ * label sequence in document order. A closed select/combobox shows only
+ * the chosen value, and accordion items interleave title/content, so
+ * those stay manual. Badge counts are extra text layers the sequence
+ * cannot place, so badged items stay manual too.
+ */
+const FIGMA_ITEMS_TEXT_COMPONENTS = new Set([
+  'stepper', 'bottom-nav', 'breadcrumb', 'dropdown-menu', 'command-palette',
+]);
+const FIGMA_OPTIONS_TEXT_COMPONENTS = new Set(['radio', 'toggle-group']);
+
+export function figmaStructuredTextSequences(
+  step: AssemblyStep
+): { props: string[]; labels: string[] }[] {
+  const sequences: { props: string[]; labels: string[] }[] = [];
+  if (step.componentId === 'table') {
+    const parsed = parsePlanTable(step.contentProps.columns, step.contentProps.rows);
+    if (parsed.table) {
+      const labels = [
+        ...(parsed.table.columns ?? []).map((c) => c.label),
+        ...(parsed.table.rows ?? []).flat(),
+      ];
+      if (labels.length > 0) {
+        sequences.push({
+          props: ['columns', 'rows'].filter((p) => p in step.contentProps),
+          labels,
+        });
+      }
+    }
+    return sequences;
+  }
+  const prop = FIGMA_ITEMS_TEXT_COMPONENTS.has(step.componentId)
+    ? 'items'
+    : FIGMA_OPTIONS_TEXT_COMPONENTS.has(step.componentId)
+      ? 'options'
+      : null;
+  if (prop && typeof step.contentProps[prop] === 'string') {
+    const parsed = parsePlanOptions(step.contentProps[prop], prop, undefined, {
+      allowHref: true,
+      allowBadge: true,
+    });
+    if (parsed.options && !parsed.options.some((o) => o.badge)) {
+      sequences.push({ props: [prop], labels: parsed.options.map((o) => o.label) });
+    }
+  }
+  return sequences;
+}
+
+/**
+ * Which existing text layers a label sequence may overwrite, by index
+ * into the instance's text layers in document order. Step numbers,
+ * check marks, separators, and badge counts are marker layers, not
+ * label slots. The sequence applies only when the remaining layers
+ * line up exactly — a synced table with a different row count must
+ * stay manual rather than half-apply and shift every later cell.
+ */
+export function matchFigmaTextSequence(
+  labels: string[],
+  existingTexts: string[]
+): number[] | null {
+  if (labels.length === 0) return null;
+  const slots = existingTexts
+    .map((text, index) => ({ text: text.trim(), index }))
+    .filter(({ text }) => text !== '' && !/^\d+$/.test(text) && !/^[✓✔›»/·•|—–-]+$/.test(text))
+    .map(({ index }) => index);
+  return slots.length === labels.length ? slots : null;
+}
+
+/**
+ * Props that exist only in generated code; Figma has nowhere to put them.
+ * Form wiring, link behavior, keyboard/validation hints, dialog dismissal
+ * behavior, and locale (the copy itself already carries the language)
+ * must not be reported as manual Figma input. Visual state (disabled,
+ * loading, defaultChecked, current…) stays manual — a designer can and
+ * should set that on the instance. `required` is handled separately: it
+ * is applied as the label's " *" marker when a label exists.
+ */
+const FIGMA_CODE_ONLY_PROPS = new Set([
+  'name', 'form', 'buttonType', 'id', 'className', 'href', 'autoFocus', 'as',
+  'tabIndex', 'lang', 'dir', 'inert', 'locale', 'target', 'rel', 'download',
+  'inputType', 'autoComplete', 'minLength', 'maxLength', 'pattern',
+  'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect',
+  'accept', 'multiple', 'autoResize', 'closeOnBackdrop', 'closeOnEscape',
+  'live', 'duration', 'pageHrefTemplate', 'persistKey',
+]);
+
+export function isFigmaCodeOnlyProp(prop: string): boolean {
+  return FIGMA_CODE_ONLY_PROPS.has(prop) || prop.startsWith('aria-');
+}
+
+/**
+ * Visual state props a synced component set can carry as a variant axis
+ * (state=disabled, checked=true, plain "Loading" scene names…). True
+ * state is attempted by picking that variant during assembly; when the
+ * set has no such variant the adapter warns it stays manual. False
+ * state is already the synced default (enabled, unchecked, not
+ * loading), so it needs no Figma input and is reported code-only —
+ * telling the designer to hand-set disabled:false is wrong guidance.
+ * Index/id state (stepper current, bottom-nav active, calendar
+ * selected) is attempted through an exact axis variant the designer
+ * may have synced (current=1, active=booking); without one the
+ * adapter warns it stays manual. Default index/id state (page 1,
+ * first enabled nav item) is already the synced default.
+ */
+const FIGMA_STATE_VARIANT_SYNONYMS: Record<string, string[]> = {
+  disabled: ['disabled'],
+  loading: ['loading'],
+  defaultChecked: ['checked', 'on', 'true'],
+  indeterminate: ['indeterminate'],
+};
+const FIGMA_FALSE_DEFAULT_PROPS = new Set([
+  ...Object.keys(FIGMA_STATE_VARIANT_SYNONYMS),
+  'readOnly',
+  'required',
+  // hidden=false is how a synced instance already shows.
+  'hidden',
+]);
+
+/**
+ * hidden=true is applied directly by the assembly adapter
+ * (node.visible = false on the instance or its wrapper frame), so it
+ * is neither manual input nor a conditional variant attempt.
+ */
+function isFigmaAppliedVisibilityProp(step: AssemblyStep, prop: string): boolean {
+  return prop === 'hidden' && step.contentProps[prop] === true;
+}
+
+const FIGMA_INDEX_STATE_PROPS: Record<string, string> = {
+  stepper: 'current',
+  pagination: 'currentPage',
+  'bottom-nav': 'active',
+  calendar: 'selected',
+  tree: 'selectedId',
+  accordion: 'openIds',
+};
+
+/** Index/id state already showing in the synced default instance. */
+function isFigmaDefaultIndexProp(step: AssemblyStep, prop: string): boolean {
+  if (step.componentId === 'pagination' && prop === 'currentPage') {
+    return step.contentProps[prop] === 1;
+  }
+  if (step.componentId === 'bottom-nav' && prop === 'active') {
+    const items = step.contentProps.items;
+    if (typeof items !== 'string') return false;
+    const parsed = parsePlanOptions(items, 'items', undefined, {
+      allowHref: true,
+      allowBadge: true,
+    });
+    const firstEnabled = parsed.options?.find((o) => !o.disabled);
+    return firstEnabled !== undefined && step.contentProps[prop] === firstEnabled.value;
+  }
+  return false;
+}
+
+export function figmaIndexStateProps(step: AssemblyStep): string[] {
+  const prop = FIGMA_INDEX_STATE_PROPS[step.componentId];
+  if (!prop || !(prop in step.contentProps)) return [];
+  if (isFigmaDefaultIndexProp(step, prop)) return [];
+  return [prop];
+}
+
+/**
+ * Selection-as-highlight defaultValue (tabs/toggle-group/radio) has no
+ * text form, but a synced set can carry it as an exact axis variant
+ * (selected=yearly, value=express, active=<tab label>). Attempt that
+ * variant instead of always reporting manual input; without a matching
+ * variant the adapter warns it stays manual. Tabs opening on the first
+ * enabled tab is already the synced default.
+ */
+const FIGMA_SELECTION_COMPONENTS = new Set(['tabs', 'toggle-group', 'radio']);
+
+function isFigmaDefaultSelectionProp(step: AssemblyStep, prop: string): boolean {
+  if (prop !== 'defaultValue' || step.componentId !== 'tabs') return false;
+  if (typeof step.text !== 'string') return false;
+  const parsed = parsePlanTabLabels(step.text);
+  const firstEnabled = parsed.tabs?.find((t) => !t.disabled);
+  return firstEnabled !== undefined && step.contentProps[prop] === firstEnabled.label;
+}
+
+export function figmaSelectionStateProps(step: AssemblyStep): string[] {
+  if (!FIGMA_SELECTION_COMPONENTS.has(step.componentId)) return [];
+  const value = step.contentProps.defaultValue;
+  if (typeof value !== 'string' || value === '') return [];
+  if (isFigmaDefaultSelectionProp(step, 'defaultValue')) return [];
+  return ['defaultValue'];
+}
+
+/**
+ * Numeric state (slider/rating defaultValue, progress value) has no
+ * text form, but a synced set can carry it as an exact axis variant
+ * (value=60, defaultvalue=4). Attempt that variant instead of always
+ * reporting manual input; without a matching variant the adapter
+ * warns it stays manual. A value already showing in the synced
+ * default — slider at (or clamped to) its min, unrated, empty
+ * progress — needs no Figma input.
+ */
+const FIGMA_NUMERIC_STATE_PROPS: Record<string, string> = {
+  slider: 'defaultValue',
+  rating: 'defaultValue',
+  progress: 'value',
+};
+
+function isFigmaDefaultNumericProp(step: AssemblyStep, prop: string): boolean {
+  if (FIGMA_NUMERIC_STATE_PROPS[step.componentId] !== prop) return false;
+  const value = step.contentProps[prop];
+  if (typeof value !== 'number') return false;
+  if (step.componentId === 'slider') {
+    const min = step.contentProps.min;
+    return value <= (typeof min === 'number' && Number.isFinite(min) ? min : 0);
+  }
+  return value <= 0;
+}
+
+export function figmaNumericStateProps(step: AssemblyStep): string[] {
+  const prop = FIGMA_NUMERIC_STATE_PROPS[step.componentId];
+  if (!prop) return [];
+  const value = step.contentProps[prop];
+  if (typeof value !== 'number' || !Number.isFinite(value)) return [];
+  if (isFigmaDefaultNumericProp(step, prop)) return [];
+  return [prop];
+}
+
+/**
+ * Numeric config that changes what the designer sees: a slider's range
+ * moves the thumb, a rating's max is the star count, a progress max
+ * rescales the fill, and showValue adds visible value text. Non-default
+ * values are attempted through exact axis variants (max=10,
+ * showvalue=true); defaults already showing in the synced instance
+ * need no input. Slider step is interaction granularity with no Figma
+ * visual, so it is code-only at any value.
+ */
+const FIGMA_NUMERIC_CONFIG_DEFAULTS: Record<string, Record<string, number | boolean>> = {
+  slider: { min: 0, max: 100, showValue: false },
+  rating: { max: 5 },
+  progress: { max: 100, showValue: false },
+};
+
+function isFigmaDefaultNumericConfigProp(step: AssemblyStep, prop: string): boolean {
+  const defaults = FIGMA_NUMERIC_CONFIG_DEFAULTS[step.componentId];
+  return !!defaults && prop in defaults && step.contentProps[prop] === defaults[prop];
+}
+
+function isFigmaCodeOnlyNumericConfigProp(step: AssemblyStep, prop: string): boolean {
+  return step.componentId === 'slider' && prop === 'step';
+}
+
+/**
+ * Date config: a calendar's min/max grey out visible day cells, so
+ * non-empty values are attempted through exact axis variants
+ * (min=2026-12-20); without a matching variant the adapter warns they
+ * stay manual. disabledDates is a comma list, which no Figma axis name
+ * can carry, so it stays manual for the designer to grey out. A closed date-picker/input shows only its value, so its
+ * min/max/step are validation constraints with nowhere to put them in
+ * Figma — code-only, like slider step.
+ */
+const FIGMA_CALENDAR_DATE_CONFIG_PROPS = ['min', 'max'];
+
+export function figmaDateConfigProps(step: AssemblyStep): string[] {
+  if (step.componentId !== 'calendar') return [];
+  return FIGMA_CALENDAR_DATE_CONFIG_PROPS.filter((prop) => {
+    const value = step.contentProps[prop];
+    return typeof value === 'string' && value !== '';
+  });
+}
+
+function isFigmaCodeOnlyConstraintProp(step: AssemblyStep, prop: string): boolean {
+  if (step.componentId === 'date-picker') return prop === 'min' || prop === 'max';
+  if (step.componentId === 'input') return prop === 'min' || prop === 'max' || prop === 'step';
+  return false;
+}
+
+/**
+ * Boolean visual config: clear/close buttons, grid/points, striping,
+ * collapse and similar chrome toggles. The synced instance already
+ * shows the component default, so a default value needs no Figma
+ * input; a non-default toggle changes visible chrome and is attempted
+ * through an exact axis variant (clearable=true,
+ * showclosebutton=false), warning as manual when no variant matches.
+ * Defaults mirror the React components (clearable off, close button
+ * on, chart grid/points/labels/tooltip on, table hoverable on…).
+ */
+const FIGMA_BOOLEAN_CONFIG_DEFAULTS: Record<string, Record<string, boolean>> = {
+  button: { isIconOnly: false },
+  input: { clearable: false, passwordToggle: false },
+  textarea: { clearable: false },
+  select: { clearable: false },
+  combobox: { clearable: false },
+  'date-picker': { clearable: false },
+  'toggle-group': { clearable: false },
+  rating: { clearable: false },
+  calendar: { clearable: false },
+  'token-select': {
+    clearable: false, showColorSwatch: true, showVarId: true, showValueBadge: true,
+  },
+  modal: { showCloseButton: true },
+  sheet: { showCloseButton: true },
+  offcanvas: { showCloseButton: true },
+  toast: { showCloseButton: true },
+  alert: { showCloseButton: false },
+  card: { interactive: false },
+  container: { gutters: true, center: true },
+  nav: { fluid: false },
+  navbar: { sticky: false, bordered: true },
+  sidebar: { collapsed: false },
+  skeleton: { circle: false },
+  table: { striped: false, hoverable: true },
+  chart: { showGrid: true, showPoints: true, showLabels: true, showTooltip: true },
+  'theme-switcher': { showModeBadge: true },
+  section: { bordered: false },
+  media: { bordered: false },
+  stack: { wrap: false },
+};
+
+function isFigmaDefaultBooleanConfigProp(step: AssemblyStep, prop: string): boolean {
+  const defaults = FIGMA_BOOLEAN_CONFIG_DEFAULTS[step.componentId];
+  return !!defaults && prop in defaults && step.contentProps[prop] === defaults[prop];
+}
+
+export function figmaBooleanConfigProps(step: AssemblyStep): string[] {
+  const defaults = FIGMA_BOOLEAN_CONFIG_DEFAULTS[step.componentId];
+  if (!defaults) return [];
+  return Object.keys(defaults).filter(
+    (prop) =>
+      prop in step.contentProps &&
+      typeof step.contentProps[prop] === 'boolean' &&
+      !isFigmaDefaultBooleanConfigProp(step, prop)
+  );
+}
+
+export function figmaNumericConfigProps(step: AssemblyStep): string[] {
+  const defaults = FIGMA_NUMERIC_CONFIG_DEFAULTS[step.componentId];
+  if (!defaults) return [];
+  return Object.keys(defaults).filter(
+    (prop) => prop in step.contentProps && !isFigmaDefaultNumericConfigProp(step, prop)
+  );
+}
+
+export function figmaStateVariantProps(step: AssemblyStep): string[] {
+  return [
+    ...Object.keys(step.contentProps).filter(
+      (prop) => prop in FIGMA_STATE_VARIANT_SYNONYMS && step.contentProps[prop] === true
+    ),
+    ...figmaIndexStateProps(step),
+    ...figmaSelectionStateProps(step),
+    ...figmaNumericStateProps(step),
+    ...figmaNumericConfigProps(step),
+    ...figmaDateConfigProps(step),
+    ...figmaBooleanConfigProps(step),
+  ];
+}
+
+export function figmaStateVariantGroups(step: AssemblyStep): string[][] {
+  return figmaStateVariantProps(step).map((prop) => {
+    if (prop in FIGMA_STATE_VARIANT_SYNONYMS) return FIGMA_STATE_VARIANT_SYNONYMS[prop];
+    const value = String(step.contentProps[prop]).toLowerCase();
+    // Selection highlight is synced under several axis names; every
+    // candidate stays axis-exact so size=yearly cannot masquerade.
+    // Numeric state is a value, not a selection, so selected/active
+    // axes must not claim it.
+    if (prop === 'defaultValue' && figmaNumericStateProps(step).includes(prop)) {
+      return [`defaultvalue=${value}`, `value=${value}`];
+    }
+    if (prop === 'defaultValue') {
+      return [`defaultvalue=${value}`, `selected=${value}`, `value=${value}`, `active=${value}`];
+    }
+    return [`${prop.toLowerCase()}=${value}`];
+  });
+}
+
+function isFigmaFalseDefaultProp(step: AssemblyStep, prop: string): boolean {
+  return FIGMA_FALSE_DEFAULT_PROPS.has(prop) && step.contentProps[prop] === false;
+}
+
+/** An empty defaultValue is the synced empty state (placeholder shows). */
+function isFigmaEmptyDefaultProp(step: AssemblyStep, prop: string): boolean {
+  return prop === 'defaultValue' && step.contentProps[prop] === '';
+}
+
+/** Placeholder copy is not displayed while a visible defaultValue shows. */
+function isFigmaHiddenPlaceholderProp(step: AssemblyStep, prop: string): boolean {
+  return prop === 'placeholder' && figmaVisibleDefaultValue(step) !== null;
+}
+
+export function codeOnlyFigmaContentProps(step: AssemblyStep): string[] {
+  return Object.keys(step.contentProps).filter(
+    (prop) =>
+      isFigmaCodeOnlyProp(prop) ||
+      isFigmaFalseDefaultProp(step, prop) ||
+      isFigmaEmptyDefaultProp(step, prop) ||
+      isFigmaHiddenPlaceholderProp(step, prop) ||
+      isFigmaDefaultIndexProp(step, prop) ||
+      isFigmaDefaultSelectionProp(step, prop) ||
+      isFigmaDefaultNumericProp(step, prop) ||
+      isFigmaDefaultNumericConfigProp(step, prop) ||
+      isFigmaCodeOnlyNumericConfigProp(step, prop) ||
+      isFigmaCodeOnlyConstraintProp(step, prop) ||
+      isFigmaDefaultBooleanConfigProp(step, prop)
+  );
+}
+
+/**
+ * Props the adapter attempts to apply: structured labels into text
+ * layers, and true visual state through the set's state variant.
+ */
+export function attemptedFigmaContentProps(step: AssemblyStep): string[] {
+  return [
+    ...figmaStructuredTextSequences(step).flatMap((sequence) => sequence.props),
+    ...figmaStateVariantProps(step),
+  ];
+}
+
+export function unappliedFigmaContentProps(step: AssemblyStep): string[] {
+  const applied = new Set(figmaContentTextAssignments(step).map((a) => a.prop));
+  // required is applied through the label's " *" marker (see above);
+  // without a label nothing carries it, so it stays manual.
+  if (applied.has('label') && step.contentProps.required === true) applied.add('required');
+  const attempted = new Set(attemptedFigmaContentProps(step));
+  return Object.keys(step.contentProps).filter(
+    (prop) =>
+      !applied.has(prop) &&
+      !attempted.has(prop) &&
+      !isFigmaCodeOnlyProp(prop) &&
+      !isFigmaFalseDefaultProp(step, prop) &&
+      !isFigmaEmptyDefaultProp(step, prop) &&
+      !isFigmaHiddenPlaceholderProp(step, prop) &&
+      !isFigmaDefaultIndexProp(step, prop) &&
+      !isFigmaDefaultSelectionProp(step, prop) &&
+      !isFigmaDefaultNumericProp(step, prop) &&
+      !isFigmaDefaultNumericConfigProp(step, prop) &&
+      !isFigmaCodeOnlyNumericConfigProp(step, prop) &&
+      !isFigmaCodeOnlyConstraintProp(step, prop) &&
+      !isFigmaDefaultBooleanConfigProp(step, prop) &&
+      !isFigmaAppliedVisibilityProp(step, prop)
+  );
 }
 
 /**
@@ -2408,11 +3490,21 @@ export function planCompositionAssembly(
  */
 export function pickVariantByAxes(
   names: string[],
-  wanted: { variant?: string; type?: string; status?: string; size?: string }
+  wanted: {
+    variant?: string;
+    type?: string;
+    status?: string;
+    size?: string;
+    /** Synonym groups for visual state (disabled, checked/on/true…):
+     * a group matches when any synonym equals a parsed axis value
+     * (state=disabled, checked=true) or a whole name segment. */
+    state?: string[][];
+  }
 ): { index: number; matched: boolean } {
-  const axes = Object.entries(wanted).filter(([, v]) => v) as [string, string][];
+  const { state = [], ...designAxes } = wanted;
+  const axes = Object.entries(designAxes).filter(([, v]) => v) as [string, string][];
   if (names.length === 0) return { index: -1, matched: false };
-  if (axes.length === 0) return { index: 0, matched: true };
+  if (axes.length === 0 && state.length === 0) return { index: 0, matched: true };
   let best = 0;
   let bestScore = -1;
   names.forEach((name, i) => {
@@ -2428,9 +3520,23 @@ export function pickVariantByAxes(
       const v = value.toLowerCase();
       if (parsed.get(axis.toLowerCase()) === v || segments.includes(v)) score += 1;
     }
+    const parsedValues = [...parsed.values()];
+    for (const group of state) {
+      // "current=1" entries (index/id state) must match that exact
+      // axis; a bare value match would let size=1 or current=10
+      // masquerade as the wanted step.
+      if (group.some((synonym) => {
+        const eq = synonym.indexOf('=');
+        return eq > 0
+          ? parsed.get(synonym.slice(0, eq)) === synonym.slice(eq + 1)
+          : parsedValues.includes(synonym) || segments.includes(synonym);
+      })) {
+        score += 1;
+      }
+    }
     if (score > bestScore) { bestScore = score; best = i; }
   });
-  return { index: best, matched: bestScore === axes.length };
+  return { index: best, matched: bestScore === axes.length + state.length };
 }
 
 /**

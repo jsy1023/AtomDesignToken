@@ -1,3 +1,18 @@
+/* Components are sized assuming border-box (width:100% + padding), but
+   consumers may link only atom-ui.css with no preflight reset, which made
+   containers/inputs/panels overflow horizontally. Scope border-box to
+   atom classes and their internals; never a global * reset. */
+[class^="atom-"],
+[class*=" atom-"],
+[class^="atom-"] *,
+[class*=" atom-"] *,
+[class^="atom-"]::before,
+[class*=" atom-"]::before,
+[class^="atom-"]::after,
+[class*=" atom-"]::after {
+  box-sizing: border-box;
+}
+
 /* Native hidden must win over display utilities (.atom-u-flex etc.
    override the UA [hidden] rule, so a hidden panel stayed visible). */
 [hidden] {

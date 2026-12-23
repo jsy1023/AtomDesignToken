@@ -39,8 +39,12 @@ describe('submit button value', () => {
       {
         title: '저장',
         root: {
-          component: 'button',
-          props: { children: '임시저장', buttonType: 'submit', name: 'action', value: 'draft' },
+          component: 'container',
+          props: { as: 'form' },
+          children: [{
+            component: 'button',
+            props: { children: '임시저장', buttonType: 'submit', name: 'action', value: 'draft' },
+          }],
         },
       },
       manifest,

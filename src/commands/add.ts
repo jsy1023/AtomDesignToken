@@ -1,10 +1,20 @@
 import fs from 'fs';
 import path from 'path';
-import { ensureUiBarrelExport } from '../../lib/services/componentScaffold';
+import { caseVariantFile, ensureUiBarrelExport } from '../../lib/services/componentScaffold';
+
+export { caseVariantFile };
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, resolveAddName, supportModuleImports } from '../../lib/services/componentDeps';
 import { missingExternalPackages } from '../../lib/services/externalPackages';
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, failOnRegistryErrors, refuseMalformedSsot, refreshManifest, suggestSimilar } from './context';
+
+/** The on-disk file name for a component in this project: the user's
+ * case-variant name when one exists, else the packaged name. */
+export function installedComponentFileName(cwd: string, compKey: string): string | null {
+  const fileName = COMPONENT_MAP[compKey];
+  if (!fileName) return null;
+  return caseVariantFile(path.join(cwd, 'components', 'ui'), fileName) ?? fileName;
+}
 
 export function installUiComponent(
   cwd: string,
@@ -33,7 +43,9 @@ export function installUiComponent(
 
   const src = path.join(PKG_ROOT, 'components', 'ui', fileName);
   const uiDir = path.join(cwd, 'components', 'ui');
-  const dest = path.join(uiDir, fileName);
+  const variantName = caseVariantFile(uiDir, fileName);
+  const destName = variantName ?? fileName;
+  const dest = path.join(uiDir, destName);
   if (!fs.existsSync(src)) {
     console.error(`\n❌ Source component file not found: ${src}\n`);
     return false;
@@ -53,22 +65,25 @@ export function installUiComponent(
   // those edits; only --force overwrites.
   const keptExisting = !force && fs.existsSync(dest);
   if (keptExisting) visited.add(`kept:${fileName}`);
+  if (variantName) {
+    console.log(`  ⚠ Existing components/ui/${variantName} differs from the packaged ${fileName} only by case; ${keptExisting ? 'keeping your file' : 'overwriting it in place'} instead of creating a case-duplicate.`);
+  }
   if (keptExisting) {
-    console.log(`  ↷ Component (${fileName}) -> ${path.relative(cwd, dest)} (already exists, kept your file; use --force to overwrite)`);
+    console.log(`  ↷ Component (${destName}) -> ${path.relative(cwd, dest)} (already exists, kept your file; use --force to overwrite)`);
   } else {
     fs.writeFileSync(dest, code, 'utf-8');
-    console.log(`  ✓ Component (${fileName}) -> ${path.relative(cwd, dest)}`);
+    console.log(`  ✓ Component (${destName}) -> ${path.relative(cwd, dest)}`);
   }
   // Sibling support modules imported by some components (keyboard navigation).
   for (const supportFile of supportModuleImports(code)) {
     const supportSrc = path.join(PKG_ROOT, 'components', 'ui', supportFile);
-    const supportDest = path.join(uiDir, supportFile);
+    const supportDest = path.join(uiDir, caseVariantFile(uiDir, supportFile) ?? supportFile);
     if (fs.existsSync(supportSrc) && (force || !fs.existsSync(supportDest))) {
       fs.copyFileSync(supportSrc, supportDest);
     }
   }
 
-  const pascalName = fileName.replace(/\.tsx$/i, '');
+  const pascalName = destName.replace(/\.tsx$/i, '');
   ensureUiBarrelExport(uiDir, pascalName);
   return keptExisting ? 'kept' : 'installed';
 }
@@ -116,20 +131,27 @@ export function componentSources(keys: string[]): string[] {
  * barrel. Checked before writing so a directory at a destination is
  * not reported as "already installed" and a file at components/ui does
  * not crash mid-install with a raw ENOTDIR stack. */
-export function componentDestinations(keys: string[]): string[] {
+export function componentDestinations(keys: string[], cwd?: string): string[] {
   const dests = new Set<string>([path.join('components', 'ui', 'index.ts')]);
   const seen = new Set<string>();
+  // installUiComponent writes to the user's case-variant file when one
+  // exists (button.tsx, not Button.tsx), so the destination check must
+  // resolve the same name: a directory at button.tsx otherwise counted
+  // as "kept your file" behind a success response.
+  const uiDir = cwd ? path.join(cwd, 'components', 'ui') : null;
+  const destName = (fileName: string) =>
+    uiDir ? caseVariantFile(uiDir, fileName) ?? fileName : fileName;
   const visit = (key: string) => {
     if (seen.has(key)) return;
     seen.add(key);
     for (const dep of COMPONENT_DEPS[key] || []) visit(dep);
     const fileName = COMPONENT_MAP[key];
     if (!fileName) return;
-    dests.add(path.join('components', 'ui', fileName));
+    dests.add(path.join('components', 'ui', destName(fileName)));
     const src = path.join(PKG_ROOT, 'components', 'ui', fileName);
     if (fs.existsSync(src)) {
       for (const support of supportModuleImports(fs.readFileSync(src, 'utf-8'))) {
-        dests.add(path.join('components', 'ui', support));
+        dests.add(path.join('components', 'ui', destName(support)));
       }
     }
   };
@@ -230,7 +252,7 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
 
   // 1. Check if it's a component
   if (COMPONENT_MAP[normalized]) {
-    if (refuseBlockedAdd(cwd, normalized, [...componentDestinations([normalized]), ...REFRESH_MANIFEST_DESTINATIONS])) {
+    if (refuseBlockedAdd(cwd, normalized, [...componentDestinations([normalized], cwd), ...REFRESH_MANIFEST_DESTINATIONS])) {
       return { requested: name, name: normalized, kind: 'component', status: 'error', error: 'blocked destination; nothing was written' };
     }
     const fileName = COMPONENT_MAP[normalized];
@@ -240,6 +262,10 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
       return { requested: name, name: normalized, kind: 'component', status: 'error', error: 'source component file not found' };
     }
     const warnings: string[] = [];
+    const actualFileName = installedComponentFileName(cwd, normalized) ?? fileName;
+    if (actualFileName !== fileName) {
+      warnings.push(`Existing components/ui/${actualFileName} differs from the packaged ${fileName} only by case; no case-duplicate was created.`);
+    }
     if (readAtomManifest(cwd)?.styling?.tailwind === false) {
       const src = fs.readFileSync(path.join(PKG_ROOT, 'components', 'ui', fileName), 'utf-8');
       const usesUtilities = usesTailwindUtilities(src);
@@ -254,11 +280,11 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
     failOnRegistryErrors(refreshed);
     const kept = installResult === 'kept' && !installedThisRun;
     console.log(kept
-      ? `\nℹ ${normalized} is already installed — your components/ui/${fileName} was kept. Re-run with --force to overwrite it with the packaged version.\n`
-      : `\n✅ Added ${normalized} component to components/ui/${fileName} (and updated components/ui/index.ts)\n`);
+      ? `\nℹ ${normalized} is already installed — your components/ui/${actualFileName} was kept. Re-run with --force to overwrite it with the packaged version.\n`
+      : `\n✅ Added ${normalized} component to components/ui/${actualFileName} (and updated components/ui/index.ts)\n`);
     return {
       requested: name, name: normalized, kind: 'component',
-      status: kept ? 'kept' : 'installed', file: `components/ui/${fileName}`,
+      status: kept ? 'kept' : 'installed', file: `components/ui/${actualFileName}`,
       ...(missingPackages.length ? { missingPackages } : {}),
       ...(warnings.length ? { warnings } : {}),
       ...(refreshed.templateErrors.length ? { templateErrors: refreshed.templateErrors } : {}),
@@ -270,7 +296,7 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
   if (BLOCK_MAP[normalized]) {
     const { file, deps } = BLOCK_MAP[normalized];
     if (refuseBlockedAdd(cwd, normalized, [
-      ...componentDestinations(deps),
+      ...componentDestinations(deps, cwd),
       path.join('components', 'blocks', file),
       ...REFRESH_MANIFEST_DESTINATIONS,
     ])) {

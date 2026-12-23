@@ -53,7 +53,7 @@ describe('info semantic token', () => {
 
   it('white text on info passes AA in the contrast audit', () => {
     const pair = auditTokenContrast(tokens).find(
-      (p) => p.foreground === 'text.onPrimary' && p.background === 'info',
+      (p) => p.foreground === 'text.onInfo' && p.background === 'info',
     );
     expect(pair).toBeTruthy();
     expect(pair!.aa).toBe(true);

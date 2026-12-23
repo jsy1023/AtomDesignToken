@@ -333,9 +333,19 @@ export function getStudioHtml(): string {
         '<div class="meta-mono" style="margin-top:6px;">' + esc(t.path) + '<br>컴포넌트: ' +
         esc((t.componentRefs || []).join(', ')) + '<br>토큰: ' + esc((t.tokenRefs || []).join(', ')) +
         '</div><div style="margin-top:10px; display:flex; gap:8px;">' +
-        '<button class="btn" onclick="loadTemplatePlan(\\'' + esc(t.id) + '\\')">📋 plan으로 불러오기</button>' +
-        '<button class="btn btn-primary" onclick="loadTemplatePlan(\\'' + esc(t.id) + '\\', true)">불러와서 검증</button>' +
+        // The template id is hand-edited JSON with no format limit, so it
+        // must never be interpolated into inline handler code: esc()
+        // turns a quote into an entity, but the browser decodes entities
+        // in the attribute before compiling the handler, letting a crafted
+        // id break out of the JS string in the studio origin. Carry it as
+        // a data attribute value instead.
+        '<button class="btn" data-load-template="' + esc(t.id) + '">📋 plan으로 불러오기</button>' +
+        '<button class="btn btn-primary" data-load-template="' + esc(t.id) + '" data-validate="true">불러와서 검증</button>' +
         '</div></div>').join('') || '<p class="desc">등록된 템플릿이 없어요.</p>';
+      el.querySelectorAll('[data-load-template]').forEach((btn) => {
+        btn.addEventListener('click', () =>
+          loadTemplatePlan(btn.getAttribute('data-load-template'), btn.hasAttribute('data-validate')));
+      });
       const prev = await (await fetch('/api/studio/component-previews')).json();
       document.getElementById('preview-counts').textContent =
         '등록 ' + prev.counts.total + '개 · 설치됨 ' + prev.counts.installed + '개 · 미리보기 가능 ' + prev.counts.previewAvailable + '개';

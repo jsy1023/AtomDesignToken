@@ -35,7 +35,7 @@ Source: `components/ui/Accordion.tsx` · tokens: **17** · bindings: **3**
 
 ## `alert` Alert (알림 콜아웃)
 
-Source: `components/ui/Alert.tsx` · tokens: **35** · bindings: **30**
+Source: `components/ui/Alert.tsx` · tokens: **42** · bindings: **30**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -69,9 +69,16 @@ Source: `components/ui/Alert.tsx` · tokens: **35** · bindings: **30**
 | `--atom-space-2-5` | `10px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
 | `--atom-space-4` | `16px` | `destructive · padding`, `info · padding`, `neutral · padding`, `success · padding`, `warning · padding` |
-| `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
+| `--atom-text-info-accent` | `#1b64da` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-danger` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-info` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-success` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-warning` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | `neutral · iconColor` |
+| `--atom-text-success-accent` | `#047857` | — (tokenRefs only, no binding site) |
+| `--atom-text-warning-accent` | `#b45309` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
 
@@ -100,7 +107,7 @@ Source: `components/ui/Avatar.tsx` · tokens: **16** · bindings: **6**
 
 ## `badge` Badge (배지)
 
-Source: `components/ui/Badge.tsx` · tokens: **22** · bindings: **42**
+Source: `components/ui/Badge.tsx` · tokens: **29** · bindings: **42**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -123,9 +130,16 @@ Source: `components/ui/Badge.tsx` · tokens: **22** · bindings: **42**
 | `--atom-radius-sm` | `4px` | `sharp-neutral · borderRadius` |
 | `--atom-space-1` | `4px` | `active · paddingY`, `destructive · paddingY`, `neutral · paddingY`, `primary · paddingY`, `sharp-neutral · paddingY`, `success · paddingY`, `warning · paddingY` |
 | `--atom-space-2` | `8px` | `active · paddingX`, `destructive · paddingX`, `neutral · paddingX`, `primary · paddingX`, `sharp-neutral · paddingX`, `success · paddingX`, `warning · paddingX` |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-danger` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-success` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-warning` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary-accent` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-text-success-accent` | `#047857` | — (tokenRefs only, no binding site) |
+| `--atom-text-warning-accent` | `#b45309` | — (tokenRefs only, no binding site) |
 
 ## `bottom-nav` BottomNav (모바일 하단 내비게이션)
 
@@ -178,7 +192,7 @@ Source: `components/ui/Breadcrumb.tsx` · tokens: **11** · bindings: **3**
 
 ## `button` Button (버튼)
 
-Source: `components/ui/Button.tsx` · tokens: **37** · bindings: **42**
+Source: `components/ui/Button.tsx` · tokens: **46** · bindings: **42**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -212,9 +226,18 @@ Source: `components/ui/Button.tsx` · tokens: **37** · bindings: **42**
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
 | `--atom-space-4` | `16px` | `destructive · paddingX`, `info · paddingX`, `primary · paddingX`, `secondary · paddingX`, `success · paddingX`, `warning · paddingX` |
 | `--atom-space-5` | `20px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
+| `--atom-text-info-accent` | `#1b64da` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-danger` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-info` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-success` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-warning` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary-accent` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-text-success-accent` | `#047857` | — (tokenRefs only, no binding site) |
+| `--atom-text-warning-accent` | `#b45309` | — (tokenRefs only, no binding site) |
 | `--atom-typography-base` | `16px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-lg` | `18px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
@@ -222,7 +245,7 @@ Source: `components/ui/Button.tsx` · tokens: **37** · bindings: **42**
 
 ## `calendar` Calendar (달력)
 
-Source: `components/ui/Calendar.tsx` · tokens: **25** · bindings: **5**
+Source: `components/ui/Calendar.tsx` · tokens: **26** · bindings: **5**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -245,6 +268,7 @@ Source: `components/ui/Calendar.tsx` · tokens: **25** · bindings: **5**
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
 | `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
@@ -322,7 +346,7 @@ Source: `components/ui/Chart.tsx` · tokens: **32** · bindings: **42**
 
 ## `checkbox` Checkbox (체크박스)
 
-Source: `components/ui/Checkbox.tsx` · tokens: **17** · bindings: **8**
+Source: `components/ui/Checkbox.tsx` · tokens: **18** · bindings: **8**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -338,6 +362,7 @@ Source: `components/ui/Checkbox.tsx` · tokens: **17** · bindings: **8**
 | `--atom-radius-sm` | `4px` | `default · borderRadius` |
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2-5` | `10px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
@@ -346,7 +371,7 @@ Source: `components/ui/Checkbox.tsx` · tokens: **17** · bindings: **8**
 
 ## `combobox` Combobox (콤보박스)
 
-Source: `components/ui/Combobox.tsx` · tokens: **18** · bindings: **1**
+Source: `components/ui/Combobox.tsx` · tokens: **19** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -363,6 +388,7 @@ Source: `components/ui/Combobox.tsx` · tokens: **18** · bindings: **1**
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -429,7 +455,7 @@ Source: `components/ui/Container.tsx` · tokens: **24** · bindings: **18**
 
 ## `date-picker` DatePicker (날짜 선택)
 
-Source: `components/ui/DatePicker.tsx` · tokens: **17** · bindings: **1**
+Source: `components/ui/DatePicker.tsx` · tokens: **18** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -445,6 +471,7 @@ Source: `components/ui/DatePicker.tsx` · tokens: **17** · bindings: **1**
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -453,7 +480,7 @@ Source: `components/ui/DatePicker.tsx` · tokens: **17** · bindings: **1**
 
 ## `dropdown-menu` DropdownMenu (드롭다운 메뉴)
 
-Source: `components/ui/DropdownMenu.tsx` · tokens: **14** · bindings: **1**
+Source: `components/ui/DropdownMenu.tsx` · tokens: **15** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -468,6 +495,7 @@ Source: `components/ui/DropdownMenu.tsx` · tokens: **14** · bindings: **1**
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
@@ -587,7 +615,7 @@ Source: `components/ui/Typography.tsx` · tokens: **19** · bindings: **1**
 
 ## `input` Input (입력 필드)
 
-Source: `components/ui/Input.tsx` · tokens: **28** · bindings: **14**
+Source: `components/ui/Input.tsx` · tokens: **29** · bindings: **14**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -614,6 +642,7 @@ Source: `components/ui/Input.tsx` · tokens: **28** · bindings: **14**
 | `--atom-space-3` | `12px` | `standard · paddingX` |
 | `--atom-space-3-5` | `14px` | — (tokenRefs only, no binding site) |
 | `--atom-space-4` | `16px` | `pill-search · paddingX` |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -698,11 +727,12 @@ Source: `components/ui/Modal.tsx` · tokens: **17** · bindings: **4**
 
 ## `nav` Nav & NavItem (유니버설 탐색)
 
-Source: `components/ui/Nav.tsx` · tokens: **28** · bindings: **24**
+Source: `components/ui/Nav.tsx` · tokens: **30** · bindings: **24**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `pills · activeBackground`, `segmented · activeBackground`, `tabs · activeText` |
 | `--atom-container-full` | `100%` | — (tokenRefs only, no binding site) |
 | `--atom-container-lg` | `1024px` | — (tokenRefs only, no binding site) |
@@ -727,6 +757,7 @@ Source: `components/ui/Nav.tsx` · tokens: **28** · bindings: **24**
 | `--atom-space-4` | `16px` | `tabs · paddingX` |
 | `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
 | `--atom-typography-base` | `16px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
@@ -829,10 +860,11 @@ Source: `components/ui/Pagination.tsx` · tokens: **17** · bindings: **8**
 
 ## `progress` Progress (진행 상태 바)
 
-Source: `components/ui/Progress.tsx` · tokens: **11** · bindings: **12**
+Source: `components/ui/Progress.tsx` · tokens: **12** · bindings: **12**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `default · fillColor`, `primary · fillColor` |
 | `--atom-color-success` | `#047857` | — (tokenRefs only, no binding site) |
 | `--atom-color-warning` | `#b45309` | — (tokenRefs only, no binding site) |
@@ -847,7 +879,7 @@ Source: `components/ui/Progress.tsx` · tokens: **11** · bindings: **12**
 
 ## `radio` Radio (라디오 버튼)
 
-Source: `components/ui/Radio.tsx` · tokens: **16** · bindings: **3**
+Source: `components/ui/Radio.tsx` · tokens: **17** · bindings: **3**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -862,6 +894,7 @@ Source: `components/ui/Radio.tsx` · tokens: **16** · bindings: **3**
 | `--atom-palette-gray-800` | `#1e293b` | `default · textColor` |
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -870,7 +903,7 @@ Source: `components/ui/Radio.tsx` · tokens: **16** · bindings: **3**
 
 ## `rating` Rating (별점)
 
-Source: `components/ui/Rating.tsx` · tokens: **15** · bindings: **1**
+Source: `components/ui/Rating.tsx` · tokens: **17** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -882,9 +915,11 @@ Source: `components/ui/Rating.tsx` · tokens: **15** · bindings: **1**
 | `--atom-radius-sm` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
+| `--atom-text-warning-accent` | `#b45309` | — (tokenRefs only, no binding site) |
 | `--atom-typography-base` | `16px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xl` | `20px` | — (tokenRefs only, no binding site) |
@@ -929,7 +964,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **2**
 
 ## `select` Select (선택 상자)
 
-Source: `components/ui/Select.tsx` · tokens: **24** · bindings: **5**
+Source: `components/ui/Select.tsx` · tokens: **25** · bindings: **5**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -952,6 +987,7 @@ Source: `components/ui/Select.tsx` · tokens: **24** · bindings: **5**
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | `default · padding` |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -1048,10 +1084,11 @@ Source: `components/ui/Sidebar.tsx` · tokens: **37** · bindings: **24**
 
 ## `skeleton` Skeleton (스켈레톤 로더)
 
-Source: `components/ui/Skeleton.tsx` · tokens: **4** · bindings: **4**
+Source: `components/ui/Skeleton.tsx` · tokens: **5** · bindings: **4**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-200` | `#e2e8f0` | `circle · background`, `default · background` |
 | `--atom-radius-full` | `9999px` | `circle · borderRadius` |
 | `--atom-radius-md` | `8px` | — (tokenRefs only, no binding site) |
@@ -1059,7 +1096,7 @@ Source: `components/ui/Skeleton.tsx` · tokens: **4** · bindings: **4**
 
 ## `slider` Slider (범위 슬라이더)
 
-Source: `components/ui/Slider.tsx` · tokens: **11** · bindings: **4**
+Source: `components/ui/Slider.tsx` · tokens: **12** · bindings: **4**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -1070,6 +1107,7 @@ Source: `components/ui/Slider.tsx` · tokens: **11** · bindings: **4**
 | `--atom-palette-white` | `#ffffff` | `default · thumbBackground` |
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
@@ -1151,7 +1189,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 
 ## `stepper` Stepper (단계 표시)
 
-Source: `components/ui/Stepper.tsx` · tokens: **14** · bindings: **1**
+Source: `components/ui/Stepper.tsx` · tokens: **15** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -1166,13 +1204,14 @@ Source: `components/ui/Stepper.tsx` · tokens: **14** · bindings: **1**
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary-accent` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
 
 ## `switch` Switch (토글 스위치)
 
-Source: `components/ui/Switch.tsx` · tokens: **18** · bindings: **8**
+Source: `components/ui/Switch.tsx` · tokens: **19** · bindings: **8**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -1189,6 +1228,7 @@ Source: `components/ui/Switch.tsx` · tokens: **18** · bindings: **8**
 | `--atom-shadow-sm` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` | — (tokenRefs only, no binding site) |
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2-5` | `10px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
@@ -1197,7 +1237,7 @@ Source: `components/ui/Switch.tsx` · tokens: **18** · bindings: **8**
 
 ## `table` Table (데이터 테이블)
 
-Source: `components/ui/Table.tsx` · tokens: **18** · bindings: **4**
+Source: `components/ui/Table.tsx` · tokens: **19** · bindings: **4**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -1216,6 +1256,7 @@ Source: `components/ui/Table.tsx` · tokens: **18** · bindings: **4**
 | `--atom-space-3` | `12px` | `standard · cellPadding` |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
+| `--atom-text-primary-accent` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
@@ -1276,7 +1317,7 @@ Source: `components/ui/Typography.tsx` · tokens: **19** · bindings: **1**
 
 ## `textarea` Textarea (다중행 입력)
 
-Source: `components/ui/Textarea.tsx` · tokens: **20** · bindings: **4**
+Source: `components/ui/Textarea.tsx` · tokens: **21** · bindings: **4**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -1295,6 +1336,7 @@ Source: `components/ui/Textarea.tsx` · tokens: **20** · bindings: **4**
 | `--atom-radius-sm` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | `standard · padding` |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -1379,7 +1421,7 @@ Source: `components/ui/Toast.tsx` · tokens: **39** · bindings: **48**
 
 ## `toggle-group` ToggleGroup (토글 그룹)
 
-Source: `components/ui/ToggleGroup.tsx` · tokens: **16** · bindings: **1**
+Source: `components/ui/ToggleGroup.tsx` · tokens: **17** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -1394,6 +1436,7 @@ Source: `components/ui/ToggleGroup.tsx` · tokens: **16** · bindings: **1**
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -1402,7 +1445,7 @@ Source: `components/ui/ToggleGroup.tsx` · tokens: **16** · bindings: **1**
 
 ## `token-select` TokenSelect (토큰 검색 드롭다운)
 
-Source: `components/ui/TokenSelect.tsx` · tokens: **37** · bindings: **12**
+Source: `components/ui/TokenSelect.tsx` · tokens: **38** · bindings: **12**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
@@ -1437,6 +1480,7 @@ Source: `components/ui/TokenSelect.tsx` · tokens: **37** · bindings: **12**
 | `--atom-space-2-5` | `10px` | `primary · paddingX` |
 | `--atom-space-3` | `12px` | `subtle-surface · paddingX` |
 | `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |

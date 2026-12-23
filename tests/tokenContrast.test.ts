@@ -12,9 +12,11 @@ describe('token contrast',()=>{
    expect(pairs.length).toBeGreaterThanOrEqual(6);
    const primary=pairs.find(p=>p.foreground==='text.primary'&&p.background==='surface.primary')!;
    expect(primary.aa).toBe(true); expect(primary.ratio).toBeGreaterThan(7);
-   // filled semantic colors are audited too; all pass AA since 2026-12-16
-   for (const bg of ['primary','success','danger','warning']) {
-     const pair=pairs.find(p=>p.foreground==='text.onPrimary'&&p.background===bg)!;
+   // filled semantic colors are audited too, each with its own on-* text;
+   // all pass AA since 2026-12-16
+   const onFill={primary:'text.onPrimary',success:'text.onSuccess',danger:'text.onDanger',warning:'text.onWarning',info:'text.onInfo'};
+   for (const [bg,fg] of Object.entries(onFill)) {
+     const pair=pairs.find(p=>p.foreground===fg&&p.background===bg)!;
      expect(pair, bg).toBeTruthy(); expect(pair.aa, bg).toBe(true);
    }
  });

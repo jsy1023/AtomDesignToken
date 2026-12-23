@@ -8,9 +8,20 @@ import type {
   ComponentVariable,
 } from '../data/studioData';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { semanticSolidFill } from './semanticSolidFill';
+
+export { semanticSolidFill } from './semanticSolidFill';
 
 const VALID_CATEGORIES = new Set(['Form', 'Layout', 'Feedback', 'Navigation', 'Data']);
 const KEBAB_ID_RE = /^[a-z][a-z0-9-]{0,62}$/;
+// Type/variable ids are interpolated into the generated TSX string
+// literals, CSS class selectors, and custom-property names, and binding
+// values into `var(...)` declarations. Without a format check an id like
+// `soft'; evil(); //` or a binding value closing the declaration passed
+// validation and injected arbitrary code/CSS into the designer's project
+// while submit reported success.
+const BINDING_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,62}$/;
+const CSS_VAR_NAME_RE = /^--[A-Za-z0-9][A-Za-z0-9-_]{0,127}$/;
 // Every field the submission spec actually reads. Anything else used to be
 // dropped silently: a lowercase "componentcode" typo registered the
 // generated scaffold while the author's code vanished, still reporting
@@ -136,6 +147,9 @@ export function validateSubmissionSpec(
     const tName = typeof t.name === 'string' ? t.name.trim() : '';
     const whenToUse = typeof t.whenToUse === 'string' ? t.whenToUse.trim() : '';
     if (!tId) errors.push(`types[${idx}].id is required.`);
+    else if (!KEBAB_ID_RE.test(tId)) {
+      errors.push(`types[${idx}].id "${tId}" must be lowercase kebab-case starting with a letter (e.g. "soft").`);
+    }
     // Duplicate ids collapse in the generated union/CSS, so the second
     // declaration would silently never take effect.
     if (tId && seenTypeIds.has(tId)) {
@@ -171,6 +185,9 @@ export function validateSubmissionSpec(
         ? (v.tokenBindings as Record<string, unknown>)
         : null;
     if (!vId) errors.push(`variables[${idx}].id is required.`);
+    else if (!KEBAB_ID_RE.test(vId)) {
+      errors.push(`variables[${idx}].id "${vId}" must be lowercase kebab-case starting with a letter (e.g. "primary").`);
+    }
     if (vId && seenVariableIds.has(vId)) {
       errors.push(`variables[${idx}].id "${vId}" is a duplicate of an earlier variable id.`);
     }
@@ -198,8 +215,16 @@ export function validateSubmissionSpec(
     const tokenBindings: Record<string, string> = {};
     if (rawBindings) {
       for (const [k, val] of Object.entries(rawBindings)) {
-        if (typeof val === 'string' && val.trim()) {
+        if (!BINDING_KEY_RE.test(k)) {
+          errors.push(
+            `variables[${idx}].tokenBindings key "${k}" must be a camelCase property name (e.g. "background", "textColor").`
+          );
+        } else if (typeof val === 'string' && CSS_VAR_NAME_RE.test(val.trim())) {
           tokenBindings[k] = val.trim();
+        } else if (typeof val === 'string' && val.trim()) {
+          errors.push(
+            `variables[${idx}].tokenBindings.${k} "${val.trim()}" must be a CSS variable name (e.g. "--atom-color-primary").`
+          );
         } else {
           // A non-string value used to be dropped, which could empty the
           // whole binding map while validation still passed.
@@ -247,6 +272,18 @@ export function validateSubmissionSpec(
           if (p[field] !== undefined && (typeof p[field] !== 'string' || !(p[field] as string).trim())) {
             errors.push(`properties[${idx}].${field} must be a non-empty string.`);
           }
+        }
+        if (typeof p.key === 'string' && p.key.trim() && !BINDING_KEY_RE.test(p.key.trim())) {
+          errors.push(`properties[${idx}].key "${p.key.trim()}" must be a camelCase property name (e.g. "background").`);
+        }
+        if (
+          typeof p.defaultPaletteId === 'string' &&
+          p.defaultPaletteId.trim() &&
+          !CSS_VAR_NAME_RE.test(p.defaultPaletteId.trim())
+        ) {
+          errors.push(
+            `properties[${idx}].defaultPaletteId "${p.defaultPaletteId.trim()}" must be a CSS variable name (e.g. "--atom-palette-blue-600").`
+          );
         }
         if (
           p.category !== undefined &&
@@ -332,6 +369,21 @@ export function generateComponentTsx(spec: AtomComponentSubmissionSpec): string 
   const varUnion = spec.variables.map((v) => `'${v.id}'`).join(' | ');
   const defaultType = spec.types[0]?.id || 'solid';
   const defaultVar = spec.variables[0]?.id || 'primary';
+  // Solid fills come from each variable's semantic role; without this
+  // the scaffold rendered solid exactly like soft (the soft tint),
+  // while plan validation happily accepted componentType="solid".
+  const solidFillEntries = spec.variables
+    .map((v) => {
+      const fill = semanticSolidFill(v.variableRole);
+      return fill
+        ? `  '${v.id}': { background: 'var(${fill.background})', color: 'var(${fill.color})' },`
+        : null;
+    })
+    .filter((line): line is string => line !== null);
+  const solidFillsBlock =
+    solidFillEntries.length > 0
+      ? `\nconst SOLID_FILLS: Record<string, { background: string; color: string }> = {\n${solidFillEntries.join('\n')}\n};\n`
+      : '';
 
   return `'use client';
 
@@ -365,10 +417,11 @@ const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
   md: 'atom-u-text-sm atom-u-px-3 atom-u-py-2 atom-u-gap-2',
   lg: 'atom-u-text-base atom-u-px-4 atom-u-py-2-5 atom-u-gap-2-5',
 };
+${solidFillsBlock}
 
 /**
- * ${spec.name}
- * ${spec.description}
+ * ${spec.name.replace(/\*\//g, '* /')}
+ * ${spec.description.replace(/\*\//g, '* /')}
  * Auto-generated by AtomSystem Studio Scaffolder ([Type · Variable · Status]).
  */
 export const ${pascalName} = React.forwardRef<HTMLDivElement, ${pascalName}Props>(
@@ -396,16 +449,22 @@ export const ${pascalName} = React.forwardRef<HTMLDivElement, ${pascalName}Props
     const isLoading = status === 'loading';
     const isOutlined = activeType.includes('outline');
     const isGhost = activeType.includes('ghost');
+    const isSolid = activeType.includes('solid');
 
     const bgToken = \`var(--atom-${spec.id}-\${activeVariable}-background, var(--bg-secondary))\`;
     const textToken = \`var(--atom-${spec.id}-\${activeVariable}-textColor, var(--text-primary))\`;
     const borderToken = \`var(--atom-${spec.id}-\${activeVariable}-borderColor, var(--border-subtle))\`;
     const radiusToken = \`var(--atom-${spec.id}-\${activeVariable}-borderRadius, var(--radius))\`;
+    ${solidFillEntries.length > 0 ? 'const solidFill = isSolid ? SOLID_FILLS[activeVariable] : undefined;' : 'const solidFill = undefined;'}
 
     const computedStyle: React.CSSProperties = {
-      backgroundColor: isOutlined || isGhost ? 'transparent' : bgToken,
-      color: isOutlined || isGhost ? borderToken : textToken,
-      borderColor: isGhost ? 'transparent' : borderToken,
+      // Solid fills with the role color (soft bindings inverted as a
+      // fallback); outlined/ghost keep a transparent surface with the
+      // readable text token — the border token can be a pale tint
+      // (e.g. amber-300) that vanishes as text.
+      backgroundColor: isOutlined || isGhost ? 'transparent' : solidFill ? solidFill.background : isSolid ? textToken : bgToken,
+      color: solidFill ? solidFill.color : isSolid ? bgToken : textToken,
+      borderColor: isGhost || isSolid ? 'transparent' : borderToken,
       borderWidth: isGhost ? '1px' : '1px',
       borderStyle: 'solid',
       borderRadius: radiusToken,
@@ -452,6 +511,25 @@ ${pascalName}.displayName = '${pascalName}';
 /**
  * Ensures `export * from './<PascalName>';` exists in `components/ui/index.ts`.
  */
+/**
+ * An existing file in `dir` whose name differs from `fileName` only by
+ * case (components/ui/button.tsx from a shadcn-style project vs the
+ * packaged Button.tsx), or null. Creating the packaged name beside it
+ * makes a pair git cannot check out on macOS/Windows, so the variant
+ * counts as the user's existing component file.
+ */
+export function caseVariantFile(dir: string, fileName: string): string | null {
+  // A regular file at `dir` is a blocked destination the caller reports;
+  // readdirSync would throw ENOTDIR before that check runs.
+  try {
+    if (!fs.statSync(dir).isDirectory()) return null;
+  } catch {
+    return null;
+  }
+  const lower = fileName.toLowerCase();
+  return fs.readdirSync(dir).find((entry) => entry !== fileName && entry.toLowerCase() === lower) ?? null;
+}
+
 export function ensureUiBarrelExport(uiDir: string, pascalName: string): boolean {
   const indexPath = path.join(uiDir, 'index.ts');
   const exportLine = `export * from './${pascalName}';`;

@@ -11,6 +11,7 @@ import {
   renderComponentTokenUsageMarkdown,
 } from '../lib/services/componentTokenUsage';
 import { startLocalTokenStudio } from '../src/studioServer';
+import { getStudioHtml } from '../src/studio/studioHtml';
 
 const REPO = path.resolve(__dirname, '..');
 const manifest = JSON.parse(
@@ -113,7 +114,12 @@ describe('GET /api/studio/component-tokens', () => {
     const missing = await fetch(`${base}/api/studio/component-tokens?component=nope`);
     expect(missing.status).toBe(404);
 
-    const home = await (await fetch(`${base}/`)).text();
+    // Fallback-shell content, asserted directly: after build:lib `/`
+    // serves the dist SPA shell, so the suite must not depend on
+    // whether build artifacts happen to exist.
+    const homeRes = await fetch(`${base}/`);
+    expect(homeRes.status).toBe(200);
+    const home = getStudioHtml();
     expect(home).toContain('/api/studio/component-tokens');
     expect(home).toContain('토큰 사용 (이름 · 값 · 사용 위치)');
     expect(home).toContain('token-usage-table');

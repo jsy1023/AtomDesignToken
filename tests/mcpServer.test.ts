@@ -555,6 +555,44 @@ describe('MCP prompts + execution tools (Sprint 4)', () => {
         callTool(dir, 'install_components', { ids: ['button'], targetDir: 'linked' }).isError,
       ).toBe(true);
       expect(fs.readdirSync(outside)).toEqual([]);
+
+      // Neither can a symlinked destination file: the manifest/guide
+      // refresh behind install_components, the CSS bundle behind
+      // apply_theme, and the .mcp.json merge behind run_doctor --fix
+      // must refuse before writing through the link.
+      const outsideGuide = path.join(outside, 'AGENTS.md');
+      fs.writeFileSync(outsideGuide, '# shared guide\n');
+      fs.symlinkSync(outsideGuide, path.join(dir, 'AGENTS.md'));
+      expect(callTool(dir, 'install_components', { ids: ['button'] }).isError).toBe(true);
+      expect(fs.readFileSync(outsideGuide, 'utf-8')).toBe('# shared guide\n');
+      expect(fs.existsSync(path.join(dir, 'components'))).toBe(false);
+      fs.rmSync(path.join(dir, 'AGENTS.md'));
+
+      const outsideCss = path.join(outside, 'atom-ui.css');
+      fs.writeFileSync(outsideCss, '/* shared css */\n');
+      fs.rmSync(path.join(dir, 'css/atom-ui.css'));
+      fs.symlinkSync(outsideCss, path.join(dir, 'css/atom-ui.css'));
+      const activeBefore = readTokens(dir).theme.activeThemeId;
+      expect(callTool(dir, 'apply_theme', { themeId }).isError).toBe(true);
+      expect(fs.readFileSync(outsideCss, 'utf-8')).toBe('/* shared css */\n');
+      expect(readTokens(dir).theme.activeThemeId).toBe(activeBefore);
+      fs.rmSync(path.join(dir, 'css/atom-ui.css'));
+      fs.copyFileSync(path.join(REPO, 'css/atom-ui.css'), path.join(dir, 'css/atom-ui.css'));
+
+      const outsideMcp = path.join(outside, '.mcp.json');
+      fs.writeFileSync(outsideMcp, '{"mcpServers":{}}\n');
+      fs.symlinkSync(outsideMcp, path.join(dir, '.mcp.json'));
+      expect(callTool(dir, 'run_doctor', { fix: true }).isError).toBe(true);
+      expect(fs.readFileSync(outsideMcp, 'utf-8')).toBe('{"mcpServers":{}}\n');
+      fs.rmSync(path.join(dir, '.mcp.json'));
+
+      // A broken symlink still redirects the write that creates its
+      // target, so it is refused the same way.
+      fs.rmSync(path.join(dir, 'atom.manifest.json'));
+      fs.symlinkSync(path.join(outside, 'atom.manifest.json'), path.join(dir, 'atom.manifest.json'));
+      expect(callTool(dir, 'install_components', { ids: ['button'] }).isError).toBe(true);
+      expect(fs.existsSync(path.join(outside, 'atom.manifest.json'))).toBe(false);
+      expect(fs.existsSync(path.join(dir, 'components'))).toBe(false);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
       fs.rmSync(outside, { recursive: true, force: true });

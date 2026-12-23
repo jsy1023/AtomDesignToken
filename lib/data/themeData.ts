@@ -151,7 +151,7 @@ export function studioThemeToThemeConfig(
     borderRadius: st.borderRadius,
     typography: {
       ...DEFAULT_THEME_CONFIG.typography,
-      fontFamily: fontSansToken || st.fontFamily || DEFAULT_THEME_CONFIG.typography.fontFamily,
+      fontFamily: st.fontFamily || fontSansToken || DEFAULT_THEME_CONFIG.typography.fontFamily,
     },
     buttonSpacing: {
       paddingY: '8px',

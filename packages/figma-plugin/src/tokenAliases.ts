@@ -74,3 +74,57 @@ export function tokenSuffixCandidates(
   if (!norm || norm.includes('-')) return [];
   return [...registeredIds].filter((id) => id.endsWith(`-${norm}`)).sort();
 }
+
+/**
+ * Value-type families of the registered `--atom-*` token namespace.
+ * Layout slots are typed by CSS property: gap/padding/border-radius
+ * take a length, background takes a color. A token from the wrong
+ * family used to validate and then vanish everywhere — browsers drop
+ * `gap: var(--atom-color-primary)` as an invalid declaration, Figma's
+ * variable bind throws and is swallowed, and a non-COLOR background
+ * variable paints nothing — so the plan reported success while the
+ * spacing/background never appeared. Only known atom families are
+ * judged: a consumer project's custom-named token (no `--atom-`
+ * family, or a family this table does not know) keeps validating,
+ * because its value type cannot be read from its name.
+ */
+const TOKEN_FAMILY_TYPES: Record<string, 'color' | 'length' | 'other'> = {
+  palette: 'color',
+  color: 'color',
+  bg: 'color',
+  text: 'color',
+  border: 'color',
+  space: 'length',
+  layout: 'length',
+  radius: 'length',
+  container: 'length',
+  measure: 'length',
+  breakpoint: 'length',
+  typography: 'length',
+  font: 'other',
+  shadow: 'other',
+  duration: 'other',
+  ease: 'other',
+};
+
+const LAYOUT_SLOT_TYPES: Record<string, 'color' | 'length'> = {
+  gapToken: 'length',
+  paddingToken: 'length',
+  radiusToken: 'length',
+  backgroundToken: 'color',
+};
+
+/**
+ * Why `ref` cannot fill layout slot `key`, or null when it can (or
+ * when the token's family is unknown and cannot be judged by name).
+ */
+export function layoutTokenTypeMismatch(key: string, ref: string): string | null {
+  const slotType = LAYOUT_SLOT_TYPES[key];
+  if (!slotType) return null;
+  const family = ref.match(/^--atom-([a-z]+)-/)?.[1];
+  if (!family) return null;
+  const tokenType = TOKEN_FAMILY_TYPES[family];
+  if (!tokenType || tokenType === slotType) return null;
+  const example = slotType === 'length' ? '--atom-space-4' : '--atom-color-primary-subtle';
+  return `${key} needs a ${slotType} token (e.g. "${example}"), but "${ref}" is a ${tokenType === 'other' ? family : tokenType} token; the declaration would be dropped and the layout would silently not apply`;
+}

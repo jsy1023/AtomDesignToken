@@ -49,7 +49,7 @@ describe('Button does not submit forms by default', () => {
   it('manifest exposes buttonType and plans validate/codegen it', () => {
     expect(COMPONENT_CONTENT_PROPS.button).toContain('buttonType');
     const { plan, report } = validateCompositionRequest(
-      { root: { component: 'button', props: { children: '로그인', buttonType: 'submit' } } },
+      { root: { component: 'container', props: { as: 'form' }, children: [{ component: 'button', props: { children: '로그인', buttonType: 'submit' } }] } },
       manifest,
     );
     expect(report.ok, JSON.stringify(report.errors)).toBe(true);

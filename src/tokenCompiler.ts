@@ -3,6 +3,23 @@ import {
   TokenReferenceResolver,
   UnifiedTokensDocument,
 } from '../lib/tokens';
+import {
+  assertCssIdent,
+  assertCssVariableName,
+  assertSafeCdnUrl,
+  assertSafeCssValue,
+} from '../lib/services/cssValueSafety';
+import { ON_PRIMARY_DARK, accessibleAccentText, accessibleTextColor, accentTextBackgrounds, contrastRatio, pickOnPrimaryColor } from '../lib/services/tokenContrast';
+
+// Every interpolated string is validated by the shared CSS safety
+// helpers (also used by the studio CSS export) before emission.
+const PRESET_ID = /^[A-Za-z0-9._-]+$/;
+
+function cssDeclaration(variable: string, value: string, context?: string): string {
+  if (variable !== 'color-scheme') assertCssVariableName(variable);
+  assertSafeCssValue(value, context ?? variable);
+  return `  ${variable}: ${value};`;
+}
 
 function resolveLegacyValue(rawVal: unknown, resolver: TokenReferenceResolver): string {
   if (typeof rawVal !== 'string') return String(rawVal ?? '');
@@ -25,7 +42,7 @@ export function compileTokensToCss(tokenJson: Record<string, any>): string {
     if (!obj || typeof obj !== 'object') return;
 
     if (obj.variable && typeof obj.$value === 'string') {
-      cssVars.push(`  ${obj.variable}: ${resolveLegacyValue(obj.$value, resolver)};`);
+      cssVars.push(cssDeclaration(obj.variable, resolveLegacyValue(obj.$value, resolver)));
     }
 
     for (const key of Object.keys(obj)) {
@@ -103,7 +120,7 @@ function appendComponentTokenDefaults(vars: string[]): void {
   );
   for (const [variable, value] of COMPONENT_TOKEN_DEFAULTS) {
     if (!defined.has(variable)) {
-      vars.push(`  ${variable}: ${value};`);
+      vars.push(cssDeclaration(variable, value));
     }
   }
 }
@@ -117,14 +134,15 @@ function appendSemanticAliases(vars: string[]): void {
   );
   for (const [alias, canonical] of SEMANTIC_ALIASES) {
     if (defined.has(canonical) && !defined.has(alias)) {
-      vars.push(`  ${alias}: var(${canonical});`);
+      vars.push(cssDeclaration(alias, `var(${canonical})`));
     }
   }
 }
 
 function buildPresetCssVars(
   preset: NonNullable<NonNullable<UnifiedTokensDocument['theme']>['presets']>[string],
-  resolver: TokenReferenceResolver
+  resolver: TokenReferenceResolver,
+  baseInfoCss?: string
 ): string[] {
   const vars: string[] = [];
   const t = preset.tokens || {};
@@ -149,47 +167,116 @@ function buildPresetCssVars(
   const radius = resolve(preset.borderRadius);
 
   if (primary) {
-    vars.push(`  --atom-color-primary: ${primary};`);
-    vars.push(`  --atom-primary: ${primary};`);
-    vars.push(`  --accent-primary: ${primary};`);
+    vars.push(cssDeclaration('--atom-color-primary', primary, 'preset brand/primary token'));
+    vars.push(cssDeclaration('--atom-primary', primary));
+    vars.push(cssDeclaration('--accent-primary', primary));
+    // On-primary text must follow the preset's primary fill: light brand
+    // primaries (yellow/white/blue.400) with the base white on-primary
+    // rendered unreadable filled-button labels.
+    const primaryHex = primary.startsWith('#')
+      ? primary
+      : resolver.getNode(primary.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '')?.$value;
+    if (primaryHex?.startsWith('#')) {
+      const onPrimary = pickOnPrimaryColor(primaryHex) === ON_PRIMARY_DARK
+        ? 'var(--atom-palette-gray-900)'
+        : 'var(--atom-palette-white)';
+      vars.push(cssDeclaration('--atom-text-on-primary', onPrimary));
+    }
   }
+  // Status fills need their own foreground: reusing the primary-derived
+  // on-primary put dark text on deep status fills in light-brand presets
+  // and white text on bright status fills (e.g. warning #f59e0b, 2.15:1)
+  // in dark-brand presets — 142 of 246 preset/status pairs below AA.
+  const emitOnFill = (varName: string, fill: string) => {
+    if (!fill) return;
+    const hex = fill.startsWith('#')
+      ? fill
+      : resolver.getNode(fill.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '')?.$value;
+    if (!hex?.startsWith('#')) return;
+    const onFill = pickOnPrimaryColor(hex) === ON_PRIMARY_DARK
+      ? 'var(--atom-palette-gray-900)'
+      : 'var(--atom-palette-white)';
+    vars.push(cssDeclaration(varName, onFill));
+  };
+  emitOnFill('--atom-text-on-success', statusSuccess);
+  emitOnFill('--atom-text-on-danger', statusDanger);
+  emitOnFill('--atom-text-on-warning', statusWarning);
+  // Accent-as-text: ghost/outline/soft/link buttons, subtle badges, field
+  // errors and the stepper dot render the accent itself as text. Light
+  // brand primaries (wise lime 1.22:1, binance yellow, hashicorp white
+  // 1.0:1) and bright status colors vanished on the preset background.
+  // Emit an AA-adjusted variant per accent; fills keep the brand color.
+  const hexOf = (css: string) => {
+    if (!css) return '';
+    if (css.startsWith('#')) return css;
+    const node = resolver.getNode(css.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '');
+    return node?.$value?.startsWith('#') ? node.$value : '';
+  };
+  const surfaces = [hexOf(bgPrimary), hexOf(bgSecondary)].filter(Boolean);
+  const emitAccentText = (varName: string, fillCss: string) => {
+    const hex = hexOf(fillCss);
+    if (!hex || !surfaces.length) return;
+    vars.push(cssDeclaration(varName, accessibleAccentText(hex, accentTextBackgrounds(hex, surfaces))));
+  };
+  emitAccentText('--atom-text-primary-accent', primary);
+  emitAccentText('--atom-text-success-accent', statusSuccess);
+  emitAccentText('--atom-text-danger-accent', statusDanger);
+  emitAccentText('--atom-text-warning-accent', statusWarning);
+  // Presets carry no info color; the base info fill stays, so its accent
+  // text still needs adjusting against dark preset backgrounds.
+  if (baseInfoCss) emitAccentText('--atom-text-info-accent', baseInfoCss);
   if (primaryHover) {
-    vars.push(`  --atom-color-primary-hover: ${primaryHover};`);
-    vars.push(`  --accent-primary-hover: ${primaryHover};`);
+    vars.push(cssDeclaration('--atom-color-primary-hover', primaryHover));
+    vars.push(cssDeclaration('--accent-primary-hover', primaryHover));
   }
-  if (primaryLight) vars.push(`  --atom-color-primary-subtle: ${primaryLight};`);
-  if (secondary) vars.push(`  --atom-color-secondary: ${secondary};`);
-  if (secondaryHover) vars.push(`  --atom-color-secondary-hover: ${secondaryHover};`);
-  if (secondaryLight) vars.push(`  --atom-color-secondary-subtle: ${secondaryLight};`);
+  if (primaryLight) vars.push(cssDeclaration('--atom-color-primary-subtle', primaryLight));
+  if (secondary) vars.push(cssDeclaration('--atom-color-secondary', secondary));
+  if (secondaryHover) vars.push(cssDeclaration('--atom-color-secondary-hover', secondaryHover));
+  if (secondaryLight) vars.push(cssDeclaration('--atom-color-secondary-subtle', secondaryLight));
   if (bgPrimary) {
-    vars.push(`  --atom-bg-primary: ${bgPrimary};`);
-    vars.push(`  --bg-primary: ${bgPrimary};`);
+    vars.push(cssDeclaration('--atom-bg-primary', bgPrimary));
+    vars.push(cssDeclaration('--bg-primary', bgPrimary));
   }
   if (bgSecondary) {
-    vars.push(`  --atom-bg-secondary: ${bgSecondary};`);
-    vars.push(`  --atom-bg-surface: ${bgSecondary};`);
-    vars.push(`  --atom-bg-muted: ${bgSecondary};`);
-    vars.push(`  --bg-secondary: ${bgSecondary};`);
+    vars.push(cssDeclaration('--atom-bg-secondary', bgSecondary));
+    vars.push(cssDeclaration('--atom-bg-surface', bgSecondary));
+    vars.push(cssDeclaration('--atom-bg-muted', bgSecondary));
+    vars.push(cssDeclaration('--bg-secondary', bgSecondary));
   }
+  // Text roles render normal-size copy (xs helper text, sm empty
+  // states), but most presets put textMuted below AA on their own
+  // background (dark-cyber gray-500 on gray-900 = 3.75:1) and
+  // `theme --set` still reported success. Emit the AA-adjusted variant
+  // when the preset value fails; readable values keep their token
+  // reference untouched.
+  const readableText = (css: string) => {
+    const hex = hexOf(css);
+    if (!hex || !surfaces.length) return css;
+    if (Math.min(...surfaces.map((bg) => contrastRatio(hex, bg))) >= 4.5) return css;
+    return accessibleTextColor(hex, surfaces);
+  };
   if (textPrimary) {
-    vars.push(`  --atom-text-primary: ${textPrimary};`);
-    vars.push(`  --text-primary: ${textPrimary};`);
+    const value = readableText(textPrimary);
+    vars.push(cssDeclaration('--atom-text-primary', value));
+    vars.push(cssDeclaration('--text-primary', value));
   }
   if (textSecondary) {
-    vars.push(`  --atom-text-secondary: ${textSecondary};`);
-    vars.push(`  --text-secondary: ${textSecondary};`);
+    const value = readableText(textSecondary);
+    vars.push(cssDeclaration('--atom-text-secondary', value));
+    vars.push(cssDeclaration('--text-secondary', value));
   }
   if (textMuted) {
-    vars.push(`  --atom-text-muted: ${textMuted};`);
-    vars.push(`  --text-muted: ${textMuted};`);
+    const value = readableText(textMuted);
+    vars.push(cssDeclaration('--atom-text-muted', value));
+    vars.push(cssDeclaration('--text-muted', value));
   }
   if (borderSubtle) {
-    vars.push(`  --atom-border-subtle: ${borderSubtle};`);
-    vars.push(`  --border-subtle: ${borderSubtle};`);
+    vars.push(cssDeclaration('--atom-border-subtle', borderSubtle));
+    vars.push(cssDeclaration('--border-subtle', borderSubtle));
   }
   if (borderStrong) {
-    vars.push(`  --atom-border-strong: ${borderStrong};`);
-    vars.push(`  --border-strong: ${borderStrong};`);
+    vars.push(cssDeclaration('--atom-border-strong', borderStrong));
+    vars.push(cssDeclaration('--border-strong', borderStrong));
   }
   // Every semantic color needs its full set in every theme (incl. dark):
   // base + hover + subtle, and the danger alias of destructive. Hover/subtle
@@ -200,19 +287,19 @@ function buildPresetCssVars(
   ];
   for (const [name, value] of statusVars) {
     if (!value) continue;
-    vars.push(`  --atom-color-${name}: ${value};`);
-    vars.push(`  --atom-color-${name}-hover: color-mix(in srgb, ${value} 85%, black);`);
-    vars.push(`  --atom-color-${name}-subtle: color-mix(in srgb, ${value} 12%, transparent);`);
+    vars.push(cssDeclaration(`--atom-color-${name}`, value));
+    vars.push(cssDeclaration(`--atom-color-${name}-hover`, `color-mix(in srgb, ${value} 85%, black)`));
+    vars.push(cssDeclaration(`--atom-color-${name}-subtle`, `color-mix(in srgb, ${value} 12%, transparent)`));
   }
   if (statusDanger) {
-    vars.push(`  --atom-color-destructive: ${statusDanger};`);
-    vars.push(`  --atom-color-danger: ${statusDanger};`);
-    vars.push(`  --atom-color-danger-hover: color-mix(in srgb, ${statusDanger} 85%, black);`);
-    vars.push(`  --atom-color-danger-subtle: color-mix(in srgb, ${statusDanger} 12%, transparent);`);
+    vars.push(cssDeclaration('--atom-color-destructive', statusDanger));
+    vars.push(cssDeclaration('--atom-color-danger', statusDanger));
+    vars.push(cssDeclaration('--atom-color-danger-hover', `color-mix(in srgb, ${statusDanger} 85%, black)`));
+    vars.push(cssDeclaration('--atom-color-danger-subtle', `color-mix(in srgb, ${statusDanger} 12%, transparent)`));
   }
-  if (radius) vars.push(`  --radius: ${radius};`);
+  if (radius) vars.push(cssDeclaration('--radius', radius));
   appendSemanticAliases(vars);
-  if (preset.mode) vars.push(`  color-scheme: ${preset.mode};`);
+  if (preset.mode) vars.push(cssDeclaration('color-scheme', preset.mode, 'preset mode'));
 
   return vars;
 }
@@ -227,6 +314,13 @@ function mapComponentPropToSemanticVar(compId: string, propKey: string, cssVal: 
     if (cssVal === 'var(--atom-palette-gray-50)' || cssVal === 'var(--atom-palette-gray-100)') {
       return 'var(--atom-bg-secondary)';
     }
+    // Neutral active/track surfaces (bottom-nav default active tab,
+    // progress/skeleton tracks) must follow the theme: a fixed
+    // gray-200 stays near-white in dark presets while the paired
+    // active text flips near-white too (1.18:1, unreadable).
+    if (cssVal === 'var(--atom-palette-gray-200)') {
+      return 'var(--atom-border-subtle)';
+    }
   }
 
   if (propKey === 'borderColor') {
@@ -240,7 +334,9 @@ function mapComponentPropToSemanticVar(compId: string, propKey: string, cssVal: 
 
   if (propKey === 'textColor' || propKey === 'activeText' || propKey === 'inactiveText') {
     if (cssVal === 'var(--atom-palette-gray-900)') return 'var(--atom-text-primary)';
-    if (cssVal === 'var(--atom-palette-gray-700)') return 'var(--atom-text-secondary)';
+    // gray-600 inactive nav text on a dark preset background is
+    // 2.36:1; the secondary text role flips with the theme.
+    if (cssVal === 'var(--atom-palette-gray-700)' || cssVal === 'var(--atom-palette-gray-600)') return 'var(--atom-text-secondary)';
     if (cssVal === 'var(--atom-palette-gray-500)') return 'var(--atom-text-muted)';
   }
 
@@ -287,7 +383,7 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
       if (obj.variable === '--atom-font-sans' && obj.$value.includes('Spoqa Han Sans Neo') && !obj.cdnUrl) {
         cdnUrls.add('https://spoqa.github.io/spoqa-han-sans/css/SpoqaHanSansNeo.css');
       }
-      paletteVars.push(`  ${obj.variable}: ${obj.$value};`);
+      paletteVars.push(cssDeclaration(obj.variable, obj.$value));
       emittedPaletteVars.add(obj.variable);
       return;
     }
@@ -298,7 +394,7 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
       if (!emittedPaletteVars.has(obj.variable)) {
         const shorthand = typographyShorthand(obj.$value);
         if (shorthand) {
-          paletteVars.push(`  ${obj.variable}: ${shorthand};`);
+          paletteVars.push(cssDeclaration(obj.variable, shorthand));
           emittedPaletteVars.add(obj.variable);
         }
       }
@@ -319,7 +415,7 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
     if (!obj || typeof obj !== 'object') return;
     if (typeof obj.variable === 'string' && typeof obj.$value === 'string') {
       const cssVal = resolver.resolveCssReference(obj.$value);
-      semanticVars.push(`  ${obj.variable}: ${cssVal};`);
+      semanticVars.push(cssDeclaration(obj.variable, cssVal));
     }
     for (const [key, child] of Object.entries(obj)) {
       if (key.startsWith('$') || key === 'variable' || key === 'name') continue;
@@ -336,11 +432,15 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
   const presets = doc.theme?.presets || {};
   const activePresetId = doc.theme?.activeThemeId;
   const activePreset = activePresetId ? presets[activePresetId] : undefined;
-  const activePresetVars = activePreset ? buildPresetCssVars(activePreset, resolver) : [];
+  const baseInfoCss = resolver.resolveCssReference(
+    (doc.theme?.semantic as Record<string, any> | undefined)?.info?.$value ?? ''
+  );
+  const activePresetVars = activePreset ? buildPresetCssVars(activePreset, resolver, baseInfoCss) : [];
 
   for (const [presetId, preset] of Object.entries(presets)) {
-    const presetVars = buildPresetCssVars(preset, resolver);
+    const presetVars = buildPresetCssVars(preset, resolver, baseInfoCss);
     if (presetVars.length > 0) {
+      assertCssIdent(presetId, 'theme preset id', PRESET_ID);
       themePresetBlocks.push(`[data-atom-theme="${presetId}"] {\n${presetVars.join('\n')}\n}`);
     }
   }
@@ -353,7 +453,8 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
         const rawCssVal = resolver.resolveCssReference(binding.$value);
         const cssVal = mapComponentPropToSemanticVar(compId, propKey, rawCssVal);
         if (cssVal) {
-          lines.push(`  --atom-${compId}-${varId}-${propKey}: ${cssVal};`);
+          assertCssIdent(compId, 'component id'); assertCssIdent(varId, 'component variable id'); assertCssIdent(propKey, 'component token prop');
+          lines.push(cssDeclaration(`--atom-${compId}-${varId}-${propKey}`, cssVal));
         }
       }
       if (lines.length > 0) {
@@ -364,12 +465,14 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
     }
   }
 
+  for (const u of cdnUrls) assertSafeCdnUrl(u);
   const imports = Array.from(cdnUrls)
     .map((u) => `@import url("${u}");`)
     .join('\n');
 
   const parts: string[] = [];
   if (imports) parts.push(imports);
+  if (activePresetId) assertCssIdent(activePresetId, 'active theme preset id', PRESET_ID);
   const activeThemeComment = activePresetId ? `\n\n  /* Active Theme Preset (${activePresetId}) */\n${activePresetVars.join('\n')}` : '';
 
   parts.push(

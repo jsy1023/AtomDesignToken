@@ -110,7 +110,7 @@ AI 어시스턴트는 화면을 구축할 때 **임의의 원시 HTML 인터랙�
 | 성공 상태 | `#047857` | `#047857` | `var(--atom-color-success)` 또는 `text-(--atom-color-success)` |
 | 경고 상태 | `#b45309` | `#b45309` | `var(--atom-color-warning)` 또는 `text-(--atom-color-warning)` |
 | 위험/삭제 | `#e11d48` | `#e11d48` | `var(--atom-color-destructive)` 또는 `text-(--atom-color-destructive)` |
-| 기본 곡률 | `6px` | `6px` | `var(--radius)` 또는 `rounded-(--radius)` |
+| 기본 곡률 | `8px` | `8px` | `var(--radius)` 또는 `rounded-(--radius)` |
 | 작은 곡률 | `4px` | `4px` | `var(--radius-sm)` 또는 `rounded-(--radius-sm)` |
 
 ---
@@ -137,7 +137,7 @@ AI 어시스턴트는 화면을 구축할 때 **임의의 원시 HTML 인터랙�
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `0458b6037a11f2996995fd61a9735298a62f067116ebaff977f56f22ba6ba8c4` · schema v1 · studio port 4000
+- Manifest contentHash: `e0b9695007e0d3a023286fd94d971cd303f1f9aa593382718d34abbfd7a3ed3a` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
@@ -214,7 +214,7 @@ AI 어시스턴트는 화면을 구축할 때 **임의의 원시 HTML 인터랙�
 | `tooltip` | Tooltip (툴팁 말풍선) | yes | content, position | default, light | default-type, outlined-type | — | — |
 | `tree` | Tree View (트리 뷰) | yes | data, selectedId, defaultExpandedIds, emptyText, loading, loadingText, aria-label, locale | explorer, dark-sidebar | directory | — | — |
 
-### Registered tokens (169)
+### Registered tokens (178)
 
 - **bg** (3): `--atom-bg-muted`, `--atom-bg-primary`, `--atom-bg-surface`
 - **border** (2): `--atom-border-strong`, `--atom-border-subtle`
@@ -230,7 +230,7 @@ AI 어시스턴트는 화면을 구축할 때 **임의의 원시 HTML 인터랙�
 - **radius** (8): `--atom-radius-2xl`, `--atom-radius-full`, `--atom-radius-lg`, `--atom-radius-md`, `--atom-radius-none`, `--atom-radius-sm`, `--atom-radius-xl`, `--atom-radius-xs`
 - **shadow** (4): `--atom-shadow-lg`, `--atom-shadow-md`, `--atom-shadow-sm`, `--atom-shadow-xl`
 - **space** (16): `--atom-space-1`, `--atom-space-1-5`, `--atom-space-10`, `--atom-space-12`, `--atom-space-16`, `--atom-space-2`, `--atom-space-2-5`, `--atom-space-3`, `--atom-space-3-5`, `--atom-space-4`, `--atom-space-5`, `--atom-space-6`, `--atom-space-8`, `--atom-space-section-lg`, `--atom-space-section-md`, `--atom-space-section-sm`
-- **text** (5): `--atom-text-inverse`, `--atom-text-muted`, `--atom-text-on-primary`, `--atom-text-primary`, `--atom-text-secondary`
+- **text** (14): `--atom-text-danger-accent`, `--atom-text-info-accent`, `--atom-text-inverse`, `--atom-text-muted`, `--atom-text-on-danger`, `--atom-text-on-info`, `--atom-text-on-primary`, `--atom-text-on-success`, `--atom-text-on-warning`, `--atom-text-primary`, `--atom-text-primary-accent`, `--atom-text-secondary`, `--atom-text-success-accent`, `--atom-text-warning-accent`
 - **typography** (11): `--atom-typography-2xl`, `--atom-typography-3xl`, `--atom-typography-4xl`, `--atom-typography-base`, `--atom-typography-display-lg`, `--atom-typography-display-md`, `--atom-typography-display-sm`, `--atom-typography-lg`, `--atom-typography-sm`, `--atom-typography-xl`, `--atom-typography-xs`
 
 ### Registered templates (13)

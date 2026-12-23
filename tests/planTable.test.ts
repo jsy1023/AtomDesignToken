@@ -107,4 +107,22 @@ describe('table columns/rows in composition plans', () => {
     const html = planToHtmlCode(plan!, manifest);
     expect(html).not.toContain('>회원 목록</table>');
   });
+
+  it('escaped commas/semicolons stay inside a cell (payment summary prices)', () => {
+    // Prototype proof (mobile booking): a payment summary cell like
+    // "₩120,000" was split at the thousand comma, so the row was
+    // rejected as ragged and the price could not be written at all.
+    const { plan, report } = validated([
+      { component: 'table', props: {
+        columns: '항목, 금액',
+        rows: '숙박 1박, ₩120\\,000; 메모\\; 확인, ₩0',
+      } },
+    ]);
+    expect(report.ok, JSON.stringify(report.errors)).toBe(true);
+    const code = planToReactCode(plan!, manifest);
+    expect(code).toContain('<TableCell>₩120,000</TableCell>');
+    expect(code).toContain('<TableCell>메모; 확인</TableCell>');
+    const html = planToHtmlCode(plan!, manifest);
+    expect(html).toContain('<td>₩120,000</td>');
+  });
 });

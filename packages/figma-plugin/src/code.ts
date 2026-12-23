@@ -24,6 +24,13 @@ import { formatBatchProgressLine, planBatchSync, runBatchSync, type BatchItemSta
 import {
   compositionCanAssemble,
   figmaAutoLayoutAlignment,
+  figmaContentTextAssignments,
+  figmaStructuredTextSequences,
+  matchFigmaTextSequence,
+  attemptedFigmaContentProps,
+  figmaStateVariantGroups,
+  figmaStateVariantProps,
+  unappliedFigmaContentProps,
   figmaSlotFrameNames,
   formatCompositionReportLines,
   parseCompositionPlanJson,
@@ -1550,25 +1557,133 @@ async function exportFigmaVariables() {
 function pickVariantComponent(
   node: ComponentSetNode | ComponentNode,
   step: AssemblyStep
-): { component: ComponentNode; matched: boolean } {
-  if (node.type !== 'COMPONENT_SET') return { component: node, matched: true };
+): { component: ComponentNode; matched: boolean; stateMatched: boolean } {
+  const stateGroups = figmaStateVariantGroups(step);
+  if (node.type !== 'COMPONENT_SET') {
+    return { component: node, matched: true, stateMatched: stateGroups.length === 0 };
+  }
   const children = node.children.filter((c) => c.type === 'COMPONENT') as ComponentNode[];
-  if (children.length === 0) return { component: node.defaultVariant, matched: false };
-  const { index, matched } = pickVariantByAxes(children.map((c) => c.name), {
-    variant: step.variant ?? undefined, type: step.type ?? undefined, status: step.status ?? undefined, size: step.size ?? undefined,
-  });
-  return { component: children[index] ?? node.defaultVariant, matched };
+  if (children.length === 0) {
+    return { component: node.defaultVariant, matched: false, stateMatched: stateGroups.length === 0 };
+  }
+  const names = children.map((c) => c.name);
+  const design = {
+    variant: step.variant ?? undefined, type: step.type ?? undefined,
+    status: step.status ?? undefined, size: step.size ?? undefined,
+  };
+  const { index, matched } = pickVariantByAxes(names, { ...design, state: stateGroups });
+  // State is reported separately from design axes: a set without a
+  // state variant still instantiates the right design variant, and
+  // only the state props stay manual.
+  const component = children[index] ?? node.defaultVariant;
+  const stateMatched =
+    stateGroups.length === 0 ||
+    pickVariantByAxes([component.name], { state: stateGroups }).matched;
+  return { component, matched, stateMatched };
 }
 
-async function applyInstanceText(instance: InstanceNode, text: string | null) {
-  if (!text) return;
-  const textNode = instance.findOne((n: SceneNode) => n.type === 'TEXT') as TextNode | null;
-  if (!textNode) return;
+async function setTextNodeCharacters(textNode: TextNode, text: string): Promise<boolean> {
   try {
     const font = textNode.fontName as FontName;
     if (font && font.family) await figma.loadFontAsync(font);
     textNode.characters = text;
-  } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function applyInstanceText(
+  instance: InstanceNode,
+  step: AssemblyStep,
+  warnings: string[]
+) {
+  if (!step.text) return;
+  const textNode = instance.findOne((n: SceneNode) => n.type === 'TEXT') as TextNode | null;
+  if (!textNode || !(await setTextNodeCharacters(textNode, step.text))) {
+    warnings.push(
+      `${step.path} (${step.componentId}): text "${step.text}" has no writable text layer in the synced component; set it manually in Figma`
+    );
+  }
+}
+
+/**
+ * Write the plan's copy props (label/title/placeholder…) into text nodes
+ * named after the prop inside the instance. A single assignment with no
+ * children text may use the instance's only text node. Anything that
+ * cannot be placed — structured data, state, form wiring, or copy with
+ * no matching text layer — is reported as a warning naming the prop and
+ * its value, so the designer sees exactly what still needs hand-editing
+ * instead of receiving a silently emptied shell.
+ */
+async function applyInstanceContentProps(
+  instance: InstanceNode,
+  step: AssemblyStep,
+  warnings: string[]
+) {
+  const assignments = figmaContentTextAssignments(step);
+  const textNodes = instance.findAll((n: SceneNode) => n.type === 'TEXT') as TextNode[];
+  const used = new Set<string>();
+  for (const { prop, value, layerNames } of assignments) {
+    // Visible defaultValue targets the shown-value layer, which synced
+    // scenes name value/selected/placeholder rather than defaultValue.
+    let named: TextNode | undefined;
+    for (const layerName of layerNames ?? [prop]) {
+      named = textNodes.find(
+        (n) => !used.has(n.id) && n.name.toLowerCase().includes(layerName.toLowerCase())
+      );
+      if (named) break;
+    }
+    const sole =
+      !named && assignments.length === 1 && !step.text && textNodes.length === 1
+        ? textNodes[0]
+        : null;
+    const target = named ?? sole;
+    if (target && (await setTextNodeCharacters(target, value))) {
+      used.add(target.id);
+    } else {
+      warnings.push(
+        `${step.path} (${step.componentId}): content prop "${prop}"="${value}" has no matching text layer in the synced component; set it manually in Figma`
+      );
+    }
+  }
+  // Structured labels (stepper stages, table cells, nav items…) write
+  // into the instance's label layers in document order, but only when
+  // they line up exactly; a count mismatch stays a manual warning
+  // below instead of shifting content into the wrong layers.
+  const appliedStructured = new Set<string>();
+  for (const sequence of figmaStructuredTextSequences(step)) {
+    const candidates = textNodes.filter(
+      (n, i) => !used.has(n.id) && !(step.text && i === 0)
+    );
+    const slots = matchFigmaTextSequence(
+      sequence.labels,
+      candidates.map((n) => n.characters)
+    );
+    if (!slots) continue;
+    let allWritten = true;
+    for (let i = 0; i < slots.length; i += 1) {
+      const target = candidates[slots[i]];
+      if (await setTextNodeCharacters(target, sequence.labels[i])) {
+        used.add(target.id);
+      } else {
+        allWritten = false;
+      }
+    }
+    if (allWritten) sequence.props.forEach((p) => appliedStructured.add(p));
+  }
+  for (const prop of [
+    ...unappliedFigmaContentProps(step),
+    // Attempted structured labels whose layers did not line up stay
+    // manual; only a fully written sequence counts as applied.
+    ...attemptedFigmaContentProps(step).filter(
+      (p) => !appliedStructured.has(p) && !figmaStateVariantProps(step).includes(p)
+    ),
+  ]) {
+    warnings.push(
+      `${step.path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} is not applied to the Figma instance automatically; set it manually in Figma`
+    );
+  }
 }
 
 /** Token-bound background fill for a validated backgroundToken, else none. */
@@ -1584,6 +1699,33 @@ function backgroundPaints(tokenId: string | undefined): Paint[] {
   }
 }
 
+/**
+ * Write a plan node's layout (direction/gap/padding/align/justify/
+ * background) onto an auto-layout frame — the slot host inside a synced
+ * instance, or the wrapper fallback. Without this the layout only ever
+ * reached the wrapper path, so a card whose children slot-placed cleanly
+ * silently kept the component's default spacing in Figma.
+ */
+function applyLayoutToFrame(frame: FrameNode, layout: Record<string, string>, clearBackground = false) {
+  frame.layoutMode = layout.direction === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
+  const alignment = figmaAutoLayoutAlignment(layout);
+  frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
+  frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
+  if (layout.backgroundToken || clearBackground) frame.fills = backgroundPaints(layout.backgroundToken);
+  bindLayoutToken(frame, 'itemSpacing', layout.gapToken);
+  bindLayoutToken(frame, 'paddingTop', layout.paddingToken);
+  bindLayoutToken(frame, 'paddingBottom', layout.paddingToken);
+  bindLayoutToken(frame, 'paddingLeft', layout.paddingToken);
+  bindLayoutToken(frame, 'paddingRight', layout.paddingToken);
+  if (alignment.stretchChildren) {
+    for (const child of frame.children) {
+      try {
+        (child as any).layoutAlign = 'STRETCH';
+      } catch (e) {}
+    }
+  }
+}
+
 function bindLayoutToken(frame: FrameNode, field: string, tokenId: string | undefined) {
   if (!tokenId) return;
   const variable = findVariableByTokenId(tokenId);
@@ -1591,6 +1733,19 @@ function bindLayoutToken(frame: FrameNode, field: string, tokenId: string | unde
   try {
     (frame as any).setBoundVariable(field, variable);
   } catch (e) {}
+}
+
+
+/**
+ * Plan visibility: a hidden node (conditional banner, closed-state
+ * content) must arrive hidden in Figma too, not as a visible instance
+ * the designer has to hand-hide. Applies to whichever node assembly
+ * returns — the instance itself or its wrapper frame, whose unplaced
+ * children would otherwise stay visible.
+ */
+function applyPlanVisibility<T extends SceneNode>(node: T, step: AssemblyStep): T {
+  if (step.contentProps.hidden === true) node.visible = false;
+  return node;
 }
 
 async function assembleCompositionNode(
@@ -1602,15 +1757,23 @@ async function assembleCompositionNode(
 ): Promise<SceneNode> {
   const step = stepByPath[path];
   const source = nodeById[step.existingNodeId as string];
-  const { component, matched } = pickVariantComponent(source, step);
-  if (!matched) {
+  const { component, matched, stateMatched } = pickVariantComponent(source, step);
+  if (!matched && stateMatched) {
     warnings.push(
       `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? '-'} type=${step.type ?? '-'}; used "${component.name}"`
     );
   }
+  if (!stateMatched) {
+    for (const prop of figmaStateVariantProps(step)) {
+      warnings.push(
+        `${path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} has no matching state variant in the synced component; set it manually in Figma`
+      );
+    }
+  }
   const instance = component.createInstance();
   instance.name = step.figmaName;
-  await applyInstanceText(instance, step.text);
+  await applyInstanceText(instance, step, warnings);
+  await applyInstanceContentProps(instance, step, warnings);
 
   const childEntries: { child: CompositionNode; childPath: string; slot: string }[] = [];
   (node.children ?? []).forEach((child, i) =>
@@ -1621,7 +1784,16 @@ async function assembleCompositionNode(
       childEntries.push({ child, childPath: `${path}.slots.${slot}[${i}]`, slot })
     );
   }
-  if (childEntries.length === 0) return instance;
+  if (childEntries.length === 0) {
+    // Leaf layout has no slot host or wrapper to land on; report it
+    // instead of dropping the designer's spacing/background silently.
+    for (const [prop, value] of Object.entries(step.layout)) {
+      warnings.push(
+        `${path} (${step.componentId}): layout.${prop}=${JSON.stringify(value)} is not applied to the Figma instance automatically; set it manually in Figma`
+      );
+    }
+    return applyPlanVisibility(instance, step);
+  }
 
   // Slot placement first: if the synced component carries a slot host
   // frame (named slot:<name>), children go inside the instance there.
@@ -1634,6 +1806,7 @@ async function assembleCompositionNode(
     });
   }
   const unplaced: SceneNode[] = [];
+  const usedHosts = new Set<FrameNode>();
   for (const { node: childNode, slot } of assembled) {
     const names = figmaSlotFrameNames(slot);
     const host = instance.findOne(
@@ -1644,11 +1817,30 @@ async function assembleCompositionNode(
       try {
         host.appendChild(childNode);
         placed = true;
+        if (host.type === 'FRAME') usedHosts.add(host as FrameNode);
       } catch (e) {}
     }
     if (!placed) unplaced.push(childNode);
   }
-  if (unplaced.length === 0) return instance;
+  if (unplaced.length === 0) {
+    if (Object.keys(step.layout).length > 0) {
+      let applied = false;
+      for (const host of usedHosts) {
+        try {
+          applyLayoutToFrame(host, step.layout);
+          applied = true;
+        } catch (e) {}
+      }
+      if (!applied) {
+        for (const [prop, value] of Object.entries(step.layout)) {
+          warnings.push(
+            `${path} (${step.componentId}): layout.${prop}=${JSON.stringify(value)} could not be written to the slot host frame; set it manually in Figma`
+          );
+        }
+      }
+    }
+    return applyPlanVisibility(instance, step);
+  }
   warnings.push(
     `${path} (${step.componentId}): no slot host frame in synced component; ${unplaced.length} child node(s) placed in wrapper frame`
   );
@@ -1658,28 +1850,12 @@ async function assembleCompositionNode(
   // layout token variables when they exist in the file.
   const frame = figma.createFrame();
   frame.name = `${step.figmaName} / composition`;
-  frame.layoutMode = step.layout.direction === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
   frame.primaryAxisSizingMode = 'AUTO';
   frame.counterAxisSizingMode = 'AUTO';
-  const alignment = figmaAutoLayoutAlignment(step.layout);
-  frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
-  frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
-  frame.fills = backgroundPaints(step.layout.backgroundToken);
-  bindLayoutToken(frame, 'itemSpacing', step.layout.gapToken);
-  bindLayoutToken(frame, 'paddingTop', step.layout.paddingToken);
-  bindLayoutToken(frame, 'paddingBottom', step.layout.paddingToken);
-  bindLayoutToken(frame, 'paddingLeft', step.layout.paddingToken);
-  bindLayoutToken(frame, 'paddingRight', step.layout.paddingToken);
   frame.appendChild(instance);
   for (const childNode of unplaced) frame.appendChild(childNode);
-  if (alignment.stretchChildren) {
-    for (const child of frame.children) {
-      try {
-        (child as any).layoutAlign = 'STRETCH';
-      } catch (e) {}
-    }
-  }
-  return frame;
+  applyLayoutToFrame(frame, step.layout, true);
+  return applyPlanVisibility(frame, step);
 }
 
 function emptyCompositionReport(code: string, message: string, suggestion?: string): CompositionReport {

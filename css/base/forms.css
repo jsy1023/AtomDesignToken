@@ -387,7 +387,7 @@
 .atom-checkbox-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-checkbox-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
 .atom-checkbox-description { font-size: 0.6875rem; color: var(--atom-text-secondary); }
-.atom-checkbox-error { font-size: 0.6875rem; color: var(--atom-color-destructive, var(--atom-color-danger)); }
+.atom-checkbox-error { font-size: 0.6875rem; color: var(--atom-text-danger-accent, var(--atom-color-danger)); }
 .atom-native-select { width: 100%; font-size: var(--atom-typography-xs); padding: var(--atom-space-2); border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); cursor: pointer; transition: border-color var(--atom-duration-fast), box-shadow var(--atom-duration-fast); }
 .atom-native-select:focus { outline: none; border-color: var(--atom-color-primary); box-shadow: 0 0 0 1px var(--atom-color-primary); }
 .atom-textarea-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); color: var(--atom-text-secondary); }

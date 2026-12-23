@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Button, ThemeSwitcher } from '@/components/ui';
+import { Badge, Button, ThemeSwitcher } from '@/components/ui';
 import { Check, FolderSearch, Moon, RotateCcw, Save, Sliders, Sun } from 'lucide-react';
 import { useStudio } from '@/components/studio/context/StudioContext';
 
@@ -11,6 +11,8 @@ export function StudioTopBar() {
     t,
     themes,
     selectedThemeId,
+    savedThemeId,
+    hasUnsavedThemeEdits,
     handleSelectTheme,
     handleToggleThemeMode,
     handleResetAll,
@@ -18,12 +20,17 @@ export function StudioTopBar() {
     setIsImportProjectOpen,
     isSaving,
     saveSuccess,
+    isDirty,
   } = useStudio();
 
   const isDark = themes.find((th) => th.id === selectedThemeId)?.mode === 'dark';
+  // Clicking a theme anywhere only previews it; the project default is
+  // written by the save button (or the Gateway default-theme save).
+  const isPreviewingTheme =
+    selectedThemeId !== savedThemeId || hasUnsavedThemeEdits;
 
   return (
-    <header className="shrink-0 w-full bg-(--bg-primary) border-b border-(--border-subtle) px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 z-20">
+    <header className="shrink-0 w-full bg-(--bg-primary) border-b border-(--border-subtle) px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 z-20">
       {/* Left: Studio Title & Connection Status */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-2 px-2.5 py-1 rounded-(--radius-sm) bg-(--bg-secondary) border border-(--border-subtle)">
@@ -43,7 +50,7 @@ export function StudioTopBar() {
       </div>
 
       {/* Right: Quick Tools & Project Save */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 min-w-0">
         <ThemeSwitcher
           variant="compact"
           size="sm"
@@ -54,6 +61,15 @@ export function StudioTopBar() {
           onThemeChange={(th) => handleSelectTheme(th.id)}
         />
 
+        {isPreviewingTheme && (
+          <Badge
+            variant="warning"
+            className="text-xs whitespace-nowrap hidden md:inline-flex"
+            title={t('themeClickPreviewNote')}
+          >
+            {t('themePreviewUnsaved')}
+          </Badge>
+        )}
         <Button
           variant="secondary"
           size="sm"
@@ -97,16 +113,30 @@ export function StudioTopBar() {
           <span className="hidden sm:inline">{t('reset')}</span>
         </Button>
 
+        {isDirty && !saveSuccess && (
+          <span
+            data-testid="studio-unsaved-badge"
+            className="whitespace-nowrap text-xs px-2 py-0.5 rounded bg-(--atom-color-warning)/10 text-(--atom-text-warning-accent) font-semibold border border-(--atom-color-warning)/30 flex items-center gap-1.5"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-(--atom-color-warning) inline-block" />
+            <span className="hidden sm:inline">{t('unsavedChanges')}</span>
+          </span>
+        )}
+
         <Button
           variant="primary"
           size="sm"
           onClick={() => void handleSaveToProject()}
           disabled={isSaving}
-          className="flex items-center gap-1.5 text-xs py-1 px-3 h-7 font-bold bg-(--accent-primary) text-(--bg-primary)"
+          className={`flex items-center gap-1.5 text-xs py-1 px-3 h-7 font-bold ${
+            saveSuccess
+              ? 'bg-(--atom-color-success) text-(--atom-text-on-success)'
+              : 'bg-(--accent-primary) text-(--atom-text-on-primary)'
+          }`}
         >
           {saveSuccess ? (
             <>
-              <Check className="w-3.5 h-3.5 text-(--atom-color-success)" />
+              <Check className="w-3.5 h-3.5" />
               <span>{t('saveSuccess')}</span>
             </>
           ) : (

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
@@ -34,12 +34,31 @@ import {
   StudioPersistenceClient,
 } from '@/lib/services/studioStore';
 import { emitStudioRegistryUpdated } from '@/lib/hooks/useStudioRegistry';
+import { isSaveShortcut, isStudioDirty, snapshotStudioEditableState } from '@/lib/services/studioDirty';
+import {
+  auditPaletteTokens,
+  emptyPaletteHistory,
+  isRedoShortcut,
+  isUndoShortcut,
+  normalizeHex,
+  pushPaletteHistory,
+  redoPaletteHistory,
+  undoPaletteHistory,
+  type ComponentBindingSite,
+  type PaletteHistoryState,
+  type PaletteTokenAudit,
+  type PaletteUsageFilter,
+} from '@/lib/services/paletteWorkbench';
 import { ATOM_VERSION } from '@/lib/version';
 
 export type StudioTab = 'components' | 'themes' | 'palette' | 'preview' | 'brand' | 'gateway';
 export type PaletteCategoryFilter = 'all' | 'status' | 'color' | 'size' | 'radius' | 'typography';
 export type OnboardingStep = 1 | 2 | 3 | 4;
 export type OnboardingProjectMode = 'existing' | 'new' | null;
+export interface StudioExternalChange {
+  files: string[];
+  at: string;
+}
 
 interface StudioContextValue {
   locale: string;
@@ -59,6 +78,12 @@ interface StudioContextValue {
   setStatusMessage: React.Dispatch<React.SetStateAction<string | null>>;
   handleSaveToProject: (brandOverride?: { name: string; slogan?: string; logoUrl?: string | null; logoHeight?: number }) => Promise<void>;
   handleResetAll: () => void;
+  /** Any unsaved edit across themes/palette/tokens/components/brand. */
+  isDirty: boolean;
+  /** SSOT files changed on disk outside the studio (never auto-applied). */
+  externalChange: StudioExternalChange | null;
+  reloadExternalChanges: () => Promise<void>;
+  dismissExternalChange: () => void;
 
   // Themes
   themes: StudioTheme[];
@@ -93,6 +118,8 @@ interface StudioContextValue {
   setCategoryFilter: React.Dispatch<React.SetStateAction<string>>;
   handleSelectComponent: (compId: string) => void;
   handleSelectVariable: (varId: string) => void;
+  /** Jump from a token usage site to that component + variable. */
+  handleJumpToComponent: (compId: string, varId?: string) => void;
 
   // Stage interaction controls
   stageStatuses: Record<string, ComponentInteractiveStatus>;
@@ -130,7 +157,20 @@ interface StudioContextValue {
     family: string;
   }) => void;
   handleSaveEditPalette: (tokenId: string, patch: { name: string; value: string; description: string }) => void;
+  /** Immediate inline edit (inspector / table rows); coalesces rapid edits into one undo step. */
+  handleInlineUpdatePalette: (
+    tokenId: string,
+    patch: { name?: string; value?: string; description?: string }
+  ) => void;
   handleDeletePalette: (palId: string) => void;
+  /** Move every binding/reference to a replacement token, then delete. Not undoable. */
+  handleReplaceAndDeletePalette: (tokenId: string, replacementId: string) => void;
+  /** Apply a regenerated 50-900 family scale as one undoable edit. */
+  handleApplyPaletteScale: (scaleTokens: PaletteVariable[]) => void;
+  canUndoPalette: boolean;
+  canRedoPalette: boolean;
+  undoPaletteEdit: () => void;
+  redoPaletteEdit: () => void;
   handleAddPaletteScale: (newTokens: PaletteVariable[], family: string) => void;
   handleUpdateFontToken: (tokenId: string, value: string, cdnUrl?: string) => void;
   handleSubmittedComponent: (result: {
@@ -156,6 +196,15 @@ interface StudioContextValue {
   colorFamilies: PaletteColorFamilyItem[];
   copiedPaletteId: string | null;
   handleCopyPalette: (id: string) => void;
+  /** Token open in the right-side inspector drawer (null = closed). */
+  selectedPaletteId: string | null;
+  setSelectedPaletteId: React.Dispatch<React.SetStateAction<string | null>>;
+  paletteUsageFilter: PaletteUsageFilter;
+  setPaletteUsageFilter: React.Dispatch<React.SetStateAction<PaletteUsageFilter>>;
+  /** Per-token usage/contrast audit (local bindings merged with the local API when available). */
+  paletteAudits: Map<string, PaletteTokenAudit>;
+  paletteAuditCounts: { all: number; used: number; unused: number; contrast: number };
+  tokenUsageSource: 'api' | 'local';
 
   // Modals state
   isAddTypeOpen: boolean;
@@ -234,7 +283,7 @@ function mergeWithCuratedThemes(incoming: StudioTheme[]): StudioTheme[] {
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
   const t = useTranslations('studioPage');
-  const { theme, resetTheme, applyFullTheme, updateFontFamily } = useThemeEditor();
+  const { theme, resetTheme, applyFullTheme, updateFontFamily, brandConfig } = useThemeEditor();
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -286,6 +335,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [colorFamilyFilter, setColorFamilyFilter] = useState('all');
   const [paletteSearchQuery, setPaletteSearchQuery] = useState('');
   const [copiedPaletteId, setCopiedPaletteId] = useState<string | null>(null);
+  const [selectedPaletteId, setSelectedPaletteId] = useState<string | null>(null);
+  const [paletteUsageFilter, setPaletteUsageFilter] = useState<PaletteUsageFilter>('all');
+  const [paletteHistory, setPaletteHistory] = useState<PaletteHistoryState>(emptyPaletteHistory);
+  const [remoteTokenUsage, setRemoteTokenUsage] = useState<{
+    sites: Map<string, ComponentBindingSite[]>;
+    usedIds: Set<string>;
+  } | null>(null);
+  const paletteVariablesRef = useRef(paletteVariables);
+  paletteVariablesRef.current = paletteVariables;
+  const paletteHistoryRef = useRef(paletteHistory);
+  paletteHistoryRef.current = paletteHistory;
+  const lastPaletteEditRef = useRef<{ key: string; at: number } | null>(null);
 
   // Modals
   const [isAddTypeOpen, setIsAddTypeOpen] = useState(false);
@@ -313,6 +374,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
+  const [captureBaseline, setCaptureBaseline] = useState(false);
+  const [externalChange, setExternalChange] = useState<StudioExternalChange | null>(null);
+  const [studioApiAvailable, setStudioApiAvailable] = useState(false);
   const [isLocalHost, setIsLocalHost] = useState<boolean | null>(null);
   const [hostname, setHostname] = useState('');
   const [copiedCli, setCopiedCli] = useState(false);
@@ -327,6 +392,28 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setIsOnboarding(true);
     }
   }, [searchParams]);
+
+  const currentSnapshot = useMemo(
+    () =>
+      snapshotStudioEditableState({
+        themes,
+        selectedThemeId,
+        statusTokens,
+        paletteVariables,
+        components,
+        brandConfig,
+      }),
+    [themes, selectedThemeId, statusTokens, paletteVariables, components, brandConfig]
+  );
+  const isDirty = isStudioDirty(baselineSnapshot, currentSnapshot);
+
+  // Baseline is captured on the render after load/save/reload settles,
+  // so it reflects exactly what is on disk.
+  useEffect(() => {
+    if (!captureBaseline) return;
+    setBaselineSnapshot(currentSnapshot);
+    setCaptureBaseline(false);
+  }, [captureBaseline, currentSnapshot]);
 
   const startOnboarding = useCallback(() => {
     setOnboardingStep(1);
@@ -398,7 +485,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
     let cancelled = false;
     StudioPersistenceClient.loadRegistry().then((data) => {
-      if (cancelled || !data?.registry) return;
+      if (cancelled) return;
+      if (data?.registry) setStudioApiAvailable(true);
+      if (!data?.registry) return;
       const reg = data.registry;
       if (Array.isArray(reg.themes) && reg.themes.length > 0) {
         setThemes(mergeWithCuratedThemes(reg.themes));
@@ -429,6 +518,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+    }).finally(() => {
+      // Baseline = state as loaded from disk (or built-in defaults
+      // when no local API answered), captured on the next render.
+      if (!cancelled) setCaptureBaseline(true);
     });
 
     return () => {
@@ -509,6 +602,22 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [components, selectedThemeId, updateUrl]
   );
 
+  const handleJumpToComponent = useCallback(
+    (compId: string, varId?: string) => {
+      const comp = components.find((c) => c.id === compId);
+      if (!comp) return;
+      const targetVar =
+        varId && comp.variables.some((v) => v.id === varId)
+          ? varId
+          : comp.variables[0]?.id || 'default';
+      setSelectedComponentId(compId);
+      setSelectedVariableId(targetVar);
+      setSelectedTypeId(getComponentTypes(compId, comp.types)[0]?.id || 'solid');
+      updateUrl('components', compId, targetVar, selectedThemeId);
+    },
+    [components, selectedThemeId, updateUrl]
+  );
+
   const handleSelectVariable = useCallback(
     (varId: string) => {
       setSelectedVariableId(varId);
@@ -541,7 +650,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   const handleCreateTheme = (newTheme: StudioTheme) => {
     setThemes((prev) => [...prev, newTheme]);
-    handleSelectTheme(newTheme.id);
+    // Preview the new theme immediately. handleSelectTheme cannot do
+    // this: it looks the theme up in the not-yet-updated themes state.
+    setSelectedThemeId(newTheme.id);
+    setHasUnsavedThemeEdits(true);
+    const cfg = studioThemeToThemeConfig(newTheme, paletteVariables);
+    applyThemeToDOM(cfg);
+    applyFullTheme(cfg);
+    updateUrl(activeTab, selectedComponentId, selectedVariableId, newTheme.id);
   };
 
   const handleUpdateTheme = (updated: StudioTheme) => {
@@ -715,6 +831,60 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setIsAddVariableOpen(false);
   };
 
+  // Every palette mutation funnels through here so token edits share
+  // one undo/redo stack. Rapid edits to the same field (typing, color
+  // picker drag) coalesce into a single undo step.
+  const commitPaletteVariables = useCallback(
+    (next: PaletteVariable[], coalesceKey?: string) => {
+      const now = Date.now();
+      const last = lastPaletteEditRef.current;
+      const coalesce =
+        coalesceKey !== undefined && last?.key === coalesceKey && now - last.at < 900;
+      if (!coalesce) {
+        setPaletteHistory((prev) => pushPaletteHistory(prev, paletteVariablesRef.current));
+      }
+      lastPaletteEditRef.current = coalesceKey ? { key: coalesceKey, at: now } : null;
+      setPaletteVariables(next);
+    },
+    []
+  );
+
+  const undoPaletteEdit = useCallback(() => {
+    const result = undoPaletteHistory(paletteHistoryRef.current, paletteVariablesRef.current);
+    if (!result) return;
+    lastPaletteEditRef.current = null;
+    setPaletteHistory(result.state);
+    setPaletteVariables(result.variables);
+  }, []);
+
+  const redoPaletteEdit = useCallback(() => {
+    const result = redoPaletteHistory(paletteHistoryRef.current, paletteVariablesRef.current);
+    if (!result) return;
+    lastPaletteEditRef.current = null;
+    setPaletteHistory(result.state);
+    setPaletteVariables(result.variables);
+  }, []);
+
+  // Ctrl+Z / Ctrl+Shift+Z for token edits, only on the palette tab and
+  // only outside text fields (native text undo wins while typing).
+  useEffect(() => {
+    if (activeTab !== 'palette') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const undo = isUndoShortcut(event);
+      const redo = isRedoShortcut(event);
+      if (!undo && !redo) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      if (tag === 'INPUT' && (target as HTMLInputElement).type !== 'color') return;
+      event.preventDefault();
+      if (undo) undoPaletteEdit();
+      else redoPaletteEdit();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, undoPaletteEdit, redoPaletteEdit]);
+
   const handleCreatePalette = (draft: {
     id: string;
     name: string;
@@ -724,7 +894,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     family: string;
   }) => {
     if (!draft.name.trim() || !draft.id.trim() || !draft.value.trim()) return;
-    setPaletteVariables((prev) => PaletteRepository.createToken(prev, draft));
+    commitPaletteVariables(PaletteRepository.createToken(paletteVariablesRef.current, draft));
     setIsAddPaletteOpen(false);
   };
 
@@ -732,23 +902,109 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     tokenId: string,
     patch: { name: string; value: string; description: string }
   ) => {
-    setPaletteVariables((prev) => PaletteRepository.updateToken(prev, tokenId, patch));
+    commitPaletteVariables(
+      PaletteRepository.updateToken(paletteVariablesRef.current, tokenId, patch)
+    );
     setEditingPalette(null);
   };
 
+  const handleInlineUpdatePalette = useCallback(
+    (tokenId: string, patch: { name?: string; value?: string; description?: string }) => {
+      const field = Object.keys(patch)[0] ?? 'value';
+      commitPaletteVariables(
+        PaletteRepository.updateToken(paletteVariablesRef.current, tokenId, patch),
+        `${tokenId}:${field}`
+      );
+    },
+    [commitPaletteVariables]
+  );
+
   const handleDeletePalette = (palId: string) => {
-    setPaletteVariables((prev) => PaletteRepository.deleteToken(prev, palId));
+    commitPaletteVariables(PaletteRepository.deleteToken(paletteVariablesRef.current, palId));
+    setSelectedPaletteId((prev) => (prev === palId ? null : prev));
+  };
+
+  const handleReplaceAndDeletePalette = (tokenId: string, replacementId: string) => {
+    if (!replacementId || replacementId === tokenId) return;
+    setComponents((prev) =>
+      prev.map((component) => ({
+        ...component,
+        variables: component.variables.map((variable) => ({
+          ...variable,
+          tokenBindings: Object.fromEntries(
+            Object.entries(variable.tokenBindings ?? {}).map(([key, bound]) => [
+              key,
+              bound === tokenId ? replacementId : bound,
+            ])
+          ),
+          typeBindings: variable.typeBindings
+            ? Object.fromEntries(
+                Object.entries(variable.typeBindings).map(([typeId, bindings]) => [
+                  typeId,
+                  Object.fromEntries(
+                    Object.entries(bindings ?? {}).map(([key, bound]) => [
+                      key,
+                      bound === tokenId ? replacementId : bound,
+                    ])
+                  ),
+                ])
+              )
+            : variable.typeBindings,
+        })),
+      }))
+    );
+    setThemes((prev) =>
+      prev.map((theme) =>
+        theme.paletteBindings
+          ? {
+              ...theme,
+              paletteBindings: Object.fromEntries(
+                Object.entries(theme.paletteBindings).map(([slot, bound]) => [
+                  slot,
+                  bound === tokenId ? replacementId : bound,
+                ])
+              ),
+            }
+          : theme
+      )
+    );
+    setStatusTokens((prev) =>
+      prev.map((st) => ({
+        ...st,
+        paletteId: st.paletteId === tokenId ? replacementId : st.paletteId,
+        hoverPaletteId: st.hoverPaletteId === tokenId ? replacementId : st.hoverPaletteId,
+        subtlePaletteId: st.subtlePaletteId === tokenId ? replacementId : st.subtlePaletteId,
+      }))
+    );
+    setPaletteVariables((prev) =>
+      PaletteRepository.deleteToken(
+        prev.map((p) =>
+          p.value.trim() === `var(${tokenId})` ? { ...p, value: `var(${replacementId})` } : p
+        ),
+        tokenId
+      )
+    );
+    // Bindings moved across components/themes/status, so the palette-only
+    // undo stack no longer describes a safe restore point.
+    setPaletteHistory(emptyPaletteHistory());
+    lastPaletteEditRef.current = null;
+    setSelectedPaletteId(replacementId);
+  };
+
+  const handleApplyPaletteScale = (scaleTokens: PaletteVariable[]) => {
+    commitPaletteVariables(PaletteRepository.addScale(paletteVariablesRef.current, scaleTokens));
   };
 
   const handleAddPaletteScale = (newTokens: PaletteVariable[], family: string) => {
-    setPaletteVariables((prev) => PaletteRepository.addScale(prev, newTokens));
+    commitPaletteVariables(PaletteRepository.addScale(paletteVariablesRef.current, newTokens));
     setColorFamilyFilter(family);
     setPaletteCategoryFilter('color');
   };
 
   const handleUpdateFontToken = (tokenId: string, value: string, cdnUrl?: string) => {
-    setPaletteVariables((prev) =>
-      PaletteRepository.upsertFontToken(prev, tokenId, value, cdnUrl)
+    commitPaletteVariables(
+      PaletteRepository.upsertFontToken(paletteVariablesRef.current, tokenId, value, cdnUrl),
+      `${tokenId}:value`
     );
   };
 
@@ -777,6 +1033,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setSelectedVariableId(firstVarId);
     updateUrl('components', component.id, firstVarId, selectedThemeId);
     emitStudioRegistryUpdated(registry);
+    setExternalChange(null);
+    setCaptureBaseline(true);
     setStatusMessage(
       locale === 'ko'
         ? `✅ '${component.id}' 등록 및 프로젝트 반영 완료 (${filesWritten.join(', ')})`
@@ -812,6 +1070,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setHasUnsavedThemeEdits(false);
     }
     emitStudioRegistryUpdated(registry);
+    setExternalChange(null);
+    setCaptureBaseline(true);
     setStatusMessage(
       locale === 'ko'
         ? `✅ 프로젝트 분석 반영 완료: ${importedComponents.length}개 컴포넌트 (${filesWritten.length}개 파일 갱신)`
@@ -873,6 +1133,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       emitStudioRegistryUpdated(data?.registry || registryPayload);
       setSavedThemeId(selectedThemeId);
       setHasUnsavedThemeEdits(false);
+      setExternalChange(null);
+      setCaptureBaseline(true);
       setSaveSuccess(true);
       setStatusMessage(t('saveSuccessMsg'));
       setTimeout(() => {
@@ -888,11 +1150,156 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const handleResetAll = () => {
+    setPaletteHistory(emptyPaletteHistory());
+    setSelectedPaletteId(null);
     setPaletteVariables(INITIAL_PALETTE_VARIABLES);
     setComponents(INITIAL_STUDIO_COMPONENTS);
     handleSelectTheme('ocean-blue');
     resetTheme();
   };
+
+  // External SSOT changes (CLI/MCP/Figma) arrive over SSE. They are
+  // never applied automatically: the banner lets the designer reload
+  // the latest files or keep the edits on screen.
+  useEffect(() => {
+    if (!studioApiAvailable || typeof EventSource === 'undefined') return;
+    const source = new EventSource('/api/studio/events');
+    const onChanged = (event: MessageEvent) => {
+      try {
+        const data = JSON.parse(event.data) as StudioExternalChange;
+        if (Array.isArray(data.files) && data.files.length > 0) {
+          setExternalChange({ files: data.files, at: data.at || new Date().toISOString() });
+        }
+      } catch {
+        // Ignore malformed events; the next change re-notifies.
+      }
+    };
+    source.addEventListener('ssot-changed', onChanged);
+    return () => {
+      source.removeEventListener('ssot-changed', onChanged);
+      source.close();
+    };
+  }, [studioApiAvailable]);
+
+  // Token usage from the local studio API (manifest bindings + SSOT
+  // used flags), merged into the palette audit. Web preview has no
+  // local API, so it falls back to locally computed bindings only.
+  useEffect(() => {
+    if (!studioApiAvailable || activeTab !== 'palette') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [componentRes, tokenRes] = await Promise.all([
+          fetch('/api/studio/component-tokens'),
+          fetch('/api/studio/tokens?tier=palette&limit=500'),
+        ]);
+        if (!componentRes.ok || !tokenRes.ok) return;
+        const componentData = (await componentRes.json()) as {
+          components?: Array<{
+            id: string;
+            name: string;
+            tokens?: Array<{
+              token: string;
+              usages?: Array<{ variant: string; property: string }>;
+            }>;
+          }>;
+        };
+        const tokenData = (await tokenRes.json()) as {
+          tokens?: Array<{ id: string | null; used?: boolean }>;
+        };
+        if (cancelled) return;
+        const sites = new Map<string, ComponentBindingSite[]>();
+        for (const component of componentData.components ?? []) {
+          for (const entry of component.tokens ?? []) {
+            const list = sites.get(entry.token) ?? [];
+            for (const usage of entry.usages ?? []) {
+              list.push({
+                componentId: component.id,
+                componentName: component.name,
+                variableId: usage.variant,
+                propertyKey: usage.property,
+              });
+            }
+            sites.set(entry.token, list);
+          }
+        }
+        const usedIds = new Set<string>();
+        for (const entry of tokenData.tokens ?? []) {
+          if (entry.id && entry.used) usedIds.add(entry.id);
+        }
+        setRemoteTokenUsage({ sites, usedIds });
+      } catch {
+        // Keep the local audit; the API merge is an enhancement.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [studioApiAvailable, activeTab]);
+
+  const reloadExternalChanges = useCallback(async () => {
+    const data = await StudioPersistenceClient.loadRegistry();
+    const reg = data?.registry;
+    if (!reg) return;
+    if (Array.isArray(reg.themes) && reg.themes.length > 0) {
+      setThemes(mergeWithCuratedThemes(reg.themes));
+    }
+    if (reg.activeThemeId) {
+      setSavedThemeId(reg.activeThemeId);
+      setSelectedThemeId(reg.activeThemeId);
+      const active = (reg.themes || []).find((th) => th.id === reg.activeThemeId);
+      if (active) {
+        const cfg = studioThemeToThemeConfig(
+          active,
+          Array.isArray(reg.paletteVariables) && reg.paletteVariables.length > 0
+            ? reg.paletteVariables
+            : paletteVariables
+        );
+        applyThemeToDOM(cfg);
+        applyFullTheme(cfg);
+      }
+    }
+    if (Array.isArray(reg.statusTokens) && reg.statusTokens.length > 0) {
+      setStatusTokens(reg.statusTokens);
+    }
+    if (Array.isArray(reg.paletteVariables) && reg.paletteVariables.length > 0) {
+      setPaletteVariables(reg.paletteVariables);
+    }
+    if (Array.isArray(reg.components) && reg.components.length > 0) {
+      setComponents(reg.components);
+    }
+    setHasUnsavedThemeEdits(false);
+    setPaletteHistory(emptyPaletteHistory());
+    setExternalChange(null);
+    setCaptureBaseline(true);
+  }, [applyFullTheme, paletteVariables]);
+
+  const dismissExternalChange = useCallback(() => setExternalChange(null), []);
+
+  const saveRef = useRef(handleSaveToProject);
+  saveRef.current = handleSaveToProject;
+  const isSavingRef = useRef(isSaving);
+  isSavingRef.current = isSaving;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isSaveShortcut(event)) return;
+      event.preventDefault();
+      if (!isSavingRef.current) void saveRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty]);
 
   const completeOnboarding = async (brandOverride?: { name: string }) => {
     await handleSaveToProject(brandOverride);
@@ -928,6 +1335,39 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [colorFamilies]
   );
 
+  const paletteAudits = useMemo(() => {
+    const activeTheme = themes.find((th) => th.id === selectedThemeId);
+    return auditPaletteTokens({
+      palettes: paletteVariables,
+      components,
+      themes,
+      statusTokens,
+      contrastReferences: {
+        // atom-ignore-start: contrast reference fallbacks when the theme value is not a hex
+        bgPrimary: normalizeHex(activeTheme?.colors.bgPrimary) ?? '#ffffff',
+        textPrimary: normalizeHex(activeTheme?.colors.textPrimary) ?? '#0f172a',
+        // atom-ignore-end
+      },
+      remoteSites: remoteTokenUsage?.sites,
+      remoteUsedIds: remoteTokenUsage?.usedIds,
+    });
+  }, [paletteVariables, components, themes, statusTokens, selectedThemeId, remoteTokenUsage]);
+
+  const paletteAuditCounts = useMemo(() => {
+    let used = 0;
+    let contrast = 0;
+    for (const audit of paletteAudits.values()) {
+      if (audit.used) used += 1;
+      if (audit.contrastWarning) contrast += 1;
+    }
+    return {
+      all: paletteAudits.size,
+      used,
+      unused: paletteAudits.size - used,
+      contrast,
+    };
+  }, [paletteAudits]);
+
   const value: StudioContextValue = {
     locale,
     t,
@@ -944,6 +1384,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setStatusMessage,
     handleSaveToProject,
     handleResetAll,
+    isDirty,
+    externalChange,
+    reloadExternalChanges,
+    dismissExternalChange,
     themes,
     selectedThemeId,
     savedThemeId,
@@ -972,6 +1416,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setCategoryFilter,
     handleSelectComponent,
     handleSelectVariable,
+    handleJumpToComponent,
     stageStatuses,
     setStageStatuses,
     stageVariables,
@@ -995,7 +1440,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     handleCreateVariable,
     handleCreatePalette,
     handleSaveEditPalette,
+    handleInlineUpdatePalette,
     handleDeletePalette,
+    handleReplaceAndDeletePalette,
+    handleApplyPaletteScale,
+    canUndoPalette: paletteHistory.past.length > 0,
+    canRedoPalette: paletteHistory.future.length > 0,
+    undoPaletteEdit,
+    redoPaletteEdit,
     handleAddPaletteScale,
     handleUpdateFontToken,
     handleSubmittedComponent,
@@ -1011,6 +1463,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     colorFamilies,
     copiedPaletteId,
     handleCopyPalette,
+    selectedPaletteId,
+    setSelectedPaletteId,
+    paletteUsageFilter,
+    setPaletteUsageFilter,
+    paletteAudits,
+    paletteAuditCounts,
+    tokenUsageSource: remoteTokenUsage ? 'api' : 'local',
     isAddTypeOpen,
     setIsAddTypeOpen,
     isAddVariableOpen,

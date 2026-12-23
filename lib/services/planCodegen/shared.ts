@@ -2,12 +2,107 @@
 import type { CompositionNode, CompositionPlan } from '../../../packages/figma-plugin/src/compositionPlan';
 import type { AtomManifest } from '../atomManifest';
 
-export const LAYOUT_STYLE: Record<string, string> = {
-  gapToken: 'gap',
-  paddingToken: 'padding',
-  backgroundToken: 'background',
-  radiusToken: 'borderRadius',
+const LAYOUT_TOKEN_PROP: Record<string, string> = {
+  gapToken: 'gap', paddingToken: 'padding',
+  backgroundToken: 'background', radiusToken: 'border-radius',
 };
+// Validated justify spelling is "space-between"; between/around stay
+// for hand-built plans that bypass validation.
+const LAYOUT_ALIGN: Record<string, string> = {
+  start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch',
+  'space-between': 'space-between', between: 'space-between', around: 'space-around',
+};
+
+function layoutTokenEntries(layout: Record<string, string>): [string, string][] {
+  const entries: [string, string][] = [];
+  for (const [key, prop] of Object.entries(LAYOUT_TOKEN_PROP)) {
+    if (typeof layout[key] === 'string') entries.push([prop, `var(${layout[key]})`]);
+  }
+  return entries;
+}
+
+function layoutAlignEntries(layout: Record<string, string>): [string, string][] {
+  const entries: [string, string][] = [];
+  if (LAYOUT_ALIGN[layout.align]) entries.push(['align-items', LAYOUT_ALIGN[layout.align]]);
+  if (LAYOUT_ALIGN[layout.justify]) entries.push(['justify-content', LAYOUT_ALIGN[layout.justify]]);
+  return entries;
+}
+
+/**
+ * Node-level layout as CSS declarations. Direction/align/justify are
+ * part of the validated layout (HTML/Vue and Figma assembly apply
+ * them); the React emitter used to emit only the tokens, so a
+ * horizontal action row generated as a plain stacked container.
+ * gap/align/justify are inert on a block box, and every shipped
+ * template declares node gapToken without direction while Figma
+ * assembly defaults the same layout to a vertical auto-layout frame
+ * with itemSpacing — so any flex-dependent key establishes the flex
+ * container (column default, like plan-level layout). A
+ * padding/background/radius-only layout stays token-only.
+ */
+export function nodeLayoutCss(
+  layout: Record<string, string> | undefined,
+): [string, string][] {
+  if (!layout) return [];
+  const entries = layoutTokenEntries(layout);
+  const needsFlex =
+    layout.direction === 'vertical' || layout.direction === 'horizontal' ||
+    typeof layout.gapToken === 'string' ||
+    LAYOUT_ALIGN[layout.align] !== undefined ||
+    LAYOUT_ALIGN[layout.justify] !== undefined;
+  if (needsFlex) {
+    entries.push(['display', 'flex']);
+    entries.push(['flex-direction', layout.direction === 'horizontal' ? 'row' : 'column']);
+  }
+  return [...entries, ...layoutAlignEntries(layout)];
+}
+
+/** CSS declarations as a React style object literal: `{ gap: 'var(--x)' }`. */
+export function reactStyleObject(entries: [string, string][]): string {
+  const body = entries
+    .map(([prop, value]) => `${prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())}: '${value}'`)
+    .join(', ');
+  return `{ ${body} }`;
+}
+
+/** Grouped `@/components/ui/*` import lines for the components a plan used. */
+export function reactPlanImports(used: Map<string, string>): string[] {
+  const byFile = new Map<string, string[]>();
+  for (const [name, fileName] of used) {
+    byFile.set(fileName, [...(byFile.get(fileName) ?? []), name]);
+  }
+  return [...byFile.entries()].sort(([a], [b]) => a.localeCompare(b))
+    .map(([fileName, names]) => `import { ${names.join(', ')} } from '@/components/ui/${fileName}';`);
+}
+
+/**
+ * Generated component function name from the plan id. A date-like id
+ * ("2026-login") would emit `export function 2026Login`, which does
+ * not compile; digit-leading names get a Plan prefix.
+ */
+export function reactPlanFunctionName(planId: string): string {
+  const base = planId.split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('');
+  return !base ? 'AtomPlan' : /^[A-Za-z_$]/.test(base) ? base : `Plan${base}`;
+}
+
+/**
+ * Plan-level layout as CSS declarations for the outermost wrapper, the
+ * same frame the Figma assembly wraps the root in. Without this the
+ * validated page background/padding/gap (declared by every shipped
+ * template) silently vanished from generated React/HTML/Vue code.
+ * Returns [] when the plan declares no layout, so no wrapper is emitted.
+ */
+export function planLayoutCss(
+  layout: Record<string, string> | undefined,
+): [string, string][] {
+  if (!layout || Object.keys(layout).length === 0) return [];
+  const entries: [string, string][] = [
+    ['display', 'flex'],
+    ['flex-direction', layout.direction === 'horizontal' ? 'row' : 'column'],
+  ];
+  return [...entries, ...layoutTokenEntries(layout), ...layoutAlignEntries(layout)];
+}
 
 export function escapeJsxAttr(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

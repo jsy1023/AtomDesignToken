@@ -9,6 +9,9 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startLocalTokenStudio } from '../src/studioServer';
+import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
+import { buildAtomManifest } from '../lib/services/atomManifest';
+import { aiInstructionsStatus, renderAiInstructions } from '../lib/services/aiInstructions';
 
 const tempDirs: string[] = [];
 const servers: http.Server[] = [];
@@ -102,5 +105,30 @@ describe('POST /api/tokens shape validation', () => {
     expect(status).toBe(200);
     expect(json.success).toBe(true);
     expect(JSON.parse(fs.readFileSync(tokensPath, 'utf-8'))).toEqual(doc);
+  });
+
+  it('refreshes generated AI instructions when a token value changes', async () => {
+    const dir = createTempProject();
+    const tokensPath = path.join(dir, 'tokens', 'tokens.json');
+    const { registry } = loadProjectRegistry(dir);
+    const { manifest } = buildAtomManifest(dir, registry);
+    fs.writeFileSync(path.join(dir, 'AGENTS.md'), `# mine\n\n${renderAiInstructions(manifest)}\n`, 'utf-8');
+    const base = await startStudio(dir);
+
+    const doc = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    doc.palette.color.blue['600'].$value = '#123456';
+    const { status, json } = await postTokens(base, doc);
+    expect(status).toBe(200);
+    expect(json.success).toBe(true);
+
+    const writtenManifest = JSON.parse(fs.readFileSync(path.join(dir, 'atom.manifest.json'), 'utf-8'));
+    expect(writtenManifest.contentHash).not.toBe(manifest.contentHash);
+    const agents = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf-8');
+    expect(agents).toContain('# mine');
+    expect(agents).toContain(writtenManifest.contentHash);
+    const statuses = aiInstructionsStatus(writtenManifest, (f) => {
+      try { return fs.readFileSync(path.join(dir, f), 'utf-8'); } catch { return null; }
+    });
+    expect(statuses.find((s) => s.file === 'AGENTS.md')?.inSync).toBe(true);
   });
 });
