@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startLocalTokenStudio } from '../src/studioServer';
+import { getStudioHtml } from '../src/studio/studioHtml';
 import { EXAMPLE_COMPOSITION_PLAN } from '../packages/figma-plugin/src/compositionPlan';
 
 const servers: ReturnType<typeof startLocalTokenStudio>[] = [];
@@ -85,7 +86,10 @@ describe('studio templates & composition plan linkage', () => {
   it('serves the templates tab in studio HTML', async () => {
     const base = await startStudio();
     const res = await fetch(`${base}/`);
-    const html = await res.text();
+    expect(res.status).toBe(200);
+    // Fallback shell asserted directly (dist SPA shell replaces it
+    // after build:lib; the suite must not depend on build artifacts).
+    const html = getStudioHtml();
     expect(html).toContain('tab-templates');
     expect(html).toContain('Composition Plan 검증');
     expect(html).toContain('/api/studio/plan/validate');
@@ -95,7 +99,9 @@ describe('studio templates & composition plan linkage', () => {
 describe('studio plan tab template load UX', () => {
   it('serves load-template buttons and handler in studio HTML', async () => {
     const base = await startStudio();
-    const html = await (await fetch(`${base}/`)).text();
+    const res = await fetch(`${base}/`);
+    expect(res.status).toBe(200);
+    const html = getStudioHtml();
     expect(html).toContain('loadTemplatePlan');
     expect(html).toContain('plan으로 불러오기');
     expect(html).toContain('불러와서 검증');

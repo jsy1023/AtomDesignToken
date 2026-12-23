@@ -99,6 +99,32 @@ describe('POST /api/studio/save shape validation', () => {
     }
   });
 
+  it('rejects a CSS-injecting token value instead of falling back to unvalidated CSS', async () => {
+    const dir = createTempProject();
+    const base = await startStudio(dir);
+    const tokensPath = path.join(dir, 'tokens', 'tokens.json');
+    const cssPath = path.join(dir, 'css', 'atom-ui.css');
+    const beforeTokens = fs.readFileSync(tokensPath, 'utf-8');
+    const beforeCss = fs.readFileSync(cssPath, 'utf-8');
+    const { registry } = loadProjectRegistry(dir);
+    const injected = '#fff; } body { display: none } /*';
+    registry.paletteVariables = registry.paletteVariables.map((p) =>
+      p.id === '--atom-palette-blue-600' ? { ...p, value: injected } : p
+    );
+
+    // The studio UI sends a client-generated cssString alongside the
+    // registry; a compile failure must not silently write that
+    // unvalidated CSS (or the injected tokens.json) behind success.
+    const { status, json } = await postSave(base, {
+      registry,
+      cssString: `:root { --atom-palette-blue-600: ${injected}; }`,
+    });
+    expect(status).toBe(400);
+    expect(json.success).toBe(false);
+    expect(fs.readFileSync(tokensPath, 'utf-8')).toBe(beforeTokens);
+    expect(fs.readFileSync(cssPath, 'utf-8')).toBe(beforeCss);
+  });
+
   it('still saves a valid registry', async () => {
     const dir = createTempProject();
     const base = await startStudio(dir);

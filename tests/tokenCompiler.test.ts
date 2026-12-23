@@ -38,6 +38,7 @@ describe('compileTokensToCss', () => {
           gray: {
             '50': { $value: '#f8fafc', $type: 'color', variable: '--atom-palette-gray-50' },
             '200': { $value: '#e2e8f0', $type: 'color', variable: '--atom-palette-gray-200' },
+            '400': { $value: '#94a3b8', $type: 'color', variable: '--atom-palette-gray-400' },
             '700': { $value: '#334155', $type: 'color', variable: '--atom-palette-gray-700' },
             '800': { $value: '#1e293b', $type: 'color', variable: '--atom-palette-gray-800' },
             '900': { $value: '#0f172a', $type: 'color', variable: '--atom-palette-gray-900' },
@@ -139,5 +140,51 @@ describe('compileTokensToCss', () => {
 
     // Primary button textColor keeps white
     expect(css).toContain('--atom-button-primary-textColor: var(--atom-palette-white);');
+  });
+});
+
+describe('compileTokensToCss CSS injection guard', () => {
+  const base = () => ({
+    version: '0.19.0',
+    palette: {
+      color: { blue: { '600': { $value: '#1b64da', $type: 'color', variable: '--atom-palette-blue-600' } } },
+      spacing: { '4': { $value: '16px', $type: 'dimension', variable: '--atom-space-4' } },
+      radius: { md: { $value: '8px', $type: 'dimension', variable: '--atom-radius-md' } },
+    },
+    theme: { semantic: {}, presets: {} },
+    components: {},
+  });
+
+  it('rejects a token value that breaks out of its declaration', () => {
+    const doc: any = base();
+    doc.palette.color.blue['600'].$value = '#fff; } body { display: none } /*';
+    expect(() => compileTokensToCss(doc)).toThrow(/--atom-palette-blue-600/);
+  });
+
+  it('rejects an injected variable name and an unbalanced value', () => {
+    const doc: any = base();
+    doc.palette.color.blue['600'].variable = '--x: red; } body { display: none';
+    expect(() => compileTokensToCss(doc)).toThrow(/variable/i);
+    const doc2: any = base();
+    doc2.palette.color.blue['600'].$value = 'rgb(27 100 218';
+    expect(() => compileTokensToCss(doc2)).toThrow(/--atom-palette-blue-600/);
+  });
+
+  it('rejects preset and cdnUrl injection', () => {
+    const doc: any = base();
+    doc.theme.presets = { evil: { id: 'evil', mode: 'light', brandColor: '#fff; } body { display: none } /*', tokens: {} } };
+    expect(() => compileTokensToCss(doc)).toThrow(/preset|brand/i);
+    const doc2: any = base();
+    doc2.palette.typography = { fontFamily: { sans: { $value: "'Inter', sans-serif", variable: '--atom-font-sans', cdnUrl: 'https://x.test/a.css"); } body { display: none' } } };
+    expect(() => compileTokensToCss(doc2)).toThrow(/cdn/i);
+  });
+
+  it('still compiles legitimate composite values', () => {
+    const doc: any = base();
+    doc.palette.color.blue['600'].$value = 'color-mix(in srgb, #1b64da 85%, black)';
+    doc.palette.spacing['4'].$value = 'clamp(12px, 2vw, 16px)';
+    const css = compileTokensToCss(doc);
+    expect(css).toContain('--atom-palette-blue-600: color-mix(in srgb, #1b64da 85%, black);');
+    expect(css).toContain('--atom-space-4: clamp(12px, 2vw, 16px);');
   });
 });

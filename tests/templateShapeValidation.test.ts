@@ -35,7 +35,7 @@ function comp(id: string, over: Partial<ManifestComponent> = {}): ManifestCompon
 }
 
 const components = [comp('button'), comp('container')];
-const tokenIds = ['--atom-color-primary'];
+const tokenIds = ['--atom-color-primary', '--atom-space-4'];
 
 const malformed: Array<[string, unknown, string]> = [
   ['template tokenRefs string', { id: 'x', tokenRefs: '--atom-color-primary', root: { component: 'button' } }, 'x.tokenRefs must be an array'],
@@ -45,6 +45,7 @@ const malformed: Array<[string, unknown, string]> = [
   ['slots array', { id: 'x', root: { component: 'container', slots: [] } }, 'x.root.slots must be an object'],
   ['props array', { id: 'x', root: { component: 'button', props: ['children'] } }, 'x.root.props must be an object'],
   ['template layout string', { id: 'x', layout: 'row', root: { component: 'button' } }, 'x.layout must be an object'],
+  ['layout gap color token', { id: 'x', layout: { gapToken: '--atom-color-primary' }, root: { component: 'button' } }, 'gapToken needs a length token'],
   ['node layout string', { id: 'x', root: { component: 'button', layout: 'row' } }, 'x.root.layout must be an object'],
 ];
 
@@ -66,7 +67,7 @@ describe('template shape validation', () => {
           id: 'x',
           name: 'X',
           tokenRefs: ['--atom-color-primary'],
-          layout: { gapToken: '--atom-color-primary' },
+          layout: { gapToken: '--atom-space-4' },
           root: {
             component: 'container',
             children: [{ component: 'button', props: { children: 'Go' } }],

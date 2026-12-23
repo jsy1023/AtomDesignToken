@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { INITIAL_PALETTE_VARIABLES } from '../lib/data/studioData';
+import { generateThemeSlots } from '../lib/services/themeBuilder';
 
 // Confirmed 2026-12-16: white-text fill colors are primary blue.600,
 // success emerald.700, danger rose.600, warning amber.700 (AA). Studio
@@ -9,29 +11,22 @@ import { describe, expect, it } from 'vitest';
 describe('studio theme fill-color defaults', () => {
   const root = process.cwd();
   const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
-  const modal = read('components/studio/StudioThemeEditorModal.tsx');
-
-  it('modal initial, fallback, and reset values use the confirmed AA steps', () => {
-    const confirmed: Array<[string, string]> = [
-      ['formPrimaryPalId', '--atom-palette-blue-600'],
-      ['formPrimaryHoverPalId', '--atom-palette-blue-700'],
-      ['formStatusSuccessPalId', '--atom-palette-emerald-700'],
-      ['formStatusDangerPalId', '--atom-palette-rose-600'],
-      ['formStatusWarningPalId', '--atom-palette-amber-700'],
-    ];
-    for (const [setter, token] of confirmed) {
-      const occurrences = modal.split(token).length - 1;
-      // useState initial + edit fallback + create reset
-      expect(occurrences, `${setter} ${token}`).toBeGreaterThanOrEqual(3);
+  it('builder-generated default theme uses AA fill steps, never 500 steps', () => {
+    // Sprint 4 replaced the modal defaults with seed generation; the
+    // generated primary/status fills must stay at the confirmed AA
+    // steps (or darker), not revert to the 500 steps.
+    const { bindings } = generateThemeSlots(
+      '#2563eb',
+      'minimal',
+      'light',
+      INITIAL_PALETTE_VARIABLES
+    );
+    for (const slot of ['primary', 'statusSuccess', 'statusDanger', 'statusWarning'] as const) {
+      expect(bindings[slot], slot).not.toMatch(/-500$/);
     }
-    for (const stale of [
-      '--atom-palette-blue-500',
-      '--atom-palette-emerald-500',
-      '--atom-palette-rose-500',
-      '--atom-palette-amber-500',
-    ]) {
-      expect(modal, stale).not.toContain(stale);
-    }
+    expect(bindings.statusSuccess).toMatch(/emerald-(700|800|900)$/);
+    expect(bindings.statusDanger).toMatch(/rose-(600|700|800|900)$/);
+    expect(bindings.statusWarning).toMatch(/amber-(700|800|900)$/);
   });
 
   it('switch preview fallback fill uses primary blue-600', () => {

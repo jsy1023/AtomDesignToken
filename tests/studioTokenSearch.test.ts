@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { flattenStudioTokens, parseTokenSearchQuery, searchStudioTokens } from '../lib/services/studioTokenSearch';
 import type { AtomManifest } from '../lib/services/atomManifest';
 import { startLocalTokenStudio } from '../src/studioServer';
+import { getStudioHtml } from '../src/studio/studioHtml';
 
 const REPO = path.resolve(__dirname, '..');
 const ssot = JSON.parse(fs.readFileSync(path.join(REPO, 'tokens', 'tokens.json'), 'utf-8'));
@@ -108,7 +109,12 @@ describe('GET /api/studio/tokens', () => {
     expect(caseRes.status).toBe(200);
     expect((await caseRes.json()).total).toBeGreaterThan(0);
 
-    const home = await (await fetch(`${base}/`)).text();
+    // Content assertions target the fallback shell directly: when
+    // dist/studio exists (after build:lib) `/` serves the SPA shell
+    // instead, and the suite must not depend on build artifacts.
+    const homeRes = await fetch(`${base}/`);
+    expect(homeRes.status).toBe(200);
+    const home = getStudioHtml();
     expect(home).toContain('token-search-q');
     expect(home).toContain('/api/studio/tokens');
   });

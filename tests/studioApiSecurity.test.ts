@@ -56,6 +56,9 @@ describe('studio API security audit', () => {
       '/api/studio/components',
       '/api/studio/import',
       '/api/tokens',
+      '/api/studio/gateway/mcp',
+      '/api/studio/gateway/refresh-manifest',
+      '/api/studio/gateway/theme',
     ];
     for (const pathname of writes) {
       const res = await fetch(`${base}${pathname}`, {
@@ -92,6 +95,55 @@ describe('studio API security audit', () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get('x-content-type-options')).toBe('nosniff');
     expect(ok.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('blocks external origins on the gateway one-click writes', async () => {
+    const dir = createTempProject();
+    const base = await startStudio(dir);
+    for (const pathname of ['/api/studio/gateway/mcp', '/api/studio/gateway/refresh-manifest']) {
+      const res = await fetch(`${base}${pathname}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+        body: '{}',
+      });
+      expect(res.status, pathname).toBe(403);
+    }
+    // Nothing was written by the blocked calls.
+    expect(fs.existsSync(path.join(dir, '.mcp.json'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'atom.manifest.json'))).toBe(false);
+  });
+
+  it('limits Origin null reads to the endpoints the Figma plugin pulls', async () => {
+    // Origin "null" is also any sandboxed iframe on any website: while the
+    // studio runs, such a page could read the bundled component source
+    // (preview-frame), the judgment log, and gateway status if every GET
+    // were allowed. The plugin only pulls manifest/registry/tokens.
+    const base = await startStudio(createTempProject());
+    for (const pathname of [
+      '/api/studio/preview-frame?component=button',
+      '/api/studio/component-preview-meta?component=button',
+      '/api/studio/component-previews',
+      '/api/studio/feedback',
+      '/api/studio/gateway',
+      '/api/studio/gateway/figma-variables',
+      '/api/studio/templates',
+      '/api/studio/instructions',
+      '/api/studio/tokens',
+      '/api/studio/component-tokens',
+      '/api/studio/events',
+    ]) {
+      const res = await fetch(`${base}${pathname}`, { headers: { Origin: 'null' } });
+      expect(res.status, pathname).toBe(403);
+      await res.text().catch(() => undefined);
+    }
+    for (const pathname of ['/api/studio/manifest', '/api/studio/registry', '/api/tokens']) {
+      const res = await fetch(`${base}${pathname}`, { headers: { Origin: 'null' } });
+      expect(res.status, pathname).toBe(200);
+      await res.text().catch(() => undefined);
+    }
+    // The studio UI itself (localhost origin) keeps every read.
+    const ui = await fetch(`${base}/api/studio/feedback`, { headers: { Origin: base } });
+    expect(ui.status).toBe(200);
   });
 
   it('still allows localhost-origin writes', async () => {

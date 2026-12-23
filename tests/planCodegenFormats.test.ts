@@ -23,6 +23,7 @@ const LOGIN = {
   name: 'Login demo',
   root: {
     component: 'container',
+    props: { as: 'form' },
     layout: { direction: 'vertical', gapToken: '--atom-space-4', paddingToken: '--atom-space-6' },
     children: [
       {

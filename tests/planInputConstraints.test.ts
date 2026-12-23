@@ -74,6 +74,35 @@ describe('plan input constraints', () => {
     expect(validate('input', { pattern: 42 }).report.ok).toBe(false);
   });
 
+  it('rejects constraints the declared inputType makes browsers ignore', () => {
+    // pattern/minLength/maxLength only apply to text-like types and
+    // numeric min/max only to number: a guest count declaring
+    // pattern/maxLength (or a name declaring min/max) validated clean
+    // and the generated screen enforced neither constraint.
+    for (const props of [
+      { inputType: 'number', pattern: '[1-4]' },
+      { inputType: 'number', maxLength: 1 },
+      { inputType: 'date', minLength: 10 },
+      { inputType: 'file', pattern: '.+\\.json' },
+      { min: 2 },
+      { inputType: 'text', max: 10 },
+      { inputType: 'date', min: 2026 },
+      { inputType: 'email', step: 1 },
+    ]) {
+      expect(validate('input', props).report.ok, JSON.stringify(props)).toBe(false);
+    }
+    // The applicable spellings stay valid, including step on the
+    // date/time types where browsers do apply it.
+    for (const props of [
+      { inputType: 'tel', pattern: '[0-9\\-]+', maxLength: 13 },
+      { inputType: 'number', min: 1, max: 4, step: 1 },
+      { inputType: 'time', step: 900 },
+    ]) {
+      const { report } = validate('input', props);
+      expect(report.ok, JSON.stringify(report.errors)).toBe(true);
+    }
+  });
+
   it('rejects incoherent ranges instead of generating a clamped screen', () => {
     expect(validate('input', { minLength: 10, maxLength: 6 }).report.ok).toBe(false);
     expect(validate('textarea', { minLength: 10, maxLength: 6 }).report.ok).toBe(false);

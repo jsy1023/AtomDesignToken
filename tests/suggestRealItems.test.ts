@@ -47,10 +47,15 @@ describe('suggest residual real items', () => {
     expect(raw[0].line).toBe(3);
   });
 
-  it('Alert solid foreground uses the on-primary token, not fixed white', () => {
+  it('Alert solid foreground uses per-fill on-* tokens, not fixed white', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'components/ui/Alert.tsx'), 'utf-8');
     expect(src).not.toContain("'#ffffff'");
-    expect(src).toContain('var(--atom-text-on-primary)');
+    // Solid fills are tone-colored, so each tone carries its own on-fill
+    // text token (a light success/warning fill needs dark text even when
+    // on-primary is white).
+    for (const tone of ['info', 'success', 'warning', 'danger']) {
+      expect(src).toContain(`var(--atom-text-on-${tone})`);
+    }
   });
 
   it('dark surface palette lives once in themeEditorDefaults', () => {

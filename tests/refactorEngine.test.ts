@@ -276,17 +276,18 @@ describe('refactor engine: comments are not hardcoding', () => {
       rawHtmlHints: true,
     });
 
-    // Only the three real violations: the #3182f6 after the URL string,
-    // the #666666 inside a template literal, and the CSS/HTML #111111s.
+    // Only the real violations: the #3182f6 after the URL string and the
+    // CSS/HTML #111111s. The #666666 inside the template literal is prose
+    // ("not a comment #666666"), so it is neither reported nor rewritten.
     expect(report.matches.map((m) => m.original).sort()).toEqual([
-      '#111111', '#111111', '#3182f6', '#666666',
+      '#111111', '#111111', '#3182f6',
     ]);
     const updated = fs.readFileSync(targetFile, 'utf-8');
     expect(updated).toContain('// brand was #3182f6, text-blue-500, p-[16px] before tokens');
     expect(updated).toContain('line #111111 <button> comment */');
     expect(updated).toContain('{/* <input /> #eaeaea */}');
     expect(updated).toContain('export const c = "var(--accent-primary)"; // was #111111');
-    expect(updated).toContain('not a comment var(--text-secondary)`;');
+    expect(updated).toContain('not a comment #666666`;');
     expect(fs.readFileSync(path.join(tmp, 'styles.css'), 'utf-8')).toContain(
       '/* was #3182f6 */\n.x { color: var(--text-primary); }',
     );
