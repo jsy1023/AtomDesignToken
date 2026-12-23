@@ -35,31 +35,36 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   locale?: AtomLocale;
 }
 
-const TONE_TOKEN_MAP: Record<string, { color: string; bgVar: string; borderVar: string }> = {
+const TONE_TOKEN_MAP: Record<string, { color: string; bgVar: string; borderVar: string; onColor: string }> = {
   info: {
-    color: 'var(--atom-color-info, var(--atom-info))',
+    color: 'var(--atom-text-info-accent, var(--atom-color-info))',
     bgVar: 'var(--atom-color-info-subtle, var(--atom-info-light))',
     borderVar: 'var(--atom-color-info, var(--atom-info))',
+    onColor: 'var(--atom-text-on-info)',
   },
   success: {
-    color: 'var(--atom-color-success, #047857)',
+    color: 'var(--atom-text-success-accent, var(--atom-color-success))',
     bgVar: 'var(--atom-color-success-subtle, rgba(16, 185, 129, 0.08))',
     borderVar: 'var(--atom-color-success, #047857)',
+    onColor: 'var(--atom-text-on-success)',
   },
   warning: {
-    color: 'var(--atom-color-warning, #b45309)',
+    color: 'var(--atom-text-warning-accent, var(--atom-color-warning))',
     bgVar: 'var(--atom-color-warning-subtle, rgba(245, 158, 11, 0.08))',
     borderVar: 'var(--atom-color-warning, #b45309)',
+    onColor: 'var(--atom-text-on-warning)',
   },
   destructive: {
-    color: 'var(--atom-color-destructive, var(--atom-color-danger, #e11d48))',
+    color: 'var(--atom-text-danger-accent, var(--atom-color-danger))',
     bgVar: 'var(--atom-color-danger-subtle, rgba(239, 68, 68, 0.08))',
     borderVar: 'var(--atom-color-destructive, var(--atom-color-danger, #e11d48))',
+    onColor: 'var(--atom-text-on-danger)',
   },
   neutral: {
     color: 'var(--text-primary)',
     bgVar: 'var(--bg-secondary)',
     borderVar: 'var(--border-strong)',
+    onColor: 'var(--bg-primary)',
   },
 };
 
@@ -109,7 +114,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       ? {
           backgroundColor: toneMeta.color,
           borderColor: toneMeta.color,
-          color: activeTone === 'neutral' ? 'var(--bg-primary)' : 'var(--atom-text-on-primary)',
+          color: toneMeta.onColor,
         }
       : isOutlined
       ? {
@@ -133,7 +138,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
 
     const statusClass = status && status !== 'default' ? `atom-status--${status}` : '';
     const liveMode = live ?? (activeTone === 'warning' || activeTone === 'destructive' ? 'assertive' : 'polite');
-    const iconColor = isSolid ? (activeTone === 'neutral' ? 'var(--bg-primary)' : 'var(--atom-text-on-primary)') : toneMeta.color;
+    const iconColor = isSolid ? toneMeta.onColor : toneMeta.color;
 
     return (
       <div

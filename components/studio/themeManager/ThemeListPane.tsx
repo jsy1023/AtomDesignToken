@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { Badge, Button, Input, NativeSelect } from '@/components/ui';
 import { formatLocaleText } from '@/lib/utils/localeFormat';
 import { StudioTheme, ThemeCategory } from '@/lib/data/themeData';
 import { ThemeModeFilter } from './themeManagerConstants';
-import { Check, Moon, Palette, Plus, Search, Sun } from 'lucide-react';
+import { Check, Moon, Palette, Plus, Search, Sun, Upload } from 'lucide-react';
 
 export interface ThemeListPaneProps {
   isKo: boolean;
@@ -21,6 +22,8 @@ export interface ThemeListPaneProps {
   savedThemeId?: string;
   onSelectTheme: (themeId: string) => void;
   onNewTheme: () => void;
+  onImportThemeFile?: (file: File) => void;
+  importStatus?: string | null;
 }
 
 // Left pane of StudioThemeManager: search, filters, and the instant-switch
@@ -39,7 +42,11 @@ export function ThemeListPane({
   savedThemeId,
   onSelectTheme,
   onNewTheme,
+  onImportThemeFile,
+  importStatus,
 }: ThemeListPaneProps) {
+  const t = useTranslations('studioPage');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const setSearchQuery = onSearchQueryChange;
   const setModeFilter = onModeFilterChange;
   const setCategoryFilter = onCategoryFilterChange;
@@ -47,7 +54,7 @@ export function ThemeListPane({
     <section className="w-full lg:w-80 xl:w-96 shrink-0 border-b lg:border-b-0 lg:border-r border-(--border-subtle) flex flex-col lg:h-full min-h-0 bg-(--bg-primary)">
       {/* Search & New Theme Header */}
       <div className="shrink-0 p-3.5 border-b border-(--border-subtle) space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Palette className="w-4 h-4 text-(--accent-primary) shrink-0" />
             <h2 className="text-sm font-bold text-(--text-primary) truncate">
@@ -57,17 +64,54 @@ export function ThemeListPane({
               {filteredThemes.length}
             </span>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onNewTheme}
-            className="text-xs py-1 px-2.5 h-7 shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            <span>{isKo ? '새 테마' : 'New'}</span>
-          </Button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onImportThemeFile && (
+              <>
+                <span className="hidden">
+                  <Input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    aria-label={t('themeImportJson')}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) onImportThemeFile(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  title={t('themeImportJson')}
+                  className="text-xs py-1 px-2.5 h-7"
+                >
+                  <Upload className="w-3.5 h-3.5 mr-1" />
+                  <span>JSON</span>
+                </Button>
+              </>
+            )}
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onNewTheme}
+              className="text-xs py-1 px-2.5 h-7"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              <span>{isKo ? '새 테마' : 'New'}</span>
+            </Button>
+          </div>
         </div>
 
+        {importStatus && (
+          <p className="text-xs text-(--text-secondary)" role="status">
+            {importStatus}
+          </p>
+        )}
+        <p className="text-xs text-(--text-muted) leading-relaxed">
+          {t('themeClickPreviewNote')}
+        </p>
         <Input
           type="text"
           value={searchQuery}

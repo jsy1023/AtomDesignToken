@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { StudioTheme, ThemeCategory } from '@/lib/data/themeData';
 import {
   INITIAL_PALETTE_VARIABLES,
   PaletteVariable,
 } from '@/lib/data/studioData';
 import { useStudio } from '@/components/studio/context/StudioContext';
-import { StudioThemeEditorModal } from './StudioThemeEditorModal';
+import { ThemeBuilder } from './themeManager/ThemeBuilder';
+import { exportThemeJson, parseThemeJson } from '@/lib/services/themeBuilder';
 import { ThemeListPane } from './themeManager/ThemeListPane';
 import { ThemeWorkbench } from './themeManager/ThemeWorkbench';
 import {
@@ -49,11 +50,58 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
   const [modeFilter, setModeFilter] = useState<ThemeModeFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<ThemeCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [editorState, setEditorState] = useState<{
+  const t = useTranslations('studioPage');
+  const [builderState, setBuilderState] = useState<{
     isOpen: boolean;
     mode: 'create' | 'edit' | 'duplicate';
     baseTheme?: StudioTheme | null;
-  }>({ isOpen: false, mode: 'create', baseTheme: null });
+    openCount: number;
+  }>({ isOpen: false, mode: 'create', baseTheme: null, openCount: 0 });
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+
+  const openBuilder = (
+    mode: 'create' | 'edit' | 'duplicate',
+    baseTheme: StudioTheme | null
+  ) =>
+    setBuilderState((prev) => ({
+      isOpen: true,
+      mode,
+      baseTheme,
+      openCount: prev.openCount + 1,
+    }));
+
+  const handleBuilderApply = (theme: StudioTheme, pairTheme?: StudioTheme) => {
+    // Pair first so the main theme ends up selected for preview.
+    if (pairTheme) onCreateTheme(pairTheme);
+    if (builderState.mode === 'edit') {
+      onUpdateTheme(theme);
+      onSelectTheme(theme.id);
+    } else {
+      onCreateTheme(theme);
+    }
+    setBuilderState((prev) => ({ ...prev, isOpen: false }));
+  };
+
+  const handleExportTheme = (theme: StudioTheme) => {
+    const blob = new Blob([exportThemeJson(theme)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${theme.id}.theme.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportThemeFile = async (file: File) => {
+    const text = await file.text();
+    const result = parseThemeJson(text, themes.map((th) => th.id));
+    if ('error' in result) {
+      setImportStatus(t('themeImportError'));
+      return;
+    }
+    onCreateTheme(result.theme);
+    setImportStatus(t('themeImportDone'));
+  };
 
   const availablePalettes = paletteVariables || INITIAL_PALETTE_VARIABLES;
   const colorPalettes = useMemo(
@@ -168,6 +216,22 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
   };
 
 
+  if (builderState.isOpen) {
+    return (
+      <ThemeBuilder
+        key={builderState.openCount}
+        mode={builderState.mode}
+        baseTheme={builderState.baseTheme}
+        themes={themes}
+        colorPalettes={colorPalettes}
+        configurableComponents={configurableComponents}
+        locale={locale}
+        onClose={() => setBuilderState((prev) => ({ ...prev, isOpen: false }))}
+        onApply={handleBuilderApply}
+      />
+    );
+  }
+
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row lg:overflow-hidden">
       <ThemeListPane
@@ -183,9 +247,9 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
         activeThemeId={activeThemeId}
         savedThemeId={savedThemeId}
         onSelectTheme={onSelectTheme}
-        onNewTheme={() =>
-          setEditorState({ isOpen: true, mode: 'create', baseTheme: null })
-        }
+        onNewTheme={() => openBuilder('create', null)}
+        onImportThemeFile={(file) => void handleImportThemeFile(file)}
+        importStatus={importStatus}
       />
 
       {activeTheme && (
@@ -197,16 +261,9 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
           isSavingProject={isSavingProject}
           onSaveToProject={() => void handleSaveToProject()}
           onToggleActiveMode={handleToggleActiveMode}
-          onEditTheme={() =>
-            setEditorState({ isOpen: true, mode: 'edit', baseTheme: activeTheme })
-          }
-          onDuplicateTheme={() =>
-            setEditorState({
-              isOpen: true,
-              mode: 'duplicate',
-              baseTheme: activeTheme,
-            })
-          }
+          onEditTheme={() => openBuilder('edit', activeTheme)}
+          onDuplicateTheme={() => openBuilder('duplicate', activeTheme)}
+          onExportTheme={() => handleExportTheme(activeTheme)}
           canDeleteTheme={themes.length > 1}
           onDeleteTheme={onDeleteTheme}
           onQuickBrandColor={handleQuickBrandColor}
@@ -217,17 +274,6 @@ export function StudioThemeManager(props: StudioThemeManagerProps = {}) {
         />
       )}
 
-      <StudioThemeEditorModal
-        isOpen={editorState.isOpen}
-        mode={editorState.mode}
-        baseTheme={editorState.baseTheme}
-        themes={themes}
-        colorPalettes={colorPalettes}
-        locale={locale}
-        onClose={() => setEditorState((prev) => ({ ...prev, isOpen: false }))}
-        onCreateTheme={onCreateTheme}
-        onUpdateTheme={onUpdateTheme}
-      />
     </div>
   );
 }

@@ -96,7 +96,7 @@
 
 .atom-btn-destructive, .atom-btn-danger {
   background-color: var(--atom-color-danger, var(--atom-destructive));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-danger);
   border-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 88%, #000000);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -108,7 +108,7 @@
 
 .atom-btn-success {
   background-color: var(--atom-color-success, var(--atom-success));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-success);
   border-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 88%, #000000);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -119,7 +119,7 @@
 
 .atom-btn-warning {
   background-color: var(--atom-color-warning, var(--atom-warning));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-warning);
   border-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 88%, #000000);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -129,7 +129,7 @@
 }
 .atom-btn-info {
   background-color: var(--atom-color-info, var(--atom-info));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-info);
   border-color: var(--atom-color-info, var(--atom-info));
 }
 @media (hover: hover) and (pointer: fine) {
@@ -186,7 +186,7 @@
 }
 .atom-btn[data-type="outline"].atom-btn-primary,
 .atom-btn--type-outline.atom-btn-primary {
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
   border-color: var(--atom-color-primary, var(--atom-primary)) !important;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -201,7 +201,7 @@
 }
 .atom-btn[data-type="outline"].atom-btn-destructive,
 .atom-btn--type-outline.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
   border-color: var(--atom-color-danger, var(--atom-destructive)) !important;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -211,17 +211,17 @@
 }
 .atom-btn[data-type="outline"].atom-btn-success,
 .atom-btn--type-outline.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
   border-color: var(--atom-color-success, var(--atom-success)) !important;
 }
 .atom-btn[data-type="outline"].atom-btn-warning,
 .atom-btn--type-outline.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
   border-color: var(--atom-color-warning, var(--atom-warning)) !important;
 }
 .atom-btn[data-type="outline"].atom-btn-info,
 .atom-btn--type-outline.atom-btn-info {
-  color: var(--atom-color-info, var(--atom-info)) !important;
+  color: var(--atom-text-info-accent, var(--atom-color-info))) !important;
   border-color: var(--atom-color-info, var(--atom-info)) !important;
 }
 
@@ -233,7 +233,7 @@
 }
 .atom-btn[data-type="ghost"].atom-btn-primary,
 .atom-btn--type-ghost.atom-btn-primary {
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-btn[data-type="ghost"].atom-btn-primary:hover:not(:disabled) {
@@ -258,7 +258,7 @@
 .atom-btn[data-type="soft"].atom-btn-primary,
 .atom-btn--type-soft.atom-btn-primary {
   background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent) !important;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-btn[data-type="soft"].atom-btn-primary:hover:not(:disabled) {
@@ -273,39 +273,39 @@
 .atom-btn[data-type="soft"].atom-btn-destructive,
 .atom-btn--type-soft.atom-btn-destructive {
   background-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 12%, transparent) !important;
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="soft"].atom-btn-success,
 .atom-btn--type-soft.atom-btn-success {
   background-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 12%, transparent) !important;
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="soft"].atom-btn-warning,
 .atom-btn--type-soft.atom-btn-warning {
   background-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 12%, transparent) !important;
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 .atom-btn[data-type="soft"].atom-btn-info,
 .atom-btn--type-soft.atom-btn-info {
   background-color: color-mix(in srgb, var(--atom-color-info, var(--atom-info)) 12%, transparent) !important;
-  color: var(--atom-color-info, var(--atom-info)) !important;
+  color: var(--atom-text-info-accent, var(--atom-color-info))) !important;
 }
 
 .atom-btn[data-type="ghost"].atom-btn-destructive,
 .atom-btn--type-ghost.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="ghost"].atom-btn-success,
 .atom-btn--type-ghost.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="ghost"].atom-btn-warning,
 .atom-btn--type-ghost.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 .atom-btn[data-type="ghost"].atom-btn-info,
 .atom-btn--type-ghost.atom-btn-info {
-  color: var(--atom-color-info, var(--atom-info)) !important;
+  color: var(--atom-text-info-accent, var(--atom-color-info))) !important;
 }
 
 .atom-btn[data-type="elevated"],
@@ -321,7 +321,7 @@
 .atom-btn[data-type="glassmorphic"],
 .atom-btn--type-glassmorphic {
   background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 18%, rgba(255, 255, 255, 0.25)) !important;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
   border: 1px solid color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 32%, transparent) !important;
   box-shadow: none !important;
 }
@@ -334,19 +334,19 @@
 .atom-btn[data-type="glassmorphic"].atom-btn-destructive,
 .atom-btn--type-glassmorphic.atom-btn-destructive {
   background-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 18%, rgba(255, 255, 255, 0.22)) !important;
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
   border-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 32%, transparent) !important;
 }
 .atom-btn[data-type="glassmorphic"].atom-btn-success,
 .atom-btn--type-glassmorphic.atom-btn-success {
   background-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 18%, rgba(255, 255, 255, 0.22)) !important;
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
   border-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 32%, transparent) !important;
 }
 .atom-btn[data-type="glassmorphic"].atom-btn-warning,
 .atom-btn--type-glassmorphic.atom-btn-warning {
   background-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 18%, rgba(255, 255, 255, 0.22)) !important;
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
   border-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 32%, transparent) !important;
 }
 
@@ -359,7 +359,7 @@
   padding-inline-end: 0 !important;
   text-decoration: underline !important;
   text-underline-offset: 4px;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
 }
 .atom-btn[data-type="link"].atom-btn-secondary,
 .atom-btn--type-link.atom-btn-secondary {
@@ -367,21 +367,21 @@
 }
 .atom-btn[data-type="link"].atom-btn-destructive,
 .atom-btn--type-link.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="link"].atom-btn-success,
 .atom-btn--type-link.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="link"].atom-btn-warning,
 .atom-btn--type-link.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 
 .atom-btn[data-type="neumorphic"],
 .atom-btn--type-neumorphic {
   background-color: var(--atom-bg-surface, var(--bg-secondary)) !important;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
   border-color: var(--atom-border-subtle, var(--border-subtle)) !important;
   box-shadow: none !important;
 }
@@ -394,15 +394,15 @@
 }
 .atom-btn[data-type="neumorphic"].atom-btn-destructive,
 .atom-btn--type-neumorphic.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="neumorphic"].atom-btn-success,
 .atom-btn--type-neumorphic.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="neumorphic"].atom-btn-warning,
 .atom-btn--type-neumorphic.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 
 .atom-btn[data-type="floating-action"],
@@ -430,28 +430,28 @@
 .atom-btn[data-variable="destructive"],
 [data-component="button"][data-variable="destructive"] {
   background-color: var(--atom-color-danger, var(--atom-destructive));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-danger);
   border-color: var(--atom-color-danger, var(--atom-destructive));
 }
 .atom-button--warning,
 .atom-btn[data-variable="warning"],
 [data-component="button"][data-variable="warning"] {
   background-color: var(--atom-color-warning, var(--atom-warning));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-warning);
   border-color: var(--atom-color-warning, var(--atom-warning));
 }
 .atom-button--success,
 .atom-btn[data-variable="success"],
 [data-component="button"][data-variable="success"] {
   background-color: var(--atom-color-success, var(--atom-success));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-success);
   border-color: var(--atom-color-success, var(--atom-success));
 }
 .atom-button--info,
 .atom-btn[data-variable="info"],
 [data-component="button"][data-variable="info"] {
   background-color: var(--atom-color-info, var(--atom-info));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-info);
   border-color: var(--atom-color-info, var(--atom-info));
 }
 

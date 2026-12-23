@@ -152,6 +152,7 @@ export function StudioLivePreview({
         <iframe
           ref={iframeRef}
           title={`Live preview for ${componentId}`}
+          sandbox="allow-scripts"
           src={`/api/studio/preview-frame?component=${encodeURIComponent(componentId)}`}
           onLoad={sendUpdateToIframe}
           style={{ height: `${iframeHeight}px` }}

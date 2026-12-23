@@ -4,6 +4,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Input } from '@/components/ui';
 import { StudioStatusBanner } from '@/components/studio/layout/StudioShell';
 import { useStudio } from '@/components/studio/context/StudioContext';
+import { GatewayStepper } from '@/components/studio/gateway/gatewayShared';
+import {
+  GatewayMcpCard,
+  GatewaySsotCard,
+  GatewayStudioCard,
+} from '@/components/studio/gateway/GatewayStepCards';
+import { FigmaSyncMatrix } from '@/components/studio/gateway/FigmaSyncMatrix';
 import type { StudioGatewayStatus } from '@/src/studioGateway';
 
 /**
@@ -27,7 +34,8 @@ export function GatewayHubWorkspace() {
   const { t } = useStudio();
   const [gateway, setGateway] = useState<StudioGatewayStatus | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [actionStatus, setActionStatus] = useState('');
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [themeQuery, setThemeQuery] = useState('');
   const [feedbackReport, setFeedbackReport] = useState<FeedbackReportSummary | null>(null);
@@ -103,12 +111,55 @@ export function GatewayHubWorkspace() {
     }
   };
 
-  const copyMcpConfig = async () => {
-    if (!gateway) return;
-    await navigator.clipboard.writeText(gateway.mcp.configText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const runGatewayAction = async (
+    action: string,
+    run: () => Promise<string>
+  ) => {
+    setBusyAction(action);
+    setActionStatus('');
+    try {
+      setActionStatus(await run());
+    } catch (err) {
+      setActionStatus(err instanceof Error ? err.message : 'gateway action failed');
+    } finally {
+      setBusyAction(null);
+    }
   };
+
+  const createMcp = () =>
+    runGatewayAction('mcp', async () => {
+      const res = await fetch('/api/studio/gateway/mcp', { method: 'POST' });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || '.mcp.json write failed');
+      setGateway(data.gateway as StudioGatewayStatus);
+      return data.created ? t('gatewayMcpCreated') : t('gatewayMcpMerged');
+    });
+
+  const refreshManifest = () =>
+    runGatewayAction('refresh-manifest', async () => {
+      const res = await fetch('/api/studio/gateway/refresh-manifest', { method: 'POST' });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'manifest refresh failed');
+      setGateway(data.gateway as StudioGatewayStatus);
+      return t('gatewayManifestRefreshed');
+    });
+
+  const downloadDtcg = () =>
+    runGatewayAction('dtcg', async () => {
+      const res = await fetch('/api/studio/gateway/figma-variables');
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || 'Figma variables export failed');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'atom-figma-variables.json';
+      anchor.click();
+      URL.revokeObjectURL(url);
+      return t('gatewayDownloadDtcg');
+    });
 
   const applyTheme = async (themeId: string) => {
     setApplyingId(themeId);
@@ -160,74 +211,31 @@ export function GatewayHubWorkspace() {
 
       {gateway && (
         <>
+          <GatewayStepper gateway={gateway} />
+          {actionStatus && (
+            <p className="text-xs text-(--text-secondary) border border-(--border-subtle) rounded-(--radius-sm) px-3 py-2" role="status">
+              {actionStatus}
+            </p>
+          )}
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className={sectionClass} aria-label={t('gatewaySsot')}>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className={titleClass}>{t('gatewaySsot')}</h3>
-                <Badge variant={gateway.ssot.driftOk ? 'success' : 'warning'}>
-                  {gateway.ssot.driftOk ? t('gatewayDriftOk') : t('gatewayDriftBad')}
-                </Badge>
-              </div>
-              <p className={metaClass}>
-                {gateway.ssot.tokensExists ? '✓' : '✗'} {gateway.ssot.tokensPath}
-                <br />
-                {gateway.ssot.cssExists ? '✓' : '✗'} {gateway.ssot.cssPath}
-                <br />
-                {gateway.ssot.manifestExists ? '✓' : '✗'} {gateway.ssot.manifestPath} ·{' '}
-                {gateway.ssot.contentHash.slice(0, 12)}
-              </p>
-              <p className={metaClass}>
-                components {gateway.ssot.installedComponentCount}/{gateway.ssot.componentCount} ·
-                tokens {gateway.ssot.tokenCount} · templates {gateway.ssot.templateCount}
-              </p>
-              {gateway.ssot.changedPaths.length > 0 && (
-                <p className={metaClass}>{gateway.ssot.changedPaths.join(', ')}</p>
-              )}
-              <p className={metaClass}>
-                {gateway.ssot.instructions
-                  .map((entry) => `${entry.inSync ? '✓' : entry.present ? '↻' : '—'} ${entry.file}`)
-                  .join(' · ')}
-              </p>
-            </section>
-
-            <section className={sectionClass} aria-label={t('gatewayFigma')}>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className={titleClass}>{t('gatewayFigma')}</h3>
-                <Badge variant={gateway.figma.driftOk ? 'success' : 'warning'}>
-                  {gateway.figma.driftOk ? t('gatewayDriftOk') : t('gatewayDriftBad')}
-                </Badge>
-              </div>
-              <p className={metaClass}>component sets {gateway.figma.componentSetCount}</p>
-              <p className="text-xs text-(--text-secondary)">{t('gatewayFigmaNote')}</p>
-              <p className={metaClass}>
-                {gateway.figma.componentSets
-                  .slice(0, 8)
-                  .map((set) => set.componentSetName)
-                  .join(' · ')}
-                {gateway.figma.componentSetCount > 8
-                  ? ` · +${gateway.figma.componentSetCount - 8}`
-                  : ''}
-              </p>
-            </section>
-
-            <section className={sectionClass} aria-label={t('gatewayMcp')}>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className={titleClass}>{t('gatewayMcp')}</h3>
-                <Badge variant={gateway.mcp.hasAtomsystemServer ? 'success' : 'warning'}>
-                  {gateway.mcp.configPath}
-                </Badge>
-              </div>
-              <p className={metaClass}>{gateway.mcp.command}</p>
-              <pre className={`${metaClass} whitespace-pre-wrap border border-(--border-subtle) rounded-(--radius-sm) p-3`}>
-                {gateway.mcp.configText}
-              </pre>
-              <div>
-                <Button variant="secondary" size="sm" onClick={() => void copyMcpConfig()}>
-                  {copied ? t('gatewayCopied') : t('gatewayCopyMcp')}
-                </Button>
-              </div>
-            </section>
-
+            <GatewayStudioCard gateway={gateway} />
+            <GatewaySsotCard
+              gateway={gateway}
+              busy={busyAction !== null}
+              onRefreshManifest={() => void refreshManifest()}
+            />
+          </div>
+          <FigmaSyncMatrix
+            gateway={gateway}
+            busy={busyAction !== null}
+            onDownloadDtcg={() => void downloadDtcg()}
+          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <GatewayMcpCard
+              gateway={gateway}
+              busy={busyAction !== null}
+              onCreateMcp={() => void createMcp()}
+            />
             <section className={sectionClass} aria-label={t('gatewayDoctor')}>
               <div className="flex items-center justify-between gap-2">
                 <h3 className={titleClass}>{t('gatewayDoctor')}</h3>
@@ -248,9 +256,14 @@ export function GatewayHubWorkspace() {
 
           <section className={sectionClass} aria-label={t('gatewayThemes')}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className={titleClass}>
-                {t('gatewayThemes')} ({gateway.themes.total})
-              </h3>
+              <div>
+                <h3 className={titleClass}>
+                  {t('gatewayThemes')} ({gateway.themes.total})
+                </h3>
+                <p className="text-xs text-(--text-secondary) mt-0.5">
+                  {t('gatewayThemesDesc')}
+                </p>
+              </div>
               <Input
                 value={themeQuery}
                 onChange={(event) => setThemeQuery(event.target.value)}

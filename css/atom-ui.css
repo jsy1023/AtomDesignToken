@@ -171,6 +171,15 @@
   --atom-text-secondary: var(--atom-palette-gray-700);
   --atom-text-muted: var(--atom-palette-gray-500);
   --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-on-info: var(--atom-palette-white);
+  --atom-text-primary-accent: var(--atom-palette-blue-600);
+  --atom-text-success-accent: var(--atom-palette-emerald-700);
+  --atom-text-danger-accent: var(--atom-palette-rose-600);
+  --atom-text-warning-accent: var(--atom-palette-amber-700);
+  --atom-text-info-accent: var(--atom-palette-blue-600);
   --atom-text-inverse: var(--atom-palette-white);
   --atom-border-subtle: var(--atom-palette-gray-200);
   --atom-border-strong: var(--atom-palette-gray-300);
@@ -239,6 +248,15 @@
   --atom-color-primary: var(--atom-palette-blue-600);
   --atom-primary: var(--atom-palette-blue-600);
   --accent-primary: var(--atom-palette-blue-600);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #1a62d6;
+  --atom-text-success-accent: #047655;
+  --atom-text-danger-accent: #c81a40;
+  --atom-text-warning-accent: #a94e08;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: var(--atom-palette-blue-700);
   --accent-primary-hover: var(--atom-palette-blue-700);
   --atom-color-primary-subtle: var(--atom-palette-blue-50);
@@ -299,6 +317,15 @@
   --atom-color-primary: var(--atom-palette-blue-600);
   --atom-primary: var(--atom-palette-blue-600);
   --accent-primary: var(--atom-palette-blue-600);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #1a62d6;
+  --atom-text-success-accent: #047655;
+  --atom-text-danger-accent: #c81a40;
+  --atom-text-warning-accent: #a94e08;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: var(--atom-palette-blue-700);
   --accent-primary-hover: var(--atom-palette-blue-700);
   --atom-color-primary-subtle: var(--atom-palette-blue-50);
@@ -358,6 +385,15 @@
   --atom-color-primary: var(--atom-palette-amber-700);
   --atom-primary: var(--atom-palette-amber-700);
   --accent-primary: var(--atom-palette-amber-700);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #a94e08;
+  --atom-text-success-accent: #047655;
+  --atom-text-danger-accent: #c81a40;
+  --atom-text-warning-accent: #a94e08;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: var(--atom-palette-amber-800);
   --accent-primary-hover: var(--atom-palette-amber-800);
   --atom-color-primary-subtle: var(--atom-palette-amber-50);
@@ -417,6 +453,15 @@
   --atom-color-primary: var(--atom-palette-blue-400);
   --atom-primary: var(--atom-palette-blue-400);
   --accent-primary: var(--atom-palette-blue-400);
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #60a5fa;
+  --atom-text-success-accent: #34d399;
+  --atom-text-danger-accent: #fb7185;
+  --atom-text-warning-accent: #fbbf24;
+  --atom-text-info-accent: #6999e7;
   --atom-color-primary-hover: var(--atom-palette-blue-500);
   --accent-primary-hover: var(--atom-palette-blue-500);
   --atom-color-primary-subtle: var(--atom-palette-blue-900);
@@ -433,8 +478,8 @@
   --text-primary: var(--atom-palette-gray-50);
   --atom-text-secondary: var(--atom-palette-gray-400);
   --text-secondary: var(--atom-palette-gray-400);
-  --atom-text-muted: var(--atom-palette-gray-500);
-  --text-muted: var(--atom-palette-gray-500);
+  --atom-text-muted: #8390a2;
+  --text-muted: #8390a2;
   --atom-border-subtle: var(--atom-palette-gray-700);
   --border-subtle: var(--atom-palette-gray-700);
   --atom-border-strong: var(--atom-palette-gray-600);
@@ -476,6 +521,15 @@
   --atom-color-primary: var(--atom-palette-blue-600);
   --atom-primary: var(--atom-palette-blue-600);
   --accent-primary: var(--atom-palette-blue-600);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #4f88e3;
+  --atom-text-success-accent: #3e977e;
+  --atom-text-danger-accent: #e84f70;
+  --atom-text-warning-accent: #c27438;
+  --atom-text-info-accent: #4f88e3;
   --atom-color-primary-hover: var(--atom-palette-blue-700);
   --accent-primary-hover: var(--atom-palette-blue-700);
   --atom-color-primary-subtle: var(--atom-palette-blue-900);
@@ -492,8 +546,8 @@
   --text-primary: var(--atom-palette-white);
   --atom-text-secondary: var(--atom-palette-gray-400);
   --text-secondary: var(--atom-palette-gray-400);
-  --atom-text-muted: var(--atom-palette-gray-500);
-  --text-muted: var(--atom-palette-gray-500);
+  --atom-text-muted: #728195;
+  --text-muted: #728195;
   --atom-border-subtle: var(--atom-palette-gray-800);
   --border-subtle: var(--atom-palette-gray-800);
   --atom-border-strong: var(--atom-palette-gray-700);
@@ -535,6 +589,15 @@
   --atom-color-primary: var(--atom-palette-purple-500);
   --atom-primary: var(--atom-palette-purple-500);
   --accent-primary: var(--atom-palette-purple-500);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #764ed1;
+  --atom-text-success-accent: #047655;
+  --atom-text-danger-accent: #c81a40;
+  --atom-text-warning-accent: #a94e08;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: var(--atom-palette-purple-600);
   --accent-primary-hover: var(--atom-palette-purple-600);
   --atom-color-primary-subtle: var(--atom-palette-purple-50);
@@ -594,6 +657,15 @@
   --atom-color-primary: var(--atom-palette-emerald-700);
   --atom-primary: var(--atom-palette-emerald-700);
   --accent-primary: var(--atom-palette-emerald-700);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #047655;
+  --atom-text-success-accent: #047655;
+  --atom-text-danger-accent: #c81a40;
+  --atom-text-warning-accent: #a94e08;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: var(--atom-palette-emerald-800);
   --accent-primary-hover: var(--atom-palette-emerald-800);
   --atom-color-primary-subtle: var(--atom-palette-emerald-50);
@@ -653,6 +725,15 @@
   --atom-color-primary: var(--atom-palette-rose-600);
   --atom-primary: var(--atom-palette-rose-600);
   --accent-primary: var(--atom-palette-rose-600);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #c81a40;
+  --atom-text-success-accent: #047655;
+  --atom-text-danger-accent: #c81a40;
+  --atom-text-warning-accent: #a94e08;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: var(--atom-palette-rose-700);
   --accent-primary-hover: var(--atom-palette-rose-700);
   --atom-color-primary-subtle: var(--atom-palette-rose-50);
@@ -712,6 +793,15 @@
   --atom-color-primary: var(--atom-palette-black);
   --atom-primary: var(--atom-palette-black);
   --accent-primary: var(--atom-palette-black);
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #047655;
+  --atom-text-danger-accent: #c81a40;
+  --atom-text-warning-accent: #a94e08;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: var(--atom-palette-gray-800);
   --accent-primary-hover: var(--atom-palette-gray-800);
   --atom-color-primary-subtle: var(--atom-palette-gray-100);
@@ -771,6 +861,15 @@
   --atom-color-primary: #00b24b;
   --atom-primary: #00b24b;
   --accent-primary: #00b24b;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #24bd64;
+  --atom-text-success-accent: #1abc86;
+  --atom-text-danger-accent: #f7798e;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #729fe8;
   --atom-color-primary-hover: #00b24b;
   --accent-primary-hover: #00b24b;
   --atom-color-primary-subtle: #00b24b26;
@@ -787,8 +886,8 @@
   --text-primary: #f0f2f5;
   --atom-text-secondary: #9aa1b1;
   --text-secondary: #9aa1b1;
-  --atom-text-muted: #75797f;
-  --text-muted: #75797f;
+  --atom-text-muted: #95989c;
+  --text-muted: #95989c;
   --atom-border-subtle: #2d2f33;
   --border-subtle: #2d2f33;
   --atom-border-strong: #3d414a;
@@ -830,6 +929,15 @@
   --atom-color-primary: #ff385c;
   --atom-primary: #ff385c;
   --accent-primary: #ff385c;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #c92c49;
+  --atom-text-success-accent: #0b7e58;
+  --atom-text-danger-accent: #c6334c;
+  --atom-text-warning-accent: #9a6407;
+  --atom-text-info-accent: #1b64da;
   --atom-color-primary-hover: #ff385c;
   --accent-primary-hover: #ff385c;
   --atom-color-primary-subtle: #e8f3ff;
@@ -846,8 +954,8 @@
   --text-primary: #222222;
   --atom-text-secondary: #6a6a6a;
   --text-secondary: #6a6a6a;
-  --atom-text-muted: #8f959c;
-  --text-muted: #8f959c;
+  --atom-text-muted: #72777d;
+  --text-muted: #72777d;
   --atom-border-subtle: #dddddd;
   --border-subtle: #dddddd;
   --atom-border-strong: #c1c1c1;
@@ -889,6 +997,15 @@
   --atom-color-primary: #181d26;
   --atom-primary: #181d26;
   --accent-primary: #181d26;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #181d26;
+  --atom-text-success-accent: #006400;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #181d26;
   --accent-primary-hover: #181d26;
   --atom-color-primary-subtle: #e8f3ff;
@@ -905,8 +1022,8 @@
   --text-primary: #181d26;
   --atom-text-secondary: #41454d;
   --text-secondary: #41454d;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #dddddd;
   --border-subtle: #dddddd;
   --atom-border-strong: #9297a0;
@@ -948,6 +1065,15 @@
   --atom-color-primary: #fa9000;
   --atom-primary: #fa9000;
   --accent-primary: #fa9000;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #9e5b00;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #fa9000;
   --accent-primary-hover: #fa9000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -964,8 +1090,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #d8d8d8;
   --border-subtle: #d8d8d8;
   --atom-border-strong: #e5e8eb;
@@ -1007,6 +1133,15 @@
   --atom-color-primary: #0066cc;
   --atom-primary: #0066cc;
   --accent-primary: #0066cc;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0065ca;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #0071e3;
   --accent-primary-hover: #0071e3;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1023,8 +1158,8 @@
   --text-primary: #1d1d1f;
   --atom-text-secondary: #727272;
   --text-secondary: #727272;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #e0e0e0;
   --border-subtle: #e0e0e0;
   --atom-border-strong: #e5e8eb;
@@ -1066,6 +1201,15 @@
   --atom-color-primary: #fcd535;
   --atom-primary: #fcd535;
   --accent-primary: #fcd535;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #836f1c;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #fcd535;
   --accent-primary-hover: #fcd535;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1082,8 +1226,8 @@
   --text-primary: #181a20;
   --atom-text-secondary: #697382;
   --text-secondary: #697382;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #cdd1d6;
@@ -1125,6 +1269,15 @@
   --atom-color-primary: #1c69d4;
   --atom-primary: #1c69d4;
   --accent-primary: #1c69d4;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #1b65cc;
+  --atom-text-success-accent: #157c3b;
+  --atom-text-danger-accent: #c1324a;
+  --atom-text-warning-accent: #986207;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: #1c69d4;
   --accent-primary-hover: #1c69d4;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1141,8 +1294,8 @@
   --text-primary: #262626;
   --atom-text-secondary: #6b6b6b;
   --text-secondary: #6b6b6b;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6f747a;
+  --text-muted: #6f747a;
   --atom-border-subtle: #e6e6e6;
   --border-subtle: #e6e6e6;
   --atom-border-strong: #cccccc;
@@ -1184,6 +1337,15 @@
   --atom-color-primary: #ffffff;
   --atom-primary: #ffffff;
   --accent-primary: #ffffff;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #ffffff;
+  --atom-text-success-accent: #0fa336;
+  --atom-text-danger-accent: #f54c69;
+  --atom-text-warning-accent: #f4b400;
+  --atom-text-info-accent: #5289e3;
   --atom-color-primary-hover: #ffffff;
   --accent-primary-hover: #ffffff;
   --atom-color-primary-subtle: #ffffff26;
@@ -1200,8 +1362,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #828282;
   --text-secondary: #828282;
-  --atom-text-muted: #5f6773;
-  --text-muted: #5f6773;
+  --atom-text-muted: #7c828c;
+  --text-muted: #7c828c;
   --atom-border-subtle: #3c3c3c;
   --border-subtle: #3c3c3c;
   --atom-border-strong: #262626;
@@ -1243,6 +1405,15 @@
   --atom-color-primary: #ffffff;
   --atom-primary: #ffffff;
   --accent-primary: #ffffff;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #ffffff;
+  --atom-text-success-accent: #5fa657;
+  --atom-text-danger-accent: #f44160;
+  --atom-text-warning-accent: #d4a017;
+  --atom-text-info-accent: #4b85e2;
   --atom-color-primary-hover: #ffffff;
   --accent-primary-hover: #ffffff;
   --atom-color-primary-subtle: #ffffff26;
@@ -1259,8 +1430,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #999999;
   --text-secondary: #999999;
-  --atom-text-muted: #5c6470;
-  --text-muted: #5c6470;
+  --atom-text-muted: #787e88;
+  --text-muted: #787e88;
   --atom-border-subtle: #262626;
   --border-subtle: #262626;
   --atom-border-strong: #3a3a3a;
@@ -1302,6 +1473,15 @@
   --atom-color-primary: #111111;
   --atom-primary: #111111;
   --accent-primary: #111111;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #111111;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #bc3148;
+  --atom-text-warning-accent: #935f07;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #111111;
   --accent-primary-hover: #111111;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1318,8 +1498,8 @@
   --text-primary: #111111;
   --atom-text-secondary: #69707d;
   --text-secondary: #69707d;
-  --atom-text-muted: #888e95;
-  --text-muted: #888e95;
+  --atom-text-muted: #6b7076;
+  --text-muted: #6b7076;
   --atom-border-subtle: #e5e7eb;
   --border-subtle: #e5e7eb;
   --atom-border-strong: #e5e8eb;
@@ -1361,6 +1541,15 @@
   --atom-color-primary: #cc785c;
   --atom-primary: #cc785c;
   --accent-primary: #cc785c;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #8d533f;
+  --atom-text-success-accent: #386e44;
+  --atom-text-danger-accent: #b02d44;
+  --atom-text-warning-accent: #7d5e0e;
+  --atom-text-info-accent: #185ac4;
   --atom-color-primary-hover: #cc785c;
   --accent-primary-hover: #cc785c;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1377,8 +1566,8 @@
   --text-primary: #141413;
   --atom-text-secondary: #6b6963;
   --text-secondary: #6b6963;
-  --atom-text-muted: #80868d;
-  --text-muted: #80868d;
+  --atom-text-muted: #656a6f;
+  --text-muted: #656a6f;
   --atom-border-subtle: #e6dfd8;
   --border-subtle: #e6dfd8;
   --atom-border-strong: #e5e8eb;
@@ -1420,6 +1609,15 @@
   --atom-color-primary: #0a0a0a;
   --atom-primary: #0a0a0a;
   --accent-primary: #0a0a0a;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0a0a0a;
+  --atom-text-success-accent: #147638;
+  --atom-text-danger-accent: #b72f47;
+  --atom-text-warning-accent: #915d06;
+  --atom-text-info-accent: #195dcb;
   --atom-color-primary-hover: #0a0a0a;
   --accent-primary-hover: #0a0a0a;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1436,8 +1634,8 @@
   --text-primary: #0a0a0a;
   --atom-text-secondary: #6a6a6a;
   --text-secondary: #6a6a6a;
-  --atom-text-muted: #848a91;
-  --text-muted: #848a91;
+  --atom-text-muted: #6a6e74;
+  --text-muted: #6a6e74;
   --atom-border-subtle: #e5e5e5;
   --border-subtle: #e5e5e5;
   --atom-border-strong: #e5e8eb;
@@ -1479,6 +1677,15 @@
   --atom-color-primary: #faff69;
   --atom-primary: #faff69;
   --accent-primary: #faff69;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #faff69;
+  --atom-text-success-accent: #22c55e;
+  --atom-text-danger-accent: #f54c69;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #5289e3;
   --atom-color-primary-hover: #faff69;
   --accent-primary-hover: #faff69;
   --atom-color-primary-subtle: #faff6926;
@@ -1495,8 +1702,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #888888;
   --text-secondary: #888888;
-  --atom-text-muted: #5f6773;
-  --text-muted: #5f6773;
+  --atom-text-muted: #7c828c;
+  --text-muted: #7c828c;
   --atom-border-subtle: #2a2a2a;
   --border-subtle: #2a2a2a;
   --atom-border-strong: #3a3a3a;
@@ -1538,6 +1745,15 @@
   --atom-color-primary: #17171c;
   --atom-primary: #17171c;
   --accent-primary: #17171c;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #17171c;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #17171c;
   --accent-primary-hover: #17171c;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1554,8 +1770,8 @@
   --text-primary: #212121;
   --atom-text-secondary: #616161;
   --text-secondary: #616161;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #d9d9dd;
   --border-subtle: #d9d9dd;
   --atom-border-strong: #e5e8eb;
@@ -1597,6 +1813,15 @@
   --atom-color-primary: #0052ff;
   --atom-primary: #0052ff;
   --accent-primary: #0052ff;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0052ff;
+  --atom-text-success-accent: #0b7e58;
+  --atom-text-danger-accent: #c6334c;
+  --atom-text-warning-accent: #9a6407;
+  --atom-text-info-accent: #1b64da;
   --atom-color-primary-hover: #0052ff;
   --accent-primary-hover: #0052ff;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1613,8 +1838,8 @@
   --text-primary: #0a0b0d;
   --atom-text-secondary: #71767e;
   --text-secondary: #71767e;
-  --atom-text-muted: #8f959c;
-  --text-muted: #8f959c;
+  --atom-text-muted: #72777d;
+  --text-muted: #72777d;
   --atom-border-subtle: #dee1e6;
   --border-subtle: #dee1e6;
   --atom-border-strong: #e5e8eb;
@@ -1656,6 +1881,15 @@
   --atom-color-primary: #0007cd;
   --atom-primary: #0007cd;
   --accent-primary: #0007cd;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #7377e4;
+  --atom-text-success-accent: #33d17a;
+  --atom-text-danger-accent: #f54966;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #4f88e3;
   --atom-color-primary-hover: #0007cd;
   --accent-primary-hover: #0007cd;
   --atom-color-primary-subtle: #0007cd26;
@@ -1672,8 +1906,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #888888;
   --text-secondary: #888888;
-  --atom-text-muted: #5e6671;
-  --text-muted: #5e6671;
+  --atom-text-muted: #7b828b;
+  --text-muted: #7b828b;
   --atom-border-subtle: #222222;
   --border-subtle: #222222;
   --atom-border-strong: #333333;
@@ -1715,6 +1949,15 @@
   --atom-color-primary: #f54e00;
   --atom-primary: #f54e00;
   --accent-primary: #f54e00;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #ba3b00;
+  --atom-text-success-accent: #1a7556;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #f54e00;
   --accent-primary-hover: #f54e00;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1731,8 +1974,8 @@
   --text-primary: #26251e;
   --atom-text-secondary: #737167;
   --text-secondary: #737167;
-  --atom-text-muted: #899097;
-  --text-muted: #899097;
+  --atom-text-muted: #6c7277;
+  --text-muted: #6c7277;
   --atom-border-subtle: #e6e5e0;
   --border-subtle: #e6e5e0;
   --atom-border-strong: #cfcdc4;
@@ -1774,6 +2017,15 @@
   --atom-color-primary: #e91d2a;
   --atom-primary: #e91d2a;
   --accent-primary: #e91d2a;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #cf1a25;
+  --atom-text-success-accent: #0b7e58;
+  --atom-text-danger-accent: #c6334c;
+  --atom-text-warning-accent: #9a6407;
+  --atom-text-info-accent: #1b64da;
   --atom-color-primary-hover: #e91d2a;
   --accent-primary-hover: #e91d2a;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1790,8 +2042,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6f7781;
   --text-secondary: #6f7781;
-  --atom-text-muted: #8f959c;
-  --text-muted: #8f959c;
+  --atom-text-muted: #72777d;
+  --text-muted: #72777d;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -1833,6 +2085,15 @@
   --atom-color-primary: #0070d5;
   --atom-primary: #0070d5;
   --accent-primary: #0070d5;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0067c4;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #0070d5;
   --accent-primary-hover: #0070d5;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1849,8 +2110,8 @@
   --text-primary: #262626;
   --atom-text-secondary: #595959;
   --text-secondary: #595959;
-  --atom-text-muted: #8c8c8c;
-  --text-muted: #8c8c8c;
+  --atom-text-muted: #717171;
+  --text-muted: #717171;
   --atom-border-subtle: #f0f0f0;
   --border-subtle: #f0f0f0;
   --atom-border-strong: #e5e8eb;
@@ -1892,6 +2153,15 @@
   --atom-color-primary: #292524;
   --atom-primary: #292524;
   --accent-primary: #292524;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #292524;
+  --atom-text-success-accent: #107736;
+  --atom-text-danger-accent: #bc3148;
+  --atom-text-warning-accent: #935f07;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #292524;
   --accent-primary-hover: #292524;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1908,8 +2178,8 @@
   --text-primary: #0c0a09;
   --atom-text-secondary: #756f67;
   --text-secondary: #756f67;
-  --atom-text-muted: #888e95;
-  --text-muted: #888e95;
+  --atom-text-muted: #6b7076;
+  --text-muted: #6b7076;
   --atom-border-subtle: #e7e5e4;
   --border-subtle: #e7e5e4;
   --atom-border-strong: #d6d3d1;
@@ -1951,6 +2221,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #117e39;
+  --atom-text-danger-accent: #c6334c;
+  --atom-text-warning-accent: #9a6407;
+  --atom-text-info-accent: #1b64da;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -1967,8 +2246,8 @@
   --text-primary: #171717;
   --atom-text-secondary: #767676;
   --text-secondary: #767676;
-  --atom-text-muted: #8f959c;
-  --text-muted: #8f959c;
+  --atom-text-muted: #72777d;
+  --text-muted: #72777d;
   --atom-border-subtle: #f0f0f3;
   --border-subtle: #f0f0f3;
   --atom-border-strong: #dcdee0;
@@ -2010,6 +2289,15 @@
   --atom-color-primary: #da291c;
   --atom-primary: #da291c;
   --accent-primary: #da291c;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #e97f77;
+  --atom-text-success-accent: #54b484;
+  --atom-text-danger-accent: #f7798e;
+  --atom-text-warning-accent: #f67b72;
+  --atom-text-info-accent: #729fe8;
   --atom-color-primary-hover: #9d2211;
   --accent-primary-hover: #9d2211;
   --atom-color-primary-subtle: #da291c26;
@@ -2026,8 +2314,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #979797;
   --text-secondary: #979797;
-  --atom-text-muted: #737a84;
-  --text-muted: #737a84;
+  --atom-text-muted: #9399a0;
+  --text-muted: #9399a0;
   --atom-border-subtle: #303030;
   --border-subtle: #303030;
   --atom-border-strong: #3d414a;
@@ -2069,6 +2357,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #167936;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2085,8 +2382,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #e6e6e6;
   --border-subtle: #e6e6e6;
   --atom-border-strong: #e5e8eb;
@@ -2128,6 +2425,15 @@
   --atom-color-primary: #ffffff;
   --atom-primary: #ffffff;
   --accent-primary: #ffffff;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #ffffff;
+  --atom-text-success-accent: #22c55e;
+  --atom-text-danger-accent: #f44160;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #4b85e2;
   --atom-color-primary-hover: #ffffff;
   --accent-primary-hover: #ffffff;
   --atom-color-primary-subtle: #ffffff26;
@@ -2144,8 +2450,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #999999;
   --text-secondary: #999999;
-  --atom-text-muted: #5c6470;
-  --text-muted: #5c6470;
+  --atom-text-muted: #787e88;
+  --text-muted: #787e88;
   --atom-border-subtle: #262626;
   --border-subtle: #262626;
   --atom-border-strong: #3d414a;
@@ -2187,6 +2493,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #808080;
+  --atom-text-success-accent: #00ca8e;
+  --atom-text-danger-accent: #f54966;
+  --atom-text-warning-accent: #ffcf25;
+  --atom-text-info-accent: #4f88e3;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #00000026;
@@ -2203,8 +2518,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #b2b6bd;
   --text-secondary: #b2b6bd;
-  --atom-text-muted: #656a76;
-  --text-muted: #656a76;
+  --atom-text-muted: #7c808b;
+  --text-muted: #7c808b;
   --atom-border-subtle: #3b3d45;
   --border-subtle: #3b3d45;
   --atom-border-strong: #3d414a;
@@ -2246,6 +2561,15 @@
   --atom-color-primary: #024ad8;
   --atom-primary: #024ad8;
   --accent-primary: #024ad8;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #024ad8;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #0e3191;
   --accent-primary-hover: #0e3191;
   --atom-color-primary-subtle: #c9e0fc;
@@ -2262,8 +2586,8 @@
   --text-primary: #1a1a1a;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #e8e8e8;
   --border-subtle: #e8e8e8;
   --atom-border-strong: #c2c2c2;
@@ -2305,6 +2629,15 @@
   --atom-color-primary: #0f62fe;
   --atom-primary: #0f62fe;
   --accent-primary: #0f62fe;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0e58e5;
+  --atom-text-success-accent: #1b7735;
+  --atom-text-danger-accent: #b93047;
+  --atom-text-warning-accent: #82690f;
+  --atom-text-info-accent: #1a5fcf;
   --atom-color-primary-hover: #0f62fe;
   --accent-primary-hover: #0f62fe;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2321,8 +2654,8 @@
   --text-primary: #161616;
   --atom-text-secondary: #525252;
   --text-secondary: #525252;
-  --atom-text-muted: #8c8c8c;
-  --text-muted: #8c8c8c;
+  --atom-text-muted: #707070;
+  --text-muted: #707070;
   --atom-border-subtle: #e0e0e0;
   --border-subtle: #e0e0e0;
   --atom-border-strong: #161616;
@@ -2364,6 +2697,15 @@
   --atom-color-primary: #111111;
   --atom-primary: #111111;
   --accent-primary: #111111;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #111111;
+  --atom-text-success-accent: #06782b;
+  --atom-text-danger-accent: #b93047;
+  --atom-text-warning-accent: #915d06;
+  --atom-text-info-accent: #195ecd;
   --atom-color-primary-hover: #111111;
   --accent-primary-hover: #111111;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2380,8 +2722,8 @@
   --text-primary: #111111;
   --atom-text-secondary: #626260;
   --text-secondary: #626260;
-  --atom-text-muted: #7b7b78;
-  --text-muted: #7b7b78;
+  --atom-text-muted: #6d6d6b;
+  --text-muted: #6d6d6b;
   --atom-border-subtle: #d3cec6;
   --border-subtle: #d3cec6;
   --atom-border-strong: #e5e8eb;
@@ -2423,6 +2765,15 @@
   --atom-color-primary: #00f0a0;
   --atom-primary: #00f0a0;
   --accent-primary: #00f0a0;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #007d53;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #00f0a0;
   --accent-primary-hover: #00f0a0;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2439,8 +2790,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737d;
   --text-secondary: #6b737d;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #e5e7eb;
   --border-subtle: #e5e7eb;
   --atom-border-strong: #e5e8eb;
@@ -2482,6 +2833,15 @@
   --atom-color-primary: #5e6ad2;
   --atom-primary: #5e6ad2;
   --accent-primary: #5e6ad2;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #717cd7;
+  --atom-text-success-accent: #27a644;
+  --atom-text-danger-accent: #f43f5e;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #4480e1;
   --atom-color-primary-hover: #828fff;
   --accent-primary-hover: #828fff;
   --atom-color-primary-subtle: #5e6ad226;
@@ -2541,6 +2901,15 @@
   --atom-color-primary: #5266eb;
   --atom-primary: #5266eb;
   --accent-primary: #5266eb;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #4b5ed8;
+  --atom-text-success-accent: #0b7c56;
+  --atom-text-danger-accent: #c3324b;
+  --atom-text-warning-accent: #986207;
+  --atom-text-info-accent: #1b63d8;
   --atom-color-primary-hover: #5266eb;
   --accent-primary-hover: #5266eb;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2557,8 +2926,8 @@
   --text-primary: #28253b;
   --atom-text-secondary: #554e7b;
   --text-secondary: #554e7b;
-  --atom-text-muted: #8d939a;
-  --text-muted: #8d939a;
+  --atom-text-muted: #6f747a;
+  --text-muted: #6f747a;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -2600,6 +2969,15 @@
   --atom-color-primary: #0064e0;
   --atom-primary: #0064e0;
   --accent-primary: #0064e0;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0061d9;
+  --atom-text-success-accent: #257a39;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #8a6816;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #0457cb;
   --accent-primary-hover: #0457cb;
   --atom-color-primary-subtle: #0091ff;
@@ -2616,8 +2994,8 @@
   --text-primary: #1c1e21;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #ced0d4;
   --border-subtle: #ced0d4;
   --atom-border-strong: #e5e8eb;
@@ -2659,6 +3037,15 @@
   --atom-color-primary: #0a0a0a;
   --atom-primary: #0a0a0a;
   --accent-primary: #0a0a0a;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0a0a0a;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #0a0a0a;
   --accent-primary-hover: #0a0a0a;
   --atom-color-primary-subtle: #181e25;
@@ -2675,8 +3062,8 @@
   --text-primary: #0a0a0a;
   --atom-text-secondary: #717277;
   --text-secondary: #717277;
-  --atom-text-muted: #899097;
-  --text-muted: #899097;
+  --atom-text-muted: #6e7379;
+  --text-muted: #6e7379;
   --atom-border-subtle: #e5e7eb;
   --border-subtle: #e5e7eb;
   --atom-border-strong: #e5e8eb;
@@ -2718,6 +3105,15 @@
   --atom-color-primary: #0a0a0a;
   --atom-primary: #0a0a0a;
   --accent-primary: #0a0a0a;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0a0a0a;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #0a0a0a;
   --accent-primary-hover: #0a0a0a;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2734,8 +3130,8 @@
   --text-primary: #0a0a0a;
   --atom-text-secondary: #717172;
   --text-secondary: #717172;
-  --atom-text-muted: #899097;
-  --text-muted: #899097;
+  --atom-text-muted: #6c7277;
+  --text-muted: #6c7277;
   --atom-border-subtle: #e5e5e5;
   --border-subtle: #e5e5e5;
   --atom-border-strong: #e5e8eb;
@@ -2777,6 +3173,15 @@
   --atom-color-primary: #1c1c1e;
   --atom-primary: #1c1c1e;
   --accent-primary: #1c1c1e;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #1c1c1e;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #1c1c1e;
   --accent-primary-hover: #1c1c1e;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2793,8 +3198,8 @@
   --text-primary: #1c1c1e;
   --atom-text-secondary: #70727b;
   --text-secondary: #70727b;
-  --atom-text-muted: #899097;
-  --text-muted: #899097;
+  --atom-text-muted: #6e7379;
+  --text-muted: #6e7379;
   --atom-border-subtle: #e0e2e8;
   --border-subtle: #e0e2e8;
   --atom-border-strong: #c7cad5;
@@ -2836,6 +3241,15 @@
   --atom-color-primary: #fa520f;
   --atom-primary: #fa520f;
   --accent-primary: #fa520f;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #bc3e0b;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #c1324a;
+  --atom-text-warning-accent: #986207;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: #cc3a05;
   --accent-primary-hover: #cc3a05;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2852,8 +3266,8 @@
   --text-primary: #1f1f1f;
   --atom-text-secondary: #727272;
   --text-secondary: #727272;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6f747a;
+  --text-muted: #6f747a;
   --atom-border-subtle: #e5e5e5;
   --border-subtle: #e5e5e5;
   --atom-border-strong: #c7c7c7;
@@ -2895,6 +3309,15 @@
   --atom-color-primary: #00ed64;
   --atom-primary: #00ed64;
   --accent-primary: #00ed64;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #008036;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #c1324a;
+  --atom-text-warning-accent: #986207;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: #00b545;
   --accent-primary-hover: #00b545;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2911,8 +3334,8 @@
   --text-primary: #001e2b;
   --atom-text-secondary: #6d747a;
   --text-secondary: #6d747a;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6f747a;
+  --text-muted: #6f747a;
   --atom-border-subtle: #e1e5e8;
   --border-subtle: #e1e5e8;
   --atom-border-strong: #c1ccd6;
@@ -2954,6 +3377,15 @@
   --atom-color-primary: #30a83c;
   --atom-primary: #30a83c;
   --accent-primary: #30a83c;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #22772b;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #b93047;
+  --atom-text-warning-accent: #935f07;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #30a83c;
   --accent-primary-hover: #30a83c;
   --atom-color-primary-subtle: #e8f3ff;
@@ -2970,8 +3402,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6e7072;
   --text-secondary: #6e7072;
-  --atom-text-muted: #888e95;
-  --text-muted: #888e95;
+  --atom-text-muted: #6b7076;
+  --text-muted: #6b7076;
   --atom-border-subtle: #dfe1e4;
   --border-subtle: #dfe1e4;
   --atom-border-strong: #e5e8eb;
@@ -3013,6 +3445,15 @@
   --atom-color-primary: #008254;
   --atom-primary: #008254;
   --accent-primary: #008254;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #00764c;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #006642;
   --accent-primary-hover: #006642;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3029,8 +3470,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #64666a;
   --text-secondary: #64666a;
-  --atom-text-muted: #8e8f91;
-  --text-muted: #8e8f91;
+  --atom-text-muted: #707173;
+  --text-muted: #707173;
   --atom-border-subtle: #ebebec;
   --border-subtle: #ebebec;
   --atom-border-strong: #d8d9da;
@@ -3072,6 +3513,15 @@
   --atom-color-primary: #111111;
   --atom-primary: #111111;
   --accent-primary: #111111;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #111111;
+  --atom-text-success-accent: #007744;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #111111;
   --accent-primary-hover: #111111;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3088,8 +3538,8 @@
   --text-primary: #111111;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #cacacb;
   --border-subtle: #cacacb;
   --atom-border-strong: #e5e8eb;
@@ -3131,6 +3581,15 @@
   --atom-color-primary: #e60012;
   --atom-primary: #e60012;
   --accent-primary: #e60012;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #3a0005;
+  --atom-text-success-accent: #042b1e;
+  --atom-text-danger-accent: #3d1018;
+  --atom-text-warning-accent: #332102;
+  --atom-text-info-accent: #081e41;
   --atom-color-primary-hover: #e60012;
   --accent-primary-hover: #e60012;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3147,8 +3606,8 @@
   --text-primary: #21242e;
   --atom-text-secondary: #232528;
   --text-secondary: #232528;
-  --atom-text-muted: #3e4044;
-  --text-muted: #3e4044;
+  --atom-text-muted: #242527;
+  --text-muted: #242527;
   --atom-border-subtle: #5a5f8c;
   --border-subtle: #5a5f8c;
   --atom-border-strong: #e5e8eb;
@@ -3190,6 +3649,15 @@
   --atom-color-primary: #5645d4;
   --atom-primary: #5645d4;
   --accent-primary: #5645d4;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #5645d4;
+  --atom-text-success-accent: #127827;
+  --atom-text-danger-accent: #bc3148;
+  --atom-text-warning-accent: #ac4700;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #3a2a99;
   --accent-primary-hover: #3a2a99;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3206,8 +3674,8 @@
   --text-primary: #1a1a1a;
   --atom-text-secondary: #72706c;
   --text-secondary: #72706c;
-  --atom-text-muted: #888e95;
-  --text-muted: #888e95;
+  --atom-text-muted: #6b7076;
+  --text-muted: #6b7076;
   --atom-border-subtle: #e5e3df;
   --border-subtle: #e5e3df;
   --atom-border-strong: #c8c4be;
@@ -3249,6 +3717,15 @@
   --atom-color-primary: #76b900;
   --atom-primary: #76b900;
   --accent-primary: #76b900;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #4d7800;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #ac4e00;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #76b900;
   --accent-primary-hover: #76b900;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3265,8 +3742,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #cccccc;
   --border-subtle: #cccccc;
   --atom-border-strong: #5e5e5e;
@@ -3308,6 +3785,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #0b7e58;
+  --atom-text-danger-accent: #c6334c;
+  --atom-text-warning-accent: #9a6407;
+  --atom-text-info-accent: #1b64da;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3324,8 +3810,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6f7781;
   --text-secondary: #6f7781;
-  --atom-text-muted: #8f959c;
-  --text-muted: #8f959c;
+  --atom-text-muted: #72777d;
+  --text-muted: #72777d;
   --atom-border-subtle: #e5e5e5;
   --border-subtle: #e5e5e5;
   --atom-border-strong: #d4d4d4;
@@ -3367,6 +3853,15 @@
   --atom-color-primary: #201d1d;
   --atom-primary: #201d1d;
   --accent-primary: #201d1d;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #201d1d;
+  --atom-text-success-accent: #1b7732;
+  --atom-text-danger-accent: #ba2b23;
+  --atom-text-warning-accent: #915b06;
+  --atom-text-info-accent: #195cc9;
   --atom-color-primary-hover: #201d1d;
   --accent-primary-hover: #201d1d;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3383,8 +3878,8 @@
   --text-primary: #201d1d;
   --atom-text-secondary: #656d76;
   --text-secondary: #656d76;
-  --atom-text-muted: #848a91;
-  --text-muted: #848a91;
+  --atom-text-muted: #686d73;
+  --text-muted: #686d73;
   --atom-border-subtle: rgba(15,0,0,0.12);
   --border-subtle: rgba(15,0,0,0.12);
   --atom-border-strong: #646262;
@@ -3426,6 +3921,15 @@
   --atom-color-primary: #312d2a;
   --atom-primary: #312d2a;
   --accent-primary: #312d2a;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #312d2a;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #c1324a;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #312d2a;
   --accent-primary-hover: #312d2a;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3442,8 +3946,8 @@
   --text-primary: #161513;
   --atom-text-secondary: #6c747e;
   --text-secondary: #6c747e;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #e4e1dd;
   --border-subtle: #e4e1dd;
   --atom-border-strong: #e5e8eb;
@@ -3485,6 +3989,15 @@
   --atom-color-primary: #2a72de;
   --atom-primary: #2a72de;
   --accent-primary: #2a72de;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #2462bf;
+  --atom-text-success-accent: #0a7653;
+  --atom-text-danger-accent: #b93047;
+  --atom-text-warning-accent: #915d06;
+  --atom-text-info-accent: #195ecd;
   --atom-color-primary-hover: #2a72de;
   --accent-primary-hover: #2a72de;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3501,8 +4014,8 @@
   --text-primary: #1c1b1a;
   --atom-text-secondary: #676e77;
   --text-secondary: #676e77;
-  --atom-text-muted: #868c93;
-  --text-muted: #868c93;
+  --atom-text-muted: #6a6f74;
+  --text-muted: #6a6f74;
   --atom-border-subtle: #e1dcd3;
   --border-subtle: #e1dcd3;
   --atom-border-strong: #e5e8eb;
@@ -3544,6 +4057,15 @@
   --atom-color-primary: #e60023;
   --atom-primary: #e60023;
   --accent-primary: #e60023;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #c8001e;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #bc3148;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #e60023;
   --accent-primary-hover: #e60023;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3560,8 +4082,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6a717a;
   --text-secondary: #6a717a;
-  --atom-text-muted: #888e95;
-  --text-muted: #888e95;
+  --atom-text-muted: #6b7076;
+  --text-muted: #6b7076;
   --atom-border-subtle: #dadad3;
   --border-subtle: #dadad3;
   --atom-border-strong: #e5e8eb;
@@ -3603,6 +4125,15 @@
   --atom-color-primary: #0070d1;
   --atom-primary: #0070d1;
   --accent-primary: #0070d1;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #0067c0;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #c41a39;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #0070d1;
   --accent-primary-hover: #0070d1;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3619,8 +4150,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6a717a;
   --text-secondary: #6a717a;
-  --atom-text-muted: #899097;
-  --text-muted: #899097;
+  --atom-text-muted: #6c7277;
+  --text-muted: #6c7277;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -3662,6 +4193,15 @@
   --atom-color-primary: #f7a501;
   --atom-primary: #f7a501;
   --accent-primary: #f7a501;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #8d5e01;
+  --atom-text-success-accent: #0a7350;
+  --atom-text-danger-accent: #b52f46;
+  --atom-text-warning-accent: #8e5c06;
+  --atom-text-info-accent: #195cc9;
   --atom-color-primary-hover: #f7a501;
   --accent-primary-hover: #f7a501;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3678,8 +4218,8 @@
   --text-primary: #23251d;
   --atom-text-secondary: #656d76;
   --text-secondary: #656d76;
-  --atom-text-muted: #848a91;
-  --text-muted: #848a91;
+  --atom-text-muted: #686d73;
+  --text-muted: #686d73;
   --atom-border-subtle: #bfc1b7;
   --border-subtle: #bfc1b7;
   --atom-border-strong: #e5e8eb;
@@ -3721,6 +4261,15 @@
   --atom-color-primary: #ffffff;
   --atom-primary: #ffffff;
   --accent-primary: #ffffff;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #ffffff;
+  --atom-text-success-accent: #10b981;
+  --atom-text-danger-accent: #f43f5e;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #427ee0;
   --atom-color-primary-hover: #ffffff;
   --accent-primary-hover: #ffffff;
   --atom-color-primary-subtle: #ffffff26;
@@ -3737,8 +4286,8 @@
   --text-primary: #f4f4f6;
   --atom-text-secondary: #9aa1b1;
   --text-secondary: #9aa1b1;
-  --atom-text-muted: #5c6470;
-  --text-muted: #5c6470;
+  --atom-text-muted: #747b85;
+  --text-muted: #747b85;
   --atom-border-subtle: #242728;
   --border-subtle: #242728;
   --atom-border-strong: rgba(255,255,255,0.16);
@@ -3780,6 +4329,15 @@
   --atom-color-primary: #ffed00;
   --atom-primary: #ffed00;
   --accent-primary: #ffed00;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #7d7400;
+  --atom-text-success-accent: #577a47;
+  --atom-text-danger-accent: #c6334c;
+  --atom-text-warning-accent: #90682f;
+  --atom-text-info-accent: #1b64da;
   --atom-color-primary-hover: #e6d200;
   --accent-primary-hover: #e6d200;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3796,8 +4354,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6f7781;
   --text-secondary: #6f7781;
-  --atom-text-muted: #8f959c;
-  --text-muted: #8f959c;
+  --atom-text-muted: #72777d;
+  --text-muted: #72777d;
   --atom-border-subtle: #f2f2f2;
   --border-subtle: #f2f2f2;
   --atom-border-strong: #000000;
@@ -3839,6 +4397,15 @@
   --atom-color-primary: #ea2804;
   --atom-primary: #ea2804;
   --accent-primary: #ea2804;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #c52203;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #c01f00;
   --accent-primary-hover: #c01f00;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3855,8 +4422,8 @@
   --text-primary: #202020;
   --atom-text-secondary: #6a717a;
   --text-secondary: #6a717a;
-  --atom-text-muted: #899097;
-  --text-muted: #899097;
+  --atom-text-muted: #6c7277;
+  --text-muted: #6c7277;
   --atom-border-subtle: rgba(32,32,32,0.12);
   --border-subtle: rgba(32,32,32,0.12);
   --atom-border-strong: #202020;
@@ -3898,6 +4465,15 @@
   --atom-color-primary: #fcfdff;
   --atom-primary: #fcfdff;
   --accent-primary: #fcfdff;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #fcfdff;
+  --atom-text-success-accent: #10b981;
+  --atom-text-danger-accent: #f43f5e;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #3f7de0;
   --atom-color-primary-hover: #fcfdff;
   --accent-primary-hover: #fcfdff;
   --atom-color-primary-subtle: #fcfdff26;
@@ -3914,8 +4490,8 @@
   --text-primary: #fcfdff;
   --atom-text-secondary: #9aa1b1;
   --text-secondary: #9aa1b1;
-  --atom-text-muted: #5c6470;
-  --text-muted: #5c6470;
+  --atom-text-muted: #737a84;
+  --text-muted: #737a84;
   --atom-border-subtle: rgba(255,255,255,0.06);
   --border-subtle: rgba(255,255,255,0.06);
   --atom-border-strong: rgba(255,255,255,0.14);
@@ -3957,6 +4533,15 @@
   --atom-color-primary: #494fdf;
   --atom-primary: #494fdf;
   --accent-primary: #494fdf;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #494fdf;
+  --atom-text-success-accent: #0b7e58;
+  --atom-text-danger-accent: #c6334c;
+  --atom-text-warning-accent: #9a6407;
+  --atom-text-info-accent: #1b64da;
   --atom-color-primary-hover: #3a40c4;
   --accent-primary-hover: #3a40c4;
   --atom-color-primary-subtle: #e8f3ff;
@@ -3973,8 +4558,8 @@
   --text-primary: #191c1f;
   --atom-text-secondary: #6f7781;
   --text-secondary: #6f7781;
-  --atom-text-muted: #939396;
-  --text-muted: #939396;
+  --atom-text-muted: #767678;
+  --text-muted: #767678;
   --atom-border-subtle: rgba(255,255,255,0.06);
   --border-subtle: rgba(255,255,255,0.06);
   --atom-border-strong: #191c1f;
@@ -4016,6 +4601,15 @@
   --atom-color-primary: #0057d2;
   --atom-primary: #0057d2;
   --accent-primary: #0057d2;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #0057d2;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #0040b0;
   --accent-primary-hover: #0040b0;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4032,8 +4626,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #475e75;
   --border-subtle: #475e75;
   --atom-border-strong: #e5e8eb;
@@ -4075,6 +4669,15 @@
   --atom-color-primary: #150f23;
   --atom-primary: #150f23;
   --accent-primary: #150f23;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #150f23;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #150f23;
   --accent-primary-hover: #150f23;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4091,8 +4694,8 @@
   --text-primary: #1f1633;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -4134,6 +4737,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4150,8 +4762,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -4193,6 +4805,15 @@
   --atom-color-primary: #4a154b;
   --atom-primary: #4a154b;
   --accent-primary: #4a154b;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #4a154b;
+  --atom-text-success-accent: #007657;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #481a54;
   --accent-primary-hover: #481a54;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4209,8 +4830,8 @@
   --text-primary: #1d1d1d;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #e6e6e6;
   --border-subtle: #e6e6e6;
   --atom-border-strong: #000000;
@@ -4252,6 +4873,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4268,8 +4898,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -4311,6 +4941,15 @@
   --atom-color-primary: #533afd;
   --atom-primary: #533afd;
   --accent-primary: #533afd;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-white);
+  --atom-text-on-warning: var(--atom-palette-white);
+  --atom-text-primary-accent: #533afd;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #c51d51;
+  --atom-text-warning-accent: #8d5f25;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #4434d4;
   --accent-primary-hover: #4434d4;
   --atom-color-primary-subtle: #665efd;
@@ -4370,6 +5009,15 @@
   --atom-color-primary: #3ecf8e;
   --atom-primary: #3ecf8e;
   --accent-primary: #3ecf8e;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #257c55;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #c1324a;
+  --atom-text-warning-accent: #986207;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: #24b47e;
   --accent-primary-hover: #24b47e;
   --atom-color-primary-subtle: #4ade80;
@@ -4386,8 +5034,8 @@
   --text-primary: #171717;
   --atom-text-secondary: #212121;
   --text-secondary: #212121;
-  --atom-text-muted: #919191;
-  --text-muted: #919191;
+  --atom-text-muted: #737373;
+  --text-muted: #737373;
   --atom-border-subtle: #dfdfdf;
   --border-subtle: #dfdfdf;
   --atom-border-strong: #c7c7c7;
@@ -4429,6 +5077,15 @@
   --atom-color-primary: #1b1938;
   --atom-primary: #1b1938;
   --accent-primary: #1b1938;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #1b1938;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #c1324a;
+  --atom-text-warning-accent: #986207;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: #0e0c1f;
   --accent-primary-hover: #0e0c1f;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4445,8 +5102,8 @@
   --text-primary: #292827;
   --atom-text-secondary: #6c747e;
   --text-secondary: #6c747e;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6f747a;
+  --text-muted: #6f747a;
   --atom-border-subtle: #e8e4dd;
   --border-subtle: #e8e4dd;
   --atom-border-strong: #e5e8eb;
@@ -4488,6 +5145,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4504,8 +5170,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #959494;
   --border-subtle: #959494;
   --atom-border-strong: #e5e8eb;
@@ -4547,6 +5213,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #0a7551;
+  --atom-text-danger-accent: #b72f47;
+  --atom-text-warning-accent: #8e5c06;
+  --atom-text-info-accent: #195cc9;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4563,8 +5238,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #656d76;
   --text-secondary: #656d76;
-  --atom-text-muted: #848a91;
-  --text-muted: #848a91;
+  --atom-text-muted: #686d73;
+  --text-muted: #686d73;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -4606,6 +5281,15 @@
   --atom-color-primary: #171717;
   --atom-primary: #171717;
   --accent-primary: #171717;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-white);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #171717;
+  --atom-text-success-accent: #0063d6;
+  --atom-text-danger-accent: #c1324a;
+  --atom-text-warning-accent: #936415;
+  --atom-text-info-accent: #1a62d6;
   --atom-color-primary-hover: #171717;
   --accent-primary-hover: #171717;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4622,8 +5306,8 @@
   --text-primary: #171717;
   --atom-text-secondary: #6c747e;
   --text-secondary: #6c747e;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6f747a;
+  --text-muted: #6f747a;
   --atom-border-subtle: #ebebeb;
   --border-subtle: #ebebeb;
   --atom-border-strong: #a1a1a1;
@@ -4665,6 +5349,15 @@
   --atom-color-primary: #e60000;
   --atom-primary: #e60000;
   --accent-primary: #e60000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #c40000;
+  --atom-text-success-accent: #0a7653;
+  --atom-text-danger-accent: #b93047;
+  --atom-text-warning-accent: #915d06;
+  --atom-text-info-accent: #195ecd;
   --atom-color-primary-hover: #e60000;
   --accent-primary-hover: #e60000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4681,8 +5374,8 @@
   --text-primary: #25282b;
   --atom-text-secondary: #676e77;
   --text-secondary: #676e77;
-  --atom-text-muted: #868c93;
-  --text-muted: #868c93;
+  --atom-text-muted: #6a6f74;
+  --text-muted: #6a6f74;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -4724,6 +5417,15 @@
   --atom-color-primary: #00d992;
   --atom-primary: #00d992;
   --accent-primary: #00d992;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #00d992;
+  --atom-text-success-accent: #10b981;
+  --atom-text-danger-accent: #f54c69;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #5289e3;
   --atom-color-primary-hover: #10b981;
   --accent-primary-hover: #10b981;
   --atom-color-primary-subtle: #2fd6a1;
@@ -4740,8 +5442,8 @@
   --text-primary: #f2f2f2;
   --atom-text-secondary: #9aa1b1;
   --text-secondary: #9aa1b1;
-  --atom-text-muted: #5f6773;
-  --text-muted: #5f6773;
+  --atom-text-muted: #7c828c;
+  --text-muted: #7c828c;
   --atom-border-subtle: #3d3a39;
   --border-subtle: #3d3a39;
   --atom-border-strong: #3d414a;
@@ -4783,6 +5485,15 @@
   --atom-color-primary: #f7f5f0;
   --atom-primary: #f7f5f0;
   --accent-primary: #f7f5f0;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #f7f5f0;
+  --atom-text-success-accent: #28c08e;
+  --atom-text-danger-accent: #f88095;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #78a4e9;
   --atom-color-primary-hover: #f7f5f0;
   --accent-primary-hover: #f7f5f0;
   --atom-color-primary-subtle: #f7f5f026;
@@ -4799,8 +5510,8 @@
   --text-primary: #f7f5f0;
   --atom-text-secondary: #9aa1b1;
   --text-secondary: #9aa1b1;
-  --atom-text-muted: #767d87;
-  --text-muted: #767d87;
+  --atom-text-muted: #979ca4;
+  --text-muted: #979ca4;
   --atom-border-subtle: #3f3a36;
   --border-subtle: #3f3a36;
   --atom-border-strong: #3d414a;
@@ -4842,6 +5553,15 @@
   --atom-color-primary: #080808;
   --atom-primary: #080808;
   --accent-primary: #080808;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #080808;
+  --atom-text-success-accent: #0b7a55;
+  --atom-text-danger-accent: #be3149;
+  --atom-text-warning-accent: #956007;
+  --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #080808;
   --accent-primary-hover: #080808;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4858,8 +5578,8 @@
   --text-primary: #080808;
   --atom-text-secondary: #6b737c;
   --text-secondary: #6b737c;
-  --atom-text-muted: #8b9198;
-  --text-muted: #8b9198;
+  --atom-text-muted: #6e7378;
+  --text-muted: #6e7378;
   --atom-border-subtle: #d8d8d8;
   --border-subtle: #d8d8d8;
   --atom-border-strong: #e5e8eb;
@@ -4901,6 +5621,15 @@
   --atom-color-primary: #000000;
   --atom-primary: #000000;
   --accent-primary: #000000;
+  --atom-text-on-primary: var(--atom-palette-white);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #000000;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #bc3148;
+  --atom-text-warning-accent: #935f07;
+  --atom-text-info-accent: #1a60d1;
   --atom-color-primary-hover: #000000;
   --accent-primary-hover: #000000;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4917,8 +5646,8 @@
   --text-primary: #000000;
   --atom-text-secondary: #6a717a;
   --text-secondary: #6a717a;
-  --atom-text-muted: #888e95;
-  --text-muted: #888e95;
+  --atom-text-muted: #6b7076;
+  --text-muted: #6b7076;
   --atom-border-subtle: #e0e0e0;
   --border-subtle: #e0e0e0;
   --atom-border-strong: #e5e8eb;
@@ -4960,6 +5689,15 @@
   --atom-color-primary: #9fe870;
   --atom-primary: #9fe870;
   --accent-primary: #9fe870;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #4c6f36;
+  --atom-text-success-accent: #0a714f;
+  --atom-text-danger-accent: #b02d44;
+  --atom-text-warning-accent: #7a640c;
+  --atom-text-info-accent: #185ac4;
   --atom-color-primary-hover: #9fe870;
   --accent-primary-hover: #9fe870;
   --atom-color-primary-subtle: #e8f3ff;
@@ -4976,8 +5714,8 @@
   --text-primary: #0e0f0c;
   --atom-text-secondary: #636a72;
   --text-secondary: #636a72;
-  --atom-text-muted: #80868d;
-  --text-muted: #80868d;
+  --atom-text-muted: #656a6f;
+  --text-muted: #656a6f;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -5019,6 +5757,15 @@
   --atom-color-primary: #ffffff;
   --atom-primary: #ffffff;
   --accent-primary: #ffffff;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #ffffff;
+  --atom-text-success-accent: #10b981;
+  --atom-text-danger-accent: #f5506c;
+  --atom-text-warning-accent: #f59e0b;
+  --atom-text-info-accent: #548be3;
   --atom-color-primary-hover: #ffffff;
   --accent-primary-hover: #ffffff;
   --atom-color-primary-subtle: #ffffff26;
@@ -5035,8 +5782,8 @@
   --text-primary: #ffffff;
   --atom-text-secondary: #9aa1b1;
   --text-secondary: #9aa1b1;
-  --atom-text-muted: #616974;
-  --text-muted: #616974;
+  --atom-text-muted: #7d848d;
+  --text-muted: #7d848d;
   --atom-border-subtle: #212327;
   --border-subtle: #212327;
   --atom-border-strong: #3d414a;
@@ -5078,6 +5825,15 @@
   --atom-color-primary: #ff4f00;
   --atom-primary: #ff4f00;
   --accent-primary: #ff4f00;
+  --atom-text-on-primary: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-danger: var(--atom-palette-gray-900);
+  --atom-text-on-warning: var(--atom-palette-gray-900);
+  --atom-text-primary-accent: #ba3a00;
+  --atom-text-success-accent: #0a7854;
+  --atom-text-danger-accent: #b93047;
+  --atom-text-warning-accent: #935f07;
+  --atom-text-info-accent: #1a5fcf;
   --atom-color-primary-hover: #ff4f00;
   --accent-primary-hover: #ff4f00;
   --atom-color-primary-subtle: #e8f3ff;
@@ -5094,8 +5850,8 @@
   --text-primary: #201515;
   --atom-text-secondary: #6a717a;
   --text-secondary: #6a717a;
-  --atom-text-muted: #888e95;
-  --text-muted: #888e95;
+  --atom-text-muted: #6b7076;
+  --text-muted: #6b7076;
   --atom-border-subtle: #f2f4f6;
   --border-subtle: #f2f4f6;
   --atom-border-strong: #e5e8eb;
@@ -5448,7 +6204,7 @@
 .atom-nav--pills {
   --atom-nav-pills-activeBackground: var(--atom-color-primary);
   --atom-nav-pills-activeText: var(--atom-palette-white);
-  --atom-nav-pills-textColor: var(--atom-palette-gray-600);
+  --atom-nav-pills-textColor: var(--atom-text-secondary);
   --atom-nav-pills-borderRadius: var(--atom-radius-full);
   --atom-nav-pills-paddingX: var(--atom-space-3);
   --atom-nav-pills-paddingY: var(--atom-space-1);
@@ -5458,7 +6214,7 @@
 .atom-nav--segmented {
   --atom-nav-segmented-activeBackground: var(--atom-color-primary);
   --atom-nav-segmented-activeText: var(--atom-palette-white);
-  --atom-nav-segmented-textColor: var(--atom-palette-gray-600);
+  --atom-nav-segmented-textColor: var(--atom-text-secondary);
   --atom-nav-segmented-borderRadius: var(--atom-radius-sm);
   --atom-nav-segmented-paddingX: var(--atom-space-3);
   --atom-nav-segmented-paddingY: var(--atom-space-1);
@@ -5466,9 +6222,9 @@
 
 [data-component="nav"][data-variable="default"],
 .atom-nav--default {
-  --atom-nav-default-activeBackground: var(--atom-palette-gray-200);
+  --atom-nav-default-activeBackground: var(--atom-border-subtle);
   --atom-nav-default-activeText: var(--atom-text-primary);
-  --atom-nav-default-textColor: var(--atom-palette-gray-600);
+  --atom-nav-default-textColor: var(--atom-text-secondary);
   --atom-nav-default-borderRadius: var(--atom-radius-sm);
   --atom-nav-default-paddingX: var(--atom-space-3);
   --atom-nav-default-paddingY: var(--atom-space-1);
@@ -5478,7 +6234,7 @@
 .atom-nav--tabs {
   --atom-nav-tabs-activeBackground: var(--atom-bg-primary);
   --atom-nav-tabs-activeText: var(--atom-color-primary);
-  --atom-nav-tabs-textColor: var(--atom-palette-gray-600);
+  --atom-nav-tabs-textColor: var(--atom-text-secondary);
   --atom-nav-tabs-borderRadius: var(--atom-radius-none);
   --atom-nav-tabs-paddingX: var(--atom-space-4);
   --atom-nav-tabs-paddingY: var(--atom-space-2);
@@ -5526,41 +6282,41 @@
 
 [data-component="progress"][data-variable="default"],
 .atom-progress--default {
-  --atom-progress-default-background: var(--atom-palette-gray-200);
+  --atom-progress-default-background: var(--atom-border-subtle);
   --atom-progress-default-fillColor: var(--atom-color-primary);
   --atom-progress-default-borderRadius: var(--atom-radius-full);
 }
 
 [data-component="progress"][data-variable="success"],
 .atom-progress--success {
-  --atom-progress-success-background: var(--atom-palette-gray-200);
+  --atom-progress-success-background: var(--atom-border-subtle);
   --atom-progress-success-fillColor: var(--atom-palette-emerald-700);
   --atom-progress-success-borderRadius: var(--atom-radius-full);
 }
 
 [data-component="progress"][data-variable="warning"],
 .atom-progress--warning {
-  --atom-progress-warning-background: var(--atom-palette-gray-200);
+  --atom-progress-warning-background: var(--atom-border-subtle);
   --atom-progress-warning-fillColor: var(--atom-palette-amber-700);
   --atom-progress-warning-borderRadius: var(--atom-radius-full);
 }
 
 [data-component="progress"][data-variable="primary"],
 .atom-progress--primary {
-  --atom-progress-primary-background: var(--atom-palette-gray-200);
+  --atom-progress-primary-background: var(--atom-border-subtle);
   --atom-progress-primary-fillColor: var(--atom-color-primary);
   --atom-progress-primary-borderRadius: var(--atom-radius-full);
 }
 
 [data-component="skeleton"][data-variable="default"],
 .atom-skeleton--default {
-  --atom-skeleton-default-background: var(--atom-palette-gray-200);
+  --atom-skeleton-default-background: var(--atom-border-subtle);
   --atom-skeleton-default-borderRadius: var(--atom-radius-sm);
 }
 
 [data-component="skeleton"][data-variable="circle"],
 .atom-skeleton--circle {
-  --atom-skeleton-circle-background: var(--atom-palette-gray-200);
+  --atom-skeleton-circle-background: var(--atom-border-subtle);
   --atom-skeleton-circle-borderRadius: var(--atom-radius-full);
 }
 
@@ -6033,7 +6789,7 @@
 .atom-bottom-nav--pills {
   --atom-bottom-nav-pills-activeBackground: var(--atom-color-primary);
   --atom-bottom-nav-pills-activeText: var(--atom-palette-white);
-  --atom-bottom-nav-pills-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-pills-textColor: var(--atom-text-secondary);
   --atom-bottom-nav-pills-borderRadius: var(--atom-radius-full);
   --atom-bottom-nav-pills-paddingX: var(--atom-space-3);
   --atom-bottom-nav-pills-paddingY: var(--atom-space-1);
@@ -6043,7 +6799,7 @@
 .atom-bottom-nav--segmented {
   --atom-bottom-nav-segmented-activeBackground: var(--atom-color-primary);
   --atom-bottom-nav-segmented-activeText: var(--atom-palette-white);
-  --atom-bottom-nav-segmented-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-segmented-textColor: var(--atom-text-secondary);
   --atom-bottom-nav-segmented-borderRadius: var(--atom-radius-sm);
   --atom-bottom-nav-segmented-paddingX: var(--atom-space-3);
   --atom-bottom-nav-segmented-paddingY: var(--atom-space-1);
@@ -6051,9 +6807,9 @@
 
 [data-component="bottom-nav"][data-variable="default"],
 .atom-bottom-nav--default {
-  --atom-bottom-nav-default-activeBackground: var(--atom-palette-gray-200);
+  --atom-bottom-nav-default-activeBackground: var(--atom-border-subtle);
   --atom-bottom-nav-default-activeText: var(--atom-text-primary);
-  --atom-bottom-nav-default-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-default-textColor: var(--atom-text-secondary);
   --atom-bottom-nav-default-borderRadius: var(--atom-radius-sm);
   --atom-bottom-nav-default-paddingX: var(--atom-space-3);
   --atom-bottom-nav-default-paddingY: var(--atom-space-1);
@@ -6063,7 +6819,7 @@
 .atom-bottom-nav--tabs {
   --atom-bottom-nav-tabs-activeBackground: var(--atom-bg-primary);
   --atom-bottom-nav-tabs-activeText: var(--atom-color-primary);
-  --atom-bottom-nav-tabs-textColor: var(--atom-palette-gray-600);
+  --atom-bottom-nav-tabs-textColor: var(--atom-text-secondary);
   --atom-bottom-nav-tabs-borderRadius: var(--atom-radius-none);
   --atom-bottom-nav-tabs-paddingX: var(--atom-space-4);
   --atom-bottom-nav-tabs-paddingY: var(--atom-space-2);
@@ -6153,6 +6909,21 @@
 }
 
 /* === Universal Component Classes === */
+
+/* Components are sized assuming border-box (width:100% + padding), but
+   consumers may link only atom-ui.css with no preflight reset, which made
+   containers/inputs/panels overflow horizontally. Scope border-box to
+   atom classes and their internals; never a global * reset. */
+[class^="atom-"],
+[class*=" atom-"],
+[class^="atom-"] *,
+[class*=" atom-"] *,
+[class^="atom-"]::before,
+[class*=" atom-"]::before,
+[class^="atom-"]::after,
+[class*=" atom-"]::after {
+  box-sizing: border-box;
+}
 
 /* Native hidden must win over display utilities (.atom-u-flex etc.
    override the UA [hidden] rule, so a hidden panel stayed visible). */
@@ -6473,7 +7244,7 @@
 
 .atom-btn-destructive, .atom-btn-danger {
   background-color: var(--atom-color-danger, var(--atom-destructive));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-danger);
   border-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 88%, #000000);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -6485,7 +7256,7 @@
 
 .atom-btn-success {
   background-color: var(--atom-color-success, var(--atom-success));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-success);
   border-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 88%, #000000);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -6496,7 +7267,7 @@
 
 .atom-btn-warning {
   background-color: var(--atom-color-warning, var(--atom-warning));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-warning);
   border-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 88%, #000000);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -6506,7 +7277,7 @@
 }
 .atom-btn-info {
   background-color: var(--atom-color-info, var(--atom-info));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-info);
   border-color: var(--atom-color-info, var(--atom-info));
 }
 @media (hover: hover) and (pointer: fine) {
@@ -6563,7 +7334,7 @@
 }
 .atom-btn[data-type="outline"].atom-btn-primary,
 .atom-btn--type-outline.atom-btn-primary {
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
   border-color: var(--atom-color-primary, var(--atom-primary)) !important;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -6578,7 +7349,7 @@
 }
 .atom-btn[data-type="outline"].atom-btn-destructive,
 .atom-btn--type-outline.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
   border-color: var(--atom-color-danger, var(--atom-destructive)) !important;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -6588,17 +7359,17 @@
 }
 .atom-btn[data-type="outline"].atom-btn-success,
 .atom-btn--type-outline.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
   border-color: var(--atom-color-success, var(--atom-success)) !important;
 }
 .atom-btn[data-type="outline"].atom-btn-warning,
 .atom-btn--type-outline.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
   border-color: var(--atom-color-warning, var(--atom-warning)) !important;
 }
 .atom-btn[data-type="outline"].atom-btn-info,
 .atom-btn--type-outline.atom-btn-info {
-  color: var(--atom-color-info, var(--atom-info)) !important;
+  color: var(--atom-text-info-accent, var(--atom-color-info))) !important;
   border-color: var(--atom-color-info, var(--atom-info)) !important;
 }
 
@@ -6610,7 +7381,7 @@
 }
 .atom-btn[data-type="ghost"].atom-btn-primary,
 .atom-btn--type-ghost.atom-btn-primary {
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-btn[data-type="ghost"].atom-btn-primary:hover:not(:disabled) {
@@ -6635,7 +7406,7 @@
 .atom-btn[data-type="soft"].atom-btn-primary,
 .atom-btn--type-soft.atom-btn-primary {
   background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent) !important;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
 }
 @media (hover: hover) and (pointer: fine) {
   .atom-btn[data-type="soft"].atom-btn-primary:hover:not(:disabled) {
@@ -6650,39 +7421,39 @@
 .atom-btn[data-type="soft"].atom-btn-destructive,
 .atom-btn--type-soft.atom-btn-destructive {
   background-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 12%, transparent) !important;
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="soft"].atom-btn-success,
 .atom-btn--type-soft.atom-btn-success {
   background-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 12%, transparent) !important;
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="soft"].atom-btn-warning,
 .atom-btn--type-soft.atom-btn-warning {
   background-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 12%, transparent) !important;
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 .atom-btn[data-type="soft"].atom-btn-info,
 .atom-btn--type-soft.atom-btn-info {
   background-color: color-mix(in srgb, var(--atom-color-info, var(--atom-info)) 12%, transparent) !important;
-  color: var(--atom-color-info, var(--atom-info)) !important;
+  color: var(--atom-text-info-accent, var(--atom-color-info))) !important;
 }
 
 .atom-btn[data-type="ghost"].atom-btn-destructive,
 .atom-btn--type-ghost.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="ghost"].atom-btn-success,
 .atom-btn--type-ghost.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="ghost"].atom-btn-warning,
 .atom-btn--type-ghost.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 .atom-btn[data-type="ghost"].atom-btn-info,
 .atom-btn--type-ghost.atom-btn-info {
-  color: var(--atom-color-info, var(--atom-info)) !important;
+  color: var(--atom-text-info-accent, var(--atom-color-info))) !important;
 }
 
 .atom-btn[data-type="elevated"],
@@ -6698,7 +7469,7 @@
 .atom-btn[data-type="glassmorphic"],
 .atom-btn--type-glassmorphic {
   background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 18%, rgba(255, 255, 255, 0.25)) !important;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
   border: 1px solid color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 32%, transparent) !important;
   box-shadow: none !important;
 }
@@ -6711,19 +7482,19 @@
 .atom-btn[data-type="glassmorphic"].atom-btn-destructive,
 .atom-btn--type-glassmorphic.atom-btn-destructive {
   background-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 18%, rgba(255, 255, 255, 0.22)) !important;
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
   border-color: color-mix(in srgb, var(--atom-color-danger, var(--atom-destructive)) 32%, transparent) !important;
 }
 .atom-btn[data-type="glassmorphic"].atom-btn-success,
 .atom-btn--type-glassmorphic.atom-btn-success {
   background-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 18%, rgba(255, 255, 255, 0.22)) !important;
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
   border-color: color-mix(in srgb, var(--atom-color-success, var(--atom-success)) 32%, transparent) !important;
 }
 .atom-btn[data-type="glassmorphic"].atom-btn-warning,
 .atom-btn--type-glassmorphic.atom-btn-warning {
   background-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 18%, rgba(255, 255, 255, 0.22)) !important;
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
   border-color: color-mix(in srgb, var(--atom-color-warning, var(--atom-warning)) 32%, transparent) !important;
 }
 
@@ -6736,7 +7507,7 @@
   padding-inline-end: 0 !important;
   text-decoration: underline !important;
   text-underline-offset: 4px;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
 }
 .atom-btn[data-type="link"].atom-btn-secondary,
 .atom-btn--type-link.atom-btn-secondary {
@@ -6744,21 +7515,21 @@
 }
 .atom-btn[data-type="link"].atom-btn-destructive,
 .atom-btn--type-link.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="link"].atom-btn-success,
 .atom-btn--type-link.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="link"].atom-btn-warning,
 .atom-btn--type-link.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 
 .atom-btn[data-type="neumorphic"],
 .atom-btn--type-neumorphic {
   background-color: var(--atom-bg-surface, var(--bg-secondary)) !important;
-  color: var(--atom-color-primary, var(--atom-primary)) !important;
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))) !important;
   border-color: var(--atom-border-subtle, var(--border-subtle)) !important;
   box-shadow: none !important;
 }
@@ -6771,15 +7542,15 @@
 }
 .atom-btn[data-type="neumorphic"].atom-btn-destructive,
 .atom-btn--type-neumorphic.atom-btn-destructive {
-  color: var(--atom-color-danger, var(--atom-destructive)) !important;
+  color: var(--atom-text-danger-accent, var(--atom-color-danger))) !important;
 }
 .atom-btn[data-type="neumorphic"].atom-btn-success,
 .atom-btn--type-neumorphic.atom-btn-success {
-  color: var(--atom-color-success, var(--atom-success)) !important;
+  color: var(--atom-text-success-accent, var(--atom-color-success))) !important;
 }
 .atom-btn[data-type="neumorphic"].atom-btn-warning,
 .atom-btn--type-neumorphic.atom-btn-warning {
-  color: var(--atom-color-warning, var(--atom-warning)) !important;
+  color: var(--atom-text-warning-accent, var(--atom-color-warning))) !important;
 }
 
 .atom-btn[data-type="floating-action"],
@@ -6807,28 +7578,28 @@
 .atom-btn[data-variable="destructive"],
 [data-component="button"][data-variable="destructive"] {
   background-color: var(--atom-color-danger, var(--atom-destructive));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-danger);
   border-color: var(--atom-color-danger, var(--atom-destructive));
 }
 .atom-button--warning,
 .atom-btn[data-variable="warning"],
 [data-component="button"][data-variable="warning"] {
   background-color: var(--atom-color-warning, var(--atom-warning));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-warning);
   border-color: var(--atom-color-warning, var(--atom-warning));
 }
 .atom-button--success,
 .atom-btn[data-variable="success"],
 [data-component="button"][data-variable="success"] {
   background-color: var(--atom-color-success, var(--atom-success));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-success);
   border-color: var(--atom-color-success, var(--atom-success));
 }
 .atom-button--info,
 .atom-btn[data-variable="info"],
 [data-component="button"][data-variable="info"] {
   background-color: var(--atom-color-info, var(--atom-info));
-  color: var(--atom-text-on-primary);
+  color: var(--atom-text-on-info);
   border-color: var(--atom-color-info, var(--atom-info));
 }
 
@@ -7221,7 +7992,7 @@
 .atom-checkbox-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-medium); cursor: pointer; color: var(--atom-text-primary); }
 .atom-checkbox-label-disabled { color: var(--atom-text-muted); cursor: not-allowed; }
 .atom-checkbox-description { font-size: 0.6875rem; color: var(--atom-text-secondary); }
-.atom-checkbox-error { font-size: 0.6875rem; color: var(--atom-color-destructive, var(--atom-color-danger)); }
+.atom-checkbox-error { font-size: 0.6875rem; color: var(--atom-text-danger-accent, var(--atom-color-danger)); }
 .atom-native-select { width: 100%; font-size: var(--atom-typography-xs); padding: var(--atom-space-2); border-radius: var(--atom-radius-sm); border: 1px solid var(--atom-border-subtle); background: var(--atom-bg-primary); color: var(--atom-text-primary); cursor: pointer; transition: border-color var(--atom-duration-fast), box-shadow var(--atom-duration-fast); }
 .atom-native-select:focus { outline: none; border-color: var(--atom-color-primary); box-shadow: 0 0 0 1px var(--atom-color-primary); }
 .atom-textarea-label { font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); color: var(--atom-text-secondary); }
@@ -7449,7 +8220,7 @@ a.atom-card[aria-disabled="true"] {
 }
 .atom-badge-primary {
   background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent);
-  color: var(--atom-color-primary, var(--atom-primary));
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary)));
   border-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 20%, transparent);
 }
 .atom-badge-secondary {
@@ -7459,17 +8230,17 @@ a.atom-card[aria-disabled="true"] {
 }
 .atom-badge-success {
   background-color: color-mix(in srgb, var(--atom-color-success, #047857) 12%, transparent);
-  color: var(--atom-color-success, #047857);
+  color: var(--atom-text-success-accent, var(--atom-color-success));
   border-color: color-mix(in srgb, var(--atom-color-success, #047857) 20%, transparent);
 }
 .atom-badge-destructive, .atom-badge-danger {
   background-color: color-mix(in srgb, var(--atom-color-danger, #e11d48) 12%, transparent);
-  color: var(--atom-color-danger, #e11d48);
+  color: var(--atom-text-danger-accent, var(--atom-color-danger));
   border-color: color-mix(in srgb, var(--atom-color-danger, #e11d48) 20%, transparent);
 }
 .atom-badge-warning {
   background-color: color-mix(in srgb, var(--atom-color-warning, #b45309) 12%, transparent);
-  color: var(--atom-color-warning, #b45309);
+  color: var(--atom-text-warning-accent, var(--atom-color-warning));
   border-color: color-mix(in srgb, var(--atom-color-warning, #b45309) 20%, transparent);
 }
 /* Variable defaults: Badge emits an atom-badge--variable class; without these
@@ -7480,7 +8251,7 @@ a.atom-card[aria-disabled="true"] {
    have higher specificity and still override. */
 .atom-badge--primary, .atom-badge--active {
   background-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 12%, transparent);
-  color: var(--atom-color-primary, var(--atom-primary));
+  color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary)));
   border-color: color-mix(in srgb, var(--atom-color-primary, var(--atom-primary)) 20%, transparent);
 }
 .atom-badge--secondary, .atom-badge--neutral {
@@ -7490,17 +8261,17 @@ a.atom-card[aria-disabled="true"] {
 }
 .atom-badge--success {
   background-color: color-mix(in srgb, var(--atom-color-success, #047857) 12%, transparent);
-  color: var(--atom-color-success, #047857);
+  color: var(--atom-text-success-accent, var(--atom-color-success));
   border-color: color-mix(in srgb, var(--atom-color-success, #047857) 20%, transparent);
 }
 .atom-badge--warning {
   background-color: color-mix(in srgb, var(--atom-color-warning, #b45309) 12%, transparent);
-  color: var(--atom-color-warning, #b45309);
+  color: var(--atom-text-warning-accent, var(--atom-color-warning));
   border-color: color-mix(in srgb, var(--atom-color-warning, #b45309) 20%, transparent);
 }
 .atom-badge--destructive, .atom-badge--danger {
   background-color: color-mix(in srgb, var(--atom-color-danger, #e11d48) 12%, transparent);
-  color: var(--atom-color-danger, #e11d48);
+  color: var(--atom-text-danger-accent, var(--atom-color-danger));
   border-color: color-mix(in srgb, var(--atom-color-danger, #e11d48) 20%, transparent);
 }
 .atom-badge--sharp-neutral {
@@ -7514,9 +8285,9 @@ a.atom-card[aria-disabled="true"] {
    settled AA fill colors keep readable labels. */
 .atom-badge--solid { border-color: transparent; }
 .atom-badge--solid.atom-badge--primary, .atom-badge--solid.atom-badge--active { background-color: var(--atom-color-primary, var(--atom-primary)); color: var(--atom-text-on-primary); }
-.atom-badge--solid.atom-badge--success { background-color: var(--atom-color-success); color: var(--atom-text-on-primary); }
-.atom-badge--solid.atom-badge--warning { background-color: var(--atom-color-warning); color: var(--atom-text-on-primary); }
-.atom-badge--solid.atom-badge--destructive, .atom-badge--solid.atom-badge--danger { background-color: var(--atom-color-danger); color: var(--atom-text-on-primary); }
+.atom-badge--solid.atom-badge--success { background-color: var(--atom-color-success); color: var(--atom-text-on-success); }
+.atom-badge--solid.atom-badge--warning { background-color: var(--atom-color-warning); color: var(--atom-text-on-warning); }
+.atom-badge--solid.atom-badge--destructive, .atom-badge--solid.atom-badge--danger { background-color: var(--atom-color-danger); color: var(--atom-text-on-danger); }
 .atom-badge--solid.atom-badge--neutral, .atom-badge--solid.atom-badge--secondary, .atom-badge--solid.atom-badge--sharp-neutral { background-color: var(--atom-text-primary); color: var(--atom-bg-primary); }
 a.atom-badge {
   text-decoration: none;
@@ -8248,7 +9019,7 @@ a.atom-tree-link:focus-visible { outline: 2px solid var(--atom-color-primary); o
 }
 .atom-field-action:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: -2px; }
 .atom-field-action:active { background: color-mix(in srgb, var(--atom-text-primary) 8%, transparent); }
-.atom-field-error { font-size: var(--atom-typography-xs); color: var(--atom-color-destructive); }
+.atom-field-error { font-size: var(--atom-typography-xs); color: var(--atom-text-danger-accent, var(--atom-color-danger)); }
 .atom-field-help { font-size: var(--atom-typography-xs); color: var(--atom-text-secondary); }
 .atom-tabs-list { display: inline-flex; align-items: center; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: var(--atom-space-1); border-radius: var(--atom-radius-md); background: var(--atom-bg-secondary); font-size: var(--atom-typography-sm); border: 1px solid var(--atom-border-subtle); }
 .atom-tabs-trigger { flex-shrink: 0; white-space: nowrap; padding: var(--atom-space-1) var(--atom-space-3); border-radius: var(--atom-radius-sm); font-weight: var(--atom-font-weight-medium); font-size: var(--atom-typography-sm); transition: color var(--atom-duration-fast), background-color var(--atom-duration-fast); border: none; background: transparent; cursor: pointer; }
@@ -8328,14 +9099,14 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 /* Alert tone/type paint: React Alert sets these as inline styles, so
    static HTML/Vue markup needs the same rules in shipped CSS. The tone
    classes in tokens.css only define scoped vars nothing consumes. */
-.atom-alert--info { --atom-alert-tone: var(--atom-color-info); }
-.atom-alert--success { --atom-alert-tone: var(--atom-color-success); }
-.atom-alert--warning { --atom-alert-tone: var(--atom-color-warning); }
-.atom-alert--destructive { --atom-alert-tone: var(--atom-color-danger); }
+.atom-alert--info { --atom-alert-tone: var(--atom-color-info); --atom-alert-on-tone: var(--atom-text-on-info); }
+.atom-alert--success { --atom-alert-tone: var(--atom-color-success); --atom-alert-on-tone: var(--atom-text-on-success); }
+.atom-alert--warning { --atom-alert-tone: var(--atom-color-warning); --atom-alert-on-tone: var(--atom-text-on-warning); }
+.atom-alert--destructive { --atom-alert-tone: var(--atom-color-danger); --atom-alert-on-tone: var(--atom-text-on-danger); }
 .atom-alert--neutral { --atom-alert-tone: var(--atom-text-primary); }
 .atom-alert--type-soft { background-color: color-mix(in srgb, var(--atom-alert-tone, var(--atom-color-info)) 10%, var(--atom-bg-primary)); border-color: color-mix(in srgb, var(--atom-alert-tone, var(--atom-color-info)) 28%, transparent); color: var(--atom-text-primary); }
 .atom-alert--type-outlined { background-color: var(--atom-bg-primary); border-color: var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-primary); }
-.atom-alert--type-solid { background-color: var(--atom-alert-tone, var(--atom-color-info)); border-color: var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-on-primary); }
+.atom-alert--type-solid { background-color: var(--atom-alert-tone, var(--atom-color-info)); border-color: var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-alert-on-tone, var(--atom-text-on-info)); }
 .atom-alert--neutral.atom-alert--type-solid { color: var(--atom-bg-primary); }
 .atom-alert--type-accent-border { background-color: var(--atom-bg-secondary); border-color: var(--atom-border-subtle); border-inline-start: var(--atom-space-1) solid var(--atom-alert-tone, var(--atom-color-info)); color: var(--atom-text-primary); }
 .atom-alert-main { display: flex; align-items: flex-start; gap: var(--atom-space-2-5); min-width: 0; flex: 1; }
@@ -8430,7 +9201,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-table-sort-btn { display: inline-flex; align-items: center; gap: var(--atom-space-1); width: 100%; min-height: 1.5rem; padding: var(--atom-space-3); font: inherit; font-weight: inherit; color: inherit; text-align: start; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .atom-table-sort-glyph { font-size: var(--atom-typography-xs); line-height: 1; color: var(--atom-text-secondary); }
 .atom-table-header-cell[aria-sort="ascending"] .atom-table-sort-glyph,
-.atom-table-header-cell[aria-sort="descending"] .atom-table-sort-glyph { color: var(--atom-color-primary); }
+.atom-table-header-cell[aria-sort="descending"] .atom-table-sort-glyph { color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))); }
 @media (hover: hover) and (pointer: fine) {
   .atom-table-sort-btn:hover { color: var(--atom-text-primary); }
 }
@@ -8775,7 +9546,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-stepper-step { display: flex; align-items: center; flex-shrink: 0; white-space: nowrap; gap: var(--atom-space-2); color: var(--atom-text-muted); font-size: var(--atom-typography-sm); }
 .atom-stepper-dot { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: var(--atom-radius-full); border: 1px solid var(--atom-border-strong); font-size: var(--atom-typography-xs); }
 .atom-stepper-current { color: var(--atom-text-primary); font-weight: var(--atom-font-weight-semibold); }
-.atom-stepper-current .atom-stepper-dot { border-color: var(--atom-color-primary); color: var(--atom-color-primary); }
+.atom-stepper-current .atom-stepper-dot { border-color: var(--atom-color-primary); color: var(--atom-text-primary-accent, var(--atom-color-primary, var(--atom-primary))); }
 .atom-stepper-done { color: var(--atom-text-secondary); }
 .atom-stepper-done .atom-stepper-dot { background: var(--atom-color-primary); border-color: var(--atom-color-primary); color: var(--atom-text-on-primary); }
 .atom-stepper-link { display: inline-flex; align-items: center; gap: var(--atom-space-2); color: inherit; text-decoration: none; border-radius: var(--atom-radius-sm); }
@@ -8786,7 +9557,7 @@ a.atom-stepper-link:focus-visible { outline: 2px solid var(--atom-color-primary)
 .atom-stepper-link[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .atom-rating { display: inline-flex; gap: var(--atom-space-1); }
 .atom-rating-star { border: none; background: transparent; padding: 0; font-size: var(--atom-typography-xl); line-height: 1; color: var(--atom-border-strong); cursor: pointer; }
-.atom-rating-filled { color: var(--atom-color-warning); }
+.atom-rating-filled { color: var(--atom-text-warning-accent, var(--atom-color-warning)); }
 .atom-toggle-group { display: inline-flex; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: var(--atom-space-1); gap: var(--atom-space-1); border-radius: var(--atom-radius-md); background: var(--atom-bg-secondary); border: 1px solid var(--atom-border-subtle); }
 .atom-toggle-group-item { flex-shrink: 0; white-space: nowrap; border: none; background: transparent; padding: var(--atom-space-1) var(--atom-space-3); border-radius: var(--atom-radius-sm); font-size: var(--atom-typography-sm); color: var(--atom-text-secondary); cursor: pointer; }
 .atom-toggle-group-active { background: var(--atom-bg-primary); color: var(--atom-text-primary); font-weight: var(--atom-font-weight-semibold); border: 1px solid var(--atom-border-subtle); }
@@ -8828,7 +9599,7 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 .atom-rating-star:disabled { cursor: default; } .atom-rating-label { font-size: var(--atom-typography-sm); color: var(--atom-text-secondary); }
 .atom-rating-star:focus-visible { outline: 2px solid var(--atom-color-primary); outline-offset: 2px; border-radius: var(--atom-radius-sm); }
 .atom-date-picker-error { border-color: var(--atom-color-danger); }
-.atom-field-error { display: block; margin-top: var(--atom-space-1); font-size: var(--atom-typography-xs); color: var(--atom-color-danger); }
+.atom-field-error { display: block; margin-top: var(--atom-space-1); font-size: var(--atom-typography-xs); color: var(--atom-text-danger-accent, var(--atom-color-danger)); }
 .atom-field-helper { display: block; margin-top: var(--atom-space-1); font-size: var(--atom-typography-xs); color: var(--atom-text-muted); }
 .atom-toggle-group-sm .atom-toggle-group-item { padding: var(--atom-space-1) var(--atom-space-2); font-size: var(--atom-typography-xs); }
 .atom-toggle-group-item:disabled { opacity: .45; cursor: not-allowed; }
@@ -8839,7 +9610,7 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 @media (hover: hover) and (pointer: fine) {
   .atom-combobox-option[aria-disabled="true"]:hover { background: transparent; }
 }
-.atom-dropdown-item-danger { color: var(--atom-color-danger); }
+.atom-dropdown-item-danger { color: var(--atom-text-danger-accent, var(--atom-color-danger)); }
 .atom-dropdown-separator { border-top: 1px solid var(--atom-border-subtle); margin: var(--atom-space-1) 0; }
 
 /* Utilities used by shipped components (no-Tailwind rendering) */
@@ -9508,6 +10279,12 @@ html:has(.atom-bottom-nav) {
   padding: var(--atom-textarea-standard-padding, var(--atom-space-3));
 }
 
+.atom-textarea.atom-textarea--standard.atom-textarea--outlined-type,
+.atom-textarea.atom-textarea--standard.atom-textarea--type-outlined-type,
+[data-component="textarea"][data-variable="standard"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: switch */
 .atom-switch.atom-switch--brand,
 .atom-switch[data-variable="brand"],
@@ -9518,6 +10295,18 @@ html:has(.atom-bottom-nav) {
 .atom-switch[data-variable="emerald"],
 [data-component="switch"][data-variable="emerald"] {
   border-radius: var(--atom-switch-emerald-borderRadius, var(--atom-radius-full));
+}
+
+.atom-switch.atom-switch--brand.atom-switch--outlined-type,
+.atom-switch.atom-switch--brand.atom-switch--type-outlined-type,
+[data-component="switch"][data-variable="brand"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-switch.atom-switch--emerald.atom-switch--outlined-type,
+.atom-switch.atom-switch--emerald.atom-switch--type-outlined-type,
+[data-component="switch"][data-variable="emerald"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: tabs */
@@ -9570,6 +10359,18 @@ html:has(.atom-bottom-nav) {
   border-radius: var(--atom-avatar-rounded-square-borderRadius, var(--atom-radius-lg));
 }
 
+.atom-avatar.atom-avatar--circle.atom-avatar--outlined-type,
+.atom-avatar.atom-avatar--circle.atom-avatar--type-outlined-type,
+[data-component="avatar"][data-variable="circle"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-avatar.atom-avatar--rounded-square.atom-avatar--outlined-type,
+.atom-avatar.atom-avatar--rounded-square.atom-avatar--type-outlined-type,
+[data-component="avatar"][data-variable="rounded-square"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: nav */
 .atom-nav.atom-nav--pills,
 .atom-nav[data-variable="pills"],
@@ -9600,6 +10401,30 @@ html:has(.atom-bottom-nav) {
   padding: var(--atom-nav-tabs-paddingY, var(--atom-space-2)) var(--atom-nav-tabs-paddingX, var(--atom-space-4));
 }
 
+.atom-nav.atom-nav--pills.atom-nav--outlined-type,
+.atom-nav.atom-nav--pills.atom-nav--type-outlined-type,
+[data-component="nav"][data-variable="pills"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-nav.atom-nav--segmented.atom-nav--outlined-type,
+.atom-nav.atom-nav--segmented.atom-nav--type-outlined-type,
+[data-component="nav"][data-variable="segmented"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-nav.atom-nav--default.atom-nav--outlined-type,
+.atom-nav.atom-nav--default.atom-nav--type-outlined-type,
+[data-component="nav"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-nav.atom-nav--tabs.atom-nav--outlined-type,
+.atom-nav.atom-nav--tabs.atom-nav--type-outlined-type,
+[data-component="nav"][data-variable="tabs"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: checkbox */
 .atom-checkbox.atom-checkbox--default,
 .atom-checkbox[data-variable="default"],
@@ -9620,6 +10445,18 @@ html:has(.atom-bottom-nav) {
   border-radius: var(--atom-checkbox-rounded-borderRadius, var(--atom-radius-full));
 }
 
+.atom-checkbox.atom-checkbox--default.atom-checkbox--outlined-type,
+.atom-checkbox.atom-checkbox--default.atom-checkbox--type-outlined-type,
+[data-component="checkbox"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-checkbox.atom-checkbox--rounded.atom-checkbox--outlined-type,
+.atom-checkbox.atom-checkbox--rounded.atom-checkbox--type-outlined-type,
+[data-component="checkbox"][data-variable="rounded"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: select */
 .atom-select.atom-select--default,
 .atom-select[data-variable="default"],
@@ -9633,6 +10470,12 @@ html:has(.atom-bottom-nav) {
   padding: var(--atom-select-default-padding, var(--atom-space-2));
 }
 
+.atom-select.atom-select--default.atom-select--outlined-type,
+.atom-select.atom-select--default.atom-select--type-outlined-type,
+[data-component="select"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: radio */
 .atom-radio.atom-radio--default,
 .atom-radio[data-variable="default"],
@@ -9641,6 +10484,18 @@ html:has(.atom-bottom-nav) {
   border-color: var(--atom-radio-default-borderColor, var(--atom-palette-gray-300));
   border-style: solid;
   border-width: 1px;
+}
+
+.atom-radio.atom-radio--default.atom-radio--outlined-type,
+.atom-radio.atom-radio--default.atom-radio--type-outlined-type,
+[data-component="radio"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-slider.atom-slider--default.atom-slider--outlined-type,
+.atom-slider.atom-slider--default.atom-slider--type-outlined-type,
+[data-component="slider"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: progress */
@@ -9669,6 +10524,30 @@ html:has(.atom-bottom-nav) {
   border-radius: var(--atom-progress-primary-borderRadius, var(--atom-radius-full));
 }
 
+.atom-progress.atom-progress--default.atom-progress--outlined-type,
+.atom-progress.atom-progress--default.atom-progress--type-outlined-type,
+[data-component="progress"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-progress.atom-progress--success.atom-progress--outlined-type,
+.atom-progress.atom-progress--success.atom-progress--type-outlined-type,
+[data-component="progress"][data-variable="success"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-progress.atom-progress--warning.atom-progress--outlined-type,
+.atom-progress.atom-progress--warning.atom-progress--type-outlined-type,
+[data-component="progress"][data-variable="warning"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-progress.atom-progress--primary.atom-progress--outlined-type,
+.atom-progress.atom-progress--primary.atom-progress--type-outlined-type,
+[data-component="progress"][data-variable="primary"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: skeleton */
 .atom-skeleton.atom-skeleton--default,
 .atom-skeleton[data-variable="default"],
@@ -9681,6 +10560,18 @@ html:has(.atom-bottom-nav) {
 [data-component="skeleton"][data-variable="circle"] {
   background-color: var(--atom-skeleton-circle-background, var(--atom-palette-gray-200));
   border-radius: var(--atom-skeleton-circle-borderRadius, var(--atom-radius-full));
+}
+
+.atom-skeleton.atom-skeleton--default.atom-skeleton--outlined-type,
+.atom-skeleton.atom-skeleton--default.atom-skeleton--type-outlined-type,
+[data-component="skeleton"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-skeleton.atom-skeleton--circle.atom-skeleton--outlined-type,
+.atom-skeleton.atom-skeleton--circle.atom-skeleton--type-outlined-type,
+[data-component="skeleton"][data-variable="circle"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: tooltip */
@@ -9699,6 +10590,18 @@ html:has(.atom-bottom-nav) {
   border-radius: var(--atom-tooltip-light-borderRadius, var(--atom-radius-sm));
 }
 
+.atom-tooltip.atom-tooltip--default.atom-tooltip--outlined-type,
+.atom-tooltip.atom-tooltip--default.atom-tooltip--type-outlined-type,
+[data-component="tooltip"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-tooltip.atom-tooltip--light.atom-tooltip--outlined-type,
+.atom-tooltip.atom-tooltip--light.atom-tooltip--type-outlined-type,
+[data-component="tooltip"][data-variable="light"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: accordion */
 .atom-accordion.atom-accordion--default,
 .atom-accordion[data-variable="default"],
@@ -9709,11 +10612,23 @@ html:has(.atom-bottom-nav) {
   border-width: 1px;
 }
 
+.atom-accordion.atom-accordion--default.atom-accordion--outlined-type,
+.atom-accordion.atom-accordion--default.atom-accordion--type-outlined-type,
+[data-component="accordion"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: breadcrumb */
 .atom-breadcrumb.atom-breadcrumb--default,
 .atom-breadcrumb[data-variable="default"],
 [data-component="breadcrumb"][data-variable="default"] {
   color: var(--atom-breadcrumb-default-textColor, var(--atom-palette-gray-500));
+}
+
+.atom-breadcrumb.atom-breadcrumb--default.atom-breadcrumb--outlined-type,
+.atom-breadcrumb.atom-breadcrumb--default.atom-breadcrumb--type-outlined-type,
+[data-component="breadcrumb"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: pagination */
@@ -9730,6 +10645,24 @@ html:has(.atom-bottom-nav) {
   border-radius: var(--atom-pagination-rounded-borderRadius, var(--atom-radius-full));
 }
 
+.atom-pagination.atom-pagination--default.atom-pagination--outlined-type,
+.atom-pagination.atom-pagination--default.atom-pagination--type-outlined-type,
+[data-component="pagination"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-pagination.atom-pagination--rounded.atom-pagination--outlined-type,
+.atom-pagination.atom-pagination--rounded.atom-pagination--type-outlined-type,
+[data-component="pagination"][data-variable="rounded"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-separator.atom-separator--horizontal.atom-separator--outlined-type,
+.atom-separator.atom-separator--horizontal.atom-separator--type-outlined-type,
+[data-component="separator"][data-variable="horizontal"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: calendar */
 .atom-calendar.atom-calendar--default,
 .atom-calendar[data-variable="default"],
@@ -9737,6 +10670,12 @@ html:has(.atom-bottom-nav) {
   background-color: var(--atom-calendar-default-background, var(--atom-bg-primary));
   color: var(--atom-calendar-default-textColor, var(--atom-palette-gray-800));
   border-radius: var(--atom-calendar-default-borderRadius, var(--atom-radius-md));
+}
+
+.atom-calendar.atom-calendar--default.atom-calendar--outlined-type,
+.atom-calendar.atom-calendar--default.atom-calendar--type-outlined-type,
+[data-component="calendar"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: chart */
@@ -9781,6 +10720,48 @@ html:has(.atom-bottom-nav) {
 [data-component="chart"][data-variable="warning"] {
   border-radius: var(--atom-chart-warning-borderRadius, var(--atom-radius-md));
   padding: var(--atom-chart-warning-padding, var(--atom-space-4));
+}
+
+.atom-chart.atom-chart--primary.atom-chart--outlined-type,
+.atom-chart.atom-chart--primary.atom-chart--type-outlined-type,
+[data-component="chart"][data-variable="primary"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-chart.atom-chart--area-volume.atom-chart--outlined-type,
+.atom-chart.atom-chart--area-volume.atom-chart--type-outlined-type,
+[data-component="chart"][data-variable="area-volume"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-chart.atom-chart--success.atom-chart--outlined-type,
+.atom-chart.atom-chart--success.atom-chart--type-outlined-type,
+[data-component="chart"][data-variable="success"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-chart.atom-chart--danger.atom-chart--outlined-type,
+.atom-chart.atom-chart--danger.atom-chart--type-outlined-type,
+[data-component="chart"][data-variable="danger"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-chart.atom-chart--bar-metric.atom-chart--outlined-type,
+.atom-chart.atom-chart--bar-metric.atom-chart--type-outlined-type,
+[data-component="chart"][data-variable="bar-metric"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-chart.atom-chart--secondary.atom-chart--outlined-type,
+.atom-chart.atom-chart--secondary.atom-chart--type-outlined-type,
+[data-component="chart"][data-variable="secondary"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-chart.atom-chart--warning.atom-chart--outlined-type,
+.atom-chart.atom-chart--warning.atom-chart--type-outlined-type,
+[data-component="chart"][data-variable="warning"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: offcanvas */
@@ -9851,6 +10832,30 @@ html:has(.atom-bottom-nav) {
 [data-component="offcanvas"][data-variable="settings-panel"]:hover:not(:disabled) {
   background-color: var(--atom-offcanvas-settings-panel-hoverBackground, var(--atom-palette-blue-50));
 }
+}
+
+.atom-offcanvas.atom-offcanvas--right-drawer.atom-offcanvas--outlined-type,
+.atom-offcanvas.atom-offcanvas--right-drawer.atom-offcanvas--type-outlined-type,
+[data-component="offcanvas"][data-variable="right-drawer"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-offcanvas.atom-offcanvas--left-nav.atom-offcanvas--outlined-type,
+.atom-offcanvas.atom-offcanvas--left-nav.atom-offcanvas--type-outlined-type,
+[data-component="offcanvas"][data-variable="left-nav"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-offcanvas.atom-offcanvas--bottom-sheet.atom-offcanvas--outlined-type,
+.atom-offcanvas.atom-offcanvas--bottom-sheet.atom-offcanvas--type-outlined-type,
+[data-component="offcanvas"][data-variable="bottom-sheet"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-offcanvas.atom-offcanvas--settings-panel.atom-offcanvas--outlined-type,
+.atom-offcanvas.atom-offcanvas--settings-panel.atom-offcanvas--type-outlined-type,
+[data-component="offcanvas"][data-variable="settings-panel"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: toast */
@@ -9957,6 +10962,42 @@ html:has(.atom-bottom-nav) {
 }
 }
 
+.atom-toast.atom-toast--info.atom-toast--outlined-type,
+.atom-toast.atom-toast--info.atom-toast--type-outlined-type,
+[data-component="toast"][data-variable="info"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-toast.atom-toast--success.atom-toast--outlined-type,
+.atom-toast.atom-toast--success.atom-toast--type-outlined-type,
+[data-component="toast"][data-variable="success"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-toast.atom-toast--warning.atom-toast--outlined-type,
+.atom-toast.atom-toast--warning.atom-toast--type-outlined-type,
+[data-component="toast"][data-variable="warning"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-toast.atom-toast--danger.atom-toast--outlined-type,
+.atom-toast.atom-toast--danger.atom-toast--type-outlined-type,
+[data-component="toast"][data-variable="danger"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-toast.atom-toast--action-undo.atom-toast--outlined-type,
+.atom-toast.atom-toast--action-undo.atom-toast--type-outlined-type,
+[data-component="toast"][data-variable="action-undo"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-toast.atom-toast--action.atom-toast--outlined-type,
+.atom-toast.atom-toast--action.atom-toast--type-outlined-type,
+[data-component="toast"][data-variable="action"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: container */
 .atom-container.atom-container--standard,
 .atom-container[data-variable="standard"],
@@ -10049,6 +11090,18 @@ html:has(.atom-bottom-nav) {
   border-width: 1px;
   border-radius: var(--atom-token-select-subtle-surface-borderRadius, var(--atom-radius-md));
   padding: 8px var(--atom-token-select-subtle-surface-paddingX, var(--atom-space-3));
+}
+
+.atom-token-select.atom-token-select--primary.atom-token-select--outlined,
+.atom-token-select.atom-token-select--primary.atom-token-select--type-outlined,
+[data-component="token-select"][data-variable="primary"][data-type="outlined"] {
+  background-color: transparent;
+}
+
+.atom-token-select.atom-token-select--subtle-surface.atom-token-select--outlined,
+.atom-token-select.atom-token-select--subtle-surface.atom-token-select--type-outlined,
+[data-component="token-select"][data-variable="subtle-surface"][data-type="outlined"] {
+  background-color: transparent;
 }
 
 /* Component: sheet */
@@ -10162,11 +11215,83 @@ html:has(.atom-bottom-nav) {
   padding: var(--atom-bottom-nav-tabs-paddingY, var(--atom-space-2)) var(--atom-bottom-nav-tabs-paddingX, var(--atom-space-4));
 }
 
+.atom-bottom-nav.atom-bottom-nav--pills.atom-bottom-nav--outlined-type,
+.atom-bottom-nav.atom-bottom-nav--pills.atom-bottom-nav--type-outlined-type,
+[data-component="bottom-nav"][data-variable="pills"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-bottom-nav.atom-bottom-nav--segmented.atom-bottom-nav--outlined-type,
+.atom-bottom-nav.atom-bottom-nav--segmented.atom-bottom-nav--type-outlined-type,
+[data-component="bottom-nav"][data-variable="segmented"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-bottom-nav.atom-bottom-nav--default.atom-bottom-nav--outlined-type,
+.atom-bottom-nav.atom-bottom-nav--default.atom-bottom-nav--type-outlined-type,
+[data-component="bottom-nav"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-bottom-nav.atom-bottom-nav--tabs.atom-bottom-nav--outlined-type,
+.atom-bottom-nav.atom-bottom-nav--tabs.atom-bottom-nav--type-outlined-type,
+[data-component="bottom-nav"][data-variable="tabs"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-date-picker.atom-date-picker--default.atom-date-picker--outlined-type,
+.atom-date-picker.atom-date-picker--default.atom-date-picker--type-outlined-type,
+[data-component="date-picker"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-dropdown-menu.atom-dropdown-menu--default.atom-dropdown-menu--outlined-type,
+.atom-dropdown-menu.atom-dropdown-menu--default.atom-dropdown-menu--type-outlined-type,
+[data-component="dropdown-menu"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-stepper.atom-stepper--default.atom-stepper--outlined-type,
+.atom-stepper.atom-stepper--default.atom-stepper--type-outlined-type,
+[data-component="stepper"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-rating.atom-rating--default.atom-rating--outlined-type,
+.atom-rating.atom-rating--default.atom-rating--type-outlined-type,
+[data-component="rating"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-toggle-group.atom-toggle-group--default.atom-toggle-group--outlined-type,
+.atom-toggle-group.atom-toggle-group--default.atom-toggle-group--type-outlined-type,
+[data-component="toggle-group"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-combobox.atom-combobox--default.atom-combobox--outlined-type,
+.atom-combobox.atom-combobox--default.atom-combobox--type-outlined-type,
+[data-component="combobox"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-command-palette.atom-command-palette--default.atom-command-palette--outlined-type,
+.atom-command-palette.atom-command-palette--default.atom-command-palette--type-outlined-type,
+[data-component="command-palette"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: heading */
 .atom-heading.atom-heading--default,
 .atom-heading[data-variable="default"],
 [data-component="heading"][data-variable="default"] {
   color: var(--atom-heading-default-textColor, var(--atom-palette-gray-900));
+}
+
+.atom-heading.atom-heading--default.atom-heading--outlined-type,
+.atom-heading.atom-heading--default.atom-heading--type-outlined-type,
+[data-component="heading"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: text */
@@ -10176,11 +11301,23 @@ html:has(.atom-bottom-nav) {
   color: var(--atom-text-default-textColor, var(--atom-palette-gray-900));
 }
 
+.atom-text.atom-text--default.atom-text--outlined-type,
+.atom-text.atom-text--default.atom-text--type-outlined-type,
+[data-component="text"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: eyebrow */
 .atom-eyebrow.atom-eyebrow--default,
 .atom-eyebrow[data-variable="default"],
 [data-component="eyebrow"][data-variable="default"] {
   color: var(--atom-eyebrow-default-textColor, var(--atom-palette-gray-700));
+}
+
+.atom-eyebrow.atom-eyebrow--default.atom-eyebrow--outlined-type,
+.atom-eyebrow.atom-eyebrow--default.atom-eyebrow--type-outlined-type,
+[data-component="eyebrow"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 
 /* Component: media */
@@ -10193,6 +11330,12 @@ html:has(.atom-bottom-nav) {
   border-width: 1px;
 }
 
+.atom-media.atom-media--default.atom-media--outlined-type,
+.atom-media.atom-media--default.atom-media--type-outlined-type,
+[data-component="media"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: footer */
 .atom-footer.atom-footer--default,
 .atom-footer[data-variable="default"],
@@ -10203,6 +11346,12 @@ html:has(.atom-bottom-nav) {
   border-width: 1px;
 }
 
+.atom-footer.atom-footer--default.atom-footer--outlined-type,
+.atom-footer.atom-footer--default.atom-footer--type-outlined-type,
+[data-component="footer"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
 /* Component: section */
 .atom-section.atom-section--default,
 .atom-section[data-variable="default"],
@@ -10211,5 +11360,29 @@ html:has(.atom-bottom-nav) {
   border-color: var(--atom-section-default-borderColor, var(--atom-palette-gray-200));
   border-style: solid;
   border-width: 1px;
+}
+
+.atom-section.atom-section--default.atom-section--outlined-type,
+.atom-section.atom-section--default.atom-section--type-outlined-type,
+[data-component="section"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-split.atom-split--default.atom-split--outlined-type,
+.atom-split.atom-split--default.atom-split--type-outlined-type,
+[data-component="split"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-grid.atom-grid--default.atom-grid--outlined-type,
+.atom-grid.atom-grid--default.atom-grid--type-outlined-type,
+[data-component="grid"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
+}
+
+.atom-stack.atom-stack--default.atom-stack--outlined-type,
+.atom-stack.atom-stack--default.atom-stack--type-outlined-type,
+[data-component="stack"][data-variable="default"][data-type="outlined-type"] {
+  background-color: transparent;
 }
 /* === Studio Registered Component Styles End === */

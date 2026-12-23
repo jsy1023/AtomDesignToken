@@ -4,35 +4,77 @@ import React, { useEffect, useState } from 'react';
 import { Button, Input, Modal, NativeSelect } from '@/components/ui';
 import { PaletteVariable } from '@/lib/data/studioData';
 import { useStudio } from '@/components/studio/context/StudioContext';
+import {
+  isDuplicatePaletteId,
+  slugifyPaletteTokenId,
+} from '@/lib/services/paletteWorkbench';
+
+const NEW_FAMILY_VALUE = '__new_family__';
 
 export function AddPaletteModal() {
-  const { locale, t, isAddPaletteOpen, setIsAddPaletteOpen, handleCreatePalette } = useStudio();
+  const {
+    t,
+    isAddPaletteOpen,
+    setIsAddPaletteOpen,
+    handleCreatePalette,
+    paletteVariables,
+    dynamicFamilyKeys,
+  } = useStudio();
 
   const [newPaletteName, setNewPaletteName] = useState('');
   const [newPaletteId, setNewPaletteId] = useState('');
-  const [newPaletteCategory, setNewPaletteCategory] = useState<PaletteVariable['category']>('color');
+  const [idTouched, setIdTouched] = useState(false);
+  const [newPaletteCategory, setNewPaletteCategory] =
+    useState<PaletteVariable['category']>('color');
   const [newPaletteFamily, setNewPaletteFamily] = useState('blue');
+  const [customFamily, setCustomFamily] = useState('');
   const [newPaletteValue, setNewPaletteValue] = useState('var(--accent-primary)');
   const [newPaletteDesc, setNewPaletteDesc] = useState('');
 
+  const familyOptions = dynamicFamilyKeys.length > 0 ? dynamicFamilyKeys : ['blue'];
+  const effectiveFamily =
+    newPaletteFamily === NEW_FAMILY_VALUE
+      ? customFamily.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '')
+      : newPaletteFamily;
+  const duplicateId = isDuplicatePaletteId(paletteVariables, newPaletteId);
+  const canSubmit =
+    newPaletteName.trim() !== '' &&
+    newPaletteId.trim() !== '' &&
+    newPaletteValue.trim() !== '' &&
+    !duplicateId &&
+    (newPaletteCategory !== 'color' || effectiveFamily !== '');
+
+  const handleNameChange = (name: string) => {
+    setNewPaletteName(name);
+    // Auto-generate the --atom-palette-… slug until the user edits
+    // the ID field directly (manual override wins from then on).
+    if (!idTouched) setNewPaletteId(slugifyPaletteTokenId(name));
+  };
+
   const handleSubmit = () => {
-    if (!newPaletteName.trim() || !newPaletteId.trim() || !newPaletteValue.trim()) return;
+    if (!canSubmit) return;
     handleCreatePalette({
       id: newPaletteId,
       name: newPaletteName,
       category: newPaletteCategory,
       value: newPaletteValue,
       description: newPaletteDesc,
-      family: newPaletteFamily,
+      family: effectiveFamily,
     });
     setNewPaletteName('');
     setNewPaletteId('');
+    setIdTouched(false);
+    setCustomFamily('');
     setNewPaletteValue('var(--accent-primary)');
     setNewPaletteDesc('');
   };
 
   return (
-    <Modal isOpen={isAddPaletteOpen} onClose={() => setIsAddPaletteOpen(false)} title={t('addPaletteBtn')}>
+    <Modal
+      isOpen={isAddPaletteOpen}
+      onClose={() => setIsAddPaletteOpen(false)}
+      title={t('addPaletteBtn')}
+    >
       <div className="space-y-4 text-xs">
         <div className="space-y-3">
           <div>
@@ -42,8 +84,8 @@ export function AddPaletteModal() {
             <Input
               type="text"
               value={newPaletteName}
-              onChange={(e) => setNewPaletteName(e.target.value)}
-              placeholder="예: Brand Cyan 500"
+              onChange={(e) => handleNameChange(e.target.value)}
+              placeholder={t('paletteNamePlaceholder')}
               autoFocus
             />
           </div>
@@ -55,9 +97,13 @@ export function AddPaletteModal() {
             <Input
               type="text"
               value={newPaletteId}
-              onChange={(e) => setNewPaletteId(e.target.value)}
-              placeholder="예: --atom-palette-cyan-500"
+              onChange={(e) => {
+                setIdTouched(true);
+                setNewPaletteId(e.target.value);
+              }}
+              placeholder={t('paletteIdPlaceholder')}
               className="font-mono"
+              error={duplicateId ? t('paletteDuplicateId') : undefined}
             />
           </div>
 
@@ -68,34 +114,45 @@ export function AddPaletteModal() {
               </label>
               <NativeSelect
                 value={newPaletteCategory}
-                onChange={(e) => setNewPaletteCategory(e.target.value as PaletteVariable['category'])}
+                onChange={(e) =>
+                  setNewPaletteCategory(e.target.value as PaletteVariable['category'])
+                }
                 className="w-full"
               >
-                <option value="color">Color</option>
-                <option value="size">Size / Spacing</option>
-                <option value="radius">Border Radius</option>
-                <option value="typography">Typography</option>
+                <option value="color">{t('paletteCategoryColor')}</option>
+                <option value="size">{t('paletteCategorySize')}</option>
+                <option value="radius">{t('paletteCategoryRadius')}</option>
+                <option value="typography">{t('paletteCategoryTypography')}</option>
               </NativeSelect>
             </div>
 
             {newPaletteCategory === 'color' && (
               <div>
                 <label className="font-semibold text-(--text-secondary) block mb-1">
-                  Color Family
+                  {t('paletteFamilyLabel')}
                 </label>
                 <NativeSelect
                   value={newPaletteFamily}
                   onChange={(e) => setNewPaletteFamily(e.target.value)}
                   className="w-full"
                 >
-                  <option value="blue">Blue</option>
-                  <option value="gray">Gray</option>
-                  <option value="emerald">Emerald</option>
-                  <option value="rose">Rose</option>
-                  <option value="amber">Amber</option>
-                  <option value="purple">Purple</option>
-                  <option value="neutral">Neutral</option>
+                  {familyOptions.map((family) => (
+                    <option key={family} value={family}>
+                      {family.charAt(0).toUpperCase() + family.slice(1)}
+                    </option>
+                  ))}
+                  <option value={NEW_FAMILY_VALUE}>{t('paletteNewFamily')}</option>
                 </NativeSelect>
+                {newPaletteFamily === NEW_FAMILY_VALUE && (
+                  <Input
+                    type="text"
+                    value={customFamily}
+                    onChange={(e) => setCustomFamily(e.target.value)}
+                    placeholder={t('paletteNewFamilyPlaceholder')}
+                    className="font-mono mt-2"
+                    aria-label={t('paletteNewFamily')}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -108,7 +165,7 @@ export function AddPaletteModal() {
               type="text"
               value={newPaletteValue}
               onChange={(e) => setNewPaletteValue(e.target.value)}
-              placeholder="예: #06b6d4, 16px, 8px" // atom-ignore: example token value shown in the placeholder, not styling
+              placeholder={t('paletteValuePlaceholder')}
               className="font-mono"
             />
           </div>
@@ -121,7 +178,7 @@ export function AddPaletteModal() {
               type="text"
               value={newPaletteDesc}
               onChange={(e) => setNewPaletteDesc(e.target.value)}
-              placeholder="예: 테크 지향적 포인트 컬러"
+              placeholder={t('paletteDescPlaceholder')}
             />
           </div>
         </div>
@@ -130,8 +187,8 @@ export function AddPaletteModal() {
           <Button variant="secondary" size="sm" onClick={() => setIsAddPaletteOpen(false)}>
             {t('cancel')}
           </Button>
-          <Button variant="primary" size="sm" onClick={handleSubmit}>
-            {locale === 'ko' ? '생성하기' : 'Create'}
+          <Button variant="primary" size="sm" onClick={handleSubmit} disabled={!canSubmit}>
+            {t('paletteCreateBtn')}
           </Button>
         </div>
       </div>
@@ -140,7 +197,7 @@ export function AddPaletteModal() {
 }
 
 export function EditPaletteModal() {
-  const { locale, t, editingPalette, setEditingPalette, handleSaveEditPalette } = useStudio();
+  const { t, editingPalette, setEditingPalette, handleSaveEditPalette } = useStudio();
   const [editName, setEditName] = useState('');
   const [editValue, setEditValue] = useState('');
   const [editDesc, setEditDesc] = useState('');
@@ -157,11 +214,7 @@ export function EditPaletteModal() {
     <Modal
       isOpen={!!editingPalette}
       onClose={() => setEditingPalette(null)}
-      title={
-        editingPalette
-          ? `${locale === 'ko' ? '팔레트 토큰 값 수정' : 'Edit Palette Token'} (${editingPalette.id})`
-          : ''
-      }
+      title={editingPalette ? `${t('paletteEditTitle')} (${editingPalette.id})` : ''}
     >
       {editingPalette && (
         <div className="space-y-4 text-xs">
@@ -174,7 +227,7 @@ export function EditPaletteModal() {
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                placeholder="예: Blue 500"
+                placeholder={t('paletteNamePlaceholder')}
                 autoFocus
               />
             </div>
@@ -194,7 +247,7 @@ export function EditPaletteModal() {
                   type="text"
                   value={editValue}
                   onChange={(e) => setEditValue(e.target.value)}
-                  placeholder="예: var(--accent-primary), 16px, 8px"
+                  placeholder={t('paletteValuePlaceholder')}
                   className="font-mono flex-1"
                 />
               </div>
@@ -208,7 +261,7 @@ export function EditPaletteModal() {
                 type="text"
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                placeholder="예: 기본 브랜드 블루 컬러"
+                placeholder={t('paletteDescPlaceholder')}
               />
             </div>
           </div>
@@ -228,7 +281,7 @@ export function EditPaletteModal() {
                 })
               }
             >
-              {locale === 'ko' ? '저장하기' : 'Save Changes'}
+              {t('paletteSaveBtn')}
             </Button>
           </div>
         </div>

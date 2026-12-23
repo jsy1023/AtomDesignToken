@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { Badge, Button, NativeSelect } from '@/components/ui';
 import { formatLocaleText } from '@/lib/utils/localeFormat';
 import { onPrimaryColor } from '@/lib/services/onPrimary';
@@ -13,6 +14,7 @@ import {
   Edit2,
   Layers,
   Moon,
+  Download,
   Save,
   Sliders,
   Sun,
@@ -29,6 +31,7 @@ export interface ThemeWorkbenchProps {
   onToggleActiveMode: () => void;
   onEditTheme: () => void;
   onDuplicateTheme: () => void;
+  onExportTheme?: () => void;
   canDeleteTheme: boolean;
   onDeleteTheme: (themeId: string) => void;
   onQuickBrandColor: (swatch: QuickBrandSwatch) => void;
@@ -51,6 +54,7 @@ export function ThemeWorkbench({
   onToggleActiveMode,
   onEditTheme,
   onDuplicateTheme,
+  onExportTheme,
   canDeleteTheme,
   onDeleteTheme,
   onQuickBrandColor,
@@ -59,6 +63,7 @@ export function ThemeWorkbench({
   onQuickComponentType,
   resolvedSidebarPreview,
 }: ThemeWorkbenchProps) {
+  const t = useTranslations('studioPage');
   const handleSaveToProject = onSaveToProject;
   const handleToggleActiveMode = onToggleActiveMode;
   const handleQuickBrandColor = onQuickBrandColor;
@@ -85,24 +90,14 @@ export function ThemeWorkbench({
                 variant={isSavedDefault ? 'success' : 'warning'}
                 className="text-xs"
               >
-                {isSavedDefault
-                  ? isKo
-                    ? '배포 기본 테마'
-                    : 'Project Default'
-                  : isKo
-                    ? '미리보기 중 · 미저장'
-                    : 'Preview · Unsaved'}
+                {isSavedDefault ? t('themeSavedDefault') : t('themePreviewUnsaved')}
               </Badge>
             </div>
             <p className="text-xs text-(--text-secondary) leading-relaxed">
               {activeTheme.description}
             </p>
             {!isSavedDefault && (
-              <p className="text-xs text-(--text-muted)">
-                {isKo
-                  ? '오른쪽 버튼으로 저장하면 실제 앱·홈페이지(css/atom-ui.css)의 배포 기본 테마로 반영됩니다.'
-                  : 'Save to apply this theme as the deployed default in css/atom-ui.css and tokens/tokens.json.'}
-              </p>
+              <p className="text-xs text-(--text-muted)">{t('themeClickPreviewNote')}</p>
             )}
           </div>
 
@@ -127,9 +122,7 @@ export function ThemeWorkbench({
                       ? isKo
                         ? '저장 중...'
                         : 'Saving...'
-                      : isKo
-                        ? '프로젝트 기본값으로 적용'
-                        : 'Set as Project Default'}
+                      : t('themeSaveAsDefault')}
                   </span>
                 </>
               )}
@@ -161,6 +154,18 @@ export function ThemeWorkbench({
               <Edit2 className="w-3.5 h-3.5 mr-1.5 text-(--accent-primary)" />
               <span>{isKo ? '토큰 수정' : 'Edit Tokens'}</span>
             </Button>
+            {onExportTheme && (
+              <Button
+                variant="ghost"
+                size="sm"
+                isIconOnly
+                onClick={onExportTheme}
+                title={t('themeExportJson')}
+                aria-label={t('themeExportJson')}
+              >
+                <Download className="w-3.5 h-3.5" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"

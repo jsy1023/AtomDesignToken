@@ -48,19 +48,18 @@ export function StudioSidebar() {
 
   const categoryLabel = (cat: string) => {
     if (cat === 'all') return t('categoryAll');
-    if (locale !== 'ko') return cat;
-    if (cat === 'Form') return '폼';
-    if (cat === 'Layout') return '레이아웃';
-    if (cat === 'Navigation') return '네비게이션';
-    if (cat === 'Data') return '데이터';
-    if (cat === 'Feedback') return '피드백';
+    if (cat === 'Form') return t('categoryForm');
+    if (cat === 'Layout') return t('categoryLayout');
+    if (cat === 'Navigation') return t('categoryNavigation');
+    if (cat === 'Data') return t('categoryData');
+    if (cat === 'Feedback') return t('categoryFeedback');
     return cat;
   };
 
   return (
     <aside
       data-component="sidebar"
-      className="atom-sidebar w-full md:w-64 lg:w-72 shrink-0 border-r border-(--border-subtle) bg-(--bg-secondary)/30 flex flex-col h-full min-h-0 overflow-y-auto studio-scrollbar"
+      className="atom-sidebar w-full md:w-64 lg:w-72 shrink-0 border-r border-(--border-subtle) bg-(--bg-secondary)/30 flex flex-col h-auto md:h-full min-h-0 overflow-y-auto studio-scrollbar"
     >
       {/* 1. Compact Segmented Studio Mode Menu */}
       <div className="shrink-0 flex flex-col gap-1 p-2 border-b border-(--border-subtle)/60 bg-(--bg-primary)">
@@ -137,6 +136,36 @@ export function StudioSidebar() {
               leftIcon={<Search className="w-3.5 h-3.5" />}
               className="w-full text-xs pr-3 py-1"
             />
+            <div className="flex flex-wrap gap-1 mt-2" role="group" aria-label={t('categoryAll')}>
+              {COMPONENT_CATEGORIES.map((cat) => {
+                const isActive = categoryFilter === cat;
+                return (
+                  <Button
+                    key={cat}
+                    variant={isActive ? 'primary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={isActive}
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`text-xs px-2 py-0.5 h-6 rounded-full border ${
+                      isActive
+                        ? 'bg-(--text-primary) text-(--bg-primary) border-(--text-primary) font-semibold'
+                        : 'border-(--border-subtle) text-(--text-secondary) hover:text-(--text-primary)'
+                    }`}
+                  >
+                    {categoryLabel(cat)}
+                  </Button>
+                );
+              })}
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsSubmitComponentOpen(true)}
+              className="w-full mt-2 text-xs py-1.5 h-auto font-semibold border border-dashed border-(--border-strong) text-(--text-secondary) hover:text-(--text-primary)"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('addComponent').replace(/^\+\s*/, '')}</span>
+            </Button>
           </div>
 
           <div className="flex-1 px-2.5 py-2 space-y-0.5">
@@ -171,15 +200,15 @@ export function StudioSidebar() {
       {/* 3. Palette Categories Sidebar */}
       {activeTab === 'palette' && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="shrink-0 sticky top-[49px] z-10 p-2.5 pb-2 border-b border-(--border-subtle)/30 bg-(--bg-primary)/95">
+          <div className="shrink-0 sticky top-0 z-10 p-2.5 pb-2 border-b border-(--border-subtle)/30 bg-(--bg-primary)">
             <span className="text-xs font-mono font-bold text-(--text-secondary) uppercase tracking-wider block mb-1.5">
-              팔레트 카테고리
+              {t('paletteCategory')}
             </span>
             <Input
               type="text"
               value={paletteSearchQuery}
               onChange={(e) => setPaletteSearchQuery(e.target.value)}
-              placeholder="팔레트 검색..."
+              placeholder={t('paletteSearch')}
               leftIcon={<Search className="w-3.5 h-3.5" />}
               className="w-full text-xs pr-3 py-1"
             />

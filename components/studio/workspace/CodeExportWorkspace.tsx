@@ -39,6 +39,17 @@ export function CodeExportWorkspace() {
     }
   }, [fullTokensJson, layerSlice]);
 
+  // A registry value that would break out of its CSS declaration is
+  // refused by the exporter (same rules as save); show the refusal
+  // instead of crashing the workspace or offering unsafe CSS to copy.
+  const exportedCss = useMemo(() => {
+    try {
+      return exportStudioToCSS(paletteVariables, components, statusTokens);
+    } catch (err) {
+      return `/* ${err instanceof Error ? err.message : 'CSS export refused.'} */`;
+    }
+  }, [components, paletteVariables, statusTokens]);
+
   return (
     <main className="flex-1 h-full overflow-y-auto p-5 sm:p-7 studio-scrollbar flex flex-col gap-6">
       <StudioStatusBanner />
@@ -73,7 +84,7 @@ export function CodeExportWorkspace() {
             <span>css/atom-ui.css (Scoped Variable CSS)</span>
           </div>
           <CodeHighlight
-            code={exportStudioToCSS(paletteVariables, components, statusTokens)}
+            code={exportedCss}
             language="css"
             className="max-h-[520px] text-xs"
           />
