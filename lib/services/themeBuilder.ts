@@ -376,9 +376,17 @@ export function parseThemeJson(
     /^\d+(\.\d+)?(px|rem)$/.test(candidate.borderRadius)
       ? candidate.borderRadius
       : '8px';
+  // The imported theme is applied immediately through generateThemeCSS,
+  // which interpolates fontFamily into a global stylesheet: only a
+  // plain family list (quoted or bare names, comma-separated) may pass,
+  // never declaration/rule punctuation that could inject CSS.
   const fontFamily =
-    typeof candidate.fontFamily === 'string' && candidate.fontFamily.length <= 200
-      ? candidate.fontFamily
+    typeof candidate.fontFamily === 'string' &&
+    candidate.fontFamily.length <= 200 &&
+    /^\s*(?:'[\w \-]+'|"[\w \-]+"|[\w\-]+(?: [\w\-]+)*)(?:\s*,\s*(?:'[\w \-]+'|"[\w \-]+"|[\w\-]+(?: [\w\-]+)*))*\s*$/.test(
+      candidate.fontFamily
+    )
+      ? candidate.fontFamily.trim()
       : undefined;
   const componentTypes: Record<string, string> = {};
   if (candidate.componentTypes && typeof candidate.componentTypes === 'object') {

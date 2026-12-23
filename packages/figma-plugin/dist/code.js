@@ -1194,6 +1194,7 @@
     const seenFormNames = /* @__PURE__ */ new Map();
     const formElementIds = /* @__PURE__ */ new Set();
     const formActionButtons = [];
+    const formPropControls = [];
     let nodeCount = 0;
     const manifestResult = validateAtomManifest(manifestInput, options);
     if (!manifestResult.ok || !manifestResult.manifest) {
@@ -2683,6 +2684,9 @@
       if (isFormElement && props && typeof props.id === "string" && props.id) {
         formElementIds.add(props.id);
       }
+      if (props && typeof props.form === "string" && props.form && !(component.id === "button" && (props.buttonType === "submit" || props.buttonType === "reset"))) {
+        formPropControls.push({ path, component: component.id, formProp: props.form });
+      }
       if (component.id === "button" && props && (props.buttonType === "submit" || props.buttonType === "reset")) {
         formActionButtons.push({
           path,
@@ -2845,6 +2849,16 @@
     const hasRoot = isRecord(req.root);
     const rootInput = hasRoot ? req.root : req;
     const root = errors.length === 0 ? visit(rootInput, "root", 0) : null;
+    for (const control of formPropControls) {
+      if (!formElementIds.has(control.formProp)) {
+        errors.push({
+          path: `${control.path}.props.form`,
+          code: "unknown-form-owner",
+          message: `${control.component} names form "${control.formProp}", but no container/layout with as="form" and that id exists in the plan; an explicit form attribute overrides nesting, so its value would be omitted from submission and required validation would not run`,
+          suggestion: 'set its "form" prop to the id of an as="form" container/layout in the plan, or remove it to use the enclosing form'
+        });
+      }
+    }
     for (const button of formActionButtons) {
       const owned = button.formProp ? formElementIds.has(button.formProp) : Boolean(button.ancestorFormPath);
       if (!owned) {

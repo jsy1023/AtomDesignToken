@@ -12,7 +12,7 @@ import {
   aiInstructionsStatus,
   refreshAiInstructions,
 } from '../lib/services/aiInstructions';
-import { blockedDestinations } from '../lib/services/destinationShape';
+import { blockedDestinations, destinationsOutsideProject } from '../lib/services/destinationShape';
 import { runDoctorChecks, type DoctorCheck } from '../lib/services/doctor';
 import { exportFigmaVariables, type FigmaVariablesExport } from '../lib/services/figmaVariablesExport';
 import { evaluateAtomsystemMcpEntry } from '../lib/services/mcpConfigEntry';
@@ -288,6 +288,13 @@ export function applyGatewayTheme(
       `${malformedSsotMessage(malformedFiles)} Nothing was written; the theme was not applied and atom.manifest.json was not regenerated from defaults.`,
     );
   }
+  const themeDestinations = [ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS)];
+  const outsideTheme = destinationsOutsideProject(cwd, themeDestinations);
+  if (outsideTheme.length > 0) {
+    throw new Error(
+      `Cannot apply theme; blocked destination(s): ${outsideTheme.join('; ')}. Nothing was written; the theme was not applied.`
+    );
+  }
   const applied = applyThemeById(cwd, themeId);
   const { registry } = loadProjectRegistry(cwd);
   writeAtomManifest(cwd, registry);
@@ -324,6 +331,12 @@ export function writeGatewayMcpConfig(cwd: string): {
   created: boolean;
   status: StudioGatewayStatus;
 } {
+  const outside = destinationsOutsideProject(cwd, ['.mcp.json']);
+  if (outside.length > 0) {
+    throw new Error(
+      `Cannot write .mcp.json; blocked destination(s): ${outside.join('; ')}. Nothing was written.`
+    );
+  }
   const result = writeMcpConfig(cwd);
   return { created: result.created, status: buildStudioGatewayStatus(cwd) };
 }
@@ -341,7 +354,10 @@ export function refreshGatewayManifest(cwd: string): {
 } {
   refuseMalformedSsot(cwd, 'atom.manifest.json was not regenerated from defaults');
   const instructionFiles = Object.values(AI_INSTRUCTION_TARGETS);
-  const blocked = blockedDestinations(cwd, [ATOM_MANIFEST_REL_PATH, ...instructionFiles]);
+  const blocked = [
+    ...blockedDestinations(cwd, [ATOM_MANIFEST_REL_PATH, ...instructionFiles]),
+    ...destinationsOutsideProject(cwd, [ATOM_MANIFEST_REL_PATH, ...instructionFiles]),
+  ];
   if (blocked.length > 0) {
     throw new Error(
       `Cannot refresh manifest; blocked destination(s): ${blocked.join('; ')}. Nothing was written.`

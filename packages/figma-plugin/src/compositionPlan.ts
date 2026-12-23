@@ -378,6 +378,10 @@ export function validateCompositionRequest(
     formProp: string | null;
     ancestorFormPath: string | null;
   }> = [];
+  // Same post-walk judgment for controls: an explicit `form` prop
+  // overrides ancestor nesting in the browser, so a typo'd id detaches
+  // the control from its form (value omitted, required never checked).
+  const formPropControls: Array<{ path: string; component: string; formProp: string }> = [];
   let nodeCount = 0;
 
   const manifestResult = validateAtomManifest(manifestInput, options);
@@ -2250,6 +2254,12 @@ export function validateCompositionRequest(
       formElementIds.add(props.id);
     }
     if (
+      props && typeof props.form === 'string' && props.form &&
+      !(component.id === 'button' && (props.buttonType === 'submit' || props.buttonType === 'reset'))
+    ) {
+      formPropControls.push({ path, component: component.id, formProp: props.form });
+    }
+    if (
       component.id === 'button' && props &&
       (props.buttonType === 'submit' || props.buttonType === 'reset')
     ) {
@@ -2462,6 +2472,17 @@ export function validateCompositionRequest(
   const hasRoot = isRecord(req.root);
   const rootInput = hasRoot ? req.root : req;
   const root = errors.length === 0 ? visit(rootInput, 'root', 0) : null;
+
+  for (const control of formPropControls) {
+    if (!formElementIds.has(control.formProp)) {
+      errors.push({
+        path: `${control.path}.props.form`,
+        code: 'unknown-form-owner',
+        message: `${control.component} names form "${control.formProp}", but no container/layout with as="form" and that id exists in the plan; an explicit form attribute overrides nesting, so its value would be omitted from submission and required validation would not run`,
+        suggestion: 'set its "form" prop to the id of an as="form" container/layout in the plan, or remove it to use the enclosing form',
+      });
+    }
+  }
 
   for (const button of formActionButtons) {
     // An explicit `form` prop overrides ancestry in the browser, so it

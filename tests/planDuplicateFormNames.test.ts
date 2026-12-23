@@ -89,10 +89,27 @@ describe('plan validation rejects duplicate form names', () => {
   });
 
   it('the same name in different forms stays legal', () => {
-    const { report } = validate([
-      { component: 'input', props: { label: '검색', name: 'q', form: 'search' } },
-      { component: 'input', props: { label: '필터', name: 'q', form: 'filter' } },
-    ]);
+    const { report } = validateCompositionRequest(
+      {
+        title: '검색',
+        root: {
+          component: 'container',
+          children: [
+            {
+              component: 'container',
+              props: { as: 'form', id: 'search' },
+              children: [{ component: 'input', props: { label: '검색', name: 'q', form: 'search' } }],
+            },
+            {
+              component: 'container',
+              props: { as: 'form', id: 'filter' },
+              children: [{ component: 'input', props: { label: '필터', name: 'q', form: 'filter' } }],
+            },
+          ],
+        },
+      },
+      manifest,
+    );
     expect(report.errors).toEqual([]);
   });
 
