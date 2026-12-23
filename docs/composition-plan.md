@@ -90,7 +90,40 @@ comes from variant/type/status props and token references.
   must be unique across the plan (`duplicate-id` otherwise, including
   the derived `<id>-message` field message element and the
   `<id>-options` token-select datalist; generated field/datalist ids
-  skip ids the plan already claims).
+  skip ids the plan already claims). A form control's `name` is its
+  submission key, so two controls in the same form may not share one
+  (`duplicate-name` otherwise — `FormData.get` would return only the
+  first value; a checkbox group, a `tags[]` array name, submit
+  buttons, and the same name under different `form` props may share).
+  Wrap fields and their submit button in a container/layout with
+  `as: "form"` so the generated screen is a real form (submit/Enter
+  and `required` validation work); a form nested inside another form
+  is rejected (`nested-form` — browsers drop the inner element), and
+  the duplicate-name scope is the enclosing form unless a control's
+  own `form` prop names another one. A `submit`/`reset` button must
+  belong to a form — nested in that wrapper, or associated through its
+  `form` prop naming the form's `id`; otherwise it renders outside any
+  `<form>` and clicking it does nothing (`orphan-submit-button`).
+  A link card (`card` with `href`) renders an `<a>` around its
+  children, so an interactive descendant — a button, form control,
+  another link surface, or a widget with its own buttons — is rejected
+  (`nested-interactive`): clicking it would navigate instead of acting.
+  Plain content (text, a label badge) is fine, and a `disabled` link
+  card drops its `href`, so its children may be interactive.
+  A `required` control the user cannot reach or edit — `hidden`/`inert`
+  on itself or an ancestor, or `readOnly` — must start satisfied
+  (`defaultValue`/`defaultChecked`/`selected`); otherwise submission
+  stays blocked on a field nobody can fill (`unfillable-required`).
+  A `disabled` required control is rejected outright (disabled controls
+  skip required validation and native values are not submitted, so the
+  form would silently submit without the required value), as is a
+  required choice control whose options are all `disabled:` or a
+  required calendar whose whole `min`..`max` range is in
+  `disabledDates`. `autoComplete` must be a known WHATWG autofill
+  token (`email`, `one-time-code`, `section-* shipping street-address`,
+  `mobile tel-national`, `username webauthn`, or a lone `on`/`off`);
+  browsers ignore unknown tokens, so a typo would silently lose the
+  declared autofill.
   Variant/type/
   status values must exist in the manifest; case-only differences are
   mapped and reported. `size` must be a value the component really
@@ -110,7 +143,12 @@ comes from variant/type/status props and token references.
   `className` styling is rejected as off-system.
   Choice controls (select/combobox/radio/toggle-group/token-select) take their
   choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
-  segment uses the label as its value); malformed or duplicate values
+  segment uses the label as its value, and a bare clock time such as
+  `"10:00,11:00"` stays one choice per time instead of splitting at
+  the colon; a comma inside a label is escaped, so a priced room
+  choice is `"standard:스탠다드 ₩120\,000"` — the same `\,` escape
+  works in `items`, chart `data`, tree `data`, and footer `columns`);
+  malformed or duplicate values
   are rejected, and `plan --code` emits the real options array
   (token-select entries are token ids, `"--atom-color-primary:Primary"`,
   emitted as TokenOption objects in React and a native datalist in
@@ -152,7 +190,9 @@ comes from variant/type/status props and token references.
   (`"홍길동, 활성, 2026-01-01; 김영희, 대기, 2026-02-01"`), plus
   `caption`, `emptyText` (shown when `rows` is absent), `striped` and
   `hoverable`; a row whose cell count disagrees with `columns` is
-  rejected. A `sort:` column prefix (`"이름, sort:가입일"`) makes that
+  rejected. A comma or semicolon inside a cell is escaped (`"₩120\,000"`
+  in a payment summary, `"메모\; 확인"`), so prices keep their thousand
+  separators instead of splitting the cell. A `sort:` column prefix (`"이름, sort:가입일"`) makes that
   header a sort button, and `sort-asc:`/`sort-desc:` marks the sorted
   column (at most one — two directions are rejected). Separator takes `label` (horizontal only — label with
   `orientation: "vertical"` is rejected) and `orientation`
@@ -183,13 +223,24 @@ comes from variant/type/status props and token references.
   An upload field is `input` with `inputType: "file"` plus `accept`
   (comma list of extensions/MIME types, e.g. `".json,application/json"`)
   and `multiple` (boolean); `accept`/`multiple` without the file type,
-  and a preset `defaultValue` on a file input, are rejected. Trailing
+  and a preset `defaultValue` on a file input, are rejected. A preset
+  `defaultValue` must also obey the field's own constraints —
+  `minLength`/`maxLength`, `pattern` (itself a valid regex), and the
+  `inputType` format/range (`number` within `min`/`max`/`step`, real
+  `date`/`time`/`month`/`week` values, `email`/`url` shapes) — so a
+  guest count preset past its cap cannot validate clean. Trailing
   field actions are `clearable` (one-click clear button on text-like
   inputs and `textarea`, and on
   `select`/`combobox`/`date-picker`/`rating`/`toggle-group`/`token-select`
   to return a filter to the empty state) and `passwordToggle` (show/hide on
   `inputType: "password"`); `passwordToggle` on a non-password type and
   `clearable` on a non-text-like input type (file, date, …) are rejected.
+  Constraints must also apply to the declared type: `pattern`/
+  `minLength`/`maxLength` only on text-like types
+  (text/search/url/tel/email/password), numeric `min`/`max` only on
+  `number` (a bounded date is `date-picker` with date-string bounds),
+  and `step` only on number/date/time types — browsers ignore the
+  rest, so the declared constraint would never happen.
   A navigation CTA is `button` with `href` (plus optional `target`/`rel`/`download` — `download: true` saves the linked file, a string sets the filename; `button`/`card`/`badge`/`avatar` all accept it and it requires `href`);
   it renders an anchor with button styling, `_blank` merges
   `noopener noreferrer`, and combining `href` with a submit/reset
@@ -229,7 +280,12 @@ comes from variant/type/status props and token references.
 - Layout enums are `direction` (vertical/horizontal), `align`,
   `justify`; the only layout token keys are `gapToken`, `paddingToken`,
   `backgroundToken` and `radiusToken` (the ones generated screens can
-  carry). Any other `*Token` key (e.g. `marginToken`) is rejected
+  carry). Layout slots are value-typed: `gapToken`/`paddingToken`/
+  `radiusToken` need a length token and `backgroundToken` a color
+  token — a color token in `gapToken` is rejected
+  (`layout-token-type-mismatch`) instead of validating and then being
+  dropped by the browser and the Figma variable bind. Any other
+  `*Token` key (e.g. `marginToken`) is rejected
   instead of being silently dropped; `plan --fix` removes it and
   reports the removal.
 - Plans are capped at 200 nodes / 12 nesting levels.
@@ -255,7 +311,10 @@ variant/type/status/size (falling back to the default variant with a
 warning), sets the first text node from `props.children`, and wraps nodes
 that have children in an auto-layout frame (instances cannot host
 arbitrary children) whose gap/padding bind to the plan's layout token
-variables when they exist in the file.
+variables when they exist in the file. A node with `hidden: true`
+arrives hidden (`visible = false` on the instance or its wrapper
+frame), matching the generated code; `hidden: false` is the synced
+default and needs no input.
 
 ## Code generation formats
 
@@ -275,7 +334,10 @@ the structured validation report instead:
   wrapping the same semantic markup.
 
 No format can contain raw colors/spacing: validation rejects them and the
-emitters only write token-variable references.
+emitters only write token-variable references. A plan-level `layout`
+(page background/padding/gap) wraps the root in an outermost element
+carrying those token variables in every format, matching the frame the
+Figma assembly wraps the root in.
 
 ## Plugin UI flow
 

@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import type { StudioRegistry } from '../data/studioData';
 import { resolveComponentAlias } from '../../packages/figma-plugin/src/componentAliases';
-import { resolveTokenAlias, tokenSuffixCandidates } from '../../packages/figma-plugin/src/tokenAliases';
+import { layoutTokenTypeMismatch, resolveTokenAlias, tokenSuffixCandidates } from '../../packages/figma-plugin/src/tokenAliases';
 import { didYouMean } from '../../packages/figma-plugin/src/nameSuggestion';
 import { parsePlanOptions } from '../../packages/figma-plugin/src/planOptions';
 import { componentSourceTokenRefs, parseCssClassTokenRefs } from './componentCssTokens';
@@ -426,6 +426,26 @@ export function clearManifestCaches(): void {
   manifestCacheStats.docMisses = 0;
 }
 
+/**
+ * The component file as it exists on disk: the canonical sourcePath,
+ * or a case-variant of it (components/ui/button.tsx kept from a
+ * shadcn-style project instead of the packaged Button.tsx). Without
+ * this the manifest reported such a component as not installed while
+ * `add` reported it kept, sending the user in a loop.
+ */
+function resolveActualSourcePath(cwd: string, sourcePath: string): string | null {
+  const absPath = path.join(cwd, sourcePath);
+  if (fs.existsSync(absPath)) return absPath;
+  const dir = path.dirname(absPath);
+  const base = path.basename(absPath).toLowerCase();
+  try {
+    const variant = fs.readdirSync(dir).find((entry) => entry.toLowerCase() === base);
+    return variant ? path.join(dir, variant) : null;
+  } catch {
+    return null;
+  }
+}
+
 function hashFileIfExists(absPath: string): string | null {
   try {
     const stat = fs.statSync(absPath);
@@ -711,7 +731,15 @@ export function validateTemplate(
       return;
     }
     for (const [key, value] of Object.entries(layout)) {
-      if (key.endsWith('Token')) checkToken(value, `${where}.layout.${key}`, true);
+      if (!key.endsWith('Token')) continue;
+      checkToken(value, `${where}.layout.${key}`, true);
+      // Same value-type rule as plan validation: a color token in
+      // gapToken would build into the manifest, then be dropped by
+      // every generated screen and Figma bind without a word.
+      if (typeof value === 'string' && knownTokens.has(value)) {
+        const mismatch = layoutTokenTypeMismatch(key, value);
+        if (mismatch) errors.push(`${relPath}: ${where}.layout.${key} ${mismatch}`);
+      }
     }
   };
   const checkTokenRefs = (refs: unknown, where: string) => {
@@ -860,9 +888,10 @@ export function buildAtomManifest(
         }
         tokenBindings[variable.id] = bindings;
       }
-      if (sourcePath) {
+      const actualSourcePath = sourcePath ? resolveActualSourcePath(cwd, sourcePath) : null;
+      if (actualSourcePath) {
         try {
-          const sourceText = fs.readFileSync(path.join(cwd, sourcePath), 'utf-8');
+          const sourceText = fs.readFileSync(actualSourcePath, 'utf-8');
           for (const ref of componentSourceTokenRefs(sourceText, classTokenRefs, knownTokenIds)) {
             tokenRefs.add(ref);
           }
@@ -896,8 +925,8 @@ export function buildAtomManifest(
         name: comp.name,
         category: comp.category,
         sourcePath,
-        installed: sourcePath ? fs.existsSync(path.join(cwd, sourcePath)) : false,
-        sourceHash: sourcePath ? hashFileIfExists(path.join(cwd, sourcePath)) : null,
+        installed: actualSourcePath !== null,
+        sourceHash: actualSourcePath ? hashFileIfExists(actualSourcePath) : null,
         props,
         variants,
         types,

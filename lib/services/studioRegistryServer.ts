@@ -16,13 +16,13 @@ import {
 } from '../data/studioData';
 import {
   exportStudioCustomComponentStyles,
-  exportStudioToCSS,
   exportStudioToTokensJson,
   STUDIO_CUSTOM_STYLES_END,
   STUDIO_CUSTOM_STYLES_START,
 } from './studioEngine';
 import { compileTokensToCss } from '../../src/tokenCompiler';
 import {
+  caseVariantFile,
   ensureUiBarrelExport,
   generateComponentTsx,
   toKebabCase,
@@ -341,7 +341,10 @@ export function loadProjectRegistry(cwd: string): {
         const validation = validateSubmissionSpec(rawSpec);
         if (validation.valid) {
           const pascal = toPascalCase(validation.spec.id);
-          const def = specToStudioDefinition(validation.spec, `components/ui/${pascal}.tsx`);
+          // Point at the designer's case-variant file when one exists,
+          // not at a PascalCase name that is not on disk.
+          const destName = caseVariantFile(uiDir, `${pascal}.tsx`) ?? `${pascal}.tsx`;
+          const def = specToStudioDefinition(validation.spec, `components/ui/${destName}`);
           const idx = registry.components.findIndex((c) => c.id === def.id);
           if (idx >= 0) {
             registry.components[idx] = { ...registry.components[idx], ...def };
@@ -575,33 +578,36 @@ export function saveProjectRegistry(
     }
   }
 
+  // Compile BEFORE writing anything: the token compiler rejects values
+  // that would escape their CSS declaration, but the old catch fell back
+  // to the caller-supplied cssString / unvalidated exportStudioToCSS and
+  // wrote the injected tokens.json + CSS behind a success response.
+  // A document that does not compile is refused with nothing written,
+  // exactly like POST /api/tokens.
+  let generatedBase: string;
+  let customStylesBlock: string;
+  try {
+    generatedBase = compileTokensToCss(JSON.parse(formattedTokensJson));
+    // Custom styles validate component/type ids and bindings the token
+    // compiler does not see; compute them before writing so a refusal
+    // leaves tokens.json untouched too.
+    const activeTheme = normalizedRegistry.themes?.find(
+      (t) => t.id === normalizedRegistry.activeThemeId
+    );
+    customStylesBlock = exportStudioCustomComponentStyles(
+      normalizedRegistry.components,
+      activeTheme
+    );
+  } catch (err) {
+    throw new Error(
+      `Invalid tokens: ${err instanceof Error ? err.message : 'CSS compilation failed'} tokens/tokens.json was not changed.`
+    );
+  }
+
   const tokensJsonPath = path.join(cwd, TOKENS_SSOT_REL_PATH);
   fs.writeFileSync(tokensJsonPath, formattedTokensJson, 'utf-8');
   filesWritten.push('tokens/tokens.json');
 
-  // 2. Compile css/tokens.css & bundled css/atom-ui.css
-  let generatedBase: string;
-  try {
-    generatedBase = compileTokensToCss(JSON.parse(formattedTokensJson));
-  } catch {
-    generatedBase =
-      options?.cssString && typeof options.cssString === 'string'
-        ? options.cssString
-        : exportStudioToCSS(
-            normalizedRegistry.paletteVariables,
-            normalizedRegistry.components,
-            normalizedRegistry.statusTokens,
-            baseDocument.palette
-          );
-  }
-
-  const activeTheme = normalizedRegistry.themes?.find(
-    (t) => t.id === normalizedRegistry.activeThemeId
-  );
-  const customStylesBlock = exportStudioCustomComponentStyles(
-    normalizedRegistry.components,
-    activeTheme
-  );
   writeBundledCssAssets(cwd, generatedBase, { customStylesBlock });
   filesWritten.push('css/tokens.css', 'css/atom-ui.css');
 
@@ -667,25 +673,31 @@ export function submitComponentSpec(
 
   const spec = validation.spec;
   const pascalName = toPascalCase(spec.id);
+  const uiDir = path.join(cwd, 'components', 'ui');
+  // An existing case-variant file (metricbadge.tsx beside the scaffolded
+  // MetricBadge.tsx) is the designer's component file: scaffolding the
+  // PascalCase name beside it creates a pair git cannot check out on
+  // macOS/Windows, so resolve the destination to the variant and keep
+  // it, exactly like CLI `add` and studio install-components.
+  const destName = caseVariantFile(uiDir, `${pascalName}.tsx`) ?? `${pascalName}.tsx`;
   // Destination shape before scaffolding: a blocked component/barrel
   // or save destination used to surface as a raw EISDIR/ENOTDIR stack
   // after earlier files were already written.
   const blocked = blockedDestinations(cwd, [
-    `components/ui/${pascalName}.tsx`,
+    `components/ui/${destName}`,
     'components/ui/index.ts',
     ...REGISTRY_SAVE_DESTINATIONS,
   ]);
   if (blocked.length > 0) {
     return { success: false, errors: [blockedSaveMessage(blocked)] };
   }
-  const uiDir = path.join(cwd, 'components', 'ui');
   if (!fs.existsSync(uiDir)) {
     fs.mkdirSync(uiDir, { recursive: true });
   }
 
   const filesWritten: string[] = [];
-  const componentRelPath = `components/ui/${pascalName}.tsx`;
-  const componentAbsPath = path.join(uiDir, `${pascalName}.tsx`);
+  const componentRelPath = `components/ui/${destName}`;
+  const componentAbsPath = path.join(uiDir, destName);
 
   // 1. Write React component TSX if new or explicit overwrite requested
   if (!fs.existsSync(componentAbsPath) || spec.componentCode || spec.overwriteCode) {
@@ -694,8 +706,9 @@ export function submitComponentSpec(
     filesWritten.push(componentRelPath);
   }
 
-  // 2. Ensure barrel export in components/ui/index.ts
-  if (ensureUiBarrelExport(uiDir, pascalName)) {
+  // 2. Ensure barrel export in components/ui/index.ts (actual file name,
+  //    so a kept case-variant is what the barrel points at)
+  if (ensureUiBarrelExport(uiDir, destName.replace(/\.tsx$/i, ''))) {
     filesWritten.push('components/ui/index.ts');
   }
 
