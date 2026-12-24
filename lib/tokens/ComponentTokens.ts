@@ -91,7 +91,10 @@ export class ComponentTokenLayer {
 
           return {
             id: varId,
-            name: vNode.name || varId,
+            // No invented label: a blank/missing name must surface to the
+            // registration gate instead of silently becoming the id and
+            // being written back into the SSOT on the next save.
+            name: vNode.name || '',
             ...(vNode.$description ? { description: vNode.$description } : {}),
             ...(role ? { variableRole: role } : {}),
             ...(vNode.supportedStatuses ? { supportedStatuses: vNode.supportedStatuses } : {}),
@@ -102,8 +105,12 @@ export class ComponentTokenLayer {
 
       result.push({
         id: compId,
-        name: node.name || compId,
-        category: node.category || 'Form',
+        // No invented name/category: defaulting a deleted category to
+        // 'Form' silently moved e.g. a Layout component into the wrong
+        // studio filter and wrote the invention back on save. Blank
+        // values are reported by the registration gate instead.
+        name: node.name || '',
+        category: (node.category || '') as StudioComponentDefinition['category'],
         description: node.$description || '',
         ...(node.types ? { types: node.types } : {}),
         ...(node.typeGuide ? { typeGuide: node.typeGuide } : {}),

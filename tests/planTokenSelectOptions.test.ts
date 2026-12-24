@@ -16,7 +16,7 @@ const manifest = JSON.parse(
 const validate = (props: Record<string, unknown>) =>
   validateCompositionRequest({ root: { component: 'token-select', props } }, manifest);
 
-const OPTIONS = '--atom-color-primary:Primary, --atom-spacing-4:Spacing 4';
+const OPTIONS = '--atom-color-primary:Primary, --atom-space-4:Space 4';
 
 describe('plan token-select options', () => {
   it('choices survive validation and React/HTML/Vue codegen', () => {
@@ -28,12 +28,12 @@ describe('plan token-select options', () => {
       '{ id: "--atom-color-primary", name: "Primary", value: "--atom-color-primary" }',
     );
     expect(react).toContain(
-      '{ id: "--atom-spacing-4", name: "Spacing 4", value: "--atom-spacing-4" }',
+      '{ id: "--atom-space-4", name: "Space 4", value: "--atom-space-4" }',
     );
     for (const code of [planToHtmlCode(r.plan!, manifest), planToVueCode(r.plan!, manifest)]) {
       expect(code).toContain('<datalist');
       expect(code).toContain('<option value="--atom-color-primary" label="Primary"');
-      expect(code).toContain('<option value="--atom-spacing-4" label="Spacing 4"');
+      expect(code).toContain('<option value="--atom-space-4" label="Space 4"');
       // The input must point at the datalist it ships with.
       const list = code.match(/ list="([^"]+)"/)?.[1];
       expect(list).toBeTruthy();
@@ -51,8 +51,27 @@ describe('plan token-select options', () => {
     expect(r.report.ok).toBe(false);
   });
 
+  it('rejects an unregistered --atom-* token in options or defaultValue', () => {
+    // A typo'd token id passed validation and generated a picker whose
+    // option value is a CSS variable that does not exist: the swatch and
+    // value badge are wrong and the hidden field submits the bogus id.
+    // Without options the trigger shows the placeholder while still
+    // submitting that invisible value.
+    const inOptions = validate({
+      options: '--atom-color-primray:Primary, --atom-space-4:Space 4',
+      defaultValue: '--atom-color-primray',
+    });
+    expect(inOptions.report.ok).toBe(false);
+    expect(inOptions.report.errors[0].message).toContain('--atom-color-primray');
+    expect(validate({ defaultValue: '--atom-color-primray' }).report.ok).toBe(false);
+    // A registered token default without options, and an external
+    // (non-atom) variable, stay legal.
+    expect(validate({ defaultValue: '--atom-color-primary' }).report.ok).toBe(true);
+    expect(validate({ options: '--brand-primary:Brand', defaultValue: '--brand-primary' }).report.ok).toBe(true);
+  });
+
   it('rejects malformed options', () => {
-    expect(validate({ options: '--atom-color-primary:Primary,, --atom-spacing-4:Spacing 4' }).report.ok).toBe(false);
+    expect(validate({ options: '--atom-color-primary:Primary,, --atom-space-4:Space 4' }).report.ok).toBe(false);
     expect(validate({ options: 42 }).report.ok).toBe(false);
   });
 });

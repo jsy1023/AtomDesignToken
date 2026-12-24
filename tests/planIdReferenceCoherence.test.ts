@@ -87,6 +87,44 @@ describe('plan id reference coherence', () => {
     expect(report.errors.some((e) => e.path.endsWith('.openIds'))).toBe(true);
   });
 
+  it('rejects accordion openIds that name no generated item (item-0, item-01)', () => {
+    // Generated ids are 1-based canonical "item-1".."item-N"; a 0-based
+    // "item-0" (the natural AI spelling) or zero-padded "item-01"
+    // validated, then opened nothing in every generated format.
+    for (const openIds of ['item-0', 'item-01']) {
+      const { plan, report } = validate({
+        component: 'accordion',
+        props: { items: '제목:내용, 제목2:내용2', openIds },
+      });
+      expect(plan).toBeNull();
+      const error = report.errors.find((e) => e.path.endsWith('.openIds'));
+      expect(error?.message).toContain(openIds);
+      expect(error?.suggestion).toContain('item-1');
+    }
+  });
+
+  it('rejects accordion openIds naming a disabled item', () => {
+    // React Accordion never opens a disabled item while the HTML
+    // <details> spelling opened it, so the same plan diverged by format.
+    const { plan, report } = validate({
+      component: 'accordion',
+      props: { items: 'disabled:제목:내용, 제목2:내용2', openIds: 'item-1' },
+    });
+    expect(plan).toBeNull();
+    const error = report.errors.find((e) => e.path.endsWith('.openIds'));
+    expect(error?.message).toContain('disabled');
+    expect(error?.suggestion).toContain('item-2');
+  });
+
+  it('accepts a repeated openId in single mode as one open item', () => {
+    const { plan, report } = validate({
+      component: 'accordion',
+      props: { items: '제목:내용, 제목2:내용2', openIds: 'item-1,item-1' },
+    });
+    expect(report.errors).toEqual([]);
+    expect(planToHtmlCode(plan!, manifest).match(/<details[^>]* open>/g)).toHaveLength(1);
+  });
+
   it('rejects multiple openIds in single mode, accepts them in multiple mode', () => {
     const single = validate({
       component: 'accordion',

@@ -7,8 +7,11 @@ import { buildTokenCleanupReport, collectTokenCleanupSources, formatTokenCleanup
 import { formatTokenRenameLines, planTokenRename } from '../../lib/services/tokenRename';
 import { auditTokenContrast, formatContrastLines, primaryContrastOptions, formatPrimaryContrastOptions } from '../../lib/services/tokenContrast';
 import { exportFigmaVariables } from '../../lib/services/figmaVariablesExport';
+import { findUnknownActiveTheme, findUnresolvedTokenReferences, formatUnknownActiveThemeLine, formatUnresolvedTokenReferenceLines } from '../../lib/services/tokenReferenceAudit';
+import { findInvalidTokenValues, formatInvalidTokenValueLines } from '../../lib/services/tokenValueAudit';
+import { findDuplicateTokenVariables, findInvalidTokenVariables, formatDuplicateTokenVariableLines, formatInvalidTokenVariableLines } from '../../lib/services/tokenVariableAudit';
 import { isUnifiedTokensDocument, type UnifiedTokensDocument } from '../../lib/tokens';
-import { REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, emitJsonCliError, failOnRegistryErrors, isStdoutOut, refreshManifest, writeOutTarget } from './context';
+import { REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, emitJsonCliError, failOnRegistryErrors, registryErrorWarning, isStdoutOut, refreshManifest, writeOutTarget } from './context';
 import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure } from './manifestFile';
 
 /**
@@ -99,7 +102,10 @@ function runBuildTokens(): BuildTokensResult {
     writeBundledCssAssets(cwd, css);
     const refreshed = refreshManifest(cwd);
     failOnRegistryErrors(refreshed);
-    console.log(`\n✨ Successfully compiled tokens to ${path.relative(cwd, cssPath)}!\n`);
+    const registryWarning = registryErrorWarning(refreshed);
+    console.log(registryWarning
+      ? `\n${registryWarning}\n`
+      : `\n✨ Successfully compiled tokens to ${path.relative(cwd, cssPath)}!\n`);
     return {
       // Registry errors flip the exit code to 1 (failOnRegistryErrors):
       // the CSS/manifest were written, but a dropped template/spec must
@@ -124,6 +130,64 @@ export function handleTokens() {
   if (args.includes('--export-figma')) {
     try {
       const ssot = readSsotTokens();
+      // Same refusal for a value of the wrong kind (color = "12px"):
+      // the export would carry it as a Figma color variable verbatim.
+      const invalidValues = findInvalidTokenValues(ssot);
+      if (invalidValues.length > 0) {
+        const lines = formatInvalidTokenValueLines(invalidValues);
+        emitJsonCliError(`토큰 타입과 맞지 않는 값 ${invalidValues.length}건 — Figma variables를 내보내지 않았습니다`, { invalidValues });
+        console.error(`\n❌ 토큰 타입과 맞지 않는 값 ${invalidValues.length}건 — Figma variables를 내보내지 않았습니다.`);
+        lines.forEach((line) => console.error(`  - ${line}`));
+        process.exitCode = 1;
+        return;
+      }
+      // A missing/malformed `variable` would silently drop the token
+      // from the export (or carry an unusable cssVariable into Figma).
+      const invalidVariables = findInvalidTokenVariables(ssot);
+      if (invalidVariables.length > 0) {
+        const lines = formatInvalidTokenVariableLines(invalidVariables);
+        emitJsonCliError(`CSS 변수가 없거나 잘못된 토큰 ${invalidVariables.length}건 — Figma variables를 내보내지 않았습니다`, { invalidVariables });
+        console.error(`\n❌ CSS 변수가 없거나 잘못된 토큰 ${invalidVariables.length}건 — Figma variables를 내보내지 않았습니다.`);
+        lines.forEach((line) => console.error(`  - ${line}`));
+        process.exitCode = 1;
+        return;
+      }
+      // Duplicate CSS variables would export as colliding Figma
+      // variables while the later :root declaration silently wins.
+      const duplicateVariables = findDuplicateTokenVariables(ssot);
+      if (duplicateVariables.length > 0) {
+        const lines = formatDuplicateTokenVariableLines(duplicateVariables);
+        emitJsonCliError(`중복 선언된 CSS 변수 ${duplicateVariables.length}건 — Figma variables를 내보내지 않았습니다`, { duplicateVariables });
+        console.error(`\n❌ 중복 선언된 CSS 변수 ${duplicateVariables.length}건 — Figma variables를 내보내지 않았습니다.`);
+        lines.forEach((line) => console.error(`  - ${line}`));
+        process.exitCode = 1;
+        return;
+      }
+      // A dangling alias (or raw --atom-* variable typo) would be emitted
+      // as the literal value; refuse before writing anything the designer
+      // would import. Declaration audits above run first: a broken
+      // `variable` declaration makes its references dangle secondarily,
+      // and the declaration is the diagnosis the user needs.
+      const unresolved = findUnresolvedTokenReferences(ssot);
+      if (unresolved.length > 0) {
+        const lines = formatUnresolvedTokenReferenceLines(unresolved);
+        emitJsonCliError(`해결되지 않는 토큰 참조 ${unresolved.length}건 — Figma variables를 내보내지 않았습니다`, { unresolved });
+        console.error(`\n❌ 해결되지 않는 토큰 참조 ${unresolved.length}건 — Figma variables를 내보내지 않았습니다.`);
+        lines.forEach((line) => console.error(`  - ${line}`));
+        console.error('  ↳ tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요\n');
+        process.exitCode = 1;
+        return;
+      }
+      // An unknown activeThemeId would export the semantic base
+      // instead of the active preset the designer thinks is applied.
+      const unknownActiveTheme = findUnknownActiveTheme(ssot);
+      if (unknownActiveTheme) {
+        emitJsonCliError('활성 테마를 찾을 수 없습니다 — Figma variables를 내보내지 않았습니다', { unknownActiveTheme });
+        console.error('\n❌ 활성 테마를 찾을 수 없습니다 — Figma variables를 내보내지 않았습니다.');
+        console.error(`  - ${formatUnknownActiveThemeLine(unknownActiveTheme)}`);
+        process.exitCode = 1;
+        return;
+      }
       const exported = exportFigmaVariables(ssot);
       const outArg = args.find((a) => a.startsWith('--out='));
       const payload = JSON.stringify(exported, null, 2) + '\n';

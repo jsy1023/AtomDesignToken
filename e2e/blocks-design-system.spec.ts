@@ -10,7 +10,7 @@ test.describe('디자인 블록(Design Blocks) 아키텍처 E2E 인터랙션 검
   });
 
   test('1. 디자인 블록 메인 페이지(/blocks) 카탈로그 허브 및 검색/필터링', async ({ page }) => {
-    await page.goto('/blocks', { waitUntil: 'networkidle' });
+    await page.goto('/ko/blocks', { waitUntil: 'domcontentloaded' });
 
     // Hero Title
     const h1 = page.locator('h1');
@@ -40,7 +40,7 @@ test.describe('디자인 블록(Design Blocks) 아키텍처 E2E 인터랙션 검
   });
 
   test('2. 실시간 차트 블록 상세 페이지(/blocks/realtime-chart): 레고 구조 & 차트 인터랙션', async ({ page }) => {
-    await page.goto('/blocks/realtime-chart', { waitUntil: 'networkidle' });
+    await page.goto('/ko/blocks/realtime-chart', { waitUntil: 'domcontentloaded' });
 
     // H1 검증
     const h1 = page.locator('h1');
@@ -62,18 +62,19 @@ test.describe('디자인 블록(Design Blocks) 아키텍처 E2E 인터랙션 검
     await candleBtn.click();
 
     // 일시정지 토글 (Pause stream -> Resume stream)
-    const pauseBtn = page.getByRole('button', { name: 'Pause stream' });
+    const pauseBtn = page.getByRole('button', { name: '스트림 일시정지' });
     await expect(pauseBtn).toBeVisible();
     await pauseBtn.click();
-    await expect(page.getByRole('button', { name: 'Resume stream' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '스트림 재생' })).toBeVisible();
 
     // 뷰포트 리사이저 테스트 (Tablet, Mobile, Desktop)
+    // 모바일 폭에서는 리사이저 컨트롤이 숨겨지므로 보일 때만 클릭한다.
     const tabletBtn = page.getByRole('button', { name: 'Tablet 768px' });
-    await tabletBtn.click();
-    const mobileBtn = page.getByRole('button', { name: 'Mobile 390px' });
-    await mobileBtn.click();
-    const desktopBtn = page.getByRole('button', { name: 'Desktop 100%' });
-    await desktopBtn.click();
+    if (await tabletBtn.isVisible()) {
+      await tabletBtn.click();
+      await page.getByRole('button', { name: 'Mobile 390px' }).click();
+      await page.getByRole('button', { name: 'Desktop 100%' }).click();
+    }
 
     // 코드 탭 전환 테스트
     const htmlTab = page.getByRole('button', { name: 'HTML & CSS' });
@@ -86,7 +87,7 @@ test.describe('디자인 블록(Design Blocks) 아키텍처 E2E 인터랙션 검
   });
 
   test('3. AI 챗 블록 상세 페이지(/blocks/interactive-chat): 메시지 전송 인터랙션', async ({ page }) => {
-    await page.goto('/blocks/interactive-chat', { waitUntil: 'networkidle' });
+    await page.goto('/ko/blocks/interactive-chat', { waitUntil: 'domcontentloaded' });
 
     // H1 검증
     const h1 = page.locator('h1');
@@ -115,7 +116,7 @@ test.describe('디자인 블록(Design Blocks) 아키텍처 E2E 인터랙션 검
   });
 
   test('4. 가격 정책 블록 상세 페이지(/blocks/pricing-table): 결제 주기 토글', async ({ page }) => {
-    await page.goto('/blocks/pricing-table', { waitUntil: 'networkidle' });
+    await page.goto('/ko/blocks/pricing-table', { waitUntil: 'domcontentloaded' });
 
     // H1 검증
     const h1 = page.locator('h1');
@@ -133,5 +134,29 @@ test.describe('디자인 블록(Design Blocks) 아키텍처 E2E 인터랙션 검
 
     // 월간 요금(₩29,000) 동적 갱신 확인
     await expect(page.getByText(/29,000/).first()).toBeVisible();
+  });
+
+  test('5. 페이지 블록 3종·카테고리·테마 스위처·레시피 링크', async ({ page }) => {
+    await page.goto('/ko/blocks', { waitUntil: 'domcontentloaded' });
+
+    // 페이지 블록 카테고리로 필터링하면 신규 3종만 남는다
+    await page.getByRole('button', { name: '페이지 블록' }).click();
+    await expect(page.getByRole('heading', { name: 'SaaS 대시보드 셸 & KPI 화면' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '브랜드 로그인 & 인증 화면' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '프로필·알림·테마 설정 화면' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '실시간 시계열 메트릭 & 틱 차트' })).not.toBeVisible();
+
+    // 라이트/다크 프리뷰 스위처
+    const darkBtn = page.getByRole('button', { name: '다크', exact: true });
+    await darkBtn.click();
+    await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+    const lightBtn = page.getByRole('button', { name: '라이트', exact: true });
+    await lightBtn.click();
+    await expect(lightBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // 레시피 상호 링크
+    const recipesLink = page.getByRole('link', { name: /레시피 보기/ });
+    await recipesLink.scrollIntoViewIfNeeded();
+    await expect(recipesLink).toHaveAttribute('href', '/ko/recipes');
   });
 });

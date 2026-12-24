@@ -15,6 +15,19 @@ import { atomLabels, type AtomLocale } from './labels';
 import { pickDataAttrs, type DataAttrs } from './dataAttrs';
 import { nextNavIndex, typeaheadIndex, typeaheadQuery, type TypeaheadState } from './keyboardNav';
 
+
+/** localStorage can throw in sandboxed (opaque-origin) documents, e.g. the
+ *  /blocks preview iframe; theme persistence must never crash rendering. */
+function safeStorageGet(key: string): string | null {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function safeStorageSet(key: string, value: string): void {
+  try { window.localStorage.setItem(key, value); } catch { /* sandboxed */ }
+}
+function safeStorageRemove(key: string): void {
+  try { window.localStorage.removeItem(key); } catch { /* sandboxed */ }
+}
+
 export interface ThemeSwitcherProps extends DataAttrs {
   /** Visual presentation type: 'dropdown' | 'pills' | 'compact' | 'floating' */
   variant?: 'dropdown' | 'pills' | 'compact' | 'floating';
@@ -233,7 +246,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
   const [overrides, setOverrides] = useState<TokenOverrides>(() => {
     if (typeof window === 'undefined') return {};
     try {
-      const raw = window.localStorage.getItem(OVERRIDES_STORAGE_KEY);
+      const raw = safeStorageGet(OVERRIDES_STORAGE_KEY);
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
@@ -280,8 +293,8 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
   const initialId = useMemo(() => {
     const fallback = defaultThemeId || ssotThemeId;
     if (typeof window !== 'undefined' && persistKey) {
-      const saved = window.localStorage.getItem(persistKey);
-      const savedSsot = window.localStorage.getItem(`${persistKey}:ssot`);
+      const saved = safeStorageGet(persistKey);
+      const savedSsot = safeStorageGet(`${persistKey}:ssot`);
       if (saved && savedSsot === ssotThemeId && availableThemes.some((t) => t.id === saved)) {
         return saved;
       }
@@ -304,7 +317,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
       const next = { ...prev, ...patch };
       applyTokenOverridesToRoot(next);
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(next));
+        safeStorageSet(OVERRIDES_STORAGE_KEY, JSON.stringify(next));
       }
       return next;
     });
@@ -313,7 +326,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
   const resetOverrides = useCallback(() => {
     setOverrides({});
     if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(OVERRIDES_STORAGE_KEY);
+      safeStorageRemove(OVERRIDES_STORAGE_KEY);
     }
     if (currentTheme) {
       applyStudioThemeToRoot(currentTheme);
@@ -328,10 +341,10 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
       setSelectedId(target.id);
       setOverrides({});
       if (typeof window !== 'undefined') {
-        window.localStorage.removeItem(OVERRIDES_STORAGE_KEY);
+        safeStorageRemove(OVERRIDES_STORAGE_KEY);
         if (persistKey) {
-          window.localStorage.setItem(persistKey, target.id);
-          window.localStorage.setItem(`${persistKey}:ssot`, ssotThemeId);
+          safeStorageSet(persistKey, target.id);
+          safeStorageSet(`${persistKey}:ssot`, ssotThemeId);
         }
       }
       applyStudioThemeToRoot(target);

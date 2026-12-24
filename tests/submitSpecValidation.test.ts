@@ -144,6 +144,31 @@ describe('validateSubmissionSpec strictness', () => {
     }
   });
 
+  it('rejects trailing/consecutive hyphens that collide on the scaffolded file', () => {
+    // "evil-" and "evil--chip" are distinct ids from "evil"/"evil-chip"
+    // but scaffold to the same PascalCase file, so the second
+    // registration silently pointed at the first component's code.
+    for (const id of ['evil-', 'evil--chip']) {
+      expect(errorsOf({ ...base, id }).join(' ')).toContain('kebab-case');
+    }
+    expect(
+      errorsOf({ ...base, types: [{ id: 'soft-', name: 'Soft', whenToUse: 'w' }] }).join(' ')
+    ).toContain('types[0].id');
+    expect(
+      errorsOf({
+        ...base,
+        variables: [
+          { id: 'primary--x', name: 'P', tokenBindings: { background: '--atom-color-primary' } },
+        ],
+      }).join(' ')
+    ).toContain('variables[0].id');
+    // Uppercase still normalizes to the registered lowercase id, so a
+    // resubmit collides by id instead of creating a second registration.
+    const upper = validateSubmissionSpec({ ...base, id: 'RATING-CHIP' });
+    expect(upper.valid).toBe(true);
+    if (upper.valid) expect(upper.spec.id).toBe('rating-chip');
+  });
+
   it('rejects wrong-typed optional fields instead of ignoring them', () => {
     expect(errorsOf({ ...base, componentCode: 42 }).join(' ')).toContain('componentCode');
     expect(errorsOf({ ...base, overwriteCode: 'yes' }).join(' ')).toContain('overwriteCode');

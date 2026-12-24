@@ -13,6 +13,7 @@ import {
 } from '../../lib/services/studioRegistryServer';
 import {
   AI_INSTRUCTION_TARGETS,
+  aiInstructionMarkersMalformed,
   aiInstructionsInSync,
   renderAiInstructions,
   upsertAiInstructions,
@@ -134,6 +135,13 @@ function runSkillInstall(): SkillInstallResult {
       const file = path.join(cwd, rel);
       const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
       if (existing && aiInstructionsInSync(existing, manifest)) continue;
+      // Damaged markers (e.g. END deleted): repairing deletes through EOF,
+      // which can erase hand-written sections after the block. Leave the
+      // file untouched; only an explicit `instructions --write` may repair.
+      if (existing && aiInstructionMarkersMalformed(existing)) {
+        console.warn(`  ⚠ AI Instructions (${rel}) -> generated-block markers are damaged; file left untouched so hand-written content is kept. Repair explicitly: npx atomsystem instructions --target=${target} --write`);
+        continue;
+      }
       fs.writeFileSync(file, upsertAiInstructions(existing, block));
       instructionsSynced.push(rel.split(path.sep).join('/'));
       console.log(`  ✓ AI Instructions (${rel}) -> generated block (manifest ${manifest.contentHash.slice(0, 12)})`);

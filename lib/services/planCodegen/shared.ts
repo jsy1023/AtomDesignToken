@@ -123,11 +123,28 @@ export function planIdForComment(id: string): string {
     .replace(/</g, '\\u003c');
 }
 
+/** Import-path file basename for a component (verbatim, any casing). */
 export function componentName(id: string, manifest: AtomManifest): string {
   const entry = manifest.components.find((c) => c.id === id);
   if (entry?.sourcePath) return entry.sourcePath.split('/').pop()!.replace(/\.tsx?$/, '');
   if (entry?.figma?.componentSetName) return entry.figma.componentSetName.replace(/[^A-Za-z0-9]/g, '');
   return id.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('');
+}
+
+/**
+ * Exported identifier for a component whose file basename is not already
+ * a PascalCase identifier. A designer's own file is commonly kebab-case
+ * (metric-badge.tsx) or a case-variant of the scaffold name
+ * (metricbadge.tsx / metricBadge.tsx); using the basename as the export
+ * emitted `import { metric-badge }` and `<metric-badge>` — invalid JSX
+ * behind a validation pass. The registration convention exports
+ * PascalCase(id), so derive that; the import path keeps the real file.
+ */
+export function componentExportName(id: string, fileName: string): string {
+  if (/^[A-Z][A-Za-z0-9]*$/.test(fileName)) return fileName;
+  const pascal = id.split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('');
+  return pascal || fileName;
 }
 
 // Real TS prop surfaces differ per component; plan props (variant/type/

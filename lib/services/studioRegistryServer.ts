@@ -25,6 +25,7 @@ import {
   caseVariantFile,
   ensureUiBarrelExport,
   generateComponentTsx,
+  KEBAB_ID_RE,
   toKebabCase,
   toPascalCase,
   validateSubmissionSpec,
@@ -32,6 +33,8 @@ import {
 import {
   atomTokens,
   AtomTokenSystem,
+  emptiedTokenSectionsMessage,
+  findEmptiedTokenSections,
   isUnifiedTokensDocument,
   UNIFIED_TOKENS_DOCUMENT,
   UnifiedTokensDocument,
@@ -44,6 +47,7 @@ import { writeBundledCssAssets } from './cssBundleWriter';
 import { writeAtomManifest } from './atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from './aiInstructions';
 import { blockedDestinations } from './destinationShape';
+import { COMPONENT_MAP } from './componentDeps';
 
 /** Every file saveProjectRegistry writes, relative to cwd. Checked
  * before the first write: a directory at css/atom-ui.css used to let
@@ -264,6 +268,287 @@ function isFileEntry(dir: string, entry: fs.Dirent): boolean {
   try { return fs.statSync(path.join(dir, entry.name)).isFile(); } catch { return false; }
 }
 
+const VALID_COMPONENT_STATUSES = ['default', 'hover', 'active', 'focus', 'disabled', 'loading'];
+// Same enums `submit` specs enforce (componentScaffold VALID_VARIABLE_ROLES /
+// VALID_PROPERTY_CATEGORIES); an SSOT edit or studio save payload must not
+// bypass them.
+const VALID_VARIABLE_ROLES = [
+  'primary', 'secondary', 'danger', 'warning', 'success', 'info', 'outline', 'ghost',
+];
+const VALID_PROPERTY_CATEGORIES = ['color', 'radius', 'spacing', 'size', 'typography'];
+// Same component categories `submit` specs and the studio sidebar filters
+// use; a drifted value ("Forms", "Overlay") matches no filter chip, so the
+// component silently disappears from every category view.
+const VALID_COMPONENT_CATEGORIES = ['Form', 'Layout', 'Feedback', 'Navigation', 'Data'];
+
+/**
+ * Axis defects inside one component registration. `submit` specs already
+ * reject these, but a hand/AI-edited SSOT (or a studio save payload)
+ * bypassed that gate: a duplicated type id was emitted twice into the
+ * manifest's Figma variant properties, a duplicated property key carried
+ * two different defaults with no winner the designer could predict, and
+ * a typo'd supported status ("disabeld") was taught to plans/AI
+ * instructions while the real "disabled" was rejected as unknown, a
+ * typo'd variableRole ("primray") silently lost the semantic solid
+ * fill, and a typo'd property category ("colour") emptied the studio
+ * token picker. sync/check reported success throughout.
+ */
+function componentRegistrationErrors(comp: StudioComponentDefinition): string[] {
+  const errors: string[] = [];
+  const dupCheck = (label: string, values: unknown[]) => {
+    const seen = new Set<string>();
+    for (const value of values) {
+      if (typeof value !== 'string' || !value) continue;
+      if (seen.has(value)) {
+        errors.push(
+          `component "${comp.id}" has duplicate ${label} "${value}"; ` +
+            'lookups resolve to only one entry, so the other is silently ignored — rename or remove one in the SSOT'
+        );
+      }
+      seen.add(value);
+    }
+  };
+  const statusCheck = (field: string, statuses: unknown) => {
+    if (statuses === undefined) return;
+    if (!Array.isArray(statuses)) {
+      // A bare string ("disabled") used to pass and land in the manifest
+      // as statuses: "disabled", so examples taught status "d" and
+      // join()-based reports crashed; submit rejects this shape.
+      errors.push(
+        `component "${comp.id}" ${field} must be an array of statuses ` +
+          `(${VALID_COMPONENT_STATUSES.join(', ')}), not ${typeof statuses}`
+      );
+      return;
+    }
+    const seen = new Set<string>();
+    for (const status of statuses) {
+      if (typeof status !== 'string' || !VALID_COMPONENT_STATUSES.includes(status)) {
+        errors.push(
+          `component "${comp.id}" ${field} has unknown status "${String(status)}" ` +
+            `(allowed: ${VALID_COMPONENT_STATUSES.join(', ')}); plans would learn the typo and reject the real status`
+        );
+      }
+      if (seen.has(String(status))) {
+        errors.push(`component "${comp.id}" ${field} lists status "${String(status)}" more than once`);
+      }
+      seen.add(String(status));
+    }
+  };
+  // `submit` also requires the component's own identity: a kebab-case id
+  // (it becomes the plan component id, the `.atom-<id>` CSS class and the
+  // manifest key) plus name/category/description, and a name/whenToUse
+  // per type, a name per variable and a label per property (the labels
+  // studio and the Figma component set show). An SSOT edit renaming the
+  // key to "My Button" or blanking those fields bypassed that gate and
+  // registered a component whose class matches nothing and whose Figma
+  // set is blank, with sync/check still green.
+  // Wrong-typed axes (types/properties as an object keyed by id, a
+  // variables map in a save payload) used to crash this gate with a raw
+  // TypeError, so check/sync died with a stack instead of naming the
+  // field to fix. Report and treat as empty; submit requires arrays too.
+  const axisArray = <T,>(field: string, value: unknown): T[] => {
+    if (value === undefined) return [];
+    if (!Array.isArray(value)) {
+      errors.push(
+        `component "${comp.id}" ${field} must be an array, not ${typeof value}; ` +
+          'fix the shape in the SSOT'
+      );
+      return [];
+    }
+    return value as T[];
+  };
+  const types = axisArray<NonNullable<StudioComponentDefinition['types']>[number]>('types', comp.types);
+  const variables = axisArray<StudioComponentDefinition['variables'][number]>('variables', comp.variables);
+  const properties = axisArray<NonNullable<StudioComponentDefinition['properties']>[number]>(
+    'properties',
+    comp.properties
+  );
+  const isBlank = (value: unknown) => typeof value !== 'string' || !value.trim();
+  if (typeof comp.id !== 'string' || !KEBAB_ID_RE.test(comp.id)) {
+    errors.push(
+      `component id "${String(comp.id)}" must be lowercase kebab-case ` +
+        'starting with a letter (e.g. "rating-chip"); it becomes the plan id and CSS class'
+    );
+  }
+  if (isBlank(comp.name)) {
+    errors.push(
+      `component "${comp.id}" has no name; the studio and Figma component set would show a blank label`
+    );
+  }
+  if (isBlank(comp.description)) {
+    errors.push(
+      `component "${comp.id}" has no description; AI instructions would teach the component with no guidance`
+    );
+  }
+  for (const type of types) {
+    if (isBlank(type?.name)) {
+      errors.push(`component "${comp.id}" type "${String(type?.id)}" has no name`);
+    }
+    if (isBlank(type?.whenToUse)) {
+      errors.push(
+        `component "${comp.id}" type "${String(type?.id)}" has no whenToUse; ` +
+          'AI instructions would offer the type with no guidance on when to use it'
+      );
+    }
+  }
+  for (const variable of variables) {
+    if (isBlank(variable?.name)) {
+      errors.push(`component "${comp.id}" variable "${String(variable?.id)}" has no name`);
+    }
+  }
+  for (const property of properties) {
+    if (isBlank(property?.label)) {
+      errors.push(
+        `component "${comp.id}" property "${String(property?.key)}" has no label; ` +
+          'the studio token picker would show a blank row'
+      );
+    }
+  }
+  if (isBlank(comp.category)) {
+    errors.push(
+      `component "${comp.id}" has no category ` +
+        `(allowed: ${VALID_COMPONENT_CATEGORIES.join(', ')}); ` +
+        'no studio category filter matches it, so the component is hidden from every category view'
+    );
+  } else if (!VALID_COMPONENT_CATEGORIES.includes(comp.category)) {
+    errors.push(
+      `component "${comp.id}" has unknown component category "${String(comp.category)}" ` +
+        `(allowed: ${VALID_COMPONENT_CATEGORIES.join(', ')}); ` +
+        'no studio category filter matches it, so the component is hidden from every category view'
+    );
+  }
+  // `submit` requires at least one type and one variable; an SSOT edit
+  // that emptied them bypassed that gate, and the next save silently
+  // wrote preset types the designer never registered (button gained
+  // pill/elevated/glassmorphic/…) while empty variables left the
+  // component with no variant axis for plans/Figma. Report instead of
+  // inventing.
+  if (types.length === 0) {
+    errors.push(
+      `component "${comp.id}" has no types; declare at least one type in the SSOT ` +
+        'instead of letting preset types be invented on save'
+    );
+  }
+  if (variables.length === 0) {
+    errors.push(
+      `component "${comp.id}" has no variables; declare at least one semantic variable ` +
+        'in the SSOT so plans and Figma have a variant axis'
+    );
+  }
+  dupCheck('type id', (types).map((t) => t?.id));
+  dupCheck('variable id', (variables).map((v) => v?.id));
+  dupCheck('property key', (properties).map((p) => p?.key));
+  // `submit` requires kebab-case type/variable ids and camelCase property
+  // keys because they are interpolated into CSS selectors/variables
+  // (.atom-button--<variable>, --atom-<component>-<variable>-<key>) and
+  // Figma variant names. An SSOT edit like type "Solid Type" or variable
+  // "Primary CTA" bypassed that gate and emitted selectors that match
+  // nothing, so the registered style silently never applied.
+  for (const type of types) {
+    if (typeof type?.id !== 'string' || !KEBAB_ID_RE.test(type.id)) {
+      errors.push(
+        `component "${comp.id}" type id "${String(type?.id)}" must be lowercase kebab-case ` +
+          'starting with a letter (e.g. "solid"); it becomes a CSS class and Figma variant name'
+      );
+    }
+  }
+  for (const variable of variables) {
+    if (typeof variable?.id !== 'string' || !KEBAB_ID_RE.test(variable.id)) {
+      errors.push(
+        `component "${comp.id}" variable id "${String(variable?.id)}" must be lowercase kebab-case ` +
+          'starting with a letter (e.g. "primary"); it becomes a CSS selector and variable name'
+      );
+    }
+  }
+  for (const property of properties) {
+    if (typeof property?.key !== 'string' || !/^[A-Za-z][A-Za-z0-9]{0,62}$/.test(property.key)) {
+      errors.push(
+        `component "${comp.id}" property key "${String(property?.key)}" must be a camelCase ` +
+          'property name (e.g. "background", "textColor"); it becomes part of a CSS variable name'
+      );
+    }
+  }
+  statusCheck('supportedStatuses', comp.supportedStatuses);
+  for (const variable of variables) {
+    statusCheck(`variable "${variable?.id}" supportedStatuses`, variable?.supportedStatuses);
+    // A typo'd role ("primray") has no semantic solid fill, so solid types
+    // silently fall back to inverting the soft bindings — a different
+    // color than the designer registered, with sync/check still green.
+    if (
+      variable?.variableRole !== undefined &&
+      !VALID_VARIABLE_ROLES.includes(variable.variableRole)
+    ) {
+      errors.push(
+        `component "${comp.id}" variable "${variable?.id}" has unknown variableRole ` +
+          `"${String(variable.variableRole)}" (allowed: ${VALID_VARIABLE_ROLES.join(', ')}); ` +
+          'the semantic solid fill would silently fall back to inverted soft bindings'
+      );
+    }
+  }
+  for (const property of properties) {
+    // The studio token picker filters palette tokens by this category, so
+    // a typo ("colour") leaves the designer an empty picker for the
+    // property while every gate passes.
+    if (
+      property?.category !== undefined &&
+      !VALID_PROPERTY_CATEGORIES.includes(property.category)
+    ) {
+      errors.push(
+        `component "${comp.id}" property "${property?.key}" has unknown category ` +
+          `"${String(property.category)}" (allowed: ${VALID_PROPERTY_CATEGORIES.join(', ')}); ` +
+          'the studio token picker would show no tokens for this property'
+      );
+    }
+    // `submit` requires defaultPaletteId to be a CSS variable name; a
+    // bare palette name ("blue-500") in the SSOT bypassed that gate and
+    // left the studio picker default pointing at no token.
+    if (
+      typeof property?.defaultPaletteId !== 'string' ||
+      !/^--[A-Za-z0-9][A-Za-z0-9-_]{0,127}$/.test(property.defaultPaletteId.trim())
+    ) {
+      errors.push(
+        `component "${comp.id}" property "${property?.key}" defaultPaletteId ` +
+          `"${String(property?.defaultPaletteId)}" must be a CSS variable name ` +
+          '(e.g. "--atom-palette-blue-600"); the studio default would point at no token'
+      );
+    }
+  }
+  // `submit` requires every variable to bind at least one token, with
+  // camelCase binding keys and CSS-variable values, because bindings are
+  // emitted as `--atom-<component>-<variable>-<key>: var(<value>)`. An
+  // SSOT edit that emptied a variable's tokens, spaced a key
+  // ("background color"), or wrote a raw value ("#ff0000") bypassed that
+  // gate: plans still accepted the variant while its style silently
+  // never applied, and sync/check reported success.
+  for (const variable of variables) {
+    const bindings = variable?.tokenBindings;
+    if (!bindings || Object.keys(bindings).length === 0) {
+      errors.push(
+        `component "${comp.id}" variable "${variable?.id}" has no token bindings; ` +
+          'bind at least one token in the SSOT so the variant is not registered unstyled'
+      );
+      continue;
+    }
+    for (const [key, value] of Object.entries(bindings)) {
+      if (!/^[A-Za-z][A-Za-z0-9]{0,62}$/.test(key)) {
+        errors.push(
+          `component "${comp.id}" variable "${variable?.id}" token binding key "${key}" ` +
+            'must be a camelCase property name (e.g. "background", "textColor"); ' +
+            'it becomes part of a CSS variable name'
+        );
+      }
+      if (typeof value !== 'string' || !/^--[A-Za-z0-9][A-Za-z0-9-_]{0,127}$/.test(value.trim())) {
+        errors.push(
+          `component "${comp.id}" variable "${variable?.id}" token binding "${key}" ` +
+            `"${String(value)}" must be a CSS variable name (e.g. "--atom-color-primary"); ` +
+            'it is emitted inside var(), so a raw value produces invalid CSS'
+        );
+      }
+    }
+  }
+  return errors;
+}
+
 export function loadProjectRegistry(cwd: string): {
   registry: StudioRegistry;
   discoveredFiles: string[];
@@ -366,6 +651,7 @@ export function loadProjectRegistry(cwd: string): {
     }
 
     // 2. Scan *.tsx files and ensure every UI component is represented in the registry
+    const fileByRawId = new Map<string, string>();
     for (const entry of entries) {
       if (!isFileEntry(uiDir, entry) || !entry.name.endsWith('.tsx')) continue;
       const base = entry.name.replace(/\.tsx$/i, '');
@@ -375,6 +661,26 @@ export function loadProjectRegistry(cwd: string): {
       const resolvedId = resolveStudioComponentId(rawId);
       const relSource = `components/ui/${entry.name}`;
       discoveredFiles.push(relSource);
+
+      // Two files with the same raw id (metric-badge.tsx left beside
+      // MetricBadge.tsx after a rename) register only the first one
+      // scanned; edits to the other file never reach the registry,
+      // manifest or generated imports while sync/check report success.
+      // Alias files (SideMenu.tsx -> sidebar) have a different raw id
+      // and stay legitimate. Report through specErrors like invalid
+      // *.atom.json specs so sync/manifest/check fail instead.
+      const firstFile = fileByRawId.get(rawId);
+      if (firstFile) {
+        specErrors.push({
+          file: relSource,
+          errors: [
+            `duplicate component files for "${rawId}": ${firstFile} and ${relSource} both map to the same component id, ` +
+              'so only one is registered and edits to the other are silently ignored — rename or remove one file',
+          ],
+        });
+        continue;
+      }
+      fileByRawId.set(rawId, relSource);
 
       const existingIdx = registry.components.findIndex(
         (c) => c.id === resolvedId || c.id === rawId
@@ -387,8 +693,26 @@ export function loadProjectRegistry(cwd: string): {
         continue;
       }
       if (existingIdx >= 0) {
-        if (!registry.components[existingIdx].sourceFile) {
-          registry.components[existingIdx].sourceFile = relSource;
+        const existing = registry.components[existingIdx];
+        if (!existing.sourceFile) {
+          existing.sourceFile = relSource;
+        } else if (
+          // The registered file was renamed to a case/kebab variant of
+          // the same id (MetricBadge.tsx -> metric-badge.tsx): follow
+          // the file that exists instead of leaving sourceFile pointing
+          // at the deleted path, which marked the component uninstalled
+          // and generated imports for a file that is gone. Alias files
+          // (rawId !== component id, e.g. SideMenu) never move it, and
+          // a registered file that still exists (the duplicate case
+          // above) is not overridden.
+          existing.id === rawId
+          && existing.sourceFile !== relSource
+          && toKebabCase(
+            existing.sourceFile.split('/').pop()!.replace(/\.tsx?$/i, '')
+          ) === rawId
+          && !fs.existsSync(path.join(cwd, existing.sourceFile))
+        ) {
+          existing.sourceFile = relSource;
         }
         continue;
       }
@@ -431,6 +755,39 @@ export function loadProjectRegistry(cwd: string): {
         sourceFile: relSource,
         autoDiscovered: true,
       });
+    }
+  }
+
+  // A built-in component's sourceFile is not a free choice: `add` installs
+  // to components/ui/<canonical file> and plan codegen imports from there.
+  // A typo'd registration (components/ui/Buton.tsx) therefore never matches
+  // the installed file — the manifest reports installed:false with no
+  // source hash while check/doctor pass, so Figma sync and studio previews
+  // silently treat a present component as absent. Report it through the
+  // same specErrors channel as invalid *.atom.json specs. A case-variant
+  // file name is the designer's own file and stays valid.
+  if (existsOnDisk) {
+    const registryFile = fs.existsSync(ssotPath)
+      ? 'tokens/tokens.json'
+      : 'tokens/studio.registry.json';
+    for (const comp of registry.components) {
+      const axisErrors = componentRegistrationErrors(comp);
+      if (axisErrors.length > 0) {
+        specErrors.push({ file: registryFile, errors: axisErrors });
+      }
+      const canonicalFile = COMPONENT_MAP[comp.id];
+      if (!canonicalFile) continue;
+      const expected = `components/ui/${canonicalFile}`;
+      const actual = (comp.sourceFile ?? '').replace(/\\/g, '/');
+      if (actual.toLowerCase() !== expected.toLowerCase()) {
+        specErrors.push({
+          file: registryFile,
+          errors: [
+            `component "${comp.id}" sourceFile "${actual || '(missing)'}" does not match the installed path "${expected}"; ` +
+              'the manifest would report it uninstalled even after `atomsystem add` — fix sourceFile in the SSOT',
+          ],
+        });
+      }
     }
   }
 
@@ -481,9 +838,13 @@ export function saveProjectRegistry(
       throw new Error(`Invalid registry: "${field}" must be an array of objects. tokens/tokens.json was not changed.`);
     }
   }
-  if (registry.themes !== undefined && !Array.isArray(registry.themes)) {
-    throw new Error('Invalid registry: "themes" must be an array when present. tokens/tokens.json was not changed.');
+  if (
+    registry.themes !== undefined &&
+    (!Array.isArray(registry.themes) || registry.themes.some((entry) => !isRecord(entry)))
+  ) {
+    throw new Error('Invalid registry: "themes" must be an array of objects when present. tokens/tokens.json was not changed.');
   }
+  let parsedTokensJson: UnifiedTokensDocument | null = null;
   if (options?.tokensJson && options.tokensJson.trim()) {
     let parsed: unknown;
     try {
@@ -494,12 +855,73 @@ export function saveProjectRegistry(
     if (!isUnifiedTokensDocument(parsed)) {
       throw new Error('Invalid tokensJson: expected the unified tokens shape (palette.color/spacing/radius, theme.semantic/presets, components). tokens/tokens.json was not changed.');
     }
+    parsedTokensJson = parsed;
   }
   const blocked = blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS);
   if (blocked.length > 0) {
     throw new Error(blockedSaveMessage(blocked));
   }
   const baseDocument = readExistingBaseDocument(cwd);
+  // A caller-supplied tokensJson is written verbatim below, so the same
+  // emptied-section wipe applies to it: shape-valid `{}` sections would
+  // erase the palette/presets/components the registry guards protect.
+  if (parsedTokensJson) {
+    const emptied = findEmptiedTokenSections(baseDocument, parsedTokensJson);
+    if (emptied.length > 0) {
+      throw new Error(`Invalid tokensJson: ${emptiedTokenSectionsMessage(emptied)}`);
+    }
+  }
+  // Semantic guard, same wipe class as the shape guard above: a
+  // stale/partial payload whose components failed to load carries
+  // `components: []`, which used to save behind success and erase every
+  // registered component from the SSOT + manifest (after which every
+  // plan fails with unknown-component). Duplicate ids likewise kept
+  // only one entry silently. Refuse before any write; deleting every
+  // component is not a studio operation.
+  const existingComponentCount = Object.keys(baseDocument.components ?? {}).length;
+  if (registry.components.length === 0 && existingComponentCount > 0) {
+    throw new Error(
+      `Invalid registry: "components" is empty but the SSOT registers ${existingComponentCount} components; refusing to erase them. Reload the studio and save again. tokens/tokens.json was not changed.`
+    );
+  }
+  // Empty palette/status arrays are the same stale-payload class: they
+  // used to fall back to the packaged defaults below, silently
+  // discarding the designer's custom token values behind success.
+  const existingPaletteCount = Object.keys(baseDocument.palette?.color ?? {}).length;
+  if (registry.paletteVariables.length === 0 && existingPaletteCount > 0) {
+    throw new Error(
+      `Invalid registry: "paletteVariables" is empty but the SSOT defines ${existingPaletteCount} palette colors; refusing to reset them to defaults. Reload the studio and save again. tokens/tokens.json was not changed.`
+    );
+  }
+  const existingStatusCount = Object.keys(baseDocument.theme?.semantic ?? {}).length;
+  if (registry.statusTokens.length === 0 && existingStatusCount > 0) {
+    throw new Error(
+      `Invalid registry: "statusTokens" is empty but the SSOT defines ${existingStatusCount} semantic tokens; refusing to reset them to defaults. Reload the studio and save again. tokens/tokens.json was not changed.`
+    );
+  }
+  for (const field of ['components', 'paletteVariables', 'statusTokens', 'themes'] as const) {
+    const seen = new Set<string>();
+    for (const entry of registry[field] ?? []) {
+      const id = (entry as { id?: unknown }).id;
+      if (typeof id !== 'string' || !id) continue;
+      if (seen.has(id)) {
+        throw new Error(
+          `Invalid registry: duplicate id "${id}" in "${field}"; ids must be unique. tokens/tokens.json was not changed.`
+        );
+      }
+      seen.add(id);
+    }
+  }
+  // Same axis defects as the SSOT load gate: a studio save payload must
+  // not write a registration that the next load would reject.
+  const axisErrors = registry.components.flatMap((comp) =>
+    componentRegistrationErrors(comp as StudioComponentDefinition)
+  );
+  if (axisErrors.length > 0) {
+    throw new Error(
+      `Invalid registry: ${axisErrors.join('; ')}. tokens/tokens.json was not changed.`
+    );
+  }
   const resolvedBrand = registry.brand || baseDocument.brand;
   const normalizedRegistry: StudioRegistry = {
     $schema:
@@ -672,6 +1094,34 @@ export function submitComponentSpec(
   }
 
   const spec = validation.spec;
+
+  // An id that is already registered is a collision, not an update:
+  // upserting it silently replaced the existing registration (e.g. an
+  // AI spec reusing "button" destroyed Button's types/variants, and
+  // every template using them then failed check) behind a success
+  // banner. Replacing a registration must be explicit via
+  // overwriteCode, the same opt-in that already gates overwriting the
+  // component file. Refuse before scaffolding anything.
+  // Only a registry actually saved in this project counts as existing:
+  // with no SSOT on disk loadProjectRegistry returns the built-in
+  // baseline seed, and treating the seed as a registration refused the
+  // first import into a fresh project (analyze --import of the
+  // project's own button), where replacing the seed is the point.
+  const { registry: currentRegistry, existsOnDisk } = loadProjectRegistry(cwd);
+  const existing = existsOnDisk
+    ? currentRegistry.components.find((c) => c.id === spec.id)
+    : undefined;
+  if (existing && !spec.overwriteCode) {
+    return {
+      success: false,
+      errors: [
+        `Component id "${spec.id}" is already registered ("${existing.name}"). ` +
+          `Nothing was written. Choose a new id for a new component, or set "overwriteCode": true ` +
+          `in the spec to intentionally replace the existing registration and component file.`,
+      ],
+    };
+  }
+
   const pascalName = toPascalCase(spec.id);
   const uiDir = path.join(cwd, 'components', 'ui');
   // An existing case-variant file (metricbadge.tsx beside the scaffolded

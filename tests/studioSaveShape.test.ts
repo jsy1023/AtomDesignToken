@@ -125,6 +125,97 @@ describe('POST /api/studio/save shape validation', () => {
     expect(fs.readFileSync(cssPath, 'utf-8')).toBe(beforeCss);
   });
 
+  it('rejects an empty components array instead of wiping every registered component', async () => {
+    const dir = createTempProject();
+    const base = await startStudio(dir);
+    const tokensPath = path.join(dir, 'tokens', 'tokens.json');
+    const before = fs.readFileSync(tokensPath, 'utf-8');
+    const { registry } = loadProjectRegistry(dir);
+    expect(registry.components.length).toBeGreaterThan(0);
+
+    // A stale/partial studio payload whose components failed to load used
+    // to save behind success and erase all components from the SSOT +
+    // manifest, after which every plan failed with unknown-component.
+    const { status, json } = await postSave(base, {
+      registry: { ...registry, components: [] },
+    });
+    expect(status).toBe(400);
+    expect(json.success).toBe(false);
+    expect(json.error).toMatch(/components/i);
+    expect(fs.readFileSync(tokensPath, 'utf-8')).toBe(before);
+  });
+
+  it('rejects duplicate component/palette ids instead of silently keeping one', async () => {
+    const dir = createTempProject();
+    const base = await startStudio(dir);
+    const tokensPath = path.join(dir, 'tokens', 'tokens.json');
+    const before = fs.readFileSync(tokensPath, 'utf-8');
+    const { registry } = loadProjectRegistry(dir);
+
+    const dupComponent = {
+      ...registry,
+      components: [...registry.components, { ...registry.components[0] }],
+    };
+    const dupPalette = {
+      ...registry,
+      paletteVariables: [
+        ...registry.paletteVariables,
+        { ...registry.paletteVariables[0], value: '#000000' },
+      ],
+    };
+    for (const body of [{ registry: dupComponent }, { registry: dupPalette }]) {
+      const { status, json } = await postSave(base, body);
+      expect(status).toBe(400);
+      expect(json.success).toBe(false);
+      expect(json.error).toMatch(/duplicate/i);
+      expect(fs.readFileSync(tokensPath, 'utf-8')).toBe(before);
+    }
+  });
+
+  it('rejects empty palette/status arrays instead of resetting custom tokens to defaults', async () => {
+    const dir = createTempProject();
+    const base = await startStudio(dir);
+    const tokensPath = path.join(dir, 'tokens', 'tokens.json');
+    const before = fs.readFileSync(tokensPath, 'utf-8');
+    const { registry } = loadProjectRegistry(dir);
+    expect(registry.paletteVariables.length).toBeGreaterThan(0);
+    expect(registry.statusTokens.length).toBeGreaterThan(0);
+
+    // Same stale/partial payload class as empty components: an empty
+    // palette/status array used to fall back to the packaged defaults
+    // behind success, silently discarding the designer's custom token
+    // values (and any extra palette tokens) in the SSOT.
+    for (const field of ['paletteVariables', 'statusTokens'] as const) {
+      const { status, json } = await postSave(base, {
+        registry: { ...registry, [field]: [] },
+      });
+      expect(status, field).toBe(400);
+      expect(json.success).toBe(false);
+      expect(json.error).toMatch(new RegExp(field, 'i'));
+      expect(fs.readFileSync(tokensPath, 'utf-8')).toBe(before);
+    }
+  });
+
+  it('rejects duplicate theme ids instead of silently keeping one theme', async () => {
+    const dir = createTempProject();
+    const base = await startStudio(dir);
+    const tokensPath = path.join(dir, 'tokens', 'tokens.json');
+    const before = fs.readFileSync(tokensPath, 'utf-8');
+    const { registry } = loadProjectRegistry(dir);
+    expect(registry.themes?.length).toBeGreaterThan(0);
+
+    const { status, json } = await postSave(base, {
+      registry: {
+        ...registry,
+        themes: [...(registry.themes ?? []), { ...registry.themes![0] }],
+      },
+    });
+    expect(status).toBe(400);
+    expect(json.success).toBe(false);
+    expect(json.error).toMatch(/duplicate/i);
+    expect(fs.readFileSync(tokensPath, 'utf-8')).toBe(before);
+  });
+
   it('still saves a valid registry', async () => {
     const dir = createTempProject();
     const base = await startStudio(dir);

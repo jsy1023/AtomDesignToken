@@ -25,6 +25,9 @@ describe('componentScaffold', () => {
   it('converts between kebab-case and PascalCase cleanly', () => {
     expect(toPascalCase('rating-chip')).toBe('RatingChip');
     expect(toKebabCase('ThemeSwitcher.tsx')).toBe('theme-switcher');
+    // Derived ids must be submittable: repeated/edge hyphens collapse.
+    expect(toKebabCase('Foo--Bar.tsx')).toBe('foo-bar');
+    expect(toKebabCase('Foo-.tsx')).toBe('foo');
   });
 
   it('rejects invalid component specs and accepts valid 3-tier specs', () => {

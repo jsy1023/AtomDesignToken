@@ -87,6 +87,23 @@ describe('check slop CLI gate (Task 3)', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it('a target directory literally named "slop" is scanned, not swallowed as the subcommand', () => {
+    // `check slop slop` used to drop every "slop" token, fall back to the
+    // default dirs, and pass clean while the named dir held a gradient;
+    // `check --slop slop` died as an unknown flag. Both spellings must
+    // audit the directory the user named.
+    const dir = fixture({
+      'app/page.tsx': 'export const x = "border";\n',
+      'slop/page.tsx': 'export const y = "bg-gradient-to-r";\n',
+    });
+    for (const argv of [['check', 'slop', 'slop'], ['check', '--slop', 'slop']]) {
+      const r = run(argv, dir);
+      expect(r.status).toBe(1);
+      expect(r.stdout).toContain('[gradient] slop/page.tsx:1');
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it('unknown flag on check --slop exits 2 before scanning', () => {
     const dir = fixture({ 'app/page.tsx': 'export const x = 1;\n' });
     const r = run(['check', '--slop', '--jsoon'], dir);

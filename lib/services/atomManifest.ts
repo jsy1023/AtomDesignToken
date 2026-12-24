@@ -880,7 +880,11 @@ export function buildAtomManifest(
       const sourcePath = comp.sourceFile ? toPosix(comp.sourceFile) : null;
       const tokenBindings: Record<string, Record<string, string>> = {};
       const tokenRefs = new Set<string>();
-      for (const variable of comp.variables || []) {
+      // Wrong-typed axes are reported by the registration gate
+      // (specErrors); the manifest build must not crash before that
+      // report can print, so treat non-arrays as empty here.
+      const variables = Array.isArray(comp.variables) ? comp.variables : [];
+      for (const variable of variables) {
         const bindings: Record<string, string> = {};
         for (const key of Object.keys(variable.tokenBindings || {}).sort()) {
           bindings[key] = variable.tokenBindings[key];
@@ -900,7 +904,7 @@ export function buildAtomManifest(
         }
       }
       const props: string[] = [];
-      for (const spec of comp.docs?.propsSpec || []) {
+      for (const spec of Array.isArray(comp.docs?.propsSpec) ? comp.docs.propsSpec : []) {
         if (spec.name && !props.includes(spec.name)) props.push(spec.name);
       }
       for (const prop of COMPONENT_CONTENT_PROPS[comp.id] ?? []) {
@@ -909,8 +913,8 @@ export function buildAtomManifest(
       for (const prop of COMMON_COMPONENT_PROPS) {
         if (!props.includes(prop)) props.push(prop);
       }
-      const variants = (comp.variables || []).map((v) => v.id);
-      const types = (comp.types || []).map((t) => t.id);
+      const variants = variables.map((v) => v.id);
+      const types = (Array.isArray(comp.types) ? comp.types : []).map((t) => t.id);
       // Heading/Text/Eyebrow share Typography.tsx: the Figma set name is
       // the component's own name, not the shared file's, or all three
       // would sync as one "Typography" set.
@@ -930,7 +934,7 @@ export function buildAtomManifest(
         props,
         variants,
         types,
-        statuses: comp.supportedStatuses || [],
+        statuses: Array.isArray(comp.supportedStatuses) ? comp.supportedStatuses : [],
         // Built-ins omit planAxes: the axis tables in compositionPlan /
         // reactSupport already describe them, and recording all of them would
         // bloat the manifest past its snapshot budget for no new fact.
@@ -956,12 +960,26 @@ export function buildAtomManifest(
 
   const templates: ManifestTemplate[] = [];
   const templateErrors: string[] = [];
+  const templatePathById = new Map<string, string>();
   for (const relPath of listTemplateFiles(cwd)) {
     const { template, error } = readTemplateFile(cwd, relPath);
     if (!template) {
       if (error) templateErrors.push(error);
       continue;
     }
+    // Copying a template file to customize it and forgetting to change
+    // the id must not build a manifest with two templates under one id:
+    // every id lookup (studio, MCP, Figma plan tab, AI instructions)
+    // would silently resolve to whichever file sorts first, and the
+    // customized copy would never take effect while `check` passes.
+    const firstPath = templatePathById.get(template.id);
+    if (firstPath) {
+      templateErrors.push(
+        `${relPath}: duplicate template id "${template.id}" (already declared in ${firstPath}); rename one template id so lookups stay unambiguous`
+      );
+      continue;
+    }
+    templatePathById.set(template.id, relPath);
     templateErrors.push(...validateTemplate(template, components, tokenIds, relPath));
     const componentRefs = new Set<string>();
     const tokenRefs = new Set<string>(

@@ -439,15 +439,77 @@ export function deltaE(hexA: string, hexB: string): number | null {
   return Math.sqrt((labA.l - labB.l) ** 2 + (labA.a - labB.a) ** 2 + (labA.b - labB.b) ** 2);
 }
 
+/**
+ * Usage role of a hardcoded color, when the surrounding code says so.
+ * A token from the wrong role is not a close match however small the
+ * Delta-E: a dark panel bound to text.secondary flips light in a dark
+ * theme (text tokens lighten for readability), and white text bound to
+ * surface.primary flips dark and disappears. Accent fills (primary,
+ * success, danger, warning, secondary) serve every role.
+ */
+export type SemanticColorRole = 'background' | 'text' | 'border' | 'fill';
+
+const ACCENT_SEMANTIC_PATHS = new Set([
+  'theme.semantic.primary',
+  'theme.semantic.success',
+  'theme.semantic.danger',
+  'theme.semantic.warning',
+  'theme.semantic.secondary',
+]);
+
+function tokenServesRole(path: string, role: SemanticColorRole): boolean {
+  if (ACCENT_SEMANTIC_PATHS.has(path)) return true;
+  switch (role) {
+    case 'background':
+      return path.startsWith('theme.semantic.surface.');
+    case 'text':
+    case 'fill':
+      // Icon fill/stroke follows the text color it sits beside.
+      return path.startsWith('theme.semantic.text.');
+    case 'border':
+      return path.startsWith('theme.semantic.border.');
+  }
+}
+
+/**
+ * Role implied by the code immediately before a hex literal: a Tailwind
+ * arbitrary-value utility (bg-[#…], hover:text-[#…], border-t-[#…]), an
+ * arbitrary property ([background:#…]), or a CSS/inline-style property
+ * (backgroundColor: "#…", color: #…). Null when the context says nothing
+ * (a bare hex constant), keeping the unfiltered nearest-token behavior.
+ */
+export function semanticColorRoleForContext(beforeHex: string): SemanticColorRole | null {
+  const utility = beforeHex.match(/([a-z][a-z-]*)-\[\s*$/)?.[1];
+  if (utility) {
+    if (utility === 'bg' || utility === 'from' || utility === 'via' || utility === 'to') return 'background';
+    if (utility === 'text' || utility === 'placeholder' || utility === 'caret' || utility === 'decoration') return 'text';
+    if (utility === 'border' || utility.startsWith('border-') || utility === 'ring' || utility === 'outline' || utility === 'divide') return 'border';
+    if (utility === 'fill' || utility === 'stroke' || utility === 'accent') return 'fill';
+    return null;
+  }
+  const property = beforeHex.match(
+    /(background(?:-color|Color)?|border(?:-[a-z]+)?-color|borderColor|color|fill|stroke)\s*:\s*["']?\s*$/,
+  )?.[1];
+  if (property) {
+    if (property.startsWith('background')) return 'background';
+    if (property.startsWith('border')) return 'border';
+    if (property === 'color') return 'text';
+    return 'fill';
+  }
+  return null;
+}
+
 /** Nearest semantic token for an arbitrary hex, by Delta-E. */
 export function suggestNearestSemanticToken(
   hex: string,
   tokensDoc: unknown,
+  role?: SemanticColorRole | null,
 ): SemanticTokenSuggestion | null {
   if (!parseHexColor(hex)) return null;
   let best: SemanticTokenSuggestion | null = null;
   let bestDistance = Infinity;
   for (const token of semanticColorTokens(tokensDoc)) {
+    if (role && !tokenServesRole(token.path, role)) continue;
     const distance = deltaE(hex, token.value);
     if (distance === null) continue;
     // Strict < on the unrounded distance: SEMANTIC_CSS_VARS order breaks
@@ -558,6 +620,19 @@ const CSS_HEX_VALUE_PROPERTIES = new Set([
 
 export function isProseHexContext(line: string, at: number, hexLength: number): boolean {
   const before = line.slice(0, at);
+  const after = line.slice(at + hexLength);
+  // A bare hex shown as display copy — a swatch label naming its own
+  // color (`<span>#2563eb</span>`), a tooltip/aria/placeholder naming it
+  // (`title="#2563eb"`), or CSS generated content (`content: "#2563eb"`)
+  // — has no neighbouring word for the checks below, yet rewriting it
+  // changes the text the user reads, not a style. Style strings keep
+  // moving: `color: "#2563eb"`, `defaultValue="#2563eb"` (color input),
+  // `data-color="#2563eb"` are values, not copy.
+  if (/>\s*$/.test(before) && /^\s*</.test(after)) return true;
+  if (/(?:^|[\s{(,])(?:title|aria-label|aria-description|placeholder|alt|label|children)\s*[:=]\s*["']$/.test(before)) {
+    return true;
+  }
+  if (/(?:^|[\s{;])content\s*:\s*["']$/.test(before)) return true;
   const beforeWord = /([A-Za-z\uAC00-\uD7A3]+)\s+$/.exec(before);
   if (beforeWord && !CSS_HEX_NEIGHBOR_KEYWORDS.has(beforeWord[1].toLowerCase())) {
     return true;
@@ -593,9 +668,26 @@ export function isProseHexContext(line: string, at: number, hexLength: number): 
   return false;
 }
 
-export function isNonColorHexContext(line: string, at: number): boolean {
+export function isNonColorHexContext(line: string, at: number, hexLength = 0): boolean {
   if (line[at - 1] === '&') return true;
   const prefix = line.slice(0, at);
+  // References, not colors: a hex-shaped URL fragment
+  // (https://example.com/#3182f6, /docs/guide#3182f6,
+  // url(/sprites.svg#3182f6)), an anchor/asset attribute value
+  // (href="#eaeaea", src="/icon.svg#3182f6"), or a CSS id selector
+  // (#eaeaea { ... }, #eaeaea:hover { ... }) names a target, and
+  // rewriting it breaks the link/selector while reporting success.
+  // A style value never sits directly after `/` or inside an unclosed
+  // url( / href=" / src=" on the same line, and never opens a block.
+  if (line[at - 1] === '/') return true;
+  if (/(?:href|src|action)\s*=\s*["'][^"']*$/.test(prefix)) return true;
+  if (/url\(\s*["']?[^)]*$/.test(prefix)) return true;
+  if (hexLength > 0) {
+    const after = line.slice(at + hexLength);
+    if (/^\s*\{/.test(after)) return true;
+    if (/^:[a-z-]+(?:\([^)]*\))?\s*\{/.test(after)) return true;
+    if (/^\.[A-Za-z_-]/.test(after)) return true;
+  }
   if (/var\(\s*--[\w-]+\s*,\s*$/.test(prefix)) return true;
   const mixAt = prefix.lastIndexOf('color-mix(');
   if (mixAt !== -1) {
@@ -891,16 +983,30 @@ export function scanAndRefactorDirectory(
             .filter(
               (match) =>
                 !match[0].startsWith('#') ||
-                (!isNonColorHexContext(maskedLine, match.index ?? 0) &&
+                (!isNonColorHexContext(maskedLine, match.index ?? 0, match[0].length) &&
                   !isProseHexContext(maskedLine, match.index ?? 0, match[0].length)),
             )
-            .map((match) => ({
-              at: match.index ?? 0,
-              original: match[0],
+            .map((match) => {
+              const at = match.index ?? 0;
               // Expand $1-style replacements against the actual match so the
               // report shows p-(--space-4), not the raw $1 template.
-              replacement: match[0].replace(singlePattern, rule.replacement as any),
-            }));
+              const replacement = match[0].replace(singlePattern, rule.replacement as any);
+              // Fixed-table color rules are role-blind (#111111 ->
+              // var(--text-primary)); applied to a background they bind it
+              // to a text token that flips light in dark themes. When the
+              // usage role is known and conflicts, report without fixing
+              // so --check keeps flagging it for a human call.
+              const usageRole = semanticColorRoleForContext(maskedLine.slice(0, at));
+              const replacementRole = replacement.match(
+                /var\(--(?:atom-)?(text|bg|border)-/,
+              )?.[1];
+              const roleConflict =
+                !!usageRole &&
+                !!replacementRole &&
+                replacementRole !== (usageRole === 'background' ? 'bg' : usageRole) &&
+                !(usageRole === 'fill' && replacementRole === 'text');
+              return { at, original: match[0], replacement, roleConflict };
+            });
           for (const fix of fixes) {
             report.matches.push({
               file: path.relative(process.cwd(), currentPath),
@@ -908,12 +1014,16 @@ export function scanAndRefactorDirectory(
               original: fix.original,
               replacement: fix.replacement,
               type: rule.type,
+              ...(fix.roleConflict
+                ? { hint: 'role mismatch: replacement token serves a different role than this usage — not auto-fixed, confirm before replacing' }
+                : {}),
             });
             report.totalMatches++;
           }
           if (options.fix) {
             // Right-to-left so earlier match offsets stay valid.
             for (const fix of [...fixes].reverse()) {
+              if (fix.roleConflict) continue;
               spliceBoth(lineIndex, fix.at, fix.original.length, fix.replacement);
             }
           }
@@ -940,10 +1050,14 @@ export function scanAndRefactorDirectory(
             // var() fallbacks, color-mix ingredients and HTML entities
             // are not hardcoded colors (see isNonColorHexContext), and a
             // hex named in copy/JSX prose is not a style (isProseHexContext).
-            if (isNonColorHexContext(line, at)) continue;
+            if (isNonColorHexContext(line, at, hex.length)) continue;
             if (isProseHexContext(line, at, hex.length)) continue;
             if (/^\s*\{/.test(line.slice(at + hex.length))) continue;
-            const suggestion = suggestNearestSemanticToken(hex, suggestionTokens);
+            const suggestion = suggestNearestSemanticToken(
+              hex,
+              suggestionTokens,
+              semanticColorRoleForContext(line.slice(0, at)),
+            );
             if (!suggestion) continue;
             const fixable = suggestion.deltaE <= SUGGESTION_FIX_MAX_DELTA_E;
             lineMatches.push({

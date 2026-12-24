@@ -11,7 +11,7 @@ import {
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from '../atomManifest';
-import { componentName, escapeJsxAttr, escapeJsxText, nodeLayoutCss, planIdForComment, planLayoutCss, reactPlanFunctionName, reactPlanImports, reactStyleObject } from './shared';
+import { componentExportName, componentName, escapeJsxAttr, escapeJsxText, nodeLayoutCss, planIdForComment, planLayoutCss, reactPlanFunctionName, reactPlanImports, reactStyleObject } from './shared';
 import { AT_ALIAS_FIX, formatMissingComponentWarnings, type AtAliasStatus } from './alias';
 
 import {
@@ -31,7 +31,8 @@ import {
 
 function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Map<string, string>): string[] {
   const fileName = componentName(node.component, manifest);
-  const name = EXPORT_NAME_BY_ID[node.component] ?? EXPORT_NAME[fileName] ?? fileName;
+  const name = EXPORT_NAME_BY_ID[node.component] ?? EXPORT_NAME[fileName]
+    ?? componentExportName(node.component, fileName);
   // Submit-registered components are scaffolded with every design axis;
   // the manifest records that in planAxes, and it wins over the built-in
   // name tables below (which would silently drop their axes).

@@ -15,6 +15,9 @@ const BLOCKS = [
   'PricingPlanBlock',
   'RealtimeChartBlock',
   'SliderShowcaseBlock',
+  'DashboardShellBlock',
+  'LoginScreenBlock',
+  'SettingsPanelBlock',
 ];
 
 describe('packaged blocks have no framework i18n dependency', () => {

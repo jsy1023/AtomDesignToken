@@ -10,8 +10,8 @@ import {
 // The onboarding wizard shows a color dot per starter preset and applies
 // that theme on click. If the dot is a hardcoded hex that disagrees with
 // the theme's resolved tokens, the user picks one color and ships another
-// (violet dot was #7c3aed while violet-tech primary resolves to purple.500
-// #8b5cf6; midnight dot was #18181b while its bgPrimary is pure black).
+// (violet dot was #7c3aed while violet-tech primary resolves to purple.600
+// #9333ea; midnight dot was #18181b while its bgPrimary is pure black).
 describe('onboarding starter preset swatches', () => {
   it('every starter preset id resolves to a registered theme', () => {
     const ids = new Set(INITIAL_STUDIO_THEMES.map((t) => t.id));
@@ -28,7 +28,7 @@ describe('onboarding starter preset swatches', () => {
         theme.mode === 'dark' ? theme.colors.bgPrimary : theme.colors.primary;
       expect(starterPresetSwatchColor(theme), preset.id).toBe(expected);
     }
-    expect(starterPresetSwatchColor(byId.get('violet-tech'))).toBe('#8b5cf6');
+    expect(starterPresetSwatchColor(byId.get('violet-tech'))).toBe('#9333ea');
     expect(starterPresetSwatchColor(byId.get('midnight-black'))).toBe('#000000');
     expect(starterPresetSwatchColor(undefined)).toBe('var(--accent-primary)');
   });

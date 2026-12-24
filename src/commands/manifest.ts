@@ -89,7 +89,7 @@ export function handleManifest(collect = false): ManifestCommandResult {
       );
       console.error(
         specErrors.length > 0
-          ? '\nFix the invalid *.atom.json spec(s) above, then run "npx atomsystem manifest" (or "sync").\n'
+          ? '\nFix the invalid registration(s) above, then run "npx atomsystem manifest" (or "sync").\n'
           : '\nRun "npx atomsystem manifest" (or "sync") to refresh it.\n'
       );
     });

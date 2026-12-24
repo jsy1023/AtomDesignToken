@@ -5,15 +5,7 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { BlocksSidebar } from '@/components/blocks/BlocksSidebar';
 import { BlockItem } from '@/lib/data/blocks';
-import {
-  RealtimeChartBlock,
-  InteractiveChatBlock,
-  CardListBlock,
-  SliderShowcaseBlock,
-  PricingPlanBlock,
-  MetricStatsBlock,
-  FileExplorerBlock,
-} from '@/components/blocks';
+import { renderBlockComponent } from '@/components/blocks/renderBlockComponent';
 import { Button } from '@/components/ui';
 import { CodeHighlight } from '@/components/common/CodeHighlight';
 import { useI18n } from '@/lib/i18n';
@@ -70,26 +62,6 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
     }
   };
 
-  const renderBlock = () => {
-    switch (block.id) {
-      case 'realtime-chart':
-        return <RealtimeChartBlock locale={locale} />;
-      case 'interactive-chat':
-        return <InteractiveChatBlock locale={locale} />;
-      case 'card-list':
-        return <CardListBlock locale={locale} />;
-      case 'interactive-slider':
-        return <SliderShowcaseBlock locale={locale} />;
-      case 'pricing-table':
-        return <PricingPlanBlock locale={locale} />;
-      case 'metric-stats':
-        return <MetricStatsBlock locale={locale} />;
-      case 'file-explorer':
-        return <FileExplorerBlock locale={locale} />;
-      default:
-        return null;
-    }
-  };
 
   return (
     <div className="atom-u-min-h-screen atom-u-bg-bg-primary atom-u-text-text-primary atom-u-flex atom-u-flex-col atom-u-font-sans atom-u-transition-colors">
@@ -191,7 +163,7 @@ export function BlockDetailPageContent({ block }: BlockDetailPageContentProps) {
             {/* Clean White Preview Box */}
             <div className="atom-u-p-4 atom-u-sm-p-6 atom-u-rounded-radius atom-u-bg-bg-primary atom-u-border atom-u-border-border-subtle atom-u-flex atom-u-justify-center atom-u-items-center">
               <div className={`atom-u-w-full atom-u-transition-all atom-u-duration-300 atom-u-mx-auto ${getViewportMaxWidth()}`}>
-                {renderBlock()}
+                {renderBlockComponent(block.id, locale)}
               </div>
             </div>
           </section>

@@ -2,6 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import { JUDGMENT_LOG_RELATIVE_PATH, summarizeJudgments } from '../../lib/services/judgmentFeedback';
 import { formatSlopFindings } from '../../lib/services/slopAudit';
+import { findUnknownActiveTheme, findUnresolvedTokenReferences, formatUnknownActiveThemeLine, formatUnresolvedTokenReferenceLines, type UnknownActiveTheme, type UnresolvedTokenReference } from '../../lib/services/tokenReferenceAudit';
+import { findInvalidTokenValues, formatInvalidTokenValueLines, type InvalidTokenValue } from '../../lib/services/tokenValueAudit';
+import { findDuplicateTokenVariables, findInvalidTokenVariables, formatDuplicateTokenVariableLines, formatInvalidTokenVariableLines, type DuplicateTokenVariable, type InvalidTokenVariable } from '../../lib/services/tokenVariableAudit';
+import { isUnifiedTokensDocument } from '../../lib/tokens';
+import { findStaleGeneratedCss, formatStaleGeneratedCssLines, type StaleGeneratedCss } from '../../lib/services/cssDriftAudit';
+import { compileTokensToCss } from '../tokenCompiler';
 import { scanSlopTargets } from '../../lib/services/slopScan';
 import { handleList } from './add';
 import { handleBundle } from './bundle';
@@ -21,7 +27,17 @@ import { handleBuildTokens, handleTokens } from './tokens';
  */
 export function handleCheckSlop() {
   const cwd = process.cwd();
-  const targets = args.slice(1).filter((a) => !a.startsWith('-') && a !== 'slop');
+  // Only the subcommand token is dropped: with the `check slop` spelling
+  // the first positional is the subcommand, so a later "slop" is a target
+  // directory literally named slop; with `check --slop` every positional
+  // is a target. Dropping every "slop" silently audited the default dirs
+  // and passed while the named directory was never scanned.
+  const rest = args.slice(1);
+  if (!rest.includes('--slop')) {
+    const subIndex = rest.findIndex((a) => !a.startsWith('-'));
+    if (subIndex >= 0 && rest[subIndex] === 'slop') rest.splice(subIndex, 1);
+  }
+  const targets = rest.filter((a) => !a.startsWith('-'));
   const scanDirs = targets.length > 0 ? targets : ['app', 'src', 'pages', 'components', 'css', 'lib'];
   // Same false-green guard as refactor: a mistyped target must not
   // scan 0 files and pass.
@@ -71,7 +87,91 @@ export function handleCheckSlop() {
   if (result.errors > 0) process.exitCode = 1;
 }
 
-/** Umbrella gate: manifest drift + AI instructions sync in one command. */
+/**
+ * Dangling/cyclic SSOT aliases: manifest and instructions regenerate
+ * around a typo'd reference, so drift checks alone pass while the CSS
+ * and Figma export carry the literal "{...}" value. A missing or
+ * malformed SSOT is the manifest half's error to report, not this one's.
+ */
+function auditTokenReferences(): UnresolvedTokenReference[] {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    return isUnifiedTokensDocument(parsed) ? findUnresolvedTokenReferences(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * theme.activeThemeId naming no preset: the compiled :root silently
+ * loses the active theme. Same SSOT-read contract as
+ * auditTokenReferences.
+ */
+function auditActiveTheme(): UnknownActiveTheme | null {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    return isUnifiedTokensDocument(parsed) ? findUnknownActiveTheme(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Values of the wrong kind for their $type (color = "12px"): references
+ * resolve and drift checks pass, but the compiled CSS drops silently
+ * and the Figma export carries the literal. Same SSOT-read contract as
+ * auditTokenReferences.
+ */
+function auditTokenValues(): InvalidTokenValue[] {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    return isUnifiedTokensDocument(parsed) ? findInvalidTokenValues(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Duplicate CSS variable declarations: the later :root declaration
+ * silently wins, so drift checks pass while a token's value is
+ * replaced. Same SSOT-read contract as auditTokenReferences.
+ */
+function auditTokenVariables(): { duplicates: DuplicateTokenVariable[]; invalid: InvalidTokenVariable[] } {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    return isUnifiedTokensDocument(parsed)
+      ? { duplicates: findDuplicateTokenVariables(parsed), invalid: findInvalidTokenVariables(parsed) }
+      : { duplicates: [], invalid: [] };
+  } catch {
+    return { duplicates: [], invalid: [] };
+  }
+}
+
+/**
+ * Generated CSS left behind by an SSOT edit: manifest and instructions
+ * regenerate around the new token values, so drift checks pass while
+ * css/atom-ui.css still paints the old ones. A missing/uncompilable SSOT
+ * is the other audits' error to report, not this one's.
+ */
+function auditCssDrift(): StaleGeneratedCss[] {
+  try {
+    const cwd = process.cwd();
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(cwd, 'tokens', 'tokens.json'), 'utf-8'));
+    if (!isUnifiedTokensDocument(parsed)) return [];
+    const readIfFile = (rel: string) => {
+      const file = path.join(cwd, rel);
+      return fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, 'utf-8') : null;
+    };
+    return findStaleGeneratedCss(compileTokensToCss(parsed as Record<string, any>), {
+      atomUiCss: readIfFile('css/atom-ui.css'),
+      tokensCss: readIfFile('css/tokens.css'),
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** Umbrella gate: manifest drift + AI instructions sync + SSOT references. */
 export function handleCheck() {
   if (args.includes('--slop')) { handleCheckSlop(); return; }
   // First non-flag, so `check --cwd=<path> tokens` / `check --json tokens`
@@ -131,15 +231,74 @@ export function handleCheck() {
     // guide file too; the exit code is the first failing half's.
     const manifest = handleManifest(true);
     const instructions = handleInstructions(true);
-    const ok = manifest.exitCode === 0 && instructions.exitCode === 0;
-    console.log(JSON.stringify({ ok, manifest: manifest.data, instructions: instructions.data }, null, 2));
-    const exitCode = manifest.exitCode || instructions.exitCode;
+    const unresolved = auditTokenReferences();
+    const invalidValues = auditTokenValues();
+    const { duplicates: duplicateVariables, invalid: invalidVariables } = auditTokenVariables();
+    const unknownActiveTheme = auditActiveTheme();
+    const staleCss = auditCssDrift();
+    const ok = manifest.exitCode === 0 && instructions.exitCode === 0 && unresolved.length === 0 && invalidValues.length === 0 && duplicateVariables.length === 0 && invalidVariables.length === 0 && !unknownActiveTheme && staleCss.length === 0;
+    console.log(JSON.stringify({
+      ok,
+      manifest: manifest.data,
+      instructions: instructions.data,
+      tokenReferences: { ok: unresolved.length === 0, unresolved },
+      tokenValues: { ok: invalidValues.length === 0, invalid: invalidValues },
+      tokenVariables: { ok: duplicateVariables.length === 0 && invalidVariables.length === 0, duplicates: duplicateVariables, invalid: invalidVariables },
+      activeTheme: { ok: !unknownActiveTheme, unknown: unknownActiveTheme },
+      cssDrift: { ok: staleCss.length === 0, stale: staleCss },
+    }, null, 2));
+    const exitCode = manifest.exitCode || instructions.exitCode || (unresolved.length > 0 || invalidValues.length > 0 || duplicateVariables.length > 0 || invalidVariables.length > 0 || unknownActiveTheme || staleCss.length > 0 ? 1 : 0);
     if (exitCode) process.exitCode = exitCode;
     return;
   }
   handleManifest();
   if (!process.exitCode) handleInstructions();
-  if (!process.exitCode) console.log('✅ check 통과: manifest와 AI 지시문이 동기화되어 있어요.\n');
+  if (!process.exitCode) {
+    const unresolved = auditTokenReferences();
+    if (unresolved.length > 0) {
+      console.error(`❌ 해결되지 않는 토큰 참조 ${unresolved.length}건 (tokens/tokens.json):`);
+      formatUnresolvedTokenReferenceLines(unresolved).forEach((line) => console.error(`  - ${line}`));
+      console.error('  ↳ 참조를 고친 뒤 manifest와 AI 지시문을 다시 생성하세요\n');
+      process.exitCode = 1;
+      return;
+    }
+    const invalidValues = auditTokenValues();
+    if (invalidValues.length > 0) {
+      console.error(`❌ 토큰 타입과 맞지 않는 값 ${invalidValues.length}건 (tokens/tokens.json):`);
+      formatInvalidTokenValueLines(invalidValues).forEach((line) => console.error(`  - ${line}`));
+      process.exitCode = 1;
+      return;
+    }
+    const { duplicates: duplicateVariables, invalid: invalidVariables } = auditTokenVariables();
+    if (invalidVariables.length > 0) {
+      console.error(`❌ CSS 변수가 없거나 잘못된 토큰 ${invalidVariables.length}건 (tokens/tokens.json):`);
+      formatInvalidTokenVariableLines(invalidVariables).forEach((line) => console.error(`  - ${line}`));
+      process.exitCode = 1;
+      return;
+    }
+    if (duplicateVariables.length > 0) {
+      console.error(`❌ 중복 선언된 CSS 변수 ${duplicateVariables.length}건 (tokens/tokens.json):`);
+      formatDuplicateTokenVariableLines(duplicateVariables).forEach((line) => console.error(`  - ${line}`));
+      process.exitCode = 1;
+      return;
+    }
+    const unknownActiveTheme = auditActiveTheme();
+    if (unknownActiveTheme) {
+      console.error('❌ 활성 테마를 찾을 수 없습니다 (tokens/tokens.json):');
+      console.error(`  - ${formatUnknownActiveThemeLine(unknownActiveTheme)}`);
+      process.exitCode = 1;
+      return;
+    }
+    const staleCss = auditCssDrift();
+    if (staleCss.length > 0) {
+      console.error(`❌ 생성 CSS가 토큰 SSOT와 다릅니다 ${staleCss.length}건 (화면은 옛 토큰 값으로 그려져요):`);
+      formatStaleGeneratedCssLines(staleCss).forEach((line) => console.error(`  - ${line}`));
+      console.error('  ↳ npx atomsystem build:tokens 로 다시 생성하세요\n');
+      process.exitCode = 1;
+      return;
+    }
+  }
+  if (!process.exitCode) console.log('✅ check 통과: manifest·AI 지시문·생성 CSS가 동기화되어 있어요.\n');
 }
 
 /** Advanced tooling grouped under one verb; legacy names remain aliases. */

@@ -16,6 +16,7 @@ describe('studio server module split (1219 Task 5)', () => {
     expect(lineCount('src/studio/readRoutes.ts')).toBeLessThanOrEqual(500);
     expect(lineCount('src/studio/security.ts')).toBeLessThanOrEqual(500);
     expect(lineCount('src/studio/analyzeRoutes.ts')).toBeLessThanOrEqual(500);
+    expect(lineCount('src/studio/installRoute.ts')).toBeLessThanOrEqual(500);
   });
 
   it('dispatches read routes before the write endpoints', () => {

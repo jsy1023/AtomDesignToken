@@ -1,4 +1,4 @@
-export type BlockCategoryId = 'all' | 'chart' | 'chat' | 'card' | 'slider' | 'pricing' | 'stats' | 'files';
+export type BlockCategoryId = 'all' | 'pages' | 'chart' | 'chat' | 'card' | 'slider' | 'files';
 
 export interface BlockCategory {
   id: BlockCategoryId;
@@ -37,10 +37,17 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
     icon: 'Layers',
   },
   {
+    id: 'pages',
+    name: '페이지 블록',
+    englishName: 'Page Blocks',
+    description: '복사하면 화면 하나가 되는 대시보드·로그인·설정 페이지급 블록',
+    icon: 'LayoutDashboard',
+  },
+  {
     id: 'chart',
     name: '실시간 차트',
-    englishName: 'Realtime Chart',
-    description: '시계열 데이터 실시간 틱 스트리밍 및 주가/지표 시각화 블록',
+    englishName: 'Realtime Chart & KPI',
+    description: '실시간 틱 스트리밍 차트와 비즈니스 KPI 지표 블록',
     icon: 'LineChart',
   },
   {
@@ -52,9 +59,9 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
   },
   {
     id: 'card',
-    name: '카드 리스트',
-    englishName: 'Card Grid & List',
-    description: '그리드/리스트 뷰 전환, 필터/정렬 탭, 반응형 카드 컬렉션 블록',
+    name: '카드 & 가격',
+    englishName: 'Cards & Pricing',
+    description: '카드 컬렉션 탐색과 플랜 비교·가격 정책 블록',
     icon: 'LayoutGrid',
   },
   {
@@ -63,20 +70,6 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
     englishName: 'Slider & Showcase',
     description: '비용/수치 시뮬레이션 인터랙티브 슬라이더 및 캐러셀 쇼케이스 블록',
     icon: 'Sliders',
-  },
-  {
-    id: 'pricing',
-    name: '가격 정책 UX',
-    englishName: 'Pricing & Plans',
-    description: '월간/연간 결제 토글, 티어별 기능 비교, 하이라이트 CTA 블록',
-    icon: 'CreditCard',
-  },
-  {
-    id: 'stats',
-    name: '통계 & KPI 지표',
-    englishName: 'Metric & Stats',
-    description: '트렌드 증감률 뱃지, 미니 스파크라인, 4대 핵심 비즈니스 KPI 블록',
-    icon: 'BarChart3',
   },
   {
     id: 'files',
@@ -365,7 +358,7 @@ export function CostSimulatorBlock() {
     id: 'pricing-table',
     title: '플랜 비교 & 가격 정책 UX 블록',
     englishTitle: 'Pricing Matrix & Plan Comparison',
-    category: 'pricing',
+    category: 'card',
     badge: '전환율 최적화',
     summary: '월간/연간(20% 할인) 결제 주기 토글, 3티어 플랜 카드, Most Popular 하이라이트 배지, 기능 체크리스트 블록입니다.',
     description: 'B2B/B2C SaaS 서비스의 가입 전환율을 극대화하는 표준 가격 정책 블록입니다. 명확한 시각적 계층 구조와 토큰 연동 하이라이트 카드로 구성되어 있습니다.',
@@ -424,7 +417,7 @@ export function PricingBlock() {
     id: 'metric-stats',
     title: '비즈니스 메트릭 & 4대 KPI 스탯 블록',
     englishTitle: 'Business Metrics & 4-KPI Stats',
-    category: 'stats',
+    category: 'chart',
     badge: '대시보드 KPI',
     summary: '매출, 활성 유저, 가동률, 전환율 등 핵심 지표 요약 카드와 전주 대비 증감 뱃지, 미니 스파크라인 트렌드 블록입니다.',
     description: '대시보드 메인 화면 상단에 위치하는 필수 컴포넌트로, 경영 지표와 성능 지표를 한눈에 파악할 수 있는 반응형 4분할 그리드입니다.',
@@ -545,5 +538,247 @@ export function FileExplorerBlock() {
   </main>
 </div>`
     }
+  },
+  {
+    id: 'dashboard-shell',
+    title: 'SaaS 대시보드 셸 & KPI 화면',
+    englishTitle: 'SaaS Dashboard Shell',
+    category: 'pages',
+    badge: '페이지 블록',
+    summary: '사이드바 내비게이션, 상단 헤더, KPI 지표, 영역 차트, 최근 활동 테이블이 한 화면으로 조합된 대시보드 스타터 블록입니다.',
+    description: '복사하면 바로 대시보드 화면 하나가 되는 페이지급 블록입니다. 등록된 Sidebar·Card·Chart·Table 컴포넌트와 시맨틱 토큰만으로 조립되어 테마 교체에도 구조가 유지되고, 모바일에서는 사이드바가 접히며 KPI 그리드가 한 열로 쌓입니다.',
+    features: [
+      '활성 메뉴 전환이 되는 사이드바 내비게이션과 사용자 프로필 푸터',
+      '검색·알림이 있는 상단 헤더와 핵심 KPI 4종 카드',
+      '7일/30일 기간 전환이 되는 영역 차트',
+      '상태 배지가 있는 최근 활동 테이블',
+      '모바일에서 사이드바 숨김 + KPI 한 열 스택 반응형'
+    ],
+    tokensUsed: ['--bg-primary', '--bg-secondary', '--border-subtle', '--text-primary', '--accent-primary'],
+    componentsUsed: ['Sidebar', 'Card', 'Chart', 'Table', 'Badge', 'Avatar', 'Input', 'Button'],
+    templateUsage: 'SaaS 관리자 콘솔, 성과 분석 대시보드 메인 화면 템플릿',
+    codeSnippets: {
+      react: `import React, { useState } from 'react';
+import { Badge, Card, Chart, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui';
+
+export function DashboardShellBlock() {
+  const [activeNav, setActiveNav] = useState(0);
+  const nav = ['대시보드', '프로젝트', '멤버', '리포트', '설정'];
+
+  return (
+    <div className="atom-u-flex atom-u-overflow-hidden atom-u-rounded-radius atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary">
+      <Sidebar size="sm" className="atom-u-hidden atom-u-sm-flex">
+        <SidebarHeader>
+          <span className="atom-u-text-sm atom-u-font-bold">Atom 콘솔</span>
+          <Badge variant="primary">Pro</Badge>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            {nav.map((label, index) => (
+              <SidebarMenuItem key={label}>
+                <SidebarMenuButton active={activeNav === index} onClick={() => setActiveNav(index)}>
+                  {label}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarContent>
+      </Sidebar>
+      <div className="atom-u-flex-1 atom-u-min-w-0 atom-u-p-4 atom-u-space-y-4 atom-u-bg-bg-secondary-40">
+        <div className="atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-lg-grid-cols-4 atom-u-gap-3">
+          <Card className="atom-u-p-4">
+            <div className="atom-u-text-xs atom-u-text-text-muted">월간 반복 매출</div>
+            <div className="atom-u-text-xl atom-u-font-bold">₩48,250,000</div>
+          </Card>
+        </div>
+        <Card className="atom-u-p-4">
+          <Chart data={[{ label: 'Mon', value: 42 }, { label: 'Tue', value: 55 }]} type="area" height={180} />
+        </Card>
+        <Card className="atom-u-p-4">
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>프로젝트</TableHead><TableHead>상태</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow><TableCell>토큰 스튜디오</TableCell><TableCell><Badge variant="primary">진행 중</Badge></TableCell></TableRow>
+            </TableBody>
+          </Table>
+        </Card>
+      </div>
+    </div>
+  );
+}`,
+      htmlCss: `<div class="atom-u-flex atom-u-overflow-hidden atom-u-rounded-radius atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary">
+  <aside class="atom-sidebar atom-u-hidden atom-u-sm-flex atom-u-flex-col atom-u-shrink-0 atom-u-bg-bg-secondary-40 atom-u-border-e atom-u-border-border-subtle">
+    <div class="atom-u-h-16 atom-u-px-4 atom-u-flex atom-u-items-center atom-u-justify-between atom-u-border-b atom-u-border-border-subtle">
+      <span class="atom-u-text-sm atom-u-font-bold">Atom 콘솔</span>
+      <span class="atom-badge atom-badge-primary">Pro</span>
+    </div>
+  </aside>
+  <main class="atom-u-flex-1 atom-u-min-w-0 atom-u-p-4 atom-u-space-y-4 atom-u-bg-bg-secondary-40">
+    <div class="atom-u-grid atom-u-grid-cols-1 atom-u-sm-grid-cols-2 atom-u-lg-grid-cols-4 atom-u-gap-3">
+      <div class="atom-card atom-u-p-4">
+        <div class="atom-u-text-xs atom-u-text-text-muted">월간 반복 매출</div>
+        <div class="atom-u-text-xl atom-u-font-bold">₩48,250,000</div>
+      </div>
+    </div>
+  </main>
+</div>`
+    }
+  },
+  {
+    id: 'login-screen',
+    title: '브랜드 로그인 & 인증 화면',
+    englishTitle: 'Brand Login Screen',
+    category: 'pages',
+    badge: '페이지 블록',
+    summary: '브랜드 영역과 이메일/비밀번호 폼, 유효성 검증 상태, 소셜 로그인이 갖춰진 인증 화면 블록입니다.',
+    description: '복사하면 바로 로그인 화면 하나가 되는 페이지급 블록입니다. 잘못된 이메일과 짧은 비밀번호는 필드 아래 오류로 안내하고, 제출 중·완료 상태를 Alert로 보여줍니다. 브랜드 패널과 폼은 모바일에서 세로로 쌓입니다.',
+    features: [
+      '브랜드 헤드라인·핵심 가치 목록이 있는 좌측 패널',
+      '이메일 형식·비밀번호 길이 유효성 검증과 필드 오류 표시',
+      '비밀번호 표시 토글, 로그인 상태 유지 체크박스',
+      '제출 중 비활성화와 완료 Alert 피드백',
+      '소셜 로그인 버튼과 회원가입 연결'
+    ],
+    tokensUsed: ['--bg-primary', '--bg-secondary', '--border-subtle', '--text-primary', '--accent-primary', '--atom-color-success'],
+    componentsUsed: ['Card', 'Input', 'Button', 'Checkbox', 'Separator', 'Alert'],
+    templateUsage: 'SaaS 인증 화면, 온보딩 진입 화면 템플릿',
+    codeSnippets: {
+      react: `import React, { useState } from 'react';
+import { Alert, Button, Card, Checkbox, Input, Separator } from '../ui';
+
+export function LoginScreenBlock() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [done, setDone] = useState(false);
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      setEmailError('올바른 이메일 형식을 입력하세요.');
+      return;
+    }
+    setDone(true);
+  };
+
+  return (
+    <div className="atom-u-flex atom-u-flex-col atom-u-md-flex-row atom-u-overflow-hidden atom-u-rounded-radius atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary">
+      <div className="atom-u-flex-1 atom-u-p-6 atom-u-bg-bg-secondary-40">
+        <div className="atom-u-text-2xl atom-u-font-bold atom-u-leading-tight">토큰 하나로 브랜드 전체를 바꿉니다</div>
+      </div>
+      <div className="atom-u-flex-1 atom-u-flex atom-u-items-center atom-u-justify-center atom-u-p-6">
+        <Card className="atom-u-w-full atom-u-max-w-md atom-u-p-6">
+          {done ? (
+            <Alert variant="success" title="로그인되었습니다" />
+          ) : (
+            <form onSubmit={submit} noValidate className="atom-u-space-y-4">
+              <Input type="email" label="이메일" value={email} error={emailError || undefined} onChange={e => setEmail(e.target.value)} />
+              <Input type="password" label="비밀번호" passwordToggle value={password} onChange={e => setPassword(e.target.value)} />
+              <Checkbox label="로그인 상태 유지" defaultChecked />
+              <Button variant="primary" className="atom-u-w-full" onClick={submit}>로그인</Button>
+              <Separator label="또는 다음으로 계속" />
+            </form>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}`,
+      htmlCss: `<div class="atom-u-flex atom-u-flex-col atom-u-md-flex-row atom-u-overflow-hidden atom-u-rounded-radius atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary">
+  <div class="atom-u-flex-1 atom-u-p-6 atom-u-bg-bg-secondary-40">
+    <div class="atom-u-text-2xl atom-u-font-bold atom-u-leading-tight">토큰 하나로 브랜드 전체를 바꿉니다</div>
+  </div>
+  <div class="atom-u-flex-1 atom-u-flex atom-u-items-center atom-u-justify-center atom-u-p-6">
+    <form class="atom-card atom-u-w-full atom-u-max-w-md atom-u-p-6 atom-u-space-y-4">
+      <input class="atom-input atom-u-w-full" type="email" placeholder="you@company.com" />
+      <input class="atom-input atom-u-w-full" type="password" placeholder="비밀번호 입력" />
+      <button class="atom-btn atom-btn-primary atom-u-w-full">로그인</button>
+    </form>
+  </div>
+</div>`
+    }
+  },
+  {
+    id: 'settings-panel',
+    title: '프로필·알림·테마 설정 화면',
+    englishTitle: 'Settings Panel Screen',
+    category: 'pages',
+    badge: '페이지 블록',
+    summary: '좌측 섹션 내비게이션과 프로필 폼, 알림 스위치, 라이트/다크 테마 선택, 저장 상태 피드백이 갖춰진 설정 화면 블록입니다.',
+    description: '복사하면 바로 설정 화면 하나가 되는 페이지급 블록입니다. 변경이 생기면 저장되지 않은 변경 배지가 뜨고, 저장하면 완료 Alert로 확인합니다. 모바일에서는 섹션 내비게이션이 상단 가로 탭으로 접힙니다.',
+    features: [
+      '프로필·알림·테마 섹션 전환 내비게이션',
+      '아바타와 이름·이메일·역할·소개 프로필 폼',
+      '설명 문구가 있는 알림 스위치 목록',
+      '라이트/다크 모드와 브랜드 액센트 토큰 표시',
+      '변경 감지 배지와 저장 완료 Alert 피드백'
+    ],
+    tokensUsed: ['--bg-primary', '--bg-secondary', '--border-subtle', '--text-primary', '--accent-primary'],
+    componentsUsed: ['Card', 'Input', 'Textarea', 'Switch', 'Button', 'Badge', 'Avatar', 'Alert'],
+    templateUsage: '계정 설정 화면, 워크스페이스 관리 화면 템플릿',
+    codeSnippets: {
+      react: `import React, { useState } from 'react';
+import { Alert, Avatar, Badge, Button, Card, Input, Switch, Textarea } from '../ui';
+
+export function SettingsPanelBlock() {
+  const [section, setSection] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const sections = ['프로필', '알림', '테마'];
+
+  return (
+    <div className="atom-u-overflow-hidden atom-u-rounded-radius atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary">
+      <div className="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-5 atom-u-py-4 atom-u-border-b atom-u-border-border-subtle">
+        <span className="atom-u-text-base atom-u-font-bold">설정</span>
+        {dirty && <Badge variant="warning">저장되지 않은 변경 사항</Badge>}
+      </div>
+      <div className="atom-u-flex atom-u-flex-col atom-u-md-flex-row">
+        <div className="atom-u-flex atom-u-flex-row atom-u-flex-wrap atom-u-md-flex-col atom-u-gap-1 atom-u-p-3 atom-u-md-w-56 atom-u-shrink-0 atom-u-bg-bg-secondary-40">
+          {sections.map((label, index) => (
+            <Button key={label} variant={section === index ? 'primary' : 'ghost'} className="atom-u-justify-start" onClick={() => setSection(index)}>
+              {label}
+            </Button>
+          ))}
+        </div>
+        <div className="atom-u-flex-1 atom-u-min-w-0 atom-u-p-5 atom-u-space-y-4">
+          {saved && <Alert variant="success" title="저장되었습니다" />}
+          <Card className="atom-u-p-5 atom-u-space-y-4">
+            <Avatar fallback="SY" size="lg" status="online" />
+            <Input label="이름" defaultValue="김수영" onChange={() => setDirty(true)} />
+            <Textarea label="소개" rows={3} onChange={() => setDirty(true)} />
+            <Switch label="이메일 알림" defaultChecked onCheckedChange={() => setDirty(true)} />
+          </Card>
+          <div className="atom-u-flex atom-u-justify-end atom-u-gap-2">
+            <Button variant="primary" disabled={!dirty} onClick={() => { setDirty(false); setSaved(true); }}>
+              변경 사항 저장
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}`,
+      htmlCss: `<div class="atom-u-overflow-hidden atom-u-rounded-radius atom-u-border atom-u-border-border-subtle atom-u-bg-bg-primary">
+  <div class="atom-u-flex atom-u-items-center atom-u-justify-between atom-u-px-5 atom-u-py-4 atom-u-border-b atom-u-border-border-subtle">
+    <span class="atom-u-text-base atom-u-font-bold">설정</span>
+    <span class="atom-badge atom-badge-warning">저장되지 않은 변경 사항</span>
+  </div>
+  <div class="atom-u-flex atom-u-flex-col atom-u-md-flex-row">
+    <nav class="atom-u-flex atom-u-flex-row atom-u-flex-wrap atom-u-md-flex-col atom-u-gap-1 atom-u-p-3 atom-u-md-w-56 atom-u-shrink-0 atom-u-bg-bg-secondary-40">
+      <button class="atom-btn atom-btn-primary atom-u-justify-start">프로필</button>
+      <button class="atom-btn atom-btn-ghost atom-u-justify-start">알림</button>
+      <button class="atom-btn atom-btn-ghost atom-u-justify-start">테마</button>
+    </nav>
+    <main class="atom-u-flex-1 atom-u-min-w-0 atom-u-p-5 atom-u-space-y-4">
+      <div class="atom-card atom-u-p-5 atom-u-space-y-4">
+        <input class="atom-input atom-u-w-full" type="text" value="김수영" />
+      </div>
+    </main>
+  </div>
+</div>`
+    }
   }
+
 ];

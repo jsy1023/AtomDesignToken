@@ -316,6 +316,53 @@ export function figmaAutoLayoutAlignment(
   };
 }
 
+export interface FigmaLayoutTokenBinding {
+  prop: string;
+  tokenId: string;
+  /** Figma node fields the token variable binds to ('fills' = background paint). */
+  fields: string[];
+  resolvedType: 'FLOAT' | 'COLOR';
+}
+
+/**
+ * Every layout token a validated plan can carry, mapped to the Figma
+ * fields assembly must write. Radius used to be missing here entirely,
+ * so a rounded card assembled square in Figma while React codegen
+ * applied the same plan's radius — and gap/padding/background binds
+ * that found no variable were swallowed, leaving default spacing and
+ * a transparent background behind a "complete" handoff report. The
+ * adapter walks this list and warns per prop it cannot bind.
+ */
+export function figmaLayoutTokenBindings(
+  layout: Record<string, string> | undefined
+): FigmaLayoutTokenBinding[] {
+  if (!layout) return [];
+  const bindings: FigmaLayoutTokenBinding[] = [];
+  if (layout.gapToken) {
+    bindings.push({ prop: 'gapToken', tokenId: layout.gapToken, fields: ['itemSpacing'], resolvedType: 'FLOAT' });
+  }
+  if (layout.paddingToken) {
+    bindings.push({
+      prop: 'paddingToken',
+      tokenId: layout.paddingToken,
+      fields: ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight'],
+      resolvedType: 'FLOAT',
+    });
+  }
+  if (layout.backgroundToken) {
+    bindings.push({ prop: 'backgroundToken', tokenId: layout.backgroundToken, fields: ['fills'], resolvedType: 'COLOR' });
+  }
+  if (layout.radiusToken) {
+    bindings.push({
+      prop: 'radiusToken',
+      tokenId: layout.radiusToken,
+      fields: ['cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'],
+      resolvedType: 'FLOAT',
+    });
+  }
+  return bindings;
+}
+
 const MAX_DEPTH = 12;
 const MAX_NODES = 200;
 
@@ -697,7 +744,7 @@ export function validateCompositionRequest(
         // ("edit:수정, …") and Breadcrumb ("홈:/, 프로필" label:href).
         const example = key !== 'items'
           ? component.id === 'token-select'
-            ? '--atom-color-primary:Primary, --atom-spacing-4:Spacing 4'
+            ? '--atom-color-primary:Primary, --atom-space-4:Space 4'
             : PLAN_OPTIONS_EXAMPLE
           : component.id === 'breadcrumb'
             ? '홈:/, 설정:/settings, 프로필'
@@ -727,6 +774,19 @@ export function validateCompositionRequest(
             code: `invalid-${key}`,
             message: planHrefSchemeError(bad.label, `breadcrumb entry "${bad.value}:${bad.label}"`)!,
             suggestion: `"${key}": "${example}"`,
+          });
+        } else if (component.id === 'token-select'
+          && parsed.options?.some((o) => o.value.startsWith('--atom-') && !knownTokens.has(o.value))) {
+          // Token-select entries are token ids: a typo'd --atom-* id
+          // generated a picker option whose value is a CSS variable
+          // that does not exist, and the hidden field submits the
+          // bogus id. External (non-atom) variables stay legal.
+          const bad = parsed.options.find((o) => o.value.startsWith('--atom-') && !knownTokens.has(o.value))!;
+          errors.push({
+            path: keyPath,
+            code: 'unknown-token',
+            message: `token-select option references unknown token "${bad.value}"`,
+            suggestion: didYouMean(bad.value, knownTokens) ?? `"${key}": "${example}"`,
           });
         } else if ((component.id === 'breadcrumb' || component.id === 'token-select') && parsed.options?.some((o) => o.disabled)) {
           // Breadcrumb items and TokenOption have no disabled state;
@@ -1082,7 +1142,7 @@ export function validateCompositionRequest(
             suggestion: '"openIds": "item-1"',
           });
         } else {
-          out[key] = ids.join(',');
+          out[key] = [...new Set(ids)].join(',');
         }
         continue;
       }
@@ -1617,19 +1677,35 @@ export function validateCompositionRequest(
       const parsed = typeof out.items === 'string'
         ? parsePlanOptions(out.items, 'items')
         : null;
-      const count = parsed?.options?.length ?? 0;
+      const options = parsed?.options ?? [];
+      const count = options.length;
       const ids = out.openIds.split(',').filter(Boolean);
-      const beyond = ids.filter((id) => Number(id.slice('item-'.length)) > count);
-      if (count === 0 || beyond.length > 0) {
+      // Generated ids are canonical 1-based "item-1".."item-N": a
+      // 0-based "item-0" or zero-padded "item-01" names nothing and
+      // opened nothing, and a disabled item never opens in React
+      // while the HTML <details> spelling opened it — the same plan
+      // diverged by format instead of failing validation.
+      const unknown = ids.filter((id) => {
+        const n = Number(id.slice('item-'.length));
+        return id !== `item-${n}` || n < 1 || n > count;
+      });
+      const disabledIds = ids.filter((id) => {
+        const n = Number(id.slice('item-'.length));
+        return id === `item-${n}` && options[n - 1]?.disabled;
+      });
+      const firstEnabled = options.findIndex((o) => !o.disabled);
+      if (count === 0 || unknown.length > 0 || disabledIds.length > 0) {
         errors.push({
           path: `${path}.openIds`,
           code: 'invalid-prop-value',
           message: count === 0
             ? 'prop "openIds" needs accordion "items" to name'
-            : `prop "openIds" names item(s) beyond the ${count} accordion items: ${beyond.join(', ')}`,
+            : unknown.length > 0
+              ? `prop "openIds" names item(s) that do not exist among the ${count} accordion items (ids are "item-1".."item-${count}"): ${unknown.join(', ')}`
+              : `prop "openIds" names disabled accordion item(s): ${disabledIds.join(', ')}`,
           suggestion: count === 0
             ? '"items": "제목:내용, 제목2:내용2", "openIds": "item-1"'
-            : `"openIds": "item-${count}"`,
+            : `"openIds": "item-${firstEnabled >= 0 ? firstEnabled + 1 : 1}"`,
         });
       } else if (out.mode !== 'multiple' && ids.length > 1) {
         // Single mode (the default) opens only the first id; the rest
@@ -1694,6 +1770,19 @@ export function validateCompositionRequest(
           suggestion: `"value": ${max}`,
         });
       }
+    }
+    if (component.id === 'token-select' && typeof out.defaultValue === 'string'
+      && typeof props.options !== 'string'
+      && out.defaultValue.startsWith('--atom-') && !knownTokens.has(out.defaultValue)) {
+      // Without options there is no option list to match against, so a
+      // typo'd token default slipped through: the trigger shows the
+      // placeholder while the hidden field submits the invisible id.
+      errors.push({
+        path: `${path}.defaultValue`,
+        code: 'unknown-token',
+        message: `prop "defaultValue" references unknown token "${out.defaultValue}"`,
+        suggestion: didYouMean(out.defaultValue, knownTokens),
+      });
     }
     if (component.id === 'slider') {
       const min = num('min') ?? 0;
@@ -1912,9 +2001,15 @@ export function validateCompositionRequest(
     // Initial-value coherence: a default naming no option (or a
     // disabled one) selects nothing, and an out-of-range numeric
     // default is clamped — either way the generated screen differs
-    // from the plan. Combobox is exempt: its value is free text.
-    if (['select', 'radio', 'toggle-group', 'token-select'].includes(component.id)
-      && typeof out.defaultValue === 'string' && typeof out.options === 'string') {
+    // from the plan. Combobox belongs here too: typing only filters
+    // its listbox and a half-typed query is discarded on blur, so a
+    // default naming no option renders an empty input while the
+    // hidden form field still submits that invisible value. Its ''
+    // default is the deliberate no-selection state (clear fires
+    // onChange('')) and stays valid.
+    if (['select', 'radio', 'toggle-group', 'token-select', 'combobox'].includes(component.id)
+      && typeof out.defaultValue === 'string' && typeof out.options === 'string'
+      && !(component.id === 'combobox' && out.defaultValue === '')) {
       const parsed = parsePlanOptions(out.options, 'options');
       const match = parsed.options?.find((o) => o.value === out.defaultValue);
       if (!match || match.disabled) {
@@ -1931,6 +2026,7 @@ export function validateCompositionRequest(
     if (component.id === 'slider') {
       const min = num('min') ?? 0;
       const max = num('max') ?? 100;
+      const step = num('step') ?? 1;
       const defaultValue = num('defaultValue');
       if (defaultValue !== undefined && (defaultValue < min || defaultValue > max)) {
         errors.push({
@@ -1938,6 +2034,22 @@ export function validateCompositionRequest(
           code: 'invalid-prop-value',
           message: `prop "defaultValue" (${defaultValue}) is outside the min/max range (${min}-${max})`,
           suggestion: `"defaultValue": ${Math.min(Math.max(defaultValue, min), max)}`,
+        });
+      } else if (defaultValue !== undefined && step > 0
+        && Math.abs((defaultValue - min) / step - Math.round((defaultValue - min) / step)) > 1e-9) {
+        // The native range input snaps an off-grid value to the nearest
+        // step (5 -> 6 at step 3; even max 10 -> 9), while the Slider
+        // value display keeps showing the planned number — the screen
+        // would show one value and submit another.
+        const snapped = min + Math.min(
+          Math.round((defaultValue - min) / step),
+          Math.floor((max - min) / step),
+        ) * step;
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: 'invalid-prop-value',
+          message: `prop "defaultValue" (${defaultValue}) is not on the "step" (${step}) grid from ${min}; the range input would snap it to ${snapped}`,
+          suggestion: `"defaultValue": ${snapped}`,
         });
       }
     }
@@ -2350,7 +2462,10 @@ export function validateCompositionRequest(
     // submitted at all), so the form silently submits without the
     // required value. The same holds when every choice is disabled:
     // all options of a select/combobox/radio/toggle-group, or every
-    // date in a calendar's min..max range.
+    // date in a calendar's min..max range — and when a choice control
+    // is given no options at all (codegen emits options={[]}, and a
+    // defaultValue naming no option shows blank and submits empty).
+    // Token-select is exempt: it is free text with a datalist.
     const blockedBy = props?.hidden === true ? 'hidden'
       : props?.inert === true ? 'inert'
       : ancestorBlockedBy;
@@ -2366,6 +2481,16 @@ export function validateCompositionRequest(
           code: 'unfillable-required',
           message: `required ${component.id} is disabled; disabled controls skip required validation and native values are not submitted, so the form would submit without this required value`,
           suggestion: 'remove "required" or "disabled" (use "readOnly" for a prefilled value the user should not edit)',
+        });
+      } else if (
+        ['select', 'combobox', 'radio', 'toggle-group'].includes(component.id) &&
+        props.options === undefined
+      ) {
+        errors.push({
+          path: `${path}.props.required`,
+          code: 'unfillable-required',
+          message: `required ${component.id} is given no options; the generated control offers nothing to pick, so the user cannot fill it and submission stays blocked`,
+          suggestion: 'add "options" (e.g. "10:10시, 11:11시") or remove "required"',
         });
       } else if (!satisfied) {
         let unfillable = blockedBy ?? (props.readOnly === true ? 'readOnly' : null);
@@ -3537,6 +3662,35 @@ export function pickVariantByAxes(
     if (score > bestScore) { bestScore = score; best = i; }
   });
   return { index: best, matched: bestScore === axes.length + state.length };
+}
+
+/**
+ * Variant pick with design-axis and state matches reported separately.
+ * The combined `matched` flag cannot tell "right design, missing state"
+ * from "wrong design and missing state", and keying the design warning
+ * on it suppressed that warning whenever the state also missed — a
+ * wrong variant landed in Figma behind a complete-looking report.
+ */
+export function pickFigmaVariant(
+  names: string[],
+  wanted: {
+    variant?: string;
+    type?: string;
+    status?: string;
+    size?: string;
+    state?: string[][];
+  }
+): { index: number; designMatched: boolean; stateMatched: boolean } {
+  const { state = [], ...design } = wanted;
+  const { index } = pickVariantByAxes(names, wanted);
+  const picked = index >= 0 ? [names[index]] : [];
+  return {
+    index,
+    designMatched: picked.length > 0 && pickVariantByAxes(picked, design).matched,
+    stateMatched:
+      state.length === 0 ||
+      (picked.length > 0 && pickVariantByAxes(picked, { state }).matched),
+  };
 }
 
 /**

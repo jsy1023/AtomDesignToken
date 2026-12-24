@@ -24,6 +24,7 @@ import { formatBatchProgressLine, planBatchSync, runBatchSync, type BatchItemSta
 import {
   compositionCanAssemble,
   figmaAutoLayoutAlignment,
+  figmaLayoutTokenBindings,
   figmaContentTextAssignments,
   figmaStructuredTextSequences,
   matchFigmaTextSequence,
@@ -34,7 +35,7 @@ import {
   figmaSlotFrameNames,
   formatCompositionReportLines,
   parseCompositionPlanJson,
-  pickVariantByAxes,
+  pickFigmaVariant,
   planCompositionAssembly,
   validateCompositionRequest,
   type AssemblyStep,
@@ -1557,29 +1558,30 @@ async function exportFigmaVariables() {
 function pickVariantComponent(
   node: ComponentSetNode | ComponentNode,
   step: AssemblyStep
-): { component: ComponentNode; matched: boolean; stateMatched: boolean } {
+): { component: ComponentNode; designMatched: boolean; stateMatched: boolean } {
   const stateGroups = figmaStateVariantGroups(step);
   if (node.type !== 'COMPONENT_SET') {
-    return { component: node, matched: true, stateMatched: stateGroups.length === 0 };
+    return { component: node, designMatched: true, stateMatched: stateGroups.length === 0 };
   }
   const children = node.children.filter((c) => c.type === 'COMPONENT') as ComponentNode[];
   if (children.length === 0) {
-    return { component: node.defaultVariant, matched: false, stateMatched: stateGroups.length === 0 };
+    return { component: node.defaultVariant, designMatched: false, stateMatched: stateGroups.length === 0 };
   }
   const names = children.map((c) => c.name);
   const design = {
     variant: step.variant ?? undefined, type: step.type ?? undefined,
     status: step.status ?? undefined, size: step.size ?? undefined,
   };
-  const { index, matched } = pickVariantByAxes(names, { ...design, state: stateGroups });
-  // State is reported separately from design axes: a set without a
-  // state variant still instantiates the right design variant, and
-  // only the state props stay manual.
+  // Design axes and state are reported separately: a set without a
+  // state variant still instantiates the right design variant, and a
+  // set missing both must warn about both — the combined match flag
+  // used to suppress the design warning whenever the state missed.
+  const { index, designMatched, stateMatched } = pickFigmaVariant(names, {
+    ...design,
+    state: stateGroups,
+  });
   const component = children[index] ?? node.defaultVariant;
-  const stateMatched =
-    stateGroups.length === 0 ||
-    pickVariantByAxes([component.name], { state: stateGroups }).matched;
-  return { component, matched, stateMatched };
+  return { component, designMatched, stateMatched };
 }
 
 async function setTextNodeCharacters(textNode: TextNode, text: string): Promise<boolean> {
@@ -1686,37 +1688,88 @@ async function applyInstanceContentProps(
   }
 }
 
-/** Token-bound background fill for a validated backgroundToken, else none. */
-function backgroundPaints(tokenId: string | undefined): Paint[] {
+/**
+ * Token-bound background fill for a validated backgroundToken. A token
+ * whose variable is not in this Figma file (tokens not synced yet, or
+ * a semantic token token-sync never creates, e.g. --atom-bg-surface)
+ * used to become a transparent fill with no trace; warn instead so the
+ * designer knows the background still needs their hand.
+ */
+function backgroundPaints(
+  tokenId: string | undefined,
+  warn?: (message: string) => void
+): Paint[] {
   if (!tokenId) return [];
   const variable = findVariableByTokenId(tokenId, 'color');
-  if (!variable || variable.resolvedType !== 'COLOR') return [];
+  if (!variable || variable.resolvedType !== 'COLOR') {
+    warn?.(
+      `layout.backgroundToken=${JSON.stringify(tokenId)}: layout token variable ` +
+        `${variable ? `is ${variable.resolvedType}, not COLOR` : 'not found in this Figma file'}; ` +
+        'sync tokens first or set the background manually in Figma'
+    );
+    return [];
+  }
   const paint: SolidPaint = { type: 'SOLID', color: { r: 1, g: 1, b: 1 } };
   try {
     return [figma.variables.setBoundVariableForPaint(paint, 'color', variable)];
   } catch (e) {
+    warn?.(
+      `layout.backgroundToken=${JSON.stringify(tokenId)}: layout token variable could not be bound; ` +
+        'set the background manually in Figma'
+    );
     return [];
   }
 }
 
 /**
  * Write a plan node's layout (direction/gap/padding/align/justify/
- * background) onto an auto-layout frame — the slot host inside a synced
- * instance, or the wrapper fallback. Without this the layout only ever
- * reached the wrapper path, so a card whose children slot-placed cleanly
- * silently kept the component's default spacing in Figma.
+ * background/radius) onto an auto-layout frame — the slot host inside
+ * a synced instance, or the wrapper fallback. Without this the layout
+ * only ever reached the wrapper path, so a card whose children
+ * slot-placed cleanly silently kept the component's default spacing
+ * in Figma. Every layout token that cannot bind (variable missing,
+ * wrong type, bind rejected) warns once per prop instead of leaving
+ * the frame at its defaults behind a complete-looking report.
  */
-function applyLayoutToFrame(frame: FrameNode, layout: Record<string, string>, clearBackground = false) {
+function applyLayoutToFrame(
+  frame: FrameNode,
+  layout: Record<string, string>,
+  clearBackground = false,
+  warn?: (message: string) => void
+) {
   frame.layoutMode = layout.direction === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
   const alignment = figmaAutoLayoutAlignment(layout);
   frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
   frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
-  if (layout.backgroundToken || clearBackground) frame.fills = backgroundPaints(layout.backgroundToken);
-  bindLayoutToken(frame, 'itemSpacing', layout.gapToken);
-  bindLayoutToken(frame, 'paddingTop', layout.paddingToken);
-  bindLayoutToken(frame, 'paddingBottom', layout.paddingToken);
-  bindLayoutToken(frame, 'paddingLeft', layout.paddingToken);
-  bindLayoutToken(frame, 'paddingRight', layout.paddingToken);
+  if (layout.backgroundToken || clearBackground) {
+    frame.fills = backgroundPaints(layout.backgroundToken, warn);
+  }
+  for (const binding of figmaLayoutTokenBindings(layout)) {
+    if (binding.prop === 'backgroundToken') continue; // handled as paint above
+    const variable = findVariableByTokenId(binding.tokenId);
+    if (!variable || variable.resolvedType !== binding.resolvedType) {
+      warn?.(
+        `layout.${binding.prop}=${JSON.stringify(binding.tokenId)}: layout token variable ` +
+          `${variable ? `is ${variable.resolvedType}, not ${binding.resolvedType}` : 'not found in this Figma file'}; ` +
+          'sync tokens first or set it manually in Figma'
+      );
+      continue;
+    }
+    let bound = true;
+    for (const field of binding.fields) {
+      try {
+        (frame as any).setBoundVariable(field, variable);
+      } catch (e) {
+        bound = false;
+      }
+    }
+    if (!bound) {
+      warn?.(
+        `layout.${binding.prop}=${JSON.stringify(binding.tokenId)}: layout token variable could not be bound; ` +
+          'set it manually in Figma'
+      );
+    }
+  }
   if (alignment.stretchChildren) {
     for (const child of frame.children) {
       try {
@@ -1724,15 +1777,6 @@ function applyLayoutToFrame(frame: FrameNode, layout: Record<string, string>, cl
       } catch (e) {}
     }
   }
-}
-
-function bindLayoutToken(frame: FrameNode, field: string, tokenId: string | undefined) {
-  if (!tokenId) return;
-  const variable = findVariableByTokenId(tokenId);
-  if (!variable) return;
-  try {
-    (frame as any).setBoundVariable(field, variable);
-  } catch (e) {}
 }
 
 
@@ -1757,10 +1801,10 @@ async function assembleCompositionNode(
 ): Promise<SceneNode> {
   const step = stepByPath[path];
   const source = nodeById[step.existingNodeId as string];
-  const { component, matched, stateMatched } = pickVariantComponent(source, step);
-  if (!matched && stateMatched) {
+  const { component, designMatched, stateMatched } = pickVariantComponent(source, step);
+  if (!designMatched) {
     warnings.push(
-      `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? '-'} type=${step.type ?? '-'}; used "${component.name}"`
+      `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? '-'} type=${step.type ?? '-'} status=${step.status ?? '-'} size=${step.size ?? '-'}; used "${component.name}"`
     );
   }
   if (!stateMatched) {
@@ -1825,12 +1869,16 @@ async function assembleCompositionNode(
   if (unplaced.length === 0) {
     if (Object.keys(step.layout).length > 0) {
       let applied = false;
+      const layoutWarnings = new Set<string>();
       for (const host of usedHosts) {
         try {
-          applyLayoutToFrame(host, step.layout);
+          applyLayoutToFrame(host, step.layout, false, (message) =>
+            layoutWarnings.add(`${path} (${step.componentId}): ${message}`)
+          );
           applied = true;
         } catch (e) {}
       }
+      warnings.push(...layoutWarnings);
       if (!applied) {
         for (const [prop, value] of Object.entries(step.layout)) {
           warnings.push(
@@ -1854,7 +1902,9 @@ async function assembleCompositionNode(
   frame.counterAxisSizingMode = 'AUTO';
   frame.appendChild(instance);
   for (const childNode of unplaced) frame.appendChild(childNode);
-  applyLayoutToFrame(frame, step.layout, true);
+  applyLayoutToFrame(frame, step.layout, true, (message) =>
+    warnings.push(`${path} (${step.componentId}): ${message}`)
+  );
   return applyPlanVisibility(frame, step);
 }
 
@@ -2010,24 +2060,12 @@ async function assembleCompositionPlan(payload: any) {
   let root: SceneNode = assembledRoot;
   if (plan.layout && Object.keys(plan.layout).length > 0) {
     const frame = figma.createFrame();
-    frame.layoutMode = plan.layout.direction === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
     frame.primaryAxisSizingMode = 'AUTO';
     frame.counterAxisSizingMode = 'AUTO';
-    const alignment = figmaAutoLayoutAlignment(plan.layout);
-    frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
-    frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
-    frame.fills = backgroundPaints(plan.layout.backgroundToken);
-    bindLayoutToken(frame, 'itemSpacing', plan.layout.gapToken);
-    bindLayoutToken(frame, 'paddingTop', plan.layout.paddingToken);
-    bindLayoutToken(frame, 'paddingBottom', plan.layout.paddingToken);
-    bindLayoutToken(frame, 'paddingLeft', plan.layout.paddingToken);
-    bindLayoutToken(frame, 'paddingRight', plan.layout.paddingToken);
     frame.appendChild(assembledRoot);
-    if (alignment.stretchChildren) {
-      try {
-        (assembledRoot as any).layoutAlign = 'STRETCH';
-      } catch (e) {}
-    }
+    applyLayoutToFrame(frame, plan.layout, true, (message) =>
+      warnings.push(`plan layout: ${message}`)
+    );
     root = frame;
   }
   root.name = plan.name;

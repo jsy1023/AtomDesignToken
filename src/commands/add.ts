@@ -6,7 +6,7 @@ export { caseVariantFile };
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, resolveAddName, supportModuleImports } from '../../lib/services/componentDeps';
 import { missingExternalPackages } from '../../lib/services/externalPackages';
-import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, failOnRegistryErrors, refuseMalformedSsot, refreshManifest, suggestSimilar } from './context';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, failOnRegistryErrors, registryErrorWarning, refuseMalformedSsot, refreshManifest, suggestSimilar } from './context';
 
 /** The on-disk file name for a component in this project: the user's
  * case-variant name when one exists, else the packaged name. */
@@ -279,9 +279,12 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
     const refreshed = refreshManifest(cwd);
     failOnRegistryErrors(refreshed);
     const kept = installResult === 'kept' && !installedThisRun;
-    console.log(kept
-      ? `\nℹ ${normalized} is already installed — your components/ui/${actualFileName} was kept. Re-run with --force to overwrite it with the packaged version.\n`
-      : `\n✅ Added ${normalized} component to components/ui/${actualFileName} (and updated components/ui/index.ts)\n`);
+    const registryWarning = registryErrorWarning(refreshed);
+    console.log(registryWarning
+      ? `\n${registryWarning}\n`
+      : kept
+        ? `\nℹ ${normalized} is already installed — your components/ui/${actualFileName} was kept. Re-run with --force to overwrite it with the packaged version.\n`
+        : `\n✅ Added ${normalized} component to components/ui/${actualFileName} (and updated components/ui/index.ts)\n`);
     return {
       requested: name, name: normalized, kind: 'component',
       status: kept ? 'kept' : 'installed', file: `components/ui/${actualFileName}`,
@@ -340,9 +343,12 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
       ]);
       const refreshed = refreshManifest(cwd);
       failOnRegistryErrors(refreshed);
-      console.log(copied
-        ? `\n✅ Block "${normalized}" successfully added to components/blocks/${file}\n`
-        : `\nℹ Block "${normalized}" is already installed — your components/blocks/${file} was kept. Re-run with --force to overwrite it with the packaged version.\n`);
+      const registryWarning = registryErrorWarning(refreshed);
+      console.log(registryWarning
+        ? `\n${registryWarning}\n`
+        : copied
+          ? `\n✅ Block "${normalized}" successfully added to components/blocks/${file}\n`
+          : `\nℹ Block "${normalized}" is already installed — your components/blocks/${file} was kept. Re-run with --force to overwrite it with the packaged version.\n`);
       return {
         requested: name, name: normalized, kind: 'block',
         status: copied ? 'installed' : 'kept', file: `components/blocks/${file}`,
@@ -375,6 +381,9 @@ const BLOCK_DESCRIPTIONS: Record<string, string> = {
   'interactive-slider': 'Cost simulation calculator & carousel',
   'metric-stats': '4 KPI executive metric cards',
   'file-explorer': 'Hierarchical directory tree explorer',
+  'dashboard-shell': 'SaaS dashboard shell with sidebar, KPI cards, chart and activity table',
+  'login-screen': 'Brand login screen with validation and social sign-in',
+  'settings-panel': 'Settings screen with profile, notification switches and theme mode',
 };
 
 export function handleList(json = false) {

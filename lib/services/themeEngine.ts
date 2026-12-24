@@ -133,6 +133,8 @@ ${fontImportCSS}/* [AtomDesignToken] Live Injected Theme Variables */
   --atom-text-muted: ${textMuted};
   --atom-bg-primary: ${color.bgPrimary};
   --atom-bg-secondary: ${color.bgSecondary};
+  --atom-bg-surface: ${color.bgSecondary};
+  --atom-bg-muted: ${color.bgSecondary};
   --atom-border-subtle: ${color.borderSubtle};
   --atom-border-strong: ${color.borderStrong};
   --atom-navbar-default-background: ${color.bgPrimary};
@@ -406,6 +408,15 @@ export function applyThemeToDOM(theme: ThemeConfig): void {
   const inlineVars: Array<[string, string]> = [
     ['--bg-primary', c.bgPrimary], ['--atom-bg-primary', c.bgPrimary],
     ['--bg-secondary', c.bgSecondary], ['--atom-bg-secondary', c.bgSecondary],
+    ['--atom-bg-surface', c.bgSecondary], ['--atom-bg-muted', c.bgSecondary],
+    // Secondary button surfaces read --atom-color-secondary; without an
+    // inline sync the light value pinned by ThemeSwitcher survives the
+    // dark toggle and inactive tabs render white-on-white.
+    // atom-ignore-start: secondary fallbacks are raw color data synced inline
+    ['--atom-color-secondary', c.secondary || (isDark ? '#334155' : '#e2e8f0')],
+    ['--atom-color-secondary-hover', c.secondaryHover || (isDark ? '#475569' : '#cbd5e1')],
+    // atom-ignore-end
+    ['--atom-color-secondary-subtle', c.secondaryLight || c.bgSecondary],
     ['--text-primary', readableTextColor(c.textPrimary, c.bgPrimary, c.bgSecondary)],
     ['--atom-text-primary', readableTextColor(c.textPrimary, c.bgPrimary, c.bgSecondary)],
     ['--text-secondary', readableTextColor(c.textSecondary, c.bgPrimary, c.bgSecondary)],
