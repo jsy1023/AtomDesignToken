@@ -59,6 +59,22 @@ describe('SSOT token value audit', () => {
     expect(findInvalidTokenValues(ok)).toEqual([]);
   });
 
+  it('accepts every CSS named color and rejects malformed channel functions', () => {
+    // Codex P2 on PR #25: the hand-maintained named-color set omitted
+    // valid colors like crimson (rejecting valid projects), while the
+    // permissive function regex accepted rgb(nope).
+    const ok = clone();
+    ok.palette.color.blue['600'].$value = 'crimson';
+    ok.palette.color.blue['700'].$value = 'rgb(29 78 216)';
+    ok.palette.color.blue['50'].$value = 'hsl(217 91% 60% / 0.5)';
+    expect(findInvalidTokenValues(ok)).toEqual([]);
+    const broken = clone();
+    broken.palette.color.blue['600'].$value = 'rgb(nope)';
+    expect(findInvalidTokenValues(broken)).toContainEqual(expect.objectContaining({
+      location: 'palette.color.blue.600.$value', type: 'color', value: 'rgb(nope)',
+    }));
+  });
+
   it('export-figma refuses to write invalid token values', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-value-audit-'));
     fs.mkdirSync(path.join(dir, 'tokens'));

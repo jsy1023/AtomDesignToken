@@ -75,8 +75,21 @@ export function SettingsPanelBlock({ locale: localeProp }: { locale?: BlockLocal
   const copy = getCopy(locale);
   const [section, setSection] = useState(0);
   const [name, setName] = useState(copy.defaultName);
+  const [email, setEmail] = useState('suyoung@atomground.com');
+  const [role, setRole] = useState('Product Designer');
+  const [bio, setBio] = useState('');
   const [toggles, setToggles] = useState([true, true, false]);
   const [mode, setMode] = useState<'light' | 'dark'>('light');
+  // Last saved snapshot: Cancel restores it instead of only clearing
+  // the dirty flag while the edited values stay on screen.
+  const [savedState, setSavedState] = useState({
+    name: copy.defaultName,
+    email: 'suyoung@atomground.com',
+    role: 'Product Designer',
+    bio: '',
+    toggles: [true, true, false],
+    mode: 'light' as 'light' | 'dark',
+  });
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -86,8 +99,20 @@ export function SettingsPanelBlock({ locale: localeProp }: { locale?: BlockLocal
   };
 
   const handleSave = () => {
+    setSavedState({ name, email, role, bio, toggles, mode });
     setDirty(false);
     setSaved(true);
+  };
+
+  const handleCancel = () => {
+    setName(savedState.name);
+    setEmail(savedState.email);
+    setRole(savedState.role);
+    setBio(savedState.bio);
+    setToggles(savedState.toggles);
+    setMode(savedState.mode);
+    setDirty(false);
+    setSaved(false);
   };
 
   return (
@@ -146,10 +171,37 @@ export function SettingsPanelBlock({ locale: localeProp }: { locale?: BlockLocal
                     touch();
                   }}
                 />
-                <Input locale={locale} label={copy.email} type="email" defaultValue="suyoung@atomground.com" onChange={touch} />
+                <Input
+                  locale={locale}
+                  label={copy.email}
+                  type="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    touch();
+                  }}
+                />
               </div>
-              <Input locale={locale} label={copy.role} defaultValue="Product Designer" onChange={touch} />
-              <Textarea locale={locale} label={copy.bio} placeholder={copy.bioPlaceholder} rows={3} onChange={touch} />
+              <Input
+                locale={locale}
+                label={copy.role}
+                value={role}
+                onChange={(event) => {
+                  setRole(event.target.value);
+                  touch();
+                }}
+              />
+              <Textarea
+                locale={locale}
+                label={copy.bio}
+                placeholder={copy.bioPlaceholder}
+                rows={3}
+                value={bio}
+                onChange={(event) => {
+                  setBio(event.target.value);
+                  touch();
+                }}
+              />
             </Card>
           )}
 
@@ -221,7 +273,7 @@ export function SettingsPanelBlock({ locale: localeProp }: { locale?: BlockLocal
           )}
 
           <div className="atom-u-flex atom-u-justify-end atom-u-gap-2">
-            <Button variant="secondary" disabled={!dirty} onClick={() => setDirty(false)}>
+            <Button variant="secondary" disabled={!dirty} onClick={handleCancel}>
               {copy.cancel}
             </Button>
             <Button variant="primary" disabled={!dirty} onClick={handleSave}>

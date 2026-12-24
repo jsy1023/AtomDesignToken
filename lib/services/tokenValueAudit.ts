@@ -25,18 +25,57 @@ export interface InvalidTokenValue {
 const ALIAS_PATTERN = /^\{([^}]+)\}$/;
 
 const NAMED_COLORS = new Set([
-  'transparent', 'currentcolor', 'black', 'white', 'red', 'green', 'blue',
-  'yellow', 'orange', 'purple', 'pink', 'brown', 'gray', 'grey', 'cyan',
-  'magenta', 'lime', 'olive', 'maroon', 'navy', 'teal', 'aqua', 'fuchsia',
-  'silver', 'gold', 'beige', 'ivory', 'coral', 'salmon', 'khaki', 'indigo',
-  'violet', 'turquoise', 'tan', 'skyblue', 'rebeccapurple',
+  'aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure', 'beige',
+  'bisque', 'black', 'blanchedalmond', 'blue', 'blueviolet', 'brown',
+  'burlywood', 'cadetblue', 'chartreuse', 'chocolate', 'coral', 'cornflowerblue',
+  'cornsilk', 'crimson', 'cyan', 'darkblue', 'darkcyan', 'darkgoldenrod',
+  'darkgray', 'darkgreen', 'darkgrey', 'darkkhaki', 'darkmagenta', 'darkolivegreen',
+  'darkorange', 'darkorchid', 'darkred', 'darksalmon', 'darkseagreen', 'darkslateblue',
+  'darkslategray', 'darkslategrey', 'darkturquoise', 'darkviolet', 'deeppink', 'deepskyblue',
+  'dimgray', 'dimgrey', 'dodgerblue', 'firebrick', 'floralwhite', 'forestgreen',
+  'fuchsia', 'gainsboro', 'ghostwhite', 'gold', 'goldenrod', 'gray',
+  'green', 'greenyellow', 'grey', 'honeydew', 'hotpink', 'indianred',
+  'indigo', 'ivory', 'khaki', 'lavender', 'lavenderblush', 'lawngreen',
+  'lemonchiffon', 'lightblue', 'lightcoral', 'lightcyan', 'lightgoldenrodyellow', 'lightgray',
+  'lightgreen', 'lightgrey', 'lightpink', 'lightsalmon', 'lightseagreen', 'lightskyblue',
+  'lightslategray', 'lightslategrey', 'lightsteelblue', 'lightyellow', 'lime', 'limegreen',
+  'linen', 'magenta', 'maroon', 'mediumaquamarine', 'mediumblue', 'mediumorchid',
+  'mediumpurple', 'mediumseagreen', 'mediumslateblue', 'mediumspringgreen', 'mediumturquoise', 'mediumvioletred',
+  'midnightblue', 'mintcream', 'mistyrose', 'moccasin', 'navajowhite', 'navy',
+  'oldlace', 'olive', 'olivedrab', 'orange', 'orangered', 'orchid',
+  'palegoldenrod', 'palegreen', 'paleturquoise', 'palevioletred', 'papayawhip', 'peachpuff',
+  'peru', 'pink', 'plum', 'powderblue', 'purple', 'rebeccapurple',
+  'red', 'rosybrown', 'royalblue', 'saddlebrown', 'salmon', 'sandybrown',
+  'seagreen', 'seashell', 'sienna', 'silver', 'skyblue', 'slateblue',
+  'slategray', 'slategrey', 'snow', 'springgreen', 'steelblue', 'tan',
+  'teal', 'thistle', 'tomato', 'turquoise', 'violet', 'wheat',
+  'white', 'whitesmoke', 'yellow', 'yellowgreen', 'transparent', 'currentcolor',
 ]);
 
 function isColor(value: string): boolean {
   const v = value.trim().toLowerCase();
   if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(v)) return true;
   if (NAMED_COLORS.has(v)) return true;
-  return /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var)\(.+\)$/.test(v);
+  const fn = v.match(/^(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var)\((.+)\)$/);
+  if (!fn) return false;
+  const [, name, args] = fn;
+  if (name === 'var') return /^--[a-z0-9-]+(?:\s*,[\s\S]+)?$/.test(args.trim());
+  if (name === 'color-mix') return /^in\s+[a-z-]+(?:\s+[a-z]+)?\s*,\s*\S[\s\S]*,\s*\S[\s\S]*$/.test(args.trim());
+  if (name === 'light-dark') return /^\S[\s\S]*,\s*\S[\s\S]*$/.test(args.trim());
+  if (name === 'color') {
+    const parts = args.trim().split(/\s+/);
+    return parts.length >= 4 && /^[a-z][a-z0-9-]*$/.test(parts[0])
+      && parts.slice(1).every((part) => /^-?\d*\.?\d+%?$/.test(part) || part === 'none' || part === '/');
+  }
+  // Channel functions: every component must be a number, percentage,
+  // angle, `none`, or a var()/calc() reference — `rgb(nope)` is not a
+  // color even though it is shaped like one.
+  const components = args.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
+  if (components.length < 3) return false;
+  return components.every((part) =>
+    part === '/' || part === 'none'
+    || /^-?\d*\.?\d+(?:%|deg|rad|grad|turn)?$/.test(part)
+    || /^(?:var|calc)\([\s\S]+\)$/.test(part));
 }
 
 function isDimension(value: string): boolean {
