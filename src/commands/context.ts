@@ -92,13 +92,46 @@ export function reportPromptCancelled(): void {
   process.exitCode = 130;
 }
 
+/** Project files the system itself owns: the SSOT registry, the
+ * generated manifest, and the compiled token CSS. A report/export
+ * --out naming one of these used to replace it behind a success exit
+ * (`--export-figma --out=tokens/tokens.json` erased palette/theme/
+ * components), so writeOutFile refuses them — including a symlink
+ * that resolves to one. */
+const PROTECTED_OUT_DESTINATIONS = [
+  'tokens/tokens.json',
+  'atom.manifest.json',
+  'css/tokens.css',
+  'css/atom-ui.css',
+];
+
+function protectedOutDestination(cwd: string, absPath: string): string | null {
+  const rel = path.relative(cwd, absPath).split(path.sep).join('/').toLowerCase();
+  const direct = PROTECTED_OUT_DESTINATIONS.find((p) => p === rel);
+  if (direct) return direct;
+  try {
+    const real = fs.realpathSync(absPath);
+    for (const p of PROTECTED_OUT_DESTINATIONS) {
+      try {
+        if (fs.realpathSync(path.join(cwd, p)) === real) return p;
+      } catch { /* protected file absent */ }
+    }
+  } catch { /* destination does not exist yet */ }
+  return null;
+}
+
 /** Write a user-named --out file: refuse (returning the reason) when the
- * destination exists but is not a regular file or an ancestor is not a
- * directory, instead of crashing with a raw EISDIR/ENOTDIR stack; a
- * missing parent directory is created. Returns null on success. */
+ * destination is a system-owned SSOT/generated file, exists but is not
+ * a regular file, or an ancestor is not a directory, instead of
+ * crashing with a raw EISDIR/ENOTDIR stack; a missing parent directory
+ * is created. Returns null on success. */
 export function writeOutFile(cwd: string, absPath: string, content: string): string | null {
   const rel = path.relative(cwd, absPath);
   if (!rel) return `${absPath} exists but is not a regular file`;
+  const protectedDest = protectedOutDestination(cwd, absPath);
+  if (protectedDest) {
+    return `${protectedDest} is the project's SSOT/generated file and cannot be a report/export destination; choose another --out path`;
+  }
   const blocked = blockedDestinations(cwd, [rel]);
   if (blocked.length > 0) return blocked.join('; ');
   try {
@@ -230,6 +263,23 @@ export function failOnRegistryErrors(result: {
   if (result.templateErrors.length > 0 || result.specErrors.length > 0) {
     process.exitCode = 1;
   }
+}
+
+/**
+ * Warning line for a refresh that dropped templates/specs, or null
+ * when clean. Callers print this INSTEAD of their success banner:
+ * exit 1 behind "✅ 적용 완료" still read as success to anyone (or any
+ * agent) scanning stdout, and recipe's next step pointed at
+ * `plan --code` on the very template that had just been dropped.
+ */
+export function registryErrorWarning(result: {
+  templateErrors: string[];
+  specErrors: Array<{ file: string; errors: string[] }>;
+}): string | null {
+  const count = result.templateErrors.length
+    + result.specErrors.reduce((n, s) => n + s.errors.length, 0);
+  if (count === 0) return null;
+  return `⚠ 검증 오류 ${count}건 — 위 템플릿/스펙이 manifest에서 제외됐습니다. 오류를 고친 뒤 다시 실행하세요 (npx atomsystem check).`;
 }
 
 /** Closest registered name by edit distance, for actionable "did you mean" errors. */

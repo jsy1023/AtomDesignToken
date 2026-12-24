@@ -1310,7 +1310,7 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
       "textMuted": "#899097",
       "borderSubtle": "#e6e5e0",
       "borderStrong": "#cfcdc4",
-      "statusSuccess": "#1f8a65",
+      "statusSuccess": "#1e8662",
       "statusDanger": "#f43f5e",
       "statusWarning": "#f59e0b"
     },
@@ -1380,8 +1380,8 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
     "description": "An inspired interpretation of Dell.com's 1996 design language — a catalog-era enterprise web design built around a literal black page frame, vivid flat color-block \\\"ribbon cards\\\" tinted in sage, salmon, periwinkle, sky, peach and lime, ch",
     "designMdPath": "/design-md/dell-1996/DESIGN.md",
     "color": {
-      "primary": "#e91d2a",
-      "primaryHover": "#e91d2a",
+      "primary": "#e71d2a",
+      "primaryHover": "#e71d2a",
       "primaryLight": "#e8f3ff",
       "bgPrimary": "#ffffff",
       "bgSecondary": "#ffffff",
@@ -1710,7 +1710,7 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
       "textMuted": "#737a84",
       "borderSubtle": "#303030",
       "borderStrong": "#3d414a",
-      "statusSuccess": "#03904a",
+      "statusSuccess": "#038746",
       "statusDanger": "#f43f5e",
       "statusWarning": "#f13a2c"
     },
@@ -2341,7 +2341,7 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
     "designMdPath": "/design-md/linear.app/DESIGN.md",
     "color": {
       "primary": "#5e6ad2",
-      "primaryHover": "#828fff",
+      "primaryHover": "#646ec4",
       "primaryLight": "#5e6ad226",
       "bgPrimary": "#010102",
       "bgSecondary": "#0f1011",
@@ -2821,7 +2821,7 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
     "designMdPath": "/design-md/mistral.ai/DESIGN.md",
     "color": {
       "primary": "#fa520f",
-      "primaryHover": "#cc3a05",
+      "primaryHover": "#d45a2d",
       "primaryLight": "#e8f3ff",
       "bgPrimary": "#ffffff",
       "bgSecondary": "#fafafa",
@@ -4180,7 +4180,7 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
     "description": "|",
     "designMdPath": "/design-md/replicate/DESIGN.md",
     "color": {
-      "primary": "#ea2804",
+      "primary": "#e52704",
       "primaryHover": "#c01f00",
       "primaryLight": "#e8f3ff",
       "bgPrimary": "#f9f7f3",
@@ -4831,7 +4831,7 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
       "borderSubtle": "#e3e8ee",
       "borderStrong": "#a8c3de",
       "statusSuccess": "#10b981",
-      "statusDanger": "#ea2261",
+      "statusDanger": "#e3215e",
       "statusWarning": "#9b6829"
     },
     "typography": {

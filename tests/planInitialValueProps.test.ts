@@ -101,9 +101,27 @@ describe('plan initial value props', () => {
     expect(validate('select', { options: 'basic:기본', defaultValue: 'pro' }).report.ok).toBe(false);
     expect(validate('radio', { options: 'disabled:pro:프로, basic:기본', defaultValue: 'pro' }).report.ok).toBe(false);
     expect(validate('toggle-group', { options: 'list:목록', defaultValue: 'grid' }).report.ok).toBe(false);
+    // Combobox typing only filters the listbox — a half-typed query is
+    // discarded on blur and never becomes the value — so a default
+    // naming no (enabled) option shows an empty input while the hidden
+    // form field still submits that invisible value.
+    expect(validate('combobox', { options: '10:10시, 11:11시', defaultValue: '12' }).report.ok).toBe(false);
+    expect(validate('combobox', { options: 'disabled:10:10시, 11:11시', defaultValue: '10' }).report.ok).toBe(false);
+    // '' is the combobox's deliberate no-selection state (clear fires
+    // onChange('')), so it stays valid.
+    expect(validate('combobox', { options: '10:10시, 11:11시', defaultValue: '' }).report.ok).toBe(true);
     // Out-of-range numeric/date defaults get clamped to a different
     // screen than the plan asked for.
     expect(validate('slider', { min: 0, max: 10, defaultValue: 11 }).report.ok).toBe(false);
+    // A slider default off the step grid is snapped by the native range
+    // input (5 -> 6 at step 3, even max 10 -> 9) while the value display
+    // keeps showing the planned number: shown != submitted.
+    const offGrid = validate('slider', { min: 0, max: 10, step: 3, defaultValue: 5 });
+    expect(offGrid.report.ok).toBe(false);
+    expect(offGrid.report.errors[0].message).toContain('step');
+    expect(validate('slider', { min: 0, max: 10, step: 3, defaultValue: 10 }).report.ok).toBe(false);
+    expect(validate('slider', { min: 1, max: 10, step: 3, defaultValue: 7 }).report.ok).toBe(true);
+    expect(validate('slider', { min: 0, max: 1, step: 0.1, defaultValue: 0.3 }).report.ok).toBe(true);
     expect(validate('rating', { max: 5, defaultValue: 6 }).report.ok).toBe(false);
     expect(validate('date-picker', { defaultValue: '2026-02-30' }).report.ok).toBe(false);
     expect(validate('date-picker', { min: '2026-12-01', defaultValue: '2026-11-30' }).report.ok).toBe(false);

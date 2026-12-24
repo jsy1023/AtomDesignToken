@@ -138,7 +138,7 @@ export function RealtimeChartBlock({ locale: localeProp }: { locale?: BlockLocal
           </div>
         </div>
 
-        <div className="atom-u-flex atom-u-items-center atom-u-gap-2">
+        <div className="atom-u-flex atom-u-flex-wrap atom-u-items-center atom-u-gap-2">
           {/* Timeframe Button Group */}
           <div className="atom-u-flex atom-u-rounded-radius-sm atom-u-border atom-u-border-border-subtle atom-u-p-0-5 atom-u-text-xs atom-u-bg-bg-secondary">
             {(['1m', '5m', '1h', '1d'] as const).map((tf) => (

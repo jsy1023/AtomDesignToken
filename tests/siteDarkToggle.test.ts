@@ -82,6 +82,10 @@ describe('site dark toggle', () => {
     applyThemeToDOM(dark as never);
     expect(inline.get('--bg-primary')).toBe('#0a0a0a');
     expect(inline.get('--text-primary')).toBe('#ededed');
+    // secondary surfaces (buttons/cards) must follow the mode too
+    expect(inline.get('--atom-bg-surface')).toBe('#141414');
+    expect(inline.get('--atom-bg-muted')).toBe('#141414');
+    expect(inline.get('--atom-color-secondary')).toBe('#334155');
     expect(classes.has('dark')).toBe(true);
     expect(root.style.colorScheme).toBe('dark');
   });

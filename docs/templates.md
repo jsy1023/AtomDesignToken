@@ -10,7 +10,10 @@ npx atomsystem manifest --check
 ```
 
 Unknown components, props, variants, slots, or token references fail the
-check, so examples cannot silently drift from the component registry. The
+check, so examples cannot silently drift from the component registry. Each
+template `id` must be unique across `templates/*.template.json`: copying a
+template file to customize it requires changing its `id`, otherwise the
+duplicate fails the check instead of silently shadowing the original. The
 same format is the input for the Figma composition plan (see
 `docs/composition-plan.md`), so a validated template can be assembled in
 Figma from synced components.

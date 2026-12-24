@@ -6,11 +6,11 @@ import { writeMcpConfig } from '../mcp/tools';
 import { GLOBAL_CSS_CANDIDATES, ensureLocalCssLinked } from '../cssLinker';
 import { loadProjectRegistry, saveProjectRegistry } from '../../lib/services/studioRegistryServer';
 import { readAtomManifest } from '../../lib/services/atomManifest';
-import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
+import { AI_INSTRUCTION_TARGETS, aiInstructionMarkersMalformed, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
 import { INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags, previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit } from '../../lib/services/initComponentSelection';
 import { componentDestinations, componentSources, installUiComponent, installedComponentFileName, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, isPromptCancellation, refuseMalformedSsot, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, registryErrorWarning, isPromptCancellation, refuseMalformedSsot, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
 
 const INIT_TEMPLATE_NAMES = ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results'];
 
@@ -351,6 +351,14 @@ async function runInit(): Promise<InitResult> {
     // seed/print here when the block is actually missing or stale, so
     // init output does not list every instruction file twice.
     if (existing && aiInstructionsInSync(existing, manifest)) continue;
+    // Damaged markers (e.g. END deleted): repairing deletes through EOF,
+    // which can erase hand-written sections after the block. Like the
+    // automatic refresh paths, leave the file untouched; only an explicit
+    // `instructions --write` may repair it.
+    if (existing && aiInstructionMarkersMalformed(existing)) {
+      console.warn(`  ⚠ AI Instructions (${rel}) -> generated-block markers are damaged; file left untouched so hand-written content is kept. Repair explicitly: npx atomsystem instructions --target=${target} --write`);
+      continue;
+    }
     fs.writeFileSync(file, upsertAiInstructions(existing, block));
     if (!filesWritten.includes(rel)) filesWritten.push(rel);
     console.log(`  ✓ AI Instructions (${rel}) -> generated block (manifest ${manifest.contentHash.slice(0, 12)})`);
@@ -371,7 +379,8 @@ async function runInit(): Promise<InitResult> {
     }
   }
 
-  console.log('\n✨ AtomSystem base files initialized!');
+  const registryWarning = registryErrorWarning(refreshed);
+  console.log(registryWarning ? `\n${registryWarning}` : '\n✨ AtomSystem base files initialized!');
   if (!tailwind) {
     console.log('  ℹ No-Tailwind mode: packaged components and blocks render with atom CSS only (css/atom-ui.css); no Tailwind install needed.');
   } else console.log('  ℹ Tailwind mode recorded for your own utility classes. Packaged components and blocks render with atom CSS only and need no Tailwind; to use Tailwind in your own code, install tailwindcss + @tailwindcss/postcss, add postcss.config.mjs with plugins: { "@tailwindcss/postcss": {} } (installing alone does not enable it), and add @import "tailwindcss"; to your global CSS.');

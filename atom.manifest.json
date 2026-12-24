@@ -1648,7 +1648,7 @@
     {
       "id": "combobox",
       "name": "Combobox (콤보박스)",
-      "category": "Forms",
+      "category": "Form",
       "sourcePath": "components/ui/Combobox.tsx",
       "installed": true,
       "sourceHash": "92ceb7141123ce93844dadb3813086ee90b12bc8868287c7c334a1d56f5ea71d",
@@ -1749,7 +1749,7 @@
     {
       "id": "command-palette",
       "name": "CommandPalette (명령 팔레트)",
-      "category": "Overlay",
+      "category": "Navigation",
       "sourcePath": "components/ui/CommandPalette.tsx",
       "installed": true,
       "sourceHash": "85cce98995a04d937ebf24d07547c372b7e578a5c60d6a5f6908a3dc6e816bb9",
@@ -1963,7 +1963,7 @@
     {
       "id": "date-picker",
       "name": "DatePicker (날짜 선택)",
-      "category": "Forms",
+      "category": "Form",
       "sourcePath": "components/ui/DatePicker.tsx",
       "installed": true,
       "sourceHash": "ac924e9db6d2c2a98992d02e80bebc683380a7c4c8a059feb5c5ad21af3e1b7a",
@@ -3629,7 +3629,7 @@
     {
       "id": "rating",
       "name": "Rating (별점)",
-      "category": "Forms",
+      "category": "Form",
       "sourcePath": "components/ui/Rating.tsx",
       "installed": true,
       "sourceHash": "2c0ef20ee31e3abd99c178b5d8c886132b3cccf32413312ba63aec444f2c9875",
@@ -5207,7 +5207,7 @@
       "category": "Form",
       "sourcePath": "components/ui/ThemeSwitcher.tsx",
       "installed": true,
-      "sourceHash": "e58586150692c63780660abc8776e4c98db4b57d286a1f2683c874922fa75f38",
+      "sourceHash": "2ec84aaccbb82ac47181ff024071ea5cdb8fd618acca9d29f3b487f17734097f",
       "props": [
         "defaultThemeId",
         "label",
@@ -5523,7 +5523,7 @@
     {
       "id": "toggle-group",
       "name": "ToggleGroup (토글 그룹)",
-      "category": "Forms",
+      "category": "Form",
       "sourcePath": "components/ui/ToggleGroup.tsx",
       "installed": true,
       "sourceHash": "29ec2d41b1bf6bca65559fa69fd15222cff7329f8086054ffd4ccc665b4930a4",
@@ -8637,15 +8637,15 @@
     "components/ui/Table.tsx": "347268da66e022bbbc143639659defd39942b4977b482e14256c6264668f0794",
     "components/ui/Tabs.tsx": "a25017785d674a2abaaf35a18af148d327937fb570d8976699da093d0197ac57",
     "components/ui/Textarea.tsx": "56d1e05e403327179749b3373129522a85ef9f7e1d0037c7acb2f701d544d113",
-    "components/ui/ThemeSwitcher.tsx": "e58586150692c63780660abc8776e4c98db4b57d286a1f2683c874922fa75f38",
+    "components/ui/ThemeSwitcher.tsx": "2ec84aaccbb82ac47181ff024071ea5cdb8fd618acca9d29f3b487f17734097f",
     "components/ui/Toast.tsx": "e4210bf4aff6e3b3563b723fc5687768ca069f3317272e8adf68f74966bd6464",
     "components/ui/ToggleGroup.tsx": "29ec2d41b1bf6bca65559fa69fd15222cff7329f8086054ffd4ccc665b4930a4",
     "components/ui/TokenSelect.tsx": "946c75524c8d12339df6c4de52de3393106d6780f4a11baf6c2a1e35c5388e2a",
     "components/ui/Tooltip.tsx": "a3341dbb2efa6b1585437ede8b4e0b93bdb52a5e38f7ebe1109791205082ee1e",
     "components/ui/Tree.tsx": "7389dd5469f72274a900f8d9e6bf38631ef2886cb43007dc5989c2b77907cd40",
     "components/ui/Typography.tsx": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
-    "css/atom-ui.css": "25c92f7f74747ce83b011011820467d50d02f49b7fa9eb517e0297cb137262d6",
-    "css/tokens.css": "bb9456bd402dd37b12d588205db0487d0bd1891b14672fbb846e9eda33b739c4",
+    "css/atom-ui.css": "a672b83a04ac2d5beb9fccf0b4b801d89867ba8833814cb34ea4ba184d326ead",
+    "css/tokens.css": "e0b4b53e7542040413cff44db1c931adf41ce461018852de96ff336851930cc5",
     "templates/ai-chat.template.json": "6a4e4d99e7e981cb42fc4a82d07c3cf1b1dea8951329fe9ae9c839a03f39afeb",
     "templates/dashboard.template.json": "b8fa1358f1e0b121702ee09095e092110c830271501f5cef4bd462d290e106f2",
     "templates/landing-devtool.template.json": "043efbfe37910c5f0fd5cfee2169d30fff9ce51e9badd69c171007b3b9fe27ab",
@@ -8659,7 +8659,7 @@
     "templates/pricing.template.json": "aa1925f86a5b0790358158afde32176a7042d7304a9bef06f6ed6ef28564200a",
     "templates/search-results.template.json": "a7799e44a1508ae92f726e5fd896068a398220b931e275d7ab945bfe515a52f3",
     "templates/settings.template.json": "74fe63c739653c0a6f27d91fbae666d4360936b159605f944e659446fe971def",
-    "tokens/tokens.json": "c4089ac8c6aaa52b81a69e56a2bf9a9a6932ecb061b5ac873bee9a8b81fd74f2"
+    "tokens/tokens.json": "b20d0f9320f5e5d018bf7b5ef2a6b245ddafcb3cdd1f79ede78a9f94bc293b22"
   },
-  "contentHash": "fe86bc56b3a5666aa55686b077748d2234229ef149ea0339502c67d3bfbc8773"
+  "contentHash": "d047714281dbe0b9440d26c82f6b7c80d44c83e843da27795b2830c3541c85f4"
 }

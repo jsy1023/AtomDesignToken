@@ -111,4 +111,81 @@ describe('projectAnalyzer import, tokenization & apply', () => {
     expect(rewritten).toContain('var(--accent-primary)');
     expect(rewritten).not.toContain('bg-blue-600');
   });
+
+  it('derives imported brand hover/subtle from the brand color, not the base blue scale', () => {
+    const { studioDir } = createTempWorkspace();
+    const result = importAnalyzedProject(studioDir, { brandColor: '#facc15' });
+    expect(result.success).toBe(true);
+
+    const css = fs.readFileSync(path.join(studioDir, 'css', 'tokens.css'), 'utf-8');
+    const activeBlock = (css.split('Active Theme Preset (imported-project-theme)')[1] ?? '').split(
+      '\n}'
+    )[0];
+    // Primary is the brand color; hover/subtle must stay in the brand hue.
+    // Inheriting the base theme bindings left hover on blue-700, so a
+    // yellow primary button turned dark blue on hover.
+    expect(activeBlock).toContain('--atom-color-primary: #facc15;');
+    expect(activeBlock).toContain('--atom-color-primary-hover: #d5ad12;');
+    expect(activeBlock).toContain('--atom-color-primary-subtle: #fef9e3;');
+    expect(activeBlock).not.toContain('--atom-color-primary-hover: var(--atom-palette-blue-700);');
+    // The brand color must not overwrite the shared blue-500 palette token:
+    // switching back to a built-in theme left --atom-palette-blue-500 yellow,
+    // so every chart/card token referencing blue-500 stayed brand-colored.
+    expect(css).toContain('--atom-palette-blue-500: #3182f6;');
+    expect(css).not.toContain('--atom-palette-blue-500: #facc15;');
+  });
+
+  it('restores blue-500 polluted by an earlier import when re-importing', () => {
+    const { studioDir } = createTempWorkspace();
+    expect(importAnalyzedProject(studioDir, { brandColor: '#facc15' }).success).toBe(true);
+
+    // Simulate a project imported before the fix: blue-500 holds the brand
+    // color and the imported theme binds primary to it.
+    const tokensPath = path.join(studioDir, 'tokens', 'tokens.json');
+    const doc = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    doc.palette.color.blue['500'].$value = '#facc15';
+    doc.theme.presets['imported-project-theme'].tokens.primary = {
+      $value: '{palette.color.blue.500}',
+      targetVariable: '--atom-palette-blue-500',
+    };
+    fs.writeFileSync(tokensPath, JSON.stringify(doc, null, 2), 'utf-8');
+
+    expect(importAnalyzedProject(studioDir, { brandColor: '#22c55e' }).success).toBe(true);
+    const css = fs.readFileSync(path.join(studioDir, 'css', 'tokens.css'), 'utf-8');
+    expect(css).toContain('--atom-palette-blue-500: #3182f6;');
+    const activeBlock = (css.split('Active Theme Preset (imported-project-theme)')[1] ?? '').split(
+      '\n}'
+    )[0];
+    expect(activeBlock).toContain('--atom-color-primary: #22c55e;');
+  });
+
+  it('rejects an invalid brand color before writing anything', () => {
+    const { studioDir, targetProjectDir } = createTempWorkspace();
+    const tokensBefore = fs.readFileSync(path.join(studioDir, 'tokens', 'tokens.json'), 'utf-8');
+    const sourcePath = path.join(targetProjectDir, 'src', 'components', 'ActionBanner.tsx');
+    const sourceBefore = fs.readFileSync(sourcePath, 'utf-8');
+
+    // The studio import modal's brand color is a free-text HEX field.
+    // A typo used to either report success while silently skipping the
+    // brand theme ('3182f6' without '#') or fail at the token save gate
+    // ('#12345') after spec registration and source rewrites had already
+    // landed — a partial import behind a failure response.
+    for (const brandColor of ['3182f6', '#12345', '#gggggg', 'var(--accent-primary)', '']) {
+      expect(
+        () =>
+          importAnalyzedProject(studioDir, {
+            themeName: 'External App Theme',
+            brandColor,
+            targetPath: targetProjectDir,
+            applyToSourceFiles: true,
+            targetFiles: ['src/components/ActionBanner.tsx'],
+          }),
+        brandColor
+      ).toThrow(/brandColor/);
+    }
+    expect(fs.readFileSync(path.join(studioDir, 'tokens', 'tokens.json'), 'utf-8')).toBe(
+      tokensBefore
+    );
+    expect(fs.readFileSync(sourcePath, 'utf-8')).toBe(sourceBefore);
+  });
 });

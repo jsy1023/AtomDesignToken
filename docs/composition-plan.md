@@ -172,13 +172,16 @@ comes from variant/type/status props and token references.
   `"회의 12:30"` keep their meaning), and node ids stay label paths for
   `selectedId`. References must name a real, enabled entry:
   `selectedId` a node path in `data`, bottom-nav `active` an item id,
-  and accordion `openIds` generated ids (`"item-1"`) within the item
-  count — more than one only with `"mode": "multiple"`. A `disabled:` segment
+  and accordion `openIds` generated ids (1-based `"item-1"`..`"item-N"`,
+  never `"item-0"`) naming enabled items — more than one only with
+  `"mode": "multiple"`. A `disabled:` segment
   prefix (`"home:홈, disabled:search:검색"`) marks that item/option
   disabled everywhere except breadcrumb and token-select, which reject it. Tabs labels
   are slash-separated children (`"전체 / 진행 중 / disabled:완료"`); the
   same `disabled:` prefix marks a tab unavailable, generated code opens
-  on the first enabled tab, and an all-disabled tablist is rejected. A
+  on the first enabled tab, and an all-disabled tablist is rejected.
+  Labels must be distinct — `defaultValue` names a tab by its label, so
+  a repeated label would open the first match ambiguously. A
   trailing bracket carries a tab href (`"프로필[/settings/profile] /
   보안[/settings/security]"`) so settings/account tabs are real links;
   an empty bracket is rejected and a disabled link tab drops its href. Calendar

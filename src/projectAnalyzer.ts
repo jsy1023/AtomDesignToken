@@ -1,6 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import type { AtomComponentSubmissionSpec, StudioRegistry } from '../lib/data/studioData';
+import {
+  INITIAL_PALETTE_VARIABLES,
+  type AtomComponentSubmissionSpec,
+  type StudioRegistry,
+} from '../lib/data/studioData';
 import { INITIAL_STUDIO_THEMES, type StudioTheme } from '../lib/data/themeData';
 import {
   findMalformedSsotFiles,
@@ -11,8 +15,9 @@ import {
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
 import { blockedDestinations } from '../lib/services/destinationShape';
+import { mixHex } from '../lib/services/tokenContrast';
 import { BLOCK_MAP } from '../lib/services/componentDeps';
-import { toKebabCase } from '../lib/services/componentScaffold';
+import { KEBAB_ID_RE, toKebabCase } from '../lib/services/componentScaffold';
 import { TOKEN_REPLACEMENTS } from './refactorEngine';
 
 export interface ExtractedColorStat {
@@ -657,7 +662,7 @@ export function analyzeProject(
     if (isComponentExt && isOutsideAtomUi && isInComponentsDir) {
       const base = path.basename(relFile, path.extname(relFile));
       const kebab = toKebabCase(base);
-      if (kebab && /^[a-z][a-z0-9-]{0,62}$/.test(kebab) && !seenCandidateIds.has(kebab)) {
+      if (kebab && KEBAB_ID_RE.test(kebab) && !seenCandidateIds.has(kebab)) {
         seenCandidateIds.add(kebab);
         const category = inferCategory(kebab);
         const variants = new Set<string>();
@@ -838,6 +843,24 @@ export function importAnalyzedProject(
   const errors: string[] = [];
   const filesWritten = new Set<string>();
 
+  // The studio import modal's brand color is a free-text HEX field, so a
+  // typo must refuse before any write: a value the old {3,8} pattern did
+  // not match ('3182f6' without '#') reported success while silently
+  // skipping the brand theme, and one it did match but CSS cannot use
+  // ('#12345') failed at the token save gate only after spec registration
+  // and source rewrites had already landed. Only #rgb / #rrggbb can be
+  // normalized and mixed into hover/subtle derivations downstream.
+  const brandColorInput =
+    options.brandColor === undefined ? undefined : options.brandColor.trim();
+  if (
+    brandColorInput !== undefined &&
+    !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(brandColorInput)
+  ) {
+    throw new Error(
+      `Invalid brandColor ${JSON.stringify(options.brandColor)}: expected a HEX color like #3182f6. Nothing was written; fix the brand color and retry.`
+    );
+  }
+
   // A malformed SSOT refuses before any write: spec registration and the
   // brand-theme save already refused, but only after applyToSourceFiles
   // had rewritten source files — a partial import behind a failure
@@ -854,7 +877,7 @@ export function importAnalyzedProject(
   // surface only after earlier files were already changed.
   const willSave =
     (options.registerToStudio !== false && (options.specs?.length ?? 0) > 0) ||
-    Boolean(options.brandColor);
+    brandColorInput !== undefined;
   if (willSave) {
     const blocked = blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS);
     if (blocked.length > 0) {
@@ -880,8 +903,8 @@ export function importAnalyzedProject(
   const effectiveCustomReplacements: Record<string, string> = {
     ...(options.customReplacements || {}),
   };
-  if (options.brandColor && /^#[0-9a-fA-F]{3,8}$/.test(options.brandColor.trim())) {
-    const hex = options.brandColor.trim();
+  if (brandColorInput !== undefined) {
+    const hex = brandColorInput;
     const brandMap: Record<string, string> = {
       [`bg-[${hex}]`]: 'bg-(--accent-primary)',
       [`text-[${hex}]`]: 'text-(--accent-primary)',
@@ -957,16 +980,28 @@ export function importAnalyzedProject(
   const loaded = loadProjectRegistry(cwd);
   let registry = loaded.registry;
 
-  if (options.brandColor && /^#[0-9a-fA-F]{3,8}$/.test(options.brandColor.trim())) {
-    const brandHex = normalizeHex(options.brandColor.trim());
+  if (brandColorInput !== undefined) {
+    const brandHex = normalizeHex(brandColorInput);
     const themeId = 'imported-project-theme';
     const existingThemes: StudioTheme[] = registry.themes ? [...registry.themes] : [];
 
-    // Update or insert custom primary palette token
+    // The brand color lives on the imported theme only. Overwriting the
+    // shared --atom-palette-blue-500 palette token (the old behavior) left
+    // blue-500 brand-colored after switching back to a built-in theme, so
+    // chart/card tokens referencing blue-500 silently stayed yellow.
+    // Heal projects imported before this fix: an existing imported theme
+    // binding primary to blue-500 means that slot holds the old brand
+    // color, so restore the built-in value on re-import.
     const paletteVars = [...registry.paletteVariables];
-    const primaryIdx = paletteVars.findIndex((p) => p.id === '--atom-palette-blue-500');
-    if (primaryIdx >= 0) {
-      paletteVars[primaryIdx] = { ...paletteVars[primaryIdx], value: brandHex };
+    const previousImport = existingThemes.find((t) => t.id === themeId);
+    if (previousImport?.paletteBindings?.primary === '--atom-palette-blue-500') {
+      const initialBlue500 = INITIAL_PALETTE_VARIABLES.find(
+        (p) => p.id === '--atom-palette-blue-500'
+      );
+      const blue500Idx = paletteVars.findIndex((p) => p.id === '--atom-palette-blue-500');
+      if (initialBlue500 && blue500Idx >= 0) {
+        paletteVars[blue500Idx] = { ...paletteVars[blue500Idx], value: initialBlue500.value };
+      }
     }
 
     const statusTokens = registry.statusTokens.map((st) =>
@@ -974,6 +1009,18 @@ export function importAnalyzedProject(
     );
 
     const baseTheme = INITIAL_STUDIO_THEMES[0];
+    // Hover/subtle must derive from the brand color: inheriting the base
+    // theme's palette bindings (blue-700 hover, blue-50 subtle) wins over
+    // colors.* on save, so a yellow brand primary turned dark blue on
+    // hover. Drop those two bindings and carry derived hexes instead —
+    // 85% toward black matches the status hover color-mix, 12% brand in
+    // white matches the subtle tint.
+    const {
+      primary: _basePrimary,
+      primaryHover: _baseHover,
+      primaryLight: _baseLight,
+      ...baseBindings
+    } = baseTheme.paletteBindings ?? {};
     const newTheme: StudioTheme = {
       ...baseTheme,
       id: themeId,
@@ -982,14 +1029,12 @@ export function importAnalyzedProject(
       mode: 'light',
       description: '기존 프로젝트 코드 분석을 통해 자동 추출된 브랜드 테마',
       brandColor: brandHex,
-      paletteBindings: {
-        ...baseTheme.paletteBindings,
-        primary: '--atom-palette-blue-500',
-      },
+      paletteBindings: baseBindings,
       colors: {
         ...baseTheme.colors,
         primary: brandHex,
-        primaryHover: brandHex,
+        primaryHover: mixHex(brandHex, '#000000', 0.15), // atom-ignore: hover shade endpoint
+        primaryLight: mixHex(brandHex, '#ffffff', 0.88), // atom-ignore: subtle tint endpoint
       },
     };
 

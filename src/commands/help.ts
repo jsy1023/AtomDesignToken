@@ -562,7 +562,15 @@ function validateArgs(cmd: string, argv: string[]): boolean {
     return true;
   }
   if (cmd === 'check') {
-    const sub = argv.slice(1).find((a) => !a.startsWith('-'));
+    // `check --slop [dir...] [--json]` is the brief's spelling of
+    // `check slop`; validate it against the slop flag spec first, so a
+    // target directory literally named "slop" is a positional, not the
+    // subcommand (which made --slop an unknown flag for "check slop").
+    const firstPositional = argv.slice(1).find((a) => !a.startsWith('-'));
+    if (argv.includes('--slop') && (firstPositional === undefined || firstPositional === 'slop')) {
+      return validateCommandFlags('slop', argv.slice(1).filter((a) => a !== '--slop'), 'check --slop');
+    }
+    const sub = firstPositional;
     if (sub && GROUPED_SUBCOMMANDS.check.includes(sub)) {
       // `check instructions` implies --check (the handler pushes it), so
       // `check instructions --write` is the --write/--check conflict, not
@@ -571,11 +579,6 @@ function validateArgs(cmd: string, argv: string[]): boolean {
       return validateCommandFlags(sub, sub === 'instructions' ? [...rest, '--check'] : rest, `check ${sub}`);
     }
     if (sub && !sub.startsWith('-')) return true; // handleCheck reports the unknown target
-    // `check --slop [dir...] [--json]` is the brief's spelling of
-    // `check slop`; validate it against the slop flag spec.
-    if (argv.includes('--slop')) {
-      return validateCommandFlags('slop', argv.slice(1).filter((a) => a !== '--slop'), 'check --slop');
-    }
     return validateCommandFlags('manifest', argv.slice(1), 'check');
   }
   if (cmd === 'dev') {

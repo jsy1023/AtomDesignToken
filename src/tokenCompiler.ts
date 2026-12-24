@@ -10,6 +10,9 @@ import {
   assertSafeCssValue,
 } from '../lib/services/cssValueSafety';
 import { ON_PRIMARY_DARK, accessibleAccentText, accessibleTextColor, accentTextBackgrounds, contrastRatio, pickOnPrimaryColor } from '../lib/services/tokenContrast';
+import { findInvalidTokenValues, formatInvalidTokenValueLines } from '../lib/services/tokenValueAudit';
+import { findDuplicateTokenVariables, findInvalidTokenVariables, formatDuplicateTokenVariableLines, formatInvalidTokenVariableLines } from '../lib/services/tokenVariableAudit';
+import { findUnknownActiveTheme, formatUnknownActiveThemeLine } from '../lib/services/tokenReferenceAudit';
 
 // Every interpolated string is validated by the shared CSS safety
 // helpers (also used by the studio CSS export) before emission.
@@ -32,6 +35,48 @@ function resolveLegacyValue(rawVal: unknown, resolver: TokenReferenceResolver): 
  */
 export function compileTokensToCss(tokenJson: Record<string, any>): string {
   if (isUnifiedTokensDocument(tokenJson)) {
+    // A value of the wrong kind (color = "12px", spacing = "#ff0000")
+    // compiles to CSS that silently drops at render time; refuse here
+    // so build:tokens, studio save, and theme apply all stop before
+    // writing anything.
+    const invalid = findInvalidTokenValues(tokenJson);
+    if (invalid.length > 0) {
+      throw new Error(
+        `토큰 타입과 맞지 않는 값 ${invalid.length}건 — 컴파일하지 않았습니다:\n` +
+        formatInvalidTokenValueLines(invalid).map((line) => `  - ${line}`).join('\n') +
+        '\n  tokens/tokens.json의 값을 고친 뒤 다시 실행하세요.'
+      );
+    }
+    // A leaf with a missing/malformed `variable` compiles to CSS
+    // without that token (or not at all); refuse before writing.
+    const invalidVariables = findInvalidTokenVariables(tokenJson);
+    if (invalidVariables.length > 0) {
+      throw new Error(
+        `CSS 변수가 없거나 잘못된 토큰 ${invalidVariables.length}건 — 컴파일하지 않았습니다:\n` +
+        formatInvalidTokenVariableLines(invalidVariables).map((line) => `  - ${line}`).join('\n') +
+        '\n  tokens/tokens.json에서 variable을 고친 뒤 다시 실행하세요.'
+      );
+    }
+    // Two leaves declaring the same CSS variable compile to two :root
+    // declarations and the later silently wins; refuse before writing.
+    const duplicates = findDuplicateTokenVariables(tokenJson);
+    if (duplicates.length > 0) {
+      throw new Error(
+        `중복 선언된 CSS 변수 ${duplicates.length}건 — 컴파일하지 않았습니다:\n` +
+        formatDuplicateTokenVariableLines(duplicates).map((line) => `  - ${line}`).join('\n') +
+        '\n  tokens/tokens.json에서 변수명을 고친 뒤 다시 실행하세요.'
+      );
+    }
+    // An activeThemeId naming no preset compiles without the active
+    // theme, silently reverting :root to the semantic base; refuse
+    // before writing.
+    const unknownActiveTheme = findUnknownActiveTheme(tokenJson);
+    if (unknownActiveTheme) {
+      throw new Error(
+        `활성 테마를 찾을 수 없습니다 — 컴파일하지 않았습니다:\n  - ${formatUnknownActiveThemeLine(unknownActiveTheme)}\n` +
+        '  tokens/tokens.json에서 theme.activeThemeId를 고친 뒤 다시 실행하세요.'
+      );
+    }
     return compileUnifiedTokensToCss(tokenJson);
   }
 

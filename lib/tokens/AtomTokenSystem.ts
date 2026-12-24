@@ -33,6 +33,45 @@ export function isUnifiedTokensDocument(val: unknown): val is UnifiedTokensDocum
 }
 
 /**
+ * Sections a replacement document empties out relative to the document
+ * already on disk. Shape validation alone passes a stale/partial payload
+ * whose sections failed to load (`palette.color: {}`, `components: {}`),
+ * and every token-save surface would then overwrite the SSOT behind a
+ * success response — palette, presets, and registered components gone.
+ * Deleting a whole section is not a studio operation; refuse the write.
+ */
+export function findEmptiedTokenSections(
+  existing: UnifiedTokensDocument,
+  incoming: UnifiedTokensDocument
+): string[] {
+  const emptied: string[] = [];
+  const check = (name: string, before: unknown, after: unknown) => {
+    if (
+      isPlainObject(before) &&
+      Object.keys(before).length > 0 &&
+      (!isPlainObject(after) || Object.keys(after).length === 0)
+    ) {
+      emptied.push(name);
+    }
+  };
+  for (const group of Object.keys(existing.palette ?? {})) {
+    check(
+      `palette.${group}`,
+      (existing.palette as unknown as Record<string, unknown>)[group],
+      (incoming.palette as unknown as Record<string, unknown> | undefined)?.[group]
+    );
+  }
+  check('theme.semantic', existing.theme?.semantic, incoming.theme?.semantic);
+  check('theme.presets', existing.theme?.presets, incoming.theme?.presets);
+  check('components', existing.components, incoming.components);
+  return emptied;
+}
+
+export function emptiedTokenSectionsMessage(sections: string[]): string {
+  return `Invalid tokens document: section(s) ${sections.join(', ')} are empty but the SSOT defines them; refusing to erase them. Reload the studio and save again. tokens/tokens.json was not changed.`;
+}
+
+/**
  * Facade & Single Source of Truth (SSOT) engine managing the 3-tier object-oriented token graph:
  * Layer 1 (`palette`) <- Layer 2 (`theme`) <- Layer 3 (`components`).
  */

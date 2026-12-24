@@ -5,7 +5,7 @@ import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { RECIPES, formatRecipeDetailLines, formatRecipeListLines, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../lib/services/recipes';
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
 import { caseVariantFile, componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, refuseMalformedSsot, refreshManifest } from './context';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, registryErrorWarning, refuseMalformedSsot, refreshManifest } from './context';
 
 /** Purpose-first entry: recipe list/detail/apply over existing templates. */
 export function handleRecipe() {
@@ -119,9 +119,14 @@ export function handleRecipe() {
     missingPackages = warnMissingExternalPackages(cwd, componentSources(components));
     refreshed = refreshManifest(cwd);
     failOnRegistryErrors(refreshed);
-    console.log(`\n✅ 레시피 "${recipe.id}" 적용 완료. 다음 단계:`);
-    console.log(`  1. 코드 생성:  npx atomsystem plan --code ${templatePath}`);
-    console.log(`  2. 규칙 검증:  npx atomsystem plan --check ${templatePath} && npx atomsystem check\n`);
+    const registryWarning = registryErrorWarning(refreshed);
+    if (registryWarning) {
+      console.log(`\n${registryWarning}\n`);
+    } else {
+      console.log(`\n✅ 레시피 "${recipe.id}" 적용 완료. 다음 단계:`);
+      console.log(`  1. 코드 생성:  npx atomsystem plan --code ${templatePath}`);
+      console.log(`  2. 규칙 검증:  npx atomsystem plan --check ${templatePath} && npx atomsystem check\n`);
+    }
   } finally {
     console.log = log;
   }
@@ -135,10 +140,12 @@ export function handleRecipe() {
       ...(missingPackages.length ? { missingPackages } : {}),
       ...(refreshed?.templateErrors.length ? { templateErrors: refreshed.templateErrors } : {}),
       ...(refreshed?.specErrors.length ? { specErrors: refreshed.specErrors } : {}),
-      nextSteps: [
-        `npx atomsystem plan --code ${templatePath}`,
-        `npx atomsystem plan --check ${templatePath} && npx atomsystem check`,
-      ],
+      nextSteps: ok
+        ? [
+          `npx atomsystem plan --code ${templatePath}`,
+          `npx atomsystem plan --check ${templatePath} && npx atomsystem check`,
+        ]
+        : ['npx atomsystem check'],
     }, null, 2));
   }
 }

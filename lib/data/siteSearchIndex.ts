@@ -430,6 +430,21 @@ export const SEARCH_BLOCKS: { id: string; title: string; englishTitle: string }[
     "id": "file-explorer",
     "title": "프로덕션 파일 탐색기 & 계층 트리",
     "englishTitle": "Hierarchical File Explorer & Tree"
+  },
+  {
+    "id": "dashboard-shell",
+    "title": "SaaS 대시보드 셸 & KPI 화면",
+    "englishTitle": "SaaS Dashboard Shell"
+  },
+  {
+    "id": "login-screen",
+    "title": "브랜드 로그인 & 인증 화면",
+    "englishTitle": "Brand Login Screen"
+  },
+  {
+    "id": "settings-panel",
+    "title": "프로필·알림·테마 설정 화면",
+    "englishTitle": "Settings Panel Screen"
   }
 ];
 

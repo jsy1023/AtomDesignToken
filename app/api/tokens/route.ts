@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { compileTokensToCss } from '@/src/tokenCompiler';
-import { isUnifiedTokensDocument } from '@/lib/tokens';
+import {
+  emptiedTokenSectionsMessage,
+  findEmptiedTokenSections,
+  isUnifiedTokensDocument,
+} from '@/lib/tokens';
 import { blockedDestinations } from '@/lib/services/destinationShape';
 import { loadProjectRegistry } from '@/lib/services/studioRegistryServer';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '@/lib/services/atomManifest';
@@ -107,6 +111,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         error: 'Invalid tokens document: expected the unified tokens shape (palette.color/spacing/radius, theme.semantic/presets, components). tokens/tokens.json was not changed.',
       }, { status: 400 });
+    }
+    // Shape alone passes a stale/partial document whose sections failed
+    // to load (all `{}`); saving it would erase the palette, presets,
+    // and registered components behind success.
+    if (fs.existsSync(tokensJsonPath)) {
+      let existing: unknown = null;
+      try {
+        existing = JSON.parse(fs.readFileSync(tokensJsonPath, 'utf-8'));
+      } catch {
+        existing = null;
+      }
+      if (isUnifiedTokensDocument(existing)) {
+        const emptied = findEmptiedTokenSections(existing, newTokens);
+        if (emptied.length > 0) {
+          return NextResponse.json({
+            error: emptiedTokenSectionsMessage(emptied),
+          }, { status: 400 });
+        }
+      }
     }
     const compiledCss = compileTokensToCss(newTokens);
     const customCss = typeof body.css === 'string' ? body.css : '';

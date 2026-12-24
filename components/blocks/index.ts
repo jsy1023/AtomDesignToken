@@ -6,3 +6,6 @@ export * from './PricingPlanBlock';
 export * from './MetricStatsBlock';
 export * from './FileExplorerBlock';
 export * from './BlockViewerCard';
+export * from './DashboardShellBlock';
+export * from './LoginScreenBlock';
+export * from './SettingsPanelBlock';

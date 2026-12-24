@@ -586,20 +586,20 @@
 }
 
 [data-atom-theme="violet-tech"] {
-  --atom-color-primary: var(--atom-palette-purple-500);
-  --atom-primary: var(--atom-palette-purple-500);
-  --accent-primary: var(--atom-palette-purple-500);
+  --atom-color-primary: var(--atom-palette-purple-600);
+  --atom-primary: var(--atom-palette-purple-600);
+  --accent-primary: var(--atom-palette-purple-600);
   --atom-text-on-primary: var(--atom-palette-white);
   --atom-text-on-success: var(--atom-palette-white);
   --atom-text-on-danger: var(--atom-palette-white);
   --atom-text-on-warning: var(--atom-palette-white);
-  --atom-text-primary-accent: #764ed1;
+  --atom-text-primary-accent: #8f31e3;
   --atom-text-success-accent: #047655;
   --atom-text-danger-accent: #c81a40;
   --atom-text-warning-accent: #a94e08;
   --atom-text-info-accent: #1a62d6;
-  --atom-color-primary-hover: var(--atom-palette-purple-600);
-  --accent-primary-hover: var(--atom-palette-purple-600);
+  --atom-color-primary-hover: var(--atom-palette-purple-700);
+  --accent-primary-hover: var(--atom-palette-purple-700);
   --atom-color-primary-subtle: var(--atom-palette-purple-50);
   --atom-color-secondary: var(--atom-palette-gray-50);
   --atom-color-secondary-hover: var(--atom-palette-gray-300);
@@ -1954,7 +1954,7 @@
   --atom-text-on-danger: var(--atom-palette-gray-900);
   --atom-text-on-warning: var(--atom-palette-gray-900);
   --atom-text-primary-accent: #ba3b00;
-  --atom-text-success-accent: #1a7556;
+  --atom-text-success-accent: #1a7555;
   --atom-text-danger-accent: #be3149;
   --atom-text-warning-accent: #956007;
   --atom-text-info-accent: #1a60d1;
@@ -1980,9 +1980,9 @@
   --border-subtle: #e6e5e0;
   --atom-border-strong: #cfcdc4;
   --border-strong: #cfcdc4;
-  --atom-color-success: #1f8a65;
-  --atom-color-success-hover: color-mix(in srgb, #1f8a65 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, #1f8a65 12%, transparent);
+  --atom-color-success: #1e8662;
+  --atom-color-success-hover: color-mix(in srgb, #1e8662 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #1e8662 12%, transparent);
   --atom-color-warning: #f59e0b;
   --atom-color-warning-hover: color-mix(in srgb, #f59e0b 85%, black);
   --atom-color-warning-subtle: color-mix(in srgb, #f59e0b 12%, transparent);
@@ -2014,20 +2014,20 @@
 }
 
 [data-atom-theme="dell-1996"] {
-  --atom-color-primary: #e91d2a;
-  --atom-primary: #e91d2a;
-  --accent-primary: #e91d2a;
+  --atom-color-primary: #e71d2a;
+  --atom-primary: #e71d2a;
+  --accent-primary: #e71d2a;
   --atom-text-on-primary: var(--atom-palette-white);
   --atom-text-on-success: var(--atom-palette-gray-900);
   --atom-text-on-danger: var(--atom-palette-gray-900);
   --atom-text-on-warning: var(--atom-palette-gray-900);
-  --atom-text-primary-accent: #cf1a25;
+  --atom-text-primary-accent: #d01a26;
   --atom-text-success-accent: #0b7e58;
   --atom-text-danger-accent: #c6334c;
   --atom-text-warning-accent: #9a6407;
   --atom-text-info-accent: #1b64da;
-  --atom-color-primary-hover: #e91d2a;
-  --accent-primary-hover: #e91d2a;
+  --atom-color-primary-hover: #e71d2a;
+  --accent-primary-hover: #e71d2a;
   --atom-color-primary-subtle: #e8f3ff;
   --atom-color-secondary: #ffffff;
   --atom-color-secondary-hover: #e5e8eb;
@@ -2290,11 +2290,11 @@
   --atom-primary: #da291c;
   --accent-primary: #da291c;
   --atom-text-on-primary: var(--atom-palette-white);
-  --atom-text-on-success: var(--atom-palette-gray-900);
+  --atom-text-on-success: var(--atom-palette-white);
   --atom-text-on-danger: var(--atom-palette-gray-900);
   --atom-text-on-warning: var(--atom-palette-gray-900);
   --atom-text-primary-accent: #e97f77;
-  --atom-text-success-accent: #54b484;
+  --atom-text-success-accent: #59b085;
   --atom-text-danger-accent: #f7798e;
   --atom-text-warning-accent: #f67b72;
   --atom-text-info-accent: #729fe8;
@@ -2320,9 +2320,9 @@
   --border-subtle: #303030;
   --atom-border-strong: #3d414a;
   --border-strong: #3d414a;
-  --atom-color-success: #03904a;
-  --atom-color-success-hover: color-mix(in srgb, #03904a 85%, black);
-  --atom-color-success-subtle: color-mix(in srgb, #03904a 12%, transparent);
+  --atom-color-success: #038746;
+  --atom-color-success-hover: color-mix(in srgb, #038746 85%, black);
+  --atom-color-success-subtle: color-mix(in srgb, #038746 12%, transparent);
   --atom-color-warning: #f13a2c;
   --atom-color-warning-hover: color-mix(in srgb, #f13a2c 85%, black);
   --atom-color-warning-subtle: color-mix(in srgb, #f13a2c 12%, transparent);
@@ -2842,8 +2842,8 @@
   --atom-text-danger-accent: #f43f5e;
   --atom-text-warning-accent: #f59e0b;
   --atom-text-info-accent: #4480e1;
-  --atom-color-primary-hover: #828fff;
-  --accent-primary-hover: #828fff;
+  --atom-color-primary-hover: #646ec4;
+  --accent-primary-hover: #646ec4;
   --atom-color-primary-subtle: #5e6ad226;
   --atom-color-secondary: #0f1011;
   --atom-color-secondary-hover: #34343a;
@@ -3250,8 +3250,8 @@
   --atom-text-danger-accent: #c1324a;
   --atom-text-warning-accent: #986207;
   --atom-text-info-accent: #1a62d6;
-  --atom-color-primary-hover: #cc3a05;
-  --accent-primary-hover: #cc3a05;
+  --atom-color-primary-hover: #d45a2d;
+  --accent-primary-hover: #d45a2d;
   --atom-color-primary-subtle: #e8f3ff;
   --atom-color-secondary: #fafafa;
   --atom-color-secondary-hover: #c7c7c7;
@@ -4394,9 +4394,9 @@
 }
 
 [data-atom-theme="replicate"] {
-  --atom-color-primary: #ea2804;
-  --atom-primary: #ea2804;
-  --accent-primary: #ea2804;
+  --atom-color-primary: #e52704;
+  --atom-primary: #e52704;
+  --accent-primary: #e52704;
   --atom-text-on-primary: var(--atom-palette-white);
   --atom-text-on-success: var(--atom-palette-gray-900);
   --atom-text-on-danger: var(--atom-palette-gray-900);
@@ -4947,7 +4947,7 @@
   --atom-text-on-warning: var(--atom-palette-white);
   --atom-text-primary-accent: #533afd;
   --atom-text-success-accent: #0b7a55;
-  --atom-text-danger-accent: #c51d51;
+  --atom-text-danger-accent: #c51d52;
   --atom-text-warning-accent: #8d5f25;
   --atom-text-info-accent: #1a61d3;
   --atom-color-primary-hover: #4434d4;
@@ -4978,10 +4978,10 @@
   --atom-color-warning: #9b6829;
   --atom-color-warning-hover: color-mix(in srgb, #9b6829 85%, black);
   --atom-color-warning-subtle: color-mix(in srgb, #9b6829 12%, transparent);
-  --atom-color-destructive: #ea2261;
-  --atom-color-danger: #ea2261;
-  --atom-color-danger-hover: color-mix(in srgb, #ea2261 85%, black);
-  --atom-color-danger-subtle: color-mix(in srgb, #ea2261 12%, transparent);
+  --atom-color-destructive: #e3215e;
+  --atom-color-danger: #e3215e;
+  --atom-color-danger-hover: color-mix(in srgb, #e3215e 85%, black);
+  --atom-color-danger-subtle: color-mix(in srgb, #e3215e 12%, transparent);
   --radius: var(--atom-radius-md);
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
@@ -9224,7 +9224,9 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-u-border-border-subtle { border-color:var(--border-subtle); }
 .atom-u-border-t-accent-primary { border-top-color:var(--accent-primary); }
 .atom-u-cursor-default { cursor:default; }
+.atom-u-cursor-ew-resize { cursor:ew-resize; }
 .atom-u-cursor-pointer { cursor:pointer; }
+.atom-u-touch-none { touch-action:none; }
 .atom-u-duration-150 { transition-duration:var(--atom-duration-fast); }
 .atom-u-duration-200 { transition-duration:200ms; }
 .atom-u-duration-75 { transition-duration:75ms; }
@@ -9680,6 +9682,9 @@ a.atom-command-palette-item[aria-disabled="true"] { opacity: 0.4; cursor: not-al
 .atom-u-mt-6 { margin-top:var(--atom-space-6); }
 .atom-u-text-palette-purple-500 { color:var(--atom-palette-purple-500); }
 @media (min-width: 768px){ .atom-u-md-flex-row { flex-direction:row; } }
+@media (min-width: 768px){ .atom-u-md-flex-col { flex-direction:column; } }
+.atom-u-w-48 { width:12rem; }
+.atom-u-gap-8 { gap:var(--atom-space-8); }
 .atom-u-h-380px { height:380px; }
 @media (min-width: 768px){ .atom-u-md-w-56 { width:14rem; } }
 .atom-u-justify-start { justify-content:flex-start; }

@@ -80,6 +80,41 @@ describe('refactor hex passes skip prose mentions', () => {
     expect(report.totalMatches).toBe(4);
   });
 
+  it('does not rewrite a bare hex shown as display copy', () => {
+    const tmp = makeTempDir();
+    const file = path.join(tmp, 'Swatch.tsx');
+    const original = [
+      'export const Swatch = () => <span title="#2563eb" aria-label="#2563eb">#2563eb</span>;',
+      'export const Field = () => <input placeholder="#2563eb" defaultValue="#2563eb" />;',
+      'export const style = { color: "#2563eb" };',
+    ].join('\n');
+    fs.writeFileSync(file, original, 'utf-8');
+    const css = path.join(tmp, 'styles.css');
+    fs.writeFileSync(
+      css,
+      '.swatch::after { content: "#2563eb"; color: #2563eb; }\n',
+      'utf-8',
+    );
+
+    const report = scanAndRefactorDirectory(tmp, {
+      fix: true,
+      suggest: true,
+      tokensDoc: TOKENS_DOC,
+    });
+
+    const updated = fs.readFileSync(file, 'utf-8');
+    // The hex a swatch label / tooltip / placeholder displays is copy,
+    // not a style: only the color-input value and the style object move.
+    expect(updated).toContain('title="#2563eb" aria-label="#2563eb">#2563eb</span>');
+    expect(updated).toContain('placeholder="#2563eb"');
+    expect(updated).toContain('defaultValue="var(--accent-primary)"');
+    expect(updated).toContain('color: "var(--accent-primary)"');
+    expect(fs.readFileSync(css, 'utf-8')).toBe(
+      '.swatch::after { content: "#2563eb"; color: var(--accent-primary); }\n',
+    );
+    expect(report.totalMatches).toBe(3);
+  });
+
   it('still rewrites hex colors in style contexts', () => {
     const tmp = makeTempDir();
     const file = path.join(tmp, 'Styles.tsx');

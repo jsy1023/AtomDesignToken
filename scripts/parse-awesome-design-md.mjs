@@ -137,6 +137,37 @@ function ensureTextContrast(hex, backgrounds, target) {
   return `#${best.blended.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
+// Filled surfaces carry white or near-black text, picked per fill at
+// compile time; a mid-tone brand fill can miss AA with both (replicate
+// red: white 4.37:1). Blend the fill the smaller shift until one of the
+// two foregrounds reaches AA, so a theme swap never renders an
+// unreadable primary/status label. The hover fill inherits the
+// primary's text color, so it is blended against that same foreground.
+const ON_FILL_LIGHT = '#ffffff';
+const ON_FILL_DARK = '#0f172a';
+
+function onFillText(fill) {
+  const rgb = hexChannels(fill);
+  if (!rgb) return ON_FILL_LIGHT;
+  return contrastRatio(rgb, hexChannels(ON_FILL_DARK)) >
+    contrastRatio(rgb, hexChannels(ON_FILL_LIGHT))
+    ? ON_FILL_DARK
+    : ON_FILL_LIGHT;
+}
+
+function ensureFillContrast(hex) {
+  const rgb = hexChannels(hex);
+  if (!rgb) return hex;
+  if (contrastRatio(rgb, hexChannels(onFillText(hex))) >= 4.5) return hex;
+  const candidates = [
+    ensureTextContrast(hex, [ON_FILL_LIGHT], 4.5),
+    ensureTextContrast(hex, [ON_FILL_DARK], 4.5),
+  ];
+  const distance = (candidate) =>
+    hexChannels(candidate).reduce((sum, v, i) => sum + Math.abs(v - rgb[i]), 0);
+  return candidates.sort((a, b) => distance(a) - distance(b))[0];
+}
+
 function classifyCategory(id) {
   const ai = ['claude', 'cohere', 'elevenlabs', 'minimax', 'mistral.ai', 'ollama', 'opencode.ai', 'replicate', 'runwayml', 'together.ai', 'voltagent', 'x.ai'];
   const dev = ['cursor', 'expo', 'lovable', 'raycast', 'superhuman', 'vercel', 'warp', 'linear.app', 'figma', 'framer', 'mintlify', 'sanity', 'sentry', 'webflow'];
@@ -200,8 +231,14 @@ function main() {
       return (r * 299 + g * 587 + b * 114) / 1000 < 128;
     };
 
-    const primary = colors.primary || colors['brand-primary'] || colors['accent'] || '#3182f6';
-    const primaryHover = colors['primary-hover'] || colors['primary-focus'] || colors['primary-deep'] || primary;
+    const primary = ensureFillContrast(
+      colors.primary || colors['brand-primary'] || colors['accent'] || '#3182f6',
+    );
+    const primaryHover = ensureTextContrast(
+      colors['primary-hover'] || colors['primary-focus'] || colors['primary-deep'] || primary,
+      [onFillText(primary)],
+      4.5,
+    );
     const bgPrimary = colors.canvas || colors.background || colors['surface-base'] || '#ffffff';
     const isDark = isDarkHex(bgPrimary);
 
@@ -259,9 +296,9 @@ function main() {
       colors['border-strong'] ||
       (isDark ? '#3d414a' : '#e5e8eb');
 
-    const statusSuccess = colors['semantic-success'] || colors['success'] || '#10b981';
-    const statusDanger = colors['semantic-danger'] || colors.ruby || colors['danger'] || '#f43f5e';
-    const statusWarning = colors['semantic-warning'] || colors.lemon || colors['warning'] || '#f59e0b';
+    const statusSuccess = ensureFillContrast(colors['semantic-success'] || colors['success'] || '#10b981');
+    const statusDanger = ensureFillContrast(colors['semantic-danger'] || colors.ruby || colors['danger'] || '#f43f5e');
+    const statusWarning = ensureFillContrast(colors['semantic-warning'] || colors.lemon || colors['warning'] || '#f59e0b');
 
     const radii = parsed.radii || parsed.rounded || {};
     const borderRadius = radii.md || radii.default || radii.base || radii.sm || '12px';

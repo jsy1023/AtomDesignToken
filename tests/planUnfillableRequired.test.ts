@@ -182,6 +182,40 @@ describe('plan validation rejects unfillable required controls', () => {
     expect(report.errors.some((e) => e.code === 'unfillable-required')).toBe(true);
   });
 
+  it('a required choice control given no options at all fails', () => {
+    // All-disabled options were rejected, but omitting `options`
+    // entirely slipped through: codegen emits options={[]}, so the
+    // required reservation field offers nothing to pick and the form
+    // can never submit. A defaultValue naming no option is not a
+    // satisfying initial value either — the generated control shows
+    // blank and submits empty.
+    for (const node of [
+      { component: 'select', props: { label: '시간', name: 'time', required: true } },
+      { component: 'combobox', props: { label: '시간', name: 'time', required: true } },
+      { component: 'radio', props: { name: 'time', required: true } },
+      { component: 'toggle-group', props: { label: '시간', name: 'time', required: true } },
+      {
+        component: 'select',
+        props: { label: '시간', name: 'time', required: true, defaultValue: '10' },
+      },
+    ]) {
+      const { report } = validate(wrap([node]));
+      const err = report.errors.find((e) => e.code === 'unfillable-required');
+      expect(err, JSON.stringify(node)).toBeDefined();
+      expect(err!.message).toContain('no options');
+    }
+  });
+
+  it('an optional choice control without options and a required token-select stay legal', () => {
+    // Optional empty choice is a shell the designer may fill later;
+    // token-select is free text with a datalist, so typing fills it.
+    const { report } = validate(wrap([
+      { component: 'select', props: { label: '시간', name: 'time' } },
+      { component: 'token-select', props: { label: '토큰', name: 'token', required: true } },
+    ]));
+    expect(report.errors).toEqual([]);
+  });
+
   it('a disabled optional input and a partly disabled required select stay legal', () => {
     const { report } = validate(wrap([
       { component: 'input', props: { label: '이름', name: 'name', disabled: true } },

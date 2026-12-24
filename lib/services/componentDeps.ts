@@ -95,6 +95,18 @@ export const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
   'interactive-slider': { file: 'SliderShowcaseBlock.tsx', deps: ['card', 'button', 'slider', 'section'] },
   'metric-stats': { file: 'MetricStatsBlock.tsx', deps: ['card'] },
   'file-explorer': { file: 'FileExplorerBlock.tsx', deps: ['card', 'button', 'badge'] },
+  'dashboard-shell': {
+    file: 'DashboardShellBlock.tsx',
+    deps: ['avatar', 'badge', 'button', 'card', 'chart', 'input', 'sidebar', 'table'],
+  },
+  'login-screen': {
+    file: 'LoginScreenBlock.tsx',
+    deps: ['alert', 'button', 'card', 'checkbox', 'input', 'separator'],
+  },
+  'settings-panel': {
+    file: 'SettingsPanelBlock.tsx',
+    deps: ['alert', 'avatar', 'badge', 'button', 'card', 'input', 'switch', 'textarea'],
+  },
 };
 
 const FILE_TO_ID = new Map(

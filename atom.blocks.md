@@ -19,7 +19,7 @@
 
 ---
 
-## 📦 7대 핵심 디자인 블록 카탈로그
+## 📦 10대 핵심 디자인 블록 카탈로그
 
 ### 1. 실시간 차트 & 틱 시계열 블록 (`realtime-chart`)
 - **분류**: `chart` (Analytics & FinTech)
@@ -72,7 +72,7 @@
 - **결합 템플릿**: 클라우드 인프라 견적 계산기, 온보딩 인터랙티브 가이드
 
 ### 6. 비즈니스 메트릭 & 4대 KPI 스탯 블록 (`metric-stats`)
-- **분류**: `stats` (Executive Dashboard)
+- **분류**: `chart` (Realtime Chart & KPI)
 - **조립 컴포넌트**: `Card`, `Badge`
 - **주입 토큰**: `--text-primary`, `--bg-primary`, `--border-subtle`
 - **핵심 기능**:
@@ -89,6 +89,36 @@
   - 디렉토리 경로 브레드크럼 및 그리드/리스트 토글
   - 파일 확장자별 아이콘 매핑 및 실시간 파일 미리보기 패널
 - **결합 템플릿**: 웹 IDE 코드 편집기, 클라우드 스토리지 매니저
+
+### 8. SaaS 대시보드 셸 블록 (`dashboard-shell`)
+- **분류**: `pages` (Page Blocks)
+- **조립 컴포넌트**: `Sidebar`, `Card`, `Chart`, `Table`, `Badge`, `Avatar`, `Input`, `Button`
+- **주입 토큰**: `--text-primary`, `--bg-primary`, `--bg-secondary`, `--border-subtle`, `--accent-primary`
+- **핵심 기능**:
+  - 사이드바 내비게이션 + 상단 헤더(검색·알림) + KPI 4종 카드
+  - 7일/30일 기간 전환 영역 차트와 상태 배지 최근 활동 테이블
+  - 모바일에서 사이드바 숨김 + KPI 한 열 스택
+- **결합 템플릿**: SaaS 관리자 콘솔, 성과 분석 대시보드 메인 화면
+
+### 9. 브랜드 로그인 화면 블록 (`login-screen`)
+- **분류**: `pages` (Page Blocks)
+- **조립 컴포넌트**: `Card`, `Input`, `Button`, `Checkbox`, `Separator`, `Alert`
+- **주입 토큰**: `--text-primary`, `--bg-primary`, `--bg-secondary`, `--border-subtle`, `--accent-primary`
+- **핵심 기능**:
+  - 브랜드 패널 + 이메일/비밀번호 폼 분할 레이아웃
+  - 이메일 형식·비밀번호 길이 유효성 검증과 필드 오류 표시
+  - 소셜 로그인, 제출 중·완료 상태 피드백
+- **결합 템플릿**: SaaS 인증 화면, 온보딩 진입 화면
+
+### 10. 설정 패널 화면 블록 (`settings-panel`)
+- **분류**: `pages` (Page Blocks)
+- **조립 컴포넌트**: `Card`, `Input`, `Textarea`, `Switch`, `Button`, `Badge`, `Avatar`, `Alert`
+- **주입 토큰**: `--text-primary`, `--bg-primary`, `--bg-secondary`, `--border-subtle`, `--accent-primary`
+- **핵심 기능**:
+  - 프로필·알림·테마 섹션 전환 내비게이션
+  - 알림 스위치 목록과 라이트/다크 모드 선택
+  - 변경 감지 배지와 저장 완료 Alert 피드백
+- **결합 템플릿**: 계정 설정 화면, 워크스페이스 관리 화면
 
 ---
 

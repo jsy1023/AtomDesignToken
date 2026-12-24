@@ -13,7 +13,11 @@ import { semanticSolidFill } from './semanticSolidFill';
 export { semanticSolidFill } from './semanticSolidFill';
 
 const VALID_CATEGORIES = new Set(['Form', 'Layout', 'Feedback', 'Navigation', 'Data']);
-const KEBAB_ID_RE = /^[a-z][a-z0-9-]{0,62}$/;
+// No trailing or consecutive hyphens: "evil-" and "evil--chip" used to
+// pass as distinct ids yet scaffold to the same PascalCase file as
+// "evil"/"evil-chip", so the second registration silently pointed at
+// the first component's file behind a success result.
+export const KEBAB_ID_RE = /^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){0,62}$/;
 // Type/variable ids are interpolated into the generated TSX string
 // literals, CSS class selectors, and custom-property names, and binding
 // values into `var(...)` declarations. Without a format check an id like
@@ -98,7 +102,12 @@ export function toKebabCase(name: string): string {
     .replace(/\.tsx?$/i, '')
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .replace(/[_\s]+/g, '-')
-    .toLowerCase();
+    .toLowerCase()
+    // Derived ids must satisfy KEBAB_ID_RE: a file like Foo--Bar.tsx or
+    // Foo-.tsx otherwise yields an id submit rejects (and that collides
+    // with foo-bar/foo on the same PascalCase file).
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 export function validateSubmissionSpec(

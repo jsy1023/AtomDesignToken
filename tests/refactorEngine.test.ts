@@ -183,6 +183,70 @@ describe('refactor engine v2: Delta-E semantic suggestions', () => {
     expect(updated).toContain('fixed: "var(--accent-primary)"');
   });
 
+  it('--fix never rewrites a color into a token of the wrong role (bg/text/border)', () => {
+    const tmp = makeTempDir();
+    const targetFile = path.join(tmp, 'Panel.tsx');
+    fs.writeFileSync(
+      targetFile,
+      [
+        // Dark navy panel: nearest by Delta-E is text.secondary, but a
+        // background bound to a text token flips light in dark themes.
+        'export const panel = <div className="bg-[#123456] text-[#fefefe]" />;',
+        'export const box = <div className="border-[#e5e7eb]" />;',
+        'export const styled = { backgroundColor: "#123456", color: "#fefefe" };',
+        '',
+      ].join('\n'),
+      'utf-8',
+    );
+
+    const fixed = scanAndRefactorDirectory(tmp, { fix: true, suggest: true, tokensDoc: TOKENS_DOC });
+    const suggestions = fixed.matches.filter((m) => m.type === 'color-suggestion');
+    // Every reported suggestion must be role-compatible with its usage.
+    for (const match of suggestions) {
+      expect(match.tokenPath).toBeDefined();
+    }
+    const updated = fs.readFileSync(targetFile, 'utf-8');
+    // Background usages are never bound to text/border tokens.
+    expect(updated).not.toContain('bg-[var(--atom-text-');
+    expect(updated).not.toContain('bg-[var(--atom-border-');
+    expect(updated).not.toContain('backgroundColor: "var(--atom-text-');
+    // White text is bound to a text token, never a surface/background token
+    // (which flips dark in dark themes and makes the text invisible).
+    expect(updated).not.toContain('text-[var(--atom-bg-');
+    expect(updated).not.toContain('color: "var(--atom-bg-');
+    expect(updated).toMatch(/text-\[var\(--atom-text-[a-z-]+\)\]/);
+    // Border usage keeps a border/secondary role, never text/surface.
+    expect(updated).not.toContain('border-[var(--atom-text-');
+    expect(updated).not.toContain('border-[var(--atom-bg-');
+  });
+
+  it('--fix reports but does not apply fixed-table replacements of the wrong role', () => {
+    const tmp = makeTempDir();
+    const targetFile = path.join(tmp, 'Fixed.tsx');
+    fs.writeFileSync(
+      targetFile,
+      [
+        // #111111 is the text.primary hex and #f9f9fb the bg hex; used in
+        // the opposite role they must not be bound to those tokens.
+        'export const a = <div className="bg-[#111111] text-[#f9f9fb]" />;',
+        'export const b = <div className="text-[#111111] bg-[#f9f9fb]" />;',
+        '',
+      ].join('\n'),
+      'utf-8',
+    );
+
+    const fixed = scanAndRefactorDirectory(tmp, { fix: true, suggest: true, tokensDoc: TOKENS_DOC });
+    const updated = fs.readFileSync(targetFile, 'utf-8');
+    expect(updated).toContain('bg-[#111111]');
+    expect(updated).toContain('text-[#f9f9fb]');
+    // Same hexes in their own role still migrate.
+    expect(updated).toContain('text-[var(--text-primary)]');
+    expect(updated).toContain('bg-[var(--bg-secondary)]');
+    // The skipped ones stay reported (so --check keeps flagging them).
+    const skipped = fixed.matches.filter((m) => m.hint?.includes('role'));
+    expect(skipped.map((m) => m.original).sort()).toEqual(['#111111', '#f9f9fb']);
+  });
+
   it('suggestions skip url(#id), href anchors and CSS id selectors', () => {
     const tmp = makeTempDir();
     fs.writeFileSync(

@@ -679,6 +679,7 @@
     }
     segments.push(current);
     const tabs = [];
+    const seen = /* @__PURE__ */ new Set();
     for (const segment of segments) {
       const trimmed = segment.trim();
       const disabled = trimmed.startsWith("disabled:");
@@ -696,6 +697,10 @@
       if (!label) {
         return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
       }
+      if (seen.has(label)) {
+        return { tabs: null, error: `tabs repeats "${label}"; each tab needs a distinct label` };
+      }
+      seen.add(label);
       tabs.push({ label, ...href ? { href } : {}, ...disabled ? { disabled: true } : {} });
     }
     if (tabs.every((t) => t.disabled)) {
@@ -1167,6 +1172,33 @@
       stretchChildren: align === "stretch"
     };
   }
+  function figmaLayoutTokenBindings(layout) {
+    if (!layout) return [];
+    const bindings = [];
+    if (layout.gapToken) {
+      bindings.push({ prop: "gapToken", tokenId: layout.gapToken, fields: ["itemSpacing"], resolvedType: "FLOAT" });
+    }
+    if (layout.paddingToken) {
+      bindings.push({
+        prop: "paddingToken",
+        tokenId: layout.paddingToken,
+        fields: ["paddingTop", "paddingBottom", "paddingLeft", "paddingRight"],
+        resolvedType: "FLOAT"
+      });
+    }
+    if (layout.backgroundToken) {
+      bindings.push({ prop: "backgroundToken", tokenId: layout.backgroundToken, fields: ["fills"], resolvedType: "COLOR" });
+    }
+    if (layout.radiusToken) {
+      bindings.push({
+        prop: "radiusToken",
+        tokenId: layout.radiusToken,
+        fields: ["cornerRadius", "topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"],
+        resolvedType: "FLOAT"
+      });
+    }
+    return bindings;
+  }
   var MAX_DEPTH = 12;
   var MAX_NODES = 200;
   var RAW_VALUE_PATTERNS = [
@@ -1452,7 +1484,7 @@
           continue;
         }
         if (key === "options" || key === "items") {
-          const example = key !== "items" ? component.id === "token-select" ? "--atom-color-primary:Primary, --atom-spacing-4:Spacing 4" : PLAN_OPTIONS_EXAMPLE : component.id === "breadcrumb" ? "\uD648:/, \uC124\uC815:/settings, \uD504\uB85C\uD544" : component.id === "accordion" ? "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92" : component.id === "bottom-nav" ? "home:\uD648:/, search:\uAC80\uC0C9:/search" : component.id === "dropdown-menu" ? "profile:\uD504\uB85C\uD544:/profile, logout:\uB85C\uADF8\uC544\uC6C3" : component.id === "stepper" ? "cart:\uC7A5\uBC14\uAD6C\uB2C8:/cart, pay:\uACB0\uC81C:/pay, done:\uC644\uB8CC" : "home:\uD648, search:\uAC80\uC0C9";
+          const example = key !== "items" ? component.id === "token-select" ? "--atom-color-primary:Primary, --atom-space-4:Space 4" : PLAN_OPTIONS_EXAMPLE : component.id === "breadcrumb" ? "\uD648:/, \uC124\uC815:/settings, \uD504\uB85C\uD544" : component.id === "accordion" ? "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92" : component.id === "bottom-nav" ? "home:\uD648:/, search:\uAC80\uC0C9:/search" : component.id === "dropdown-menu" ? "profile:\uD504\uB85C\uD544:/profile, logout:\uB85C\uADF8\uC544\uC6C3" : component.id === "stepper" ? "cart:\uC7A5\uBC14\uAD6C\uB2C8:/cart, pay:\uACB0\uC81C:/pay, done:\uC644\uB8CC" : "home:\uD648, search:\uAC80\uC0C9";
           const parsed = parsePlanOptions(value, key, example, {
             allowHref: component.id === "bottom-nav" || component.id === "dropdown-menu" || component.id === "stepper" || component.id === "command-palette",
             allowBadge: component.id === "bottom-nav"
@@ -1466,6 +1498,14 @@
               code: `invalid-${key}`,
               message: planHrefSchemeError(bad.label, `breadcrumb entry "${bad.value}:${bad.label}"`),
               suggestion: `"${key}": "${example}"`
+            });
+          } else if (component.id === "token-select" && parsed.options?.some((o) => o.value.startsWith("--atom-") && !knownTokens.has(o.value))) {
+            const bad = parsed.options.find((o) => o.value.startsWith("--atom-") && !knownTokens.has(o.value));
+            errors.push({
+              path: keyPath,
+              code: "unknown-token",
+              message: `token-select option references unknown token "${bad.value}"`,
+              suggestion: didYouMean(bad.value, knownTokens) ?? `"${key}": "${example}"`
             });
           } else if ((component.id === "breadcrumb" || component.id === "token-select") && parsed.options?.some((o) => o.disabled)) {
             errors.push({
@@ -1690,7 +1730,7 @@
               suggestion: '"openIds": "item-1"'
             });
           } else {
-            out[key] = ids.join(",");
+            out[key] = [...new Set(ids)].join(",");
           }
           continue;
         }
@@ -2124,15 +2164,24 @@
       }
       if (component.id === "accordion" && typeof out.openIds === "string") {
         const parsed = typeof out.items === "string" ? parsePlanOptions(out.items, "items") : null;
-        const count = parsed?.options?.length ?? 0;
+        const options2 = parsed?.options ?? [];
+        const count = options2.length;
         const ids = out.openIds.split(",").filter(Boolean);
-        const beyond = ids.filter((id) => Number(id.slice("item-".length)) > count);
-        if (count === 0 || beyond.length > 0) {
+        const unknown = ids.filter((id) => {
+          const n = Number(id.slice("item-".length));
+          return id !== `item-${n}` || n < 1 || n > count;
+        });
+        const disabledIds = ids.filter((id) => {
+          const n = Number(id.slice("item-".length));
+          return id === `item-${n}` && options2[n - 1]?.disabled;
+        });
+        const firstEnabled = options2.findIndex((o) => !o.disabled);
+        if (count === 0 || unknown.length > 0 || disabledIds.length > 0) {
           errors.push({
             path: `${path}.openIds`,
             code: "invalid-prop-value",
-            message: count === 0 ? 'prop "openIds" needs accordion "items" to name' : `prop "openIds" names item(s) beyond the ${count} accordion items: ${beyond.join(", ")}`,
-            suggestion: count === 0 ? '"items": "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92", "openIds": "item-1"' : `"openIds": "item-${count}"`
+            message: count === 0 ? 'prop "openIds" needs accordion "items" to name' : unknown.length > 0 ? `prop "openIds" names item(s) that do not exist among the ${count} accordion items (ids are "item-1".."item-${count}"): ${unknown.join(", ")}` : `prop "openIds" names disabled accordion item(s): ${disabledIds.join(", ")}`,
+            suggestion: count === 0 ? '"items": "\uC81C\uBAA9:\uB0B4\uC6A9, \uC81C\uBAA92:\uB0B4\uC6A92", "openIds": "item-1"' : `"openIds": "item-${firstEnabled >= 0 ? firstEnabled + 1 : 1}"`
           });
         } else if (out.mode !== "multiple" && ids.length > 1) {
           errors.push({
@@ -2186,6 +2235,14 @@
             suggestion: `"value": ${max}`
           });
         }
+      }
+      if (component.id === "token-select" && typeof out.defaultValue === "string" && typeof props.options !== "string" && out.defaultValue.startsWith("--atom-") && !knownTokens.has(out.defaultValue)) {
+        errors.push({
+          path: `${path}.defaultValue`,
+          code: "unknown-token",
+          message: `prop "defaultValue" references unknown token "${out.defaultValue}"`,
+          suggestion: didYouMean(out.defaultValue, knownTokens)
+        });
       }
       if (component.id === "slider") {
         const min = num("min") ?? 0;
@@ -2372,7 +2429,7 @@
           });
         }
       }
-      if (["select", "radio", "toggle-group", "token-select"].includes(component.id) && typeof out.defaultValue === "string" && typeof out.options === "string") {
+      if (["select", "radio", "toggle-group", "token-select", "combobox"].includes(component.id) && typeof out.defaultValue === "string" && typeof out.options === "string" && !(component.id === "combobox" && out.defaultValue === "")) {
         const parsed = parsePlanOptions(out.options, "options");
         const match = parsed.options?.find((o) => o.value === out.defaultValue);
         if (!match || match.disabled) {
@@ -2387,6 +2444,7 @@
       if (component.id === "slider") {
         const min = num("min") ?? 0;
         const max = num("max") ?? 100;
+        const step = num("step") ?? 1;
         const defaultValue = num("defaultValue");
         if (defaultValue !== void 0 && (defaultValue < min || defaultValue > max)) {
           errors.push({
@@ -2394,6 +2452,17 @@
             code: "invalid-prop-value",
             message: `prop "defaultValue" (${defaultValue}) is outside the min/max range (${min}-${max})`,
             suggestion: `"defaultValue": ${Math.min(Math.max(defaultValue, min), max)}`
+          });
+        } else if (defaultValue !== void 0 && step > 0 && Math.abs((defaultValue - min) / step - Math.round((defaultValue - min) / step)) > 1e-9) {
+          const snapped = min + Math.min(
+            Math.round((defaultValue - min) / step),
+            Math.floor((max - min) / step)
+          ) * step;
+          errors.push({
+            path: `${path}.defaultValue`,
+            code: "invalid-prop-value",
+            message: `prop "defaultValue" (${defaultValue}) is not on the "step" (${step}) grid from ${min}; the range input would snap it to ${snapped}`,
+            suggestion: `"defaultValue": ${snapped}`
           });
         }
       }
@@ -2752,6 +2821,13 @@
             code: "unfillable-required",
             message: `required ${component.id} is disabled; disabled controls skip required validation and native values are not submitted, so the form would submit without this required value`,
             suggestion: 'remove "required" or "disabled" (use "readOnly" for a prefilled value the user should not edit)'
+          });
+        } else if (["select", "combobox", "radio", "toggle-group"].includes(component.id) && props.options === void 0) {
+          errors.push({
+            path: `${path}.props.required`,
+            code: "unfillable-required",
+            message: `required ${component.id} is given no options; the generated control offers nothing to pick, so the user cannot fill it and submission stays blocked`,
+            suggestion: 'add "options" (e.g. "10:10\uC2DC, 11:11\uC2DC") or remove "required"'
           });
         } else if (!satisfied) {
           let unfillable = blockedBy ?? (props.readOnly === true ? "readOnly" : null);
@@ -3516,6 +3592,16 @@
       }
     });
     return { index: best, matched: bestScore === axes.length + state.length };
+  }
+  function pickFigmaVariant(names, wanted) {
+    const { state = [], ...design } = wanted;
+    const { index } = pickVariantByAxes(names, wanted);
+    const picked = index >= 0 ? [names[index]] : [];
+    return {
+      index,
+      designMatched: picked.length > 0 && pickVariantByAxes(picked, design).matched,
+      stateMatched: state.length === 0 || picked.length > 0 && pickVariantByAxes(picked, { state }).matched
+    };
   }
   function figmaSlotFrameNames(slot) {
     return [`slot:${slot}`, `slot/${slot}`, `AtomSlot / ${slot}`];
@@ -5033,11 +5119,11 @@
   function pickVariantComponent(node, step) {
     const stateGroups = figmaStateVariantGroups(step);
     if (node.type !== "COMPONENT_SET") {
-      return { component: node, matched: true, stateMatched: stateGroups.length === 0 };
+      return { component: node, designMatched: true, stateMatched: stateGroups.length === 0 };
     }
     const children = node.children.filter((c) => c.type === "COMPONENT");
     if (children.length === 0) {
-      return { component: node.defaultVariant, matched: false, stateMatched: stateGroups.length === 0 };
+      return { component: node.defaultVariant, designMatched: false, stateMatched: stateGroups.length === 0 };
     }
     const names = children.map((c) => c.name);
     const design = {
@@ -5046,10 +5132,12 @@
       status: step.status ?? void 0,
       size: step.size ?? void 0
     };
-    const { index, matched } = pickVariantByAxes(names, { ...design, state: stateGroups });
+    const { index, designMatched, stateMatched } = pickFigmaVariant(names, {
+      ...design,
+      state: stateGroups
+    });
     const component = children[index] ?? node.defaultVariant;
-    const stateMatched = stateGroups.length === 0 || pickVariantByAxes([component.name], { state: stateGroups }).matched;
-    return { component, matched, stateMatched };
+    return { component, designMatched, stateMatched };
   }
   async function setTextNodeCharacters(textNode, text) {
     try {
@@ -5126,28 +5214,56 @@
       );
     }
   }
-  function backgroundPaints(tokenId) {
+  function backgroundPaints(tokenId, warn) {
     if (!tokenId) return [];
     const variable = findVariableByTokenId(tokenId, "color");
-    if (!variable || variable.resolvedType !== "COLOR") return [];
+    if (!variable || variable.resolvedType !== "COLOR") {
+      warn?.(
+        `layout.backgroundToken=${JSON.stringify(tokenId)}: layout token variable ${variable ? `is ${variable.resolvedType}, not COLOR` : "not found in this Figma file"}; sync tokens first or set the background manually in Figma`
+      );
+      return [];
+    }
     const paint = { type: "SOLID", color: { r: 1, g: 1, b: 1 } };
     try {
       return [figma.variables.setBoundVariableForPaint(paint, "color", variable)];
     } catch (e) {
+      warn?.(
+        `layout.backgroundToken=${JSON.stringify(tokenId)}: layout token variable could not be bound; set the background manually in Figma`
+      );
       return [];
     }
   }
-  function applyLayoutToFrame(frame, layout, clearBackground = false) {
+  function applyLayoutToFrame(frame, layout, clearBackground = false, warn) {
     frame.layoutMode = layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
     const alignment = figmaAutoLayoutAlignment(layout);
     frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
     frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
-    if (layout.backgroundToken || clearBackground) frame.fills = backgroundPaints(layout.backgroundToken);
-    bindLayoutToken(frame, "itemSpacing", layout.gapToken);
-    bindLayoutToken(frame, "paddingTop", layout.paddingToken);
-    bindLayoutToken(frame, "paddingBottom", layout.paddingToken);
-    bindLayoutToken(frame, "paddingLeft", layout.paddingToken);
-    bindLayoutToken(frame, "paddingRight", layout.paddingToken);
+    if (layout.backgroundToken || clearBackground) {
+      frame.fills = backgroundPaints(layout.backgroundToken, warn);
+    }
+    for (const binding of figmaLayoutTokenBindings(layout)) {
+      if (binding.prop === "backgroundToken") continue;
+      const variable = findVariableByTokenId(binding.tokenId);
+      if (!variable || variable.resolvedType !== binding.resolvedType) {
+        warn?.(
+          `layout.${binding.prop}=${JSON.stringify(binding.tokenId)}: layout token variable ${variable ? `is ${variable.resolvedType}, not ${binding.resolvedType}` : "not found in this Figma file"}; sync tokens first or set it manually in Figma`
+        );
+        continue;
+      }
+      let bound = true;
+      for (const field of binding.fields) {
+        try {
+          frame.setBoundVariable(field, variable);
+        } catch (e) {
+          bound = false;
+        }
+      }
+      if (!bound) {
+        warn?.(
+          `layout.${binding.prop}=${JSON.stringify(binding.tokenId)}: layout token variable could not be bound; set it manually in Figma`
+        );
+      }
+    }
     if (alignment.stretchChildren) {
       for (const child of frame.children) {
         try {
@@ -5157,15 +5273,6 @@
       }
     }
   }
-  function bindLayoutToken(frame, field, tokenId) {
-    if (!tokenId) return;
-    const variable = findVariableByTokenId(tokenId);
-    if (!variable) return;
-    try {
-      frame.setBoundVariable(field, variable);
-    } catch (e) {
-    }
-  }
   function applyPlanVisibility(node, step) {
     if (step.contentProps.hidden === true) node.visible = false;
     return node;
@@ -5173,10 +5280,10 @@
   async function assembleCompositionNode(node, stepByPath, nodeById, path, warnings) {
     const step = stepByPath[path];
     const source = nodeById[step.existingNodeId];
-    const { component, matched, stateMatched } = pickVariantComponent(source, step);
-    if (!matched && stateMatched) {
+    const { component, designMatched, stateMatched } = pickVariantComponent(source, step);
+    if (!designMatched) {
       warnings.push(
-        `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? "-"} type=${step.type ?? "-"}; used "${component.name}"`
+        `${path} (${step.componentId}): no synced variant matches variant=${step.variant ?? "-"} type=${step.type ?? "-"} status=${step.status ?? "-"} size=${step.size ?? "-"}; used "${component.name}"`
       );
     }
     if (!stateMatched) {
@@ -5235,13 +5342,20 @@
     if (unplaced.length === 0) {
       if (Object.keys(step.layout).length > 0) {
         let applied = false;
+        const layoutWarnings = /* @__PURE__ */ new Set();
         for (const host of usedHosts) {
           try {
-            applyLayoutToFrame(host, step.layout);
+            applyLayoutToFrame(
+              host,
+              step.layout,
+              false,
+              (message) => layoutWarnings.add(`${path} (${step.componentId}): ${message}`)
+            );
             applied = true;
           } catch (e) {
           }
         }
+        warnings.push(...layoutWarnings);
         if (!applied) {
           for (const [prop, value] of Object.entries(step.layout)) {
             warnings.push(
@@ -5261,7 +5375,12 @@
     frame.counterAxisSizingMode = "AUTO";
     frame.appendChild(instance);
     for (const childNode of unplaced) frame.appendChild(childNode);
-    applyLayoutToFrame(frame, step.layout, true);
+    applyLayoutToFrame(
+      frame,
+      step.layout,
+      true,
+      (message) => warnings.push(`${path} (${step.componentId}): ${message}`)
+    );
     return applyPlanVisibility(frame, step);
   }
   function emptyCompositionReport(code, message, suggestion) {
@@ -5401,25 +5520,15 @@
     let root = assembledRoot;
     if (plan.layout && Object.keys(plan.layout).length > 0) {
       const frame = figma.createFrame();
-      frame.layoutMode = plan.layout.direction === "horizontal" ? "HORIZONTAL" : "VERTICAL";
       frame.primaryAxisSizingMode = "AUTO";
       frame.counterAxisSizingMode = "AUTO";
-      const alignment = figmaAutoLayoutAlignment(plan.layout);
-      frame.primaryAxisAlignItems = alignment.primaryAxisAlignItems;
-      frame.counterAxisAlignItems = alignment.counterAxisAlignItems;
-      frame.fills = backgroundPaints(plan.layout.backgroundToken);
-      bindLayoutToken(frame, "itemSpacing", plan.layout.gapToken);
-      bindLayoutToken(frame, "paddingTop", plan.layout.paddingToken);
-      bindLayoutToken(frame, "paddingBottom", plan.layout.paddingToken);
-      bindLayoutToken(frame, "paddingLeft", plan.layout.paddingToken);
-      bindLayoutToken(frame, "paddingRight", plan.layout.paddingToken);
       frame.appendChild(assembledRoot);
-      if (alignment.stretchChildren) {
-        try {
-          assembledRoot.layoutAlign = "STRETCH";
-        } catch (e) {
-        }
-      }
+      applyLayoutToFrame(
+        frame,
+        plan.layout,
+        true,
+        (message) => warnings.push(`plan layout: ${message}`)
+      );
       root = frame;
     }
     root.name = plan.name;

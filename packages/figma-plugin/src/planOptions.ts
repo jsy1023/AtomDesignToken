@@ -171,6 +171,7 @@ export function parsePlanTabLabels(
   }
   segments.push(current);
   const tabs: PlanTabLabel[] = [];
+  const seen = new Set<string>();
   for (const segment of segments) {
     const trimmed = segment.trim();
     const disabled = trimmed.startsWith('disabled:');
@@ -188,6 +189,14 @@ export function parsePlanTabLabels(
     if (!label) {
       return { tabs: null, error: `tabs has an empty tab label in "${value}"; write "${PLAN_TABS_EXAMPLE}"` };
     }
+    // The label is the tab's identity (defaultValue names a tab by
+    // label, Figma selection is active=<label>), so a repeat — even a
+    // disabled twin — makes the target ambiguous and ships two
+    // indistinguishable tabs, like the repeats items/options reject.
+    if (seen.has(label)) {
+      return { tabs: null, error: `tabs repeats "${label}"; each tab needs a distinct label` };
+    }
+    seen.add(label);
     tabs.push({ label, ...(href ? { href } : {}), ...(disabled ? { disabled: true } : {}) });
   }
   if (tabs.every((t) => t.disabled)) {

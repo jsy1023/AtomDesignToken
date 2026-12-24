@@ -1,180 +1,163 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useEffect, useRef, useState } from 'react';
 import { Header } from '@/components/Header';
 import { useI18n } from '@/lib/i18n';
-import { Button, Input, Nav, NavItem, NavLink } from '@/components/ui';
-import {
-  BLOCK_CATEGORIES,
-  BLOCKS_COLLECTION,
-  BlockCategoryId,
-  BlockItem,
-} from '@/lib/data/blocks';
-import {
-  Layers,
-  Search,
-  LineChart,
-  MessageSquare,
-  LayoutGrid,
-  Sliders,
-  CreditCard,
-  BarChart3,
-  FolderTree,
-  ArrowRight,
-  Terminal,
-  ChevronRight,
-  Sparkles,
-} from 'lucide-react';
+import { Button, Input } from '@/components/ui';
+import { BLOCK_CATEGORIES, BLOCKS_COLLECTION, BlockCategoryId } from '@/lib/data/blocks';
+import { BlockViewerCard } from '@/components/blocks/BlockViewerCard';
+import { Moon, Search, Sun } from 'lucide-react';
+import { useThemeEditor } from '@/components/editor/ThemeEditorProvider';
 
 export default function BlocksHubPage() {
   const { t, locale } = useI18n();
+  const { colorMode, toggleColorMode } = useThemeEditor();
   const [selectedCategory, setSelectedCategory] = useState<BlockCategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const tabBarRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Partial<Record<BlockCategoryId, HTMLElement | null>>>({});
+
+  // Keep the selected category visible in the one-line scrollable tab bar
+  // without scrolling the page itself.
+  useEffect(() => {
+    const bar = tabBarRef.current;
+    const tab = tabRefs.current[selectedCategory];
+    if (!bar || !tab) return;
+    const left = tab.offsetLeft - bar.offsetLeft;
+    if (left < bar.scrollLeft) {
+      bar.scrollTo({ left, behavior: 'smooth' });
+    } else if (left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) {
+      bar.scrollTo({ left: left + tab.offsetWidth - bar.clientWidth, behavior: 'smooth' });
+    }
+  }, [selectedCategory]);
 
   const getCategoryName = (catId: string, fallback: string) => {
     switch (catId) {
       case 'all': return t('blocks.allBlocks', fallback);
+      case 'pages': return t('blocks.pages', fallback);
       case 'chart': return t('blocks.realtimeChart', fallback);
       case 'chat': return t('blocks.chat', fallback);
       case 'card': return t('blocks.cardList', fallback);
       case 'slider': return t('blocks.slider', fallback);
-      case 'pricing': return t('blocks.pricing', fallback);
-      case 'stats': return t('blocks.kpi', fallback);
-      case 'tree': return t('blocks.fileExplorer', fallback);
+      case 'files': return t('blocks.fileExplorer', fallback);
       default: return fallback;
     }
   };
 
   const filteredBlocks = BLOCKS_COLLECTION.filter((block) => {
     const matchesCategory = selectedCategory === 'all' || block.category === selectedCategory;
+    const query = searchQuery.toLowerCase();
     const matchesSearch =
-      block.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      block.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      block.englishTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      block.id.toLowerCase().includes(searchQuery.toLowerCase());
+      block.title.toLowerCase().includes(query) ||
+      block.summary.toLowerCase().includes(query) ||
+      block.englishTitle.toLowerCase().includes(query) ||
+      block.id.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
-
-  const getCategoryIcon = (iconName: string) => {
-    switch (iconName) {
-      case 'LineChart':
-        return <LineChart className="w-3.5 h-3.5" />;
-      case 'MessageSquare':
-        return <MessageSquare className="w-3.5 h-3.5" />;
-      case 'LayoutGrid':
-        return <LayoutGrid className="w-3.5 h-3.5" />;
-      case 'Sliders':
-        return <Sliders className="w-3.5 h-3.5" />;
-      case 'CreditCard':
-        return <CreditCard className="w-3.5 h-3.5" />;
-      case 'BarChart3':
-        return <BarChart3 className="w-3.5 h-3.5" />;
-      case 'FolderTree':
-        return <FolderTree className="w-3.5 h-3.5" />;
-      default:
-        return <Layers className="w-3.5 h-3.5" />;
-    }
-  };
 
   return (
     <div className="min-h-screen bg-(--bg-primary) text-(--text-primary) flex flex-col font-sans transition-colors">
       <Header />
 
       <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {/* Simple & Clean Header */}
-        <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-(--text-primary) mb-2">
-            {t('blocks.title')}
-          </h1>
-          <p className="text-xs sm:text-sm text-(--text-secondary) max-w-xl leading-relaxed">
-            {t('blocks.description')}
-          </p>
-        </div>
-
-        {/* Toolbar: Categories & Search */}
-        <div className="sticky top-11 z-30 bg-(--bg-primary)/95 py-3 border-y border-(--border-subtle) mb-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            {/* Category Pills (Pure Minimalist, No Scrollbar) */}
-            <Nav variant="pills" size="sm">
-              {BLOCK_CATEGORIES.map((cat) => {
-                const isActive = selectedCategory === cat.id;
-                return (
-                  <NavItem key={cat.id}>
-                    <NavLink
-                      asButton
-                      active={isActive}
-                      onClick={() => setSelectedCategory(cat.id)}
-                    >
-                      {getCategoryName(cat.id, cat.name)}
-                    </NavLink>
-                  </NavItem>
-                );
-              })}
-            </Nav>
-
-            {/* Search Input */}
-            <div className="shrink-0">
-              <Input
-                type="text"
-                leftIcon={<Search className="w-3.5 h-3.5 text-(--text-secondary)" />}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('blocks.searchPlaceholder')}
-                className="w-full sm:w-64 text-xs pr-3 py-1.5 h-auto"
-              />
+        {/* Header: title + subcopy + search */}
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-(--text-primary) mb-2">
+              {t('blocks.title')}
+            </h1>
+            <p className="text-xs sm:text-sm text-(--text-secondary) max-w-xl leading-relaxed">
+              {t('blocks.description')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Light/dark preview switcher: toggling the site color mode
+                re-themes every block preview through the same postMessage
+                sync the viewer cards already use. */}
+            <div
+              role="group"
+              aria-label={t('blocks.title')}
+              className="flex items-center gap-1 rounded-full border border-(--border-subtle) p-1"
+            >
+              <Button
+                variant={colorMode === 'light' ? 'primary' : 'ghost'}
+                size="sm"
+                aria-pressed={colorMode === 'light'}
+                onClick={() => { if (colorMode !== 'light') toggleColorMode(); }}
+                className="min-h-8 rounded-full px-3 text-xs font-medium"
+              >
+                <Sun className="w-3.5 h-3.5" />
+                {t('blocks.lightMode')}
+              </Button>
+              <Button
+                variant={colorMode === 'dark' ? 'primary' : 'ghost'}
+                size="sm"
+                aria-pressed={colorMode === 'dark'}
+                onClick={() => { if (colorMode !== 'dark') toggleColorMode(); }}
+                className="min-h-8 rounded-full px-3 text-xs font-medium"
+              >
+                <Moon className="w-3.5 h-3.5" />
+                {t('blocks.darkMode')}
+              </Button>
             </div>
+            <Input
+              type="text"
+              leftIcon={<Search className="w-3.5 h-3.5 text-(--text-secondary)" />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('blocks.searchPlaceholder')}
+              className="w-full sm:w-64 text-xs pr-3 py-1.5 h-auto"
+            />
           </div>
         </div>
 
-        {/* Grid Catalog of Blocks */}
+        {/* Sticky category tab bar: one nowrap line that scrolls sideways
+            on narrow screens (solid surface + border, no blur, no fade).
+            Every tab is a bordered pill; only the active one is filled. */}
+        <div className="sticky top-11 z-30 bg-(--bg-primary) py-2 border-b border-(--border-subtle) mb-8">
+          <div
+            ref={tabBarRef}
+            className="flex flex-nowrap gap-2 overflow-x-auto scrollbar-none"
+          >
+            {BLOCK_CATEGORIES.map((cat) => (
+              <Button
+                key={cat.id}
+                ref={(el) => {
+                  tabRefs.current[cat.id] = el;
+                }}
+                variant={selectedCategory === cat.id ? 'primary' : 'secondary'}
+                size="sm"
+                aria-pressed={selectedCategory === cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className="shrink-0 whitespace-nowrap min-h-10 rounded-full px-4 text-xs font-medium"
+              >
+                {getCategoryName(cat.id, cat.name)}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Full-width live showcase stack */}
         {filteredBlocks.length === 0 ? (
           <div className="py-20 text-center rounded-(--radius) border border-dashed border-(--border-subtle)">
             <h2 className="text-sm font-semibold text-(--text-primary)">{t('blocks.noResults')}</h2>
-            <p className="text-xs text-(--text-secondary) mt-1">
-              {locale === 'en'
-                ? 'Try changing the category or search query.'
-                : locale === 'ja'
-                ? 'カテゴリーや検索キーワードを変更してみてください。'
-                : '카테고리나 검색어를 변경해 보세요.'}
-            </p>
+            <p className="text-xs text-(--text-secondary) mt-1">{t('blocks.noResultsHint')}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="flex flex-col gap-10">
             {filteredBlocks.map((block) => (
-              <Link
-                key={block.id}
-                href={`/blocks/${block.id}`}
-                className="group p-4 rounded-(--radius) border border-(--border-subtle) hover:border-(--border-strong) bg-(--bg-primary) transition-colors flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-xs text-(--text-muted)">
-                      {block.id}
-                    </span>
-                  </div>
-
-                  <h2 className="text-sm font-semibold text-(--text-primary) group-hover:text-(--accent-primary) transition-colors mb-1">
-                    {block.title}
-                  </h2>
-                  <p className="text-xs text-(--text-secondary) leading-relaxed line-clamp-2 mb-4">
-                    {block.summary}
-                  </p>
-                </div>
-
-                <div className="pt-2.5 border-t border-(--border-subtle) flex items-center justify-between text-xs text-(--text-secondary)">
-                  <span className="font-mono text-xs text-(--text-muted)">
-                    add {block.id}
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 text-xs text-(--text-primary) group-hover:translate-x-0.5 transition-transform">
-                    <span>{locale === 'en' ? 'Docs' : locale === 'ja' ? '詳細' : '문서'}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </span>
-                </div>
-              </Link>
+              <BlockViewerCard key={block.id} block={block} />
             ))}
           </div>
         )}
+
+        {/* Recipes cross-link: blocks compose into screens there. */}
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-3 rounded-(--radius) border border-(--border-subtle) px-5 py-4">
+          <p className="text-xs sm:text-sm text-(--text-secondary)">{t('blocks.recipesHint')}</p>
+          <Button href={`/${locale}/recipes`} variant="secondary" size="sm" className="shrink-0 min-h-10 px-4 text-xs font-medium">
+            {t('blocks.recipesLink')} →
+          </Button>
+        </div>
       </main>
     </div>
   );
