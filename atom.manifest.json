@@ -2,7 +2,7 @@
   "$schema": "https://system.atomground.com/schemas/atom-manifest.schema.json",
   "schemaVersion": 1,
   "name": "atomsystem",
-  "version": "0.25.6",
+  "version": "0.25.7",
   "generatedBy": "atomsystem manifest",
   "studio": {
     "port": 4000
@@ -8659,7 +8659,7 @@
     "templates/pricing.template.json": "aa1925f86a5b0790358158afde32176a7042d7304a9bef06f6ed6ef28564200a",
     "templates/search-results.template.json": "a7799e44a1508ae92f726e5fd896068a398220b931e275d7ab945bfe515a52f3",
     "templates/settings.template.json": "74fe63c739653c0a6f27d91fbae666d4360936b159605f944e659446fe971def",
-    "tokens/tokens.json": "b20d0f9320f5e5d018bf7b5ef2a6b245ddafcb3cdd1f79ede78a9f94bc293b22"
+    "tokens/tokens.json": "eed53c7285949ffc04455f34608e047cd8c9a0c6297757e9335485aba51d4c3d"
   },
-  "contentHash": "d047714281dbe0b9440d26c82f6b7c80d44c83e843da27795b2830c3541c85f4"
+  "contentHash": "5454d311494501566fff90c6fb8bbd7768f4db4f2d1df052ff879ddd8b1042db"
 }
