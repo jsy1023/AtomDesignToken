@@ -3201,14 +3201,14 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
     category: 'Layout',
     description: '모바일 1열 스택에서 데스크톱 비대칭 2열로 전환되는 분할 레이아웃',
     properties: [
-      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-space-4' },
     ],
     variables: [
       {
         id: 'default',
         name: '표준 분할 (Default)',
         description: '간격 토큰과 비율 그리드를 쓰는 기본형',
-        tokenBindings: { gap: '--atom-palette-gray-200' },
+        tokenBindings: { gap: '--atom-space-4' },
       },
     ],
   },
@@ -3221,14 +3221,14 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
     category: 'Layout',
     description: '모바일에서 열이 줄고 데스크톱에서 cols 열로 펼쳐지는 반응형 그리드 레이아웃',
     properties: [
-      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-space-4' },
     ],
     variables: [
       {
         id: 'default',
         name: '표준 그리드 (Default)',
         description: '간격 토큰과 반응형 열 수를 쓰는 기본형',
-        tokenBindings: { gap: '--atom-palette-gray-200' },
+        tokenBindings: { gap: '--atom-space-4' },
       },
     ],
   },
@@ -3241,14 +3241,14 @@ export const INITIAL_STUDIO_COMPONENTS: StudioComponentDefinition[] = [
     category: 'Layout',
     description: '방향·간격·정렬·줄바꿈을 토큰 단계로 표현하는 flex 스택 레이아웃',
     properties: [
-      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-palette-gray-200' },
+      { key: 'gap', label: '간격 (Gap)', category: 'spacing', defaultPaletteId: '--atom-space-4' },
     ],
     variables: [
       {
         id: 'default',
         name: '표준 스택 (Default)',
         description: '간격 토큰과 flex 방향·정렬을 쓰는 기본형',
-        tokenBindings: { gap: '--atom-palette-gray-200' },
+        tokenBindings: { gap: '--atom-space-4' },
       },
     ],
   },

@@ -157,9 +157,30 @@ export function searchStudioTokens(
     if (entry.type) facets.types[entry.type] = (facets.types[entry.type] ?? 0) + 1;
     if (entry.family) facets.families[entry.family] = (facets.families[entry.family] ?? 0) + 1;
   }
+  // Rank exact id/path hits first, then semantic theme tokens whose id
+  // ends with the query: plain alphabetical order buried
+  // --atom-color-primary behind hundreds of components-tier binding
+  // entries (id null), so the studio UI's limit=30 search for "primary"
+  // never showed the primary token itself. No query keeps the
+  // alphabetical order; ties break by path so paging is deterministic.
+  const needle = (query.q ?? '').trim().toLowerCase();
+  const ranked = needle
+    ? [...matches].sort((a, b) => {
+        const rank = (entry: StudioTokenEntry): number => {
+          const id = entry.id?.toLowerCase();
+          if (id === needle || entry.path.toLowerCase() === needle) return 0;
+          if (id?.endsWith(`-${needle}`) && entry.tier === 'theme') return 1;
+          if (id?.endsWith(`-${needle}`)) return 2;
+          if (id?.includes(needle)) return 3;
+          if (entry.path.toLowerCase().includes(needle)) return 4;
+          return 5;
+        };
+        return rank(a) - rank(b) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+      })
+    : matches;
   const limit = Math.min(Math.max(query.limit ?? 50, 1), 500);
   const offset = Math.max(query.offset ?? 0, 0);
-  return { total: matches.length, offset, limit, tokens: matches.slice(offset, offset + limit), facets };
+  return { total: ranked.length, offset, limit, tokens: ranked.slice(offset, offset + limit), facets };
 }
 
 const QUERY_KEYS = ['q', 'tier', 'type', 'family', 'used', 'limit', 'offset'];

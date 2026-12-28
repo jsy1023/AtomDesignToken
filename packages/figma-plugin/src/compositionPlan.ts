@@ -29,8 +29,9 @@ import {
   type ManifestComponentLike,
 } from './manifestSync';
 import { resolveComponentAlias } from './componentAliases';
-import { layoutTokenTypeMismatch, resolveTokenAlias, tokenSuffixCandidates } from './tokenAliases';
+import { layoutTokenTypeMismatch, propTokenTypeMismatch, resolveTokenAlias, tokenSuffixCandidates } from './tokenAliases';
 import { didYouMean, nearestName } from './nameSuggestion';
+import { decodeAuthoredText, findDuplicateJsonKeys, stripUtf8Bom } from './strictJson';
 import {
   isPlanDateString,
   parsePlanChartData,
@@ -40,6 +41,7 @@ import {
   parsePlanTable,
   parsePlanTreeData,
   planHrefSchemeError,
+  splitPlanSlashLabels,
   PLAN_OPTIONS_EXAMPLE,
   PLAN_TABS_EXAMPLE,
   PLAN_TABLE_COLUMNS_EXAMPLE,
@@ -102,6 +104,26 @@ export interface CompositionResult {
   report: CompositionReport;
 }
 
+
+// Registered text props (components/ui string / ReactNode-as-text
+// surfaces) whose plan spelling is a plain string. Without a dedicated
+// branch above, these reached the scalar fallthrough, so a number,
+// boolean or null validated and then broke or vanished in codegen.
+// Custom-component props outside this set keep the scalar fallthrough,
+// since their declared types are not known here.
+const PLAN_TEXT_PROPS = new Set([
+  'children', 'title', 'description', 'label', 'placeholder', 'trigger',
+  'content', 'caption', 'fallback', 'src', 'alt', 'href', 'rel', 'name',
+  'id', 'error', 'helperText', 'emptyText', 'loadingText', 'removeLabel',
+  'regionLabel', 'pageHrefTemplate', 'active', 'selectedId',
+  'aria-label', 'aria-describedby', 'aria-labelledby',
+]);
+// Display-text props outside PLAN_TEXT_PROPS (their branches already
+// enforce strings) that likewise never substitute a token reference.
+const PLAN_TOKEN_REF_TEXT_PROPS = new Set([
+  ...PLAN_TEXT_PROPS, 'brand', 'copyright', 'separator',
+]);
+const ATOM_TOKEN_REF_VALUE = /^\s*(?:var\(\s*)?--atom-[a-z0-9-]+/i;
 
 const COMMON_PROPS = [
   'variant',
@@ -537,6 +559,37 @@ export function validateCompositionRequest(
     return ref;
   };
 
+  // Props that carry a `var(--atom-*)` value (chart colors, sidebar
+  // widths): shape alone let a typo'd or wrong-family atom token
+  // validate, then the generated screen painted/sized with an
+  // undefined variable and silently reverted. External (non-atom)
+  // variables stay legal, like token-select options.
+  const validateVarTokenProp = (
+    key: string,
+    value: string,
+    keyPath: string,
+    slotType: 'color' | 'length',
+  ): boolean => {
+    const ref = value.match(/^var\((--[a-z0-9-]+)\)$/i)?.[1];
+    if (!ref || !ref.startsWith('--atom-')) return true;
+    if (!knownTokens.has(ref)) {
+      errors.push({
+        path: keyPath,
+        code: 'unknown-token',
+        message: `prop "${key}" references unknown token "${ref}"`,
+        suggestion: didYouMean(ref, knownTokens),
+      });
+      return false;
+    }
+    const mismatch = propTokenTypeMismatch(key, ref, slotType);
+    if (mismatch) {
+      errors.push({ path: keyPath, code: 'prop-token-type-mismatch', message: mismatch });
+      return false;
+    }
+    usedTokens.add(ref);
+    return true;
+  };
+
   const resolveEnum = (
     value: unknown,
     known: string[] | undefined,
@@ -620,12 +673,34 @@ export function validateCompositionRequest(
     path: string,
     hasChildNodes = false
   ): Record<string, string | number | boolean> | undefined => {
-    if (props === undefined) return undefined;
+    const checkRequired = (input: Record<string, unknown>) => {
+      for (const required of component.requiredProps ?? []) {
+        const satisfied = input[required] !== undefined
+          || (required === 'children' && hasChildNodes);
+        if (!satisfied) {
+          errors.push({
+            path: `${path}.${required}`,
+            code: 'missing-required-prop',
+            message: `${component.id} requires prop "${required}" (its source signature declares it without a default); generated code without it does not compile`,
+            suggestion: `"${required}": "..."`,
+          });
+        }
+      }
+    };
+    if (props === undefined) {
+      checkRequired({});
+      return undefined;
+    }
     if (!isRecord(props)) {
       errors.push({ path, code: 'invalid-props', message: 'props must be an object' });
       return undefined;
     }
-    const allowed = new Set([...(component.props ?? []), ...COMMON_PROPS]);
+    checkRequired(props);
+    const allowed = new Set(
+      component.exactProps || component.partialProps
+        ? (component.props ?? [])
+        : [...(component.props ?? []), ...COMMON_PROPS]
+    );
     const out: Record<string, string | number | boolean> = {};
     for (const [key, value] of Object.entries(props)) {
       const keyPath = `${path}.${key}`;
@@ -634,7 +709,7 @@ export function validateCompositionRequest(
       // them on any component. Names stay lowercase-hyphenated like
       // real data attributes; data-atom-component is the HTML
       // emitter's own marker and cannot be overridden.
-      if (key.startsWith('data-')) {
+      if (key.startsWith('data-') && !component.exactProps) {
         if (!/^data-[a-z][a-z0-9-]*$/.test(key) || key === 'data-atom-component') {
           errors.push({
             path: keyPath,
@@ -663,7 +738,10 @@ export function validateCompositionRequest(
         });
         continue;
       }
-      if (key === 'className' && value) {
+      // Any className key is off-system, falsy ones included: 0/false
+      // used to slip past this guard into className={0} JSX that does
+      // not typecheck, and null/'' were silently kept or dropped.
+      if (key === 'className') {
         errors.push({
           path: keyPath,
           code: 'off-system-styling',
@@ -673,6 +751,21 @@ export function validateCompositionRequest(
       }
       if (value !== null && typeof value === 'object') {
         errors.push({ path: keyPath, code: 'invalid-prop-value', message: `prop "${key}" must be a string, number or boolean` });
+        continue;
+      }
+      // A token reference in a text prop is never substituted: the
+      // label rendered as the literal "var(--atom-color-primary)",
+      // href/src pointed at that literal string, and name/id submitted
+      // it, all while validation passed. Token references belong in
+      // tokenRefs / layout *Token fields, not in display text.
+      if (PLAN_TOKEN_REF_TEXT_PROPS.has(key)
+        && typeof value === 'string' && ATOM_TOKEN_REF_VALUE.test(value)) {
+        errors.push({
+          path: keyPath,
+          code: 'invalid-prop-value',
+          message: `prop "${key}" is plain text and would render the token reference "${value.trim()}" literally; write the text itself, or put token references in tokenRefs / layout *Token fields`,
+          suggestion: `"${key}": "..."`,
+        });
         continue;
       }
       if (key === 'variant') {
@@ -874,7 +967,8 @@ export function validateCompositionRequest(
         || (key === 'autoResize' && component.id === 'textarea'))
         || (key === 'defaultChecked' && (component.id === 'switch' || component.id === 'checkbox'))
         || (key === 'indeterminate' && (component.id === 'progress' || component.id === 'checkbox'))
-        || (key === 'removable' && component.id === 'badge')) {
+        || (key === 'removable' && component.id === 'badge')
+        || (key === 'showValue' && (component.id === 'progress' || component.id === 'slider'))) {
         if (typeof value !== 'boolean') {
           errors.push({
             path: keyPath,
@@ -1217,7 +1311,7 @@ export function validateCompositionRequest(
             message: `prop "${key}" must be a token variable like "var(--atom-color-primary)"`,
             suggestion: `"${key}": "var(--atom-color-primary)"`,
           });
-        } else {
+        } else if (validateVarTokenProp(key, value, keyPath, 'color')) {
           out[key] = value;
         }
         continue;
@@ -1234,9 +1328,11 @@ export function validateCompositionRequest(
           errors.push({
             path: keyPath,
             code: 'invalid-prop-value',
-            message: `prop "${key}" must be a CSS length like "20rem" or a token variable like "var(--atom-sidebar-width)"`,
+            message: `prop "${key}" must be a CSS length like "20rem" or a token variable like "var(--atom-container-sm)"`,
             suggestion: `"${key}": "${key === 'width' ? '20rem' : '4.5rem'}"`,
           });
+        } else if (isVar && !validateVarTokenProp(key, value as string, keyPath, 'length')) {
+          // Unknown/wrong-family atom token already reported above.
         } else if (key === 'collapsedWidth' && length && typeof props.width === 'string') {
           const expanded = props.width.match(/^(\d+(?:\.\d+)?)(px|rem|em|%|vw|ch)$/);
           if (expanded && expanded[2] === length[2] && Number(length[1]) >= Number(expanded[1])) {
@@ -1445,8 +1541,26 @@ export function validateCompositionRequest(
         }
         continue;
       }
+      if (PLAN_TEXT_PROPS.has(key) && typeof value !== 'string') {
+        // Text props are plain strings in the plan spelling (the same
+        // rule separator/footer brand already had): a number, boolean
+        // or null passed validation, then React emitted JSX that does
+        // not typecheck (title={123}, href={123}, name={true}) while
+        // HTML dropped the value and children={123} rendered empty.
+        errors.push({
+          path: keyPath,
+          code: 'invalid-prop-value',
+          message: `prop "${key}" must be a string`,
+          suggestion: typeof value === 'number' || typeof value === 'boolean'
+            ? `"${key}": "${String(value)}"`
+            : `"${key}": "..."`,
+        });
+        continue;
+      }
       if (typeof value === 'string') {
-        if (value.startsWith('--')) {
+        // Text props keep their literal string ("--my-custom-var" is
+        // display text, not a token reference to resolve or reject).
+        if (value.startsWith('--') && !PLAN_TOKEN_REF_TEXT_PROPS.has(key)) {
           const ref = resolveToken(value, keyPath);
           if (ref) out[key] = ref;
           continue;
@@ -2176,7 +2290,7 @@ export function validateCompositionRequest(
       const steps = items
         ? items.length
         : typeof out.children === 'string'
-          ? out.children.split('/').map((s) => s.trim()).filter(Boolean).length
+          ? splitPlanSlashLabels(out.children).length
           : 0;
       // current === steps.length means every step is done (component doc).
       if (current !== undefined && steps > 0 && current > steps) {
@@ -2714,10 +2828,11 @@ export function compositionPlanToTemplate(plan: CompositionPlan): CompositionPla
  * become a structured issue in the same shape as validation errors, so the
  * UI renders one report format for every failure mode.
  */
-export function parseCompositionPlanJson(text: unknown): {
+export function parseCompositionPlanJson(rawText: unknown): {
   request: unknown;
   error: CompositionIssue | null;
 } {
+  const text = rawText instanceof Uint8Array ? decodeAuthoredText(rawText) : rawText;
   if (typeof text !== 'string' || !text.trim()) {
     return {
       request: null,
@@ -2731,7 +2846,7 @@ export function parseCompositionPlanJson(text: unknown): {
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(stripUtf8Bom(text));
   } catch (e) {
     return {
       request: null,
@@ -2740,6 +2855,19 @@ export function parseCompositionPlanJson(text: unknown): {
         code: 'invalid-json',
         message: `JSON 파싱 실패: ${e instanceof Error ? e.message : String(e)}`,
         suggestion: '쉼표와 따옴표, 중괄호 짝을 확인하세요',
+      },
+    };
+  }
+  const duplicateKeys = findDuplicateJsonKeys(text);
+  if (duplicateKeys.length > 0) {
+    const first = duplicateKeys[0];
+    return {
+      request: null,
+      error: {
+        path: first.path,
+        code: 'duplicate-json-key',
+        message: `중복된 JSON 키 "${first.key}" (${first.path}) — 뒤 값이 앞 값을 조용히 덮어씁니다`,
+        suggestion: '같은 키를 하나로 합친 뒤 다시 검증하세요',
       },
     };
   }
@@ -2864,6 +2992,14 @@ export function formatCompositionReportLines(
           .join(', ')
     );
   }
+  if (assembly && assembly.unappliedDesignProps.length > 0) {
+    lines.push(
+      `⚠️ 동기화된 variant 세트에 없어 다른 variant로 조립되는 디자인 축 ${assembly.unappliedDesignProps.length}건: ` +
+        assembly.unappliedDesignProps
+          .map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`)
+          .join(', ')
+    );
+  }
   if (assembly && assembly.unappliedLayoutProps.length > 0) {
     lines.push(
       `⚠️ Figma 인스턴스에 자동 적용되지 않아 수동 조정이 필요한 레이아웃 ${assembly.unappliedLayoutProps.length}건: ` +
@@ -2959,6 +3095,21 @@ export interface AssemblyPlan {
     prop: string;
     value: string;
   }[];
+  /**
+   * Design axes (variant/type/status/size) the synced set cannot
+   * instantiate as requested. The studio matrix capture syncs only
+   * Type x Variable x Status(default/hover/disabled) at the default
+   * size, so status=loading or size=lg lands as a different variant;
+   * reporting contentComplete anyway told the designer the handoff
+   * was finished. When the adapter supplies real variant names every
+   * axis is checked against them instead.
+   */
+  unappliedDesignProps: {
+    path: string;
+    componentId: string;
+    prop: string;
+    value: string;
+  }[];
   /** True only when every content prop and layout field is applied. */
   contentComplete: boolean;
 }
@@ -2977,6 +3128,7 @@ export function planCompositionAssembly(
   const byId = new Map(manifest.components.map((c) => [c.id, c]));
   const steps: AssemblyStep[] = [];
   const missing = new Set<string>();
+  const variantNamesByPath = new Map<string, string[] | undefined>();
 
   const matchNode = (component: ManifestComponentLike): ExistingFigmaComponent | null => {
     const byManifestId = existing.find((node) => node.manifestId === component.id);
@@ -2995,6 +3147,7 @@ export function planCompositionAssembly(
     const component = byId.get(node.component);
     const match = component ? matchNode(component) : null;
     if (!match) missing.add(node.component);
+    variantNamesByPath.set(path, match?.variantNames);
     const childPaths: string[] = [];
     const slotPlacements: { slot: string; childPaths: string[] }[] = [];
     const step: AssemblyStep = {
@@ -3003,7 +3156,15 @@ export function planCompositionAssembly(
       figmaName: component ? figmaComponentSetName(component) : node.component,
       existingNodeId: match?.nodeId ?? null,
       action: match ? 'instantiate' : 'missing-report',
-      variant: typeof node.props?.variant === 'string' ? node.props.variant : null,
+      // Components whose real prop is `variable` spell the same design
+      // axis that way in a plan; assembly must carry it or the synced
+      // set's first variant is instantiated whatever was requested.
+      variant:
+        typeof node.props?.variant === 'string'
+          ? node.props.variant
+          : typeof node.props?.variable === 'string'
+            ? node.props.variable
+            : null,
       type:
         typeof node.props?.componentType === 'string'
           ? node.props.componentType
@@ -3053,7 +3214,7 @@ export function planCompositionAssembly(
         path: step.path,
         componentId: step.componentId,
         prop,
-        value: step.contentProps[prop],
+        value: prop === 'children' ? (step.text ?? '') : step.contentProps[prop],
       }))
     );
   const unappliedContentProps = collect(unappliedFigmaContentProps);
@@ -3068,6 +3229,39 @@ export function planCompositionAssembly(
         value,
       }))
     );
+  // Design axes the synced set cannot instantiate as requested (see
+  // AssemblyPlan.unappliedDesignProps). Missing components already
+  // block `ready`, so only matched steps are judged here.
+  const CAPTURED_STATUSES = ['default', 'hover', 'disabled'];
+  const unappliedDesignProps = steps
+    .filter((step) => step.action === 'instantiate')
+    .flatMap((step) => {
+      const names = variantNamesByPath.get(step.path);
+      const axisApplied = (axis: 'variant' | 'type' | 'status' | 'size', value: string) =>
+        names && names.length > 0
+          ? pickVariantByAxes(names, { [axis]: value }).matched
+          : null;
+      const out: { path: string; componentId: string; prop: string; value: string }[] = [];
+      const push = (prop: string, value: string) =>
+        out.push({ path: step.path, componentId: step.componentId, prop, value });
+      if (step.variant && axisApplied('variant', step.variant) === false) {
+        push('variant', step.variant);
+      }
+      if (step.type && axisApplied('type', step.type) === false) {
+        push('type', step.type);
+      }
+      if (
+        step.status &&
+        !CAPTURED_STATUSES.includes(step.status) &&
+        axisApplied('status', step.status) !== true
+      ) {
+        push('status', step.status);
+      }
+      if (step.size && step.size !== 'md' && axisApplied('size', step.size) !== true) {
+        push('size', step.size);
+      }
+      return out;
+    });
   return {
     steps,
     missingComponentIds: [...missing].sort(),
@@ -3076,10 +3270,12 @@ export function planCompositionAssembly(
     attemptedContentProps,
     codeOnlyContentProps: collect(codeOnlyFigmaContentProps),
     unappliedLayoutProps,
+    unappliedDesignProps,
     contentComplete:
       unappliedContentProps.length === 0 &&
       attemptedContentProps.length === 0 &&
-      unappliedLayoutProps.length === 0,
+      unappliedLayoutProps.length === 0 &&
+      unappliedDesignProps.length === 0,
   };
 }
 
@@ -3092,10 +3288,15 @@ export function planCompositionAssembly(
  * cannot be rendered into a synced instance generically, so the adapter
  * reports it as unapplied instead of dropping it silently.
  */
+// Visible copy only: aria-only names (badge removeLabel, table
+// regionLabel) are code-only below — as text assignments a removable
+// badge's removeLabel claimed the instance's sole text layer through
+// the single-assignment fallback and overwrote the visible badge copy
+// with its screen-reader name, behind a complete report.
 const FIGMA_TEXT_CONTENT_PROPS = new Set([
   'label', 'title', 'description', 'placeholder', 'content', 'trigger',
   'caption', 'fallback', 'brand', 'copyright', 'emptyText', 'helperText',
-  'error', 'loadingText', 'removeLabel', 'regionLabel', 'separator',
+  'error', 'loadingText', 'separator',
 ]);
 
 /**
@@ -3119,7 +3320,15 @@ const FIGMA_OPTION_VALUE_COMPONENTS = new Set(['select', 'combobox', 'token-sele
 export function figmaVisibleDefaultValue(step: AssemblyStep): string | null {
   const value = step.contentProps.defaultValue;
   if (typeof value !== 'string' || value === '') return null;
-  if (FIGMA_RAW_VALUE_COMPONENTS.has(step.componentId)) return value;
+  if (FIGMA_RAW_VALUE_COMPONENTS.has(step.componentId)) {
+    // A password field displays one bullet per character, never the
+    // preset value; writing it verbatim would put the plaintext
+    // password into the shared Figma file.
+    if (step.componentId === 'input' && step.contentProps.inputType === 'password') {
+      return '•'.repeat([...value].length);
+    }
+    return value;
+  }
   if (FIGMA_OPTION_VALUE_COMPONENTS.has(step.componentId)) {
     const options = step.contentProps.options;
     if (typeof options !== 'string') return null;
@@ -3127,6 +3336,76 @@ export function figmaVisibleDefaultValue(step: AssemblyStep): string | null {
     return match ? match.label : null;
   }
   return null;
+}
+
+/**
+ * Copy that only shows in a state the plan is not in: loadingText
+ * without loading (accordion/dropdown/tree/token-select also need an empty
+ * collection), emptyText while loading or while items/options/rows
+ * exist, helperText under an error (every field renders
+ * error ?? helperText), avatar fallback initials while src shows
+ * the image, and a breadcrumb separator with fewer than two items
+ * (it renders only between items). Assigning it anyway claimed text layers for
+ * copy the prototype never displays — a chart's loadingText alone
+ * overwrote the instance's sole layer behind a complete report, and
+ * an accordion with items reported both strings unwritten. Hidden
+ * conditional copy is code-only, like a placeholder under a value.
+ */
+const FIGMA_EMPTY_COLLECTION_PROP: Record<string, string> = {
+  accordion: 'items',
+  'dropdown-menu': 'items',
+  'command-palette': 'items',
+  select: 'options',
+  combobox: 'options',
+  'token-select': 'options',
+  tree: 'data',
+  chart: 'data',
+  table: 'rows',
+};
+// TokenSelect renders its loading copy only inside the empty-filtered
+// block, unlike select/combobox/command-palette whose loading row sits
+// alongside the options and chart/table which replace/add it outright.
+const FIGMA_LOADING_NEEDS_EMPTY = new Set([
+  'accordion', 'dropdown-menu', 'tree', 'token-select',
+]);
+
+function figmaCollectionIsEmpty(step: AssemblyStep): boolean {
+  const prop = FIGMA_EMPTY_COLLECTION_PROP[step.componentId];
+  if (!prop) return false;
+  const value = step.contentProps[prop];
+  return value === undefined || (typeof value === 'string' && value.trim() === '');
+}
+
+export function isFigmaHiddenConditionalCopyProp(step: AssemblyStep, prop: string): boolean {
+  if (prop === 'separator' && step.componentId === 'breadcrumb') {
+    const items = step.contentProps.items;
+    const count =
+      typeof items === 'string' && items.trim() !== ''
+        ? (parsePlanOptions(items, 'items', undefined, { allowHref: true }).options?.length ?? 0)
+        : step.text
+          ? step.text.split('/').filter((part) => part.trim() !== '').length
+          : 0;
+    return count < 2;
+  }
+  if (prop === 'fallback' && step.componentId === 'avatar') {
+    // Avatar shows the image while src is set; the fallback initials
+    // render only when src is missing or fails to load.
+    const src = step.contentProps.src;
+    return typeof src === 'string' && src !== '';
+  }
+  if (prop === 'helperText') {
+    const error = step.contentProps.error;
+    return typeof error === 'string' && error !== '';
+  }
+  if (prop === 'loadingText') {
+    if (step.contentProps.loading !== true) return true;
+    return FIGMA_LOADING_NEEDS_EMPTY.has(step.componentId) && !figmaCollectionIsEmpty(step);
+  }
+  if (prop === 'emptyText') {
+    if (!(step.componentId in FIGMA_EMPTY_COLLECTION_PROP)) return false;
+    return step.contentProps.loading === true || !figmaCollectionIsEmpty(step);
+  }
+  return false;
 }
 
 export function figmaContentTextAssignments(
@@ -3142,7 +3421,8 @@ export function figmaContentTextAssignments(
           value !== '' &&
           // A shown value replaces the placeholder on screen; writing
           // both would put copy the prototype never displays into Figma.
-          !(prop === 'placeholder' && visibleDefault !== null)
+          !(prop === 'placeholder' && visibleDefault !== null) &&
+          !isFigmaHiddenConditionalCopyProp(step, prop)
       )
       .map(([prop, value]) => ({
         prop,
@@ -3167,6 +3447,86 @@ export function figmaContentTextAssignments(
 }
 
 /**
+ * Which text layer each copy prop (and the children text) writes into.
+ * Named assignments claim their layer first: children text used to go
+ * into the instance's first text layer unconditionally, so an Alert
+ * with title + children body lost the body when the title assignment
+ * overwrote that same layer — silently, behind a complete report.
+ * Children take the first layer no named assignment claimed, and copy
+ * with no layer left is reported unwritten instead of overwriting.
+ */
+export function planFigmaTextWrites(
+  step: AssemblyStep,
+  textNodes: { id: string; name: string }[]
+): {
+  writes: { prop: string; value: string; nodeId: string }[];
+  unwritten: { prop: string; value: string }[];
+} {
+  const assignments = figmaContentTextAssignments(step);
+  const used = new Set<string>();
+  const writes: { prop: string; value: string; nodeId: string }[] = [];
+  const unwritten: { prop: string; value: string }[] = [];
+  for (const { prop, value, layerNames } of assignments) {
+    // A breadcrumb separator repeats between every pair of items, so
+    // every separator layer takes the glyph; writing only the first
+    // left the rest stale. It also never takes the sole-layer fallback
+    // below — that layer is an item label the structured sequence
+    // still needs.
+    if (prop === 'separator' && step.componentId === 'breadcrumb') {
+      const targets = textNodes.filter(
+        (n) => !used.has(n.id) && n.name.toLowerCase().includes('separator')
+      );
+      if (targets.length === 0) {
+        unwritten.push({ prop, value });
+      } else {
+        for (const target of targets) {
+          used.add(target.id);
+          writes.push({ prop, value, nodeId: target.id });
+        }
+      }
+      continue;
+    }
+    let named: { id: string; name: string } | undefined;
+    for (const layerName of layerNames ?? [prop]) {
+      named = textNodes.find(
+        (n) => !used.has(n.id) && n.name.toLowerCase().includes(layerName.toLowerCase())
+      );
+      if (named) break;
+    }
+    // A single assignment with no children text may use the instance's
+    // only text node even when its layer name does not match.
+    const target =
+      named ??
+      (assignments.length === 1 &&
+        (!step.text || isFigmaNonVisibleChildrenText(step)) &&
+        textNodes.length === 1
+        ? textNodes[0]
+        : undefined);
+    if (target) {
+      used.add(target.id);
+      writes.push({ prop, value, nodeId: target.id });
+    } else {
+      unwritten.push({ prop, value });
+    }
+  }
+  // Slash-label children (tabs/breadcrumb/stepper/bottom-nav) are a
+  // label sequence, not one string: writing the whole "전체 / 진행 중 /
+  // 완료" into the first layer left the other layers stale behind a
+  // complete report. figmaStructuredTextSequences places each label;
+  // a layer-count mismatch stays a manual warning instead.
+  if (step.text && !figmaChildrenLabelSequence(step) && !isFigmaNonVisibleChildrenText(step)) {
+    const target = textNodes.find((n) => !used.has(n.id));
+    if (target) {
+      used.add(target.id);
+      writes.push({ prop: 'children', value: step.text, nodeId: target.id });
+    } else {
+      unwritten.push({ prop: 'children', value: step.text });
+    }
+  }
+  return { writes, unwritten };
+}
+
+/**
  * Structured props whose labels are all visible at once in the synced
  * instance (stepper/bottom-nav/breadcrumb/dropdown/command items, radio
  * and toggle-group options, table header + cells), decomposed into the
@@ -3180,10 +3540,74 @@ const FIGMA_ITEMS_TEXT_COMPONENTS = new Set([
 ]);
 const FIGMA_OPTIONS_TEXT_COMPONENTS = new Set(['radio', 'toggle-group']);
 
+/**
+ * Slash-label children spelling: tabs children is always the tab label
+ * list, and breadcrumb/stepper/bottom-nav fall back to it when no
+ * structured items prop carries the labels (both codegens split it
+ * the same way). Returns the visible labels, or null when the
+ * children text is ordinary copy.
+ */
+export function figmaChildrenLabelSequence(step: AssemblyStep): string[] | null {
+  if (!step.text) return null;
+  if (step.componentId === 'tabs') {
+    const tabs = parsePlanTabLabels(step.text).tabs;
+    return tabs && tabs.length > 0 ? tabs.map((t) => t.label) : null;
+  }
+  if (['breadcrumb', 'stepper', 'bottom-nav'].includes(step.componentId)) {
+    const items = step.contentProps.items;
+    if (typeof items === 'string' && items.trim() !== '') return null;
+    const labels = splitPlanSlashLabels(step.text);
+    return labels.length > 0 ? labels : null;
+  }
+  return null;
+}
+
+/**
+ * Children text that is not visible copy in the generated prototype:
+ * codegen maps it to an aria-only name (progress, table), drops it
+ * because a structured/label prop already carries the copy
+ * (pagination "1 2 3" in the shipped list-detail template, avatar
+ * fallback + children in ai-chat, items + slash children), or the
+ * component renders no text children at all (calendar, chart, tree…).
+ * Writing it into the instance's first text layer overwrote a page
+ * number / duplicated the fallback initials behind a complete report,
+ * so it is code-only, like an aria-only name prop. Children codegen
+ * maps to the visible label/fallback/trigger/title (switch, avatar
+ * without fallback, dropdown without trigger…) stay writable.
+ */
+const FIGMA_CHILDREN_NEVER_VISIBLE = new Set([
+  'progress', 'table', 'pagination', 'calendar', 'chart',
+  'command-palette', 'separator', 'skeleton', 'theme-switcher',
+  'tree', 'media', 'footer',
+]);
+const FIGMA_CHILDREN_LABEL_COMPONENTS = new Set([
+  'input', 'textarea', 'select', 'combobox', 'date-picker',
+  'token-select', 'rating', 'checkbox', 'switch', 'slider',
+  'radio', 'toggle-group',
+]);
+
+export function isFigmaNonVisibleChildrenText(step: AssemblyStep): boolean {
+  if (!step.text) return false;
+  if (FIGMA_CHILDREN_NEVER_VISIBLE.has(step.componentId)) return true;
+  const props = step.contentProps;
+  const has = (prop: string) =>
+    typeof props[prop] === 'string' && (props[prop] as string).trim() !== '';
+  if (FIGMA_CHILDREN_LABEL_COMPONENTS.has(step.componentId)) return has('label');
+  if (step.componentId === 'avatar') return has('fallback') || has('src');
+  if (step.componentId === 'accordion') return has('items');
+  if (step.componentId === 'dropdown-menu') return has('trigger');
+  if (['breadcrumb', 'stepper', 'bottom-nav'].includes(step.componentId)) {
+    return has('items');
+  }
+  return false;
+}
+
 export function figmaStructuredTextSequences(
   step: AssemblyStep
 ): { props: string[]; labels: string[] }[] {
   const sequences: { props: string[]; labels: string[] }[] = [];
+  const childrenLabels = figmaChildrenLabelSequence(step);
+  if (childrenLabels) sequences.push({ props: ['children'], labels: childrenLabels });
   if (step.componentId === 'table') {
     const parsed = parsePlanTable(step.contentProps.columns, step.contentProps.rows);
     if (parsed.table) {
@@ -3232,7 +3656,7 @@ export function matchFigmaTextSequence(
   if (labels.length === 0) return null;
   const slots = existingTexts
     .map((text, index) => ({ text: text.trim(), index }))
-    .filter(({ text }) => text !== '' && !/^\d+$/.test(text) && !/^[✓✔›»/·•|—–-]+$/.test(text))
+    .filter(({ text }) => text !== '' && !/^\d+$/.test(text) && !/^[✓✔›»>→/·•|—–-]+$/.test(text))
     .map(({ index }) => index);
   return slots.length === labels.length ? slots : null;
 }
@@ -3253,6 +3677,9 @@ const FIGMA_CODE_ONLY_PROPS = new Set([
   'inputMode', 'enterKeyHint', 'spellCheck', 'autoCapitalize', 'autoCorrect',
   'accept', 'multiple', 'autoResize', 'closeOnBackdrop', 'closeOnEscape',
   'live', 'duration', 'pageHrefTemplate', 'persistKey',
+  // Aria-only names: they label a control/region for assistive tech and
+  // have no visible text layer in Figma (like aria-* above).
+  'removeLabel', 'regionLabel',
 ]);
 
 export function isFigmaCodeOnlyProp(prop: string): boolean {
@@ -3553,12 +3980,15 @@ function isFigmaHiddenPlaceholderProp(step: AssemblyStep, prop: string): boolean
 }
 
 export function codeOnlyFigmaContentProps(step: AssemblyStep): string[] {
-  return Object.keys(step.contentProps).filter(
+  return [
+    ...(isFigmaNonVisibleChildrenText(step) ? ['children'] : []),
+    ...Object.keys(step.contentProps).filter(
     (prop) =>
       isFigmaCodeOnlyProp(prop) ||
       isFigmaFalseDefaultProp(step, prop) ||
       isFigmaEmptyDefaultProp(step, prop) ||
       isFigmaHiddenPlaceholderProp(step, prop) ||
+      isFigmaHiddenConditionalCopyProp(step, prop) ||
       isFigmaDefaultIndexProp(step, prop) ||
       isFigmaDefaultSelectionProp(step, prop) ||
       isFigmaDefaultNumericProp(step, prop) ||
@@ -3566,7 +3996,8 @@ export function codeOnlyFigmaContentProps(step: AssemblyStep): string[] {
       isFigmaCodeOnlyNumericConfigProp(step, prop) ||
       isFigmaCodeOnlyConstraintProp(step, prop) ||
       isFigmaDefaultBooleanConfigProp(step, prop)
-  );
+    ),
+  ];
 }
 
 /**
@@ -3594,6 +4025,7 @@ export function unappliedFigmaContentProps(step: AssemblyStep): string[] {
       !isFigmaFalseDefaultProp(step, prop) &&
       !isFigmaEmptyDefaultProp(step, prop) &&
       !isFigmaHiddenPlaceholderProp(step, prop) &&
+      !isFigmaHiddenConditionalCopyProp(step, prop) &&
       !isFigmaDefaultIndexProp(step, prop) &&
       !isFigmaDefaultSelectionProp(step, prop) &&
       !isFigmaDefaultNumericProp(step, prop) &&
@@ -3643,7 +4075,13 @@ export function pickVariantByAxes(
     let score = 0;
     for (const [axis, value] of axes) {
       const v = value.toLowerCase();
-      if (parsed.get(axis.toLowerCase()) === v || segments.includes(v)) score += 1;
+      // The studio matrix capture names the design axis `Variable=`
+      // (Type/Variable/Status) while plans spell it `variant`; without
+      // the alias every synced variant scores the same on that axis
+      // and the first one wins whatever the designer requested.
+      const axisKeys =
+        axis === 'variant' ? ['variant', 'variable'] : [axis.toLowerCase()];
+      if (axisKeys.some((key) => parsed.get(key) === v) || segments.includes(v)) score += 1;
     }
     const parsedValues = [...parsed.values()];
     for (const group of state) {

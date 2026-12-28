@@ -5,7 +5,7 @@ import {
   CI_GUARD_REL_PATH,
   writeCiGuardWorkflow,
 } from '../../lib/services/ciGuard';
-import { args, blockedDestinations, emitJsonCliError } from './context';
+import { args, blockedDestinations, emitJsonCliError, installWriteOutsideProject } from './context';
 
 /**
  * `atomsystem ci init [--force] [--budget=<gzipKB>] [--cwd=<path>] [--json]`
@@ -48,7 +48,18 @@ export function handleCi() {
   // Same destination-shape check as add/init: .github as a regular
   // file or the workflow path as a directory died with a raw
   // ENOTDIR/EISDIR stack instead of naming the blocking path.
-  const blocked = blockedDestinations(cwd, [path.join(...CI_GUARD_REL_PATH.split('/'))]);
+  const blocked = [
+    ...blockedDestinations(cwd, [path.join(...CI_GUARD_REL_PATH.split('/'))]),
+    // Without --force an existing workflow is kept untouched; the
+    // writes this run does make (--force regeneration, or creating
+    // through a symlinked .github directory) must not follow a
+    // symlink out of the project.
+    ...installWriteOutsideProject(
+      cwd,
+      [path.join(...CI_GUARD_REL_PATH.split('/'))],
+      args.includes('--force') || args.includes('--overwrite'),
+    ),
+  ];
   if (blocked.length > 0) {
     emitJsonCliError('Cannot install the CI guard workflow; blocked destination(s). Nothing was written.', { blocked });
     console.error(`\n❌ Cannot install the CI guard workflow; blocked destination(s):`);

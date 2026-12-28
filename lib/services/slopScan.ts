@@ -7,6 +7,8 @@
 import fs from 'fs';
 import path from 'path';
 import { auditSlopSource, type SlopFinding } from './slopAudit';
+import { isNonProductionScanPath } from './nonProductionSource';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
 const SCAN_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.mjs', '.css', '.html', '.vue']);
 const IGNORE_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 'coverage', '.gemini']);
@@ -24,7 +26,7 @@ function isInstalledUiSource(relPath: string): boolean {
   return parts.some((part, i) => part === 'components' && parts[i + 1] === 'ui');
 }
 
-function collectFiles(root: string, target: string, out: string[]): void {
+function collectFiles(root: string, target: string, out: string[], scanRoot: string = target): void {
   const stat = fs.statSync(target);
   if (stat.isFile()) {
     if (SCAN_EXTENSIONS.has(path.extname(target)) && !IGNORE_FILES.has(path.basename(target))) out.push(target);
@@ -32,11 +34,16 @@ function collectFiles(root: string, target: string, out: string[]): void {
   }
   for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      if (!IGNORE_DIRS.has(entry.name)) collectFiles(root, path.join(target, entry.name), out);
+      if (!IGNORE_DIRS.has(entry.name)) collectFiles(root, path.join(target, entry.name), out, scanRoot);
     } else if (entry.isFile()) {
       const full = path.join(target, entry.name);
       if (!SCAN_EXTENSIONS.has(path.extname(entry.name)) || IGNORE_FILES.has(entry.name)) continue;
       if (isInstalledUiSource(path.relative(root, full))) continue;
+      // Tests/fixtures/vendor/minified files never ship as screens;
+      // failing the gate on them blocks landing for non-production
+      // code. Relative to the named target, so an explicit `tests`
+      // target is still audited as requested.
+      if (isNonProductionScanPath(path.relative(scanRoot, full))) continue;
       out.push(full);
     }
   }
@@ -60,7 +67,7 @@ export function scanSlopTargets(root: string, targets: string[]): SlopScanResult
   const findings: SlopFinding[] = [];
   for (const file of files.sort()) {
     const rel = path.relative(root, file) || path.basename(file);
-    findings.push(...auditSlopSource({ file: rel, content: fs.readFileSync(file, 'utf-8') }));
+    findings.push(...auditSlopSource({ file: rel, content: decodeAuthoredText(fs.readFileSync(file)) }));
   }
   return {
     scannedFiles: files.length,

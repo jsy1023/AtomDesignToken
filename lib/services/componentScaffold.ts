@@ -8,7 +8,9 @@ import type {
   ComponentVariable,
 } from '../data/studioData';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 import { semanticSolidFill } from './semanticSolidFill';
+import { reservedUiModuleFile } from './uiSupportModules';
 
 export { semanticSolidFill } from './semanticSolidFill';
 
@@ -56,6 +58,56 @@ const VALID_VARIABLE_ROLES = [
   'ghost',
 ];
 const VALID_PROPERTY_CATEGORIES = ['color', 'radius', 'spacing', 'size', 'typography'];
+// Nested spec objects get the same unknown-key treatment as the top
+// level: a typo'd "variableRoles" or "catgory" used to be dropped while
+// the field it meant fell back to a default (no semantic role, category
+// "color"), so submit reported success on a different component than
+// the author declared. typeBindings is a real variable field the CSS
+// compiler reads, so it is accepted and preserved below instead of
+// being silently discarded.
+const TYPE_KEYS = ['id', 'name', 'description', 'whenToUse', 'whenToUseEn', 'antiPattern', 'visualTraits'];
+const VISUAL_TRAIT_KEYS = ['hasBorder', 'hasBackground', 'borderRadius', 'shadow'];
+const VARIABLE_KEYS = [
+  'id',
+  'name',
+  'description',
+  'variableRole',
+  'supportedStatuses',
+  'tokenBindings',
+  'typeBindings',
+];
+const PROPERTY_KEYS = ['key', 'label', 'category', 'defaultPaletteId'];
+const DOCS_KEYS = ['useCases', 'usagePatterns', 'propsSpec'];
+const PROPS_SPEC_KEYS = ['name', 'type', 'defaultValue', 'description'];
+
+function checkUnknownKeys(
+  obj: Record<string, unknown>,
+  allowed: string[],
+  field: string,
+  errors: string[]
+): void {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.includes(key)) {
+      const near = nearestName(key, allowed);
+      errors.push(
+        `Unknown field "${key}" in ${field}.${near ? ` Did you mean "${near}"?` : ''} Allowed fields: ${allowed.join(', ')}.`
+      );
+    }
+  }
+}
+
+function checkOptionalStrings(
+  obj: Record<string, unknown>,
+  fields: string[],
+  field: string,
+  errors: string[]
+): void {
+  for (const name of fields) {
+    if (obj[name] !== undefined && typeof obj[name] !== 'string') {
+      errors.push(`Field "${field}.${name}" must be a string.`);
+    }
+  }
+}
 
 /** Validates a supportedStatuses value; returns the accepted list or undefined. */
 function checkStatuses(
@@ -110,6 +162,38 @@ export function toKebabCase(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * True when componentCode provides the registered component as a named
+ * value export. The barrel re-exports the scaffolded file with
+ * `export *`, which carries only the names the code actually exports
+ * and never a default export, so code exporting a different name (or
+ * only `export default`) registered behind a success result while
+ * importing the registered name failed to build. A commented-out or
+ * quoted export, and a type-only export, do not count.
+ */
+export function componentCodeExportsName(code: string, pascalName: string): boolean {
+  const stripped = code.replace(
+    /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (m, str) => str ?? '',
+  );
+  const declaration = new RegExp(
+    `(?:^|[;\\n}])\\s*export\\s+(?:async\\s+function|function|abstract\\s+class|class|const|let|var)\\s+${pascalName}\\b`,
+  );
+  if (declaration.test(stripped)) return true;
+  if (new RegExp(`(?:^|[;\\n}])\\s*export\\s+\\*\\s+as\\s+${pascalName}\\b`).test(stripped)) {
+    return true;
+  }
+  for (const list of stripped.matchAll(/(?:^|[;\n}])\s*export\s*\{([^}]*)\}/g)) {
+    for (const entry of list[1].split(',')) {
+      const parts = entry.trim().split(/\s+as\s+/);
+      const exported = (parts[1] ?? parts[0]).trim();
+      // `export { type RatingChip }` exports no value to import.
+      if (exported === pascalName && !/^type\s/.test(parts[0].trim())) return true;
+    }
+  }
+  return false;
+}
+
 export function validateSubmissionSpec(
   raw: unknown
 ): { valid: true; spec: AtomComponentSubmissionSpec } | { valid: false; errors: string[] } {
@@ -134,6 +218,16 @@ export function validateSubmissionSpec(
 
   if (!id || !KEBAB_ID_RE.test(id)) {
     errors.push('Field "id" must be lowercase kebab-case starting with a letter (e.g. "rating-chip").');
+  } else {
+    const reserved = reservedUiModuleFile(id);
+    if (reserved) {
+      errors.push(
+        `Component id "${id}" is reserved: it would scaffold components/ui/${toPascalCase(id)}.tsx beside ` +
+          `the sibling module components/ui/${reserved}, and extensionless imports (the barrel's ` +
+          `'./${toPascalCase(id)}') resolve ${reserved} first, so the component would never be exported. ` +
+          `Choose a distinct id (e.g. "${id}-panel").`
+      );
+    }
   }
   if (!name) {
     errors.push('Field "name" is required (e.g. "Rating Chip (별점 평가 칩)").');
@@ -151,7 +245,35 @@ export function validateSubmissionSpec(
   }
   const seenTypeIds = new Set<string>();
   const types: ComponentTypeSpec[] = rawTypes.map((item, idx) => {
-    const t = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const t = (item && typeof item === 'object' && !Array.isArray(item) ? item : {}) as Record<
+      string,
+      unknown
+    >;
+    checkUnknownKeys(t, TYPE_KEYS, `types[${idx}]`, errors);
+    checkOptionalStrings(t, ['description', 'whenToUseEn', 'antiPattern'], `types[${idx}]`, errors);
+    let visualTraits: ComponentTypeSpec['visualTraits'];
+    if (t.visualTraits !== undefined) {
+      if (!t.visualTraits || typeof t.visualTraits !== 'object' || Array.isArray(t.visualTraits)) {
+        errors.push(`types[${idx}].visualTraits must be an object.`);
+      } else {
+        const vt = t.visualTraits as Record<string, unknown>;
+        checkUnknownKeys(vt, VISUAL_TRAIT_KEYS, `types[${idx}].visualTraits`, errors);
+        for (const flag of ['hasBorder', 'hasBackground'] as const) {
+          if (vt[flag] !== undefined && typeof vt[flag] !== 'boolean') {
+            errors.push(`types[${idx}].visualTraits.${flag} must be a boolean.`);
+          }
+        }
+        checkOptionalStrings(vt, ['borderRadius', 'shadow'], `types[${idx}].visualTraits`, errors);
+        visualTraits = {
+          ...(typeof vt.hasBorder === 'boolean' ? { hasBorder: vt.hasBorder } : {}),
+          ...(typeof vt.hasBackground === 'boolean' ? { hasBackground: vt.hasBackground } : {}),
+          ...(typeof vt.borderRadius === 'string' && vt.borderRadius.trim()
+            ? { borderRadius: vt.borderRadius.trim() }
+            : {}),
+          ...(typeof vt.shadow === 'string' && vt.shadow.trim() ? { shadow: vt.shadow.trim() } : {}),
+        };
+      }
+    }
     const tId = typeof t.id === 'string' ? t.id.trim().toLowerCase() : '';
     const tName = typeof t.name === 'string' ? t.name.trim() : '';
     const whenToUse = typeof t.whenToUse === 'string' ? t.whenToUse.trim() : '';
@@ -174,9 +296,7 @@ export function validateSubmissionSpec(
       whenToUse: whenToUse || '일반적인 화면 배치에 사용합니다.',
       ...(typeof t.whenToUseEn === 'string' ? { whenToUseEn: t.whenToUseEn } : {}),
       ...(typeof t.antiPattern === 'string' ? { antiPattern: t.antiPattern } : {}),
-      ...(t.visualTraits && typeof t.visualTraits === 'object'
-        ? { visualTraits: t.visualTraits as ComponentTypeSpec['visualTraits'] }
-        : {}),
+      ...(visualTraits ? { visualTraits } : {}),
     };
   });
 
@@ -186,7 +306,12 @@ export function validateSubmissionSpec(
   }
   const seenVariableIds = new Set<string>();
   const variables: ComponentVariable[] = rawVariables.map((item, idx) => {
-    const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const v = (item && typeof item === 'object' && !Array.isArray(item) ? item : {}) as Record<
+      string,
+      unknown
+    >;
+    checkUnknownKeys(v, VARIABLE_KEYS, `variables[${idx}]`, errors);
+    checkOptionalStrings(v, ['description'], `variables[${idx}]`, errors);
     const vId = typeof v.id === 'string' ? v.id.trim().toLowerCase() : '';
     const vName = typeof v.name === 'string' ? v.name.trim() : '';
     const rawBindings =
@@ -244,6 +369,57 @@ export function validateSubmissionSpec(
       }
     }
 
+    // Type-scoped bindings the CSS compiler emits per declared type.
+    // They used to be dropped here, so a solid surface bound through
+    // typeBindings silently rendered with the soft/default fill behind
+    // a successful submit. A binding for an undeclared type id would
+    // compile to a selector that never matches, so reject it too.
+    let typeBindings: Record<string, Record<string, string>> | undefined;
+    if (v.typeBindings !== undefined) {
+      if (!v.typeBindings || typeof v.typeBindings !== 'object' || Array.isArray(v.typeBindings)) {
+        errors.push(`variables[${idx}].typeBindings must be an object keyed by type id.`);
+      } else {
+        typeBindings = {};
+        for (const [typeId, rawTypeBindings] of Object.entries(
+          v.typeBindings as Record<string, unknown>
+        )) {
+          const field = `variables[${idx}].typeBindings.${typeId}`;
+          if (!seenTypeIds.has(typeId)) {
+            const near = nearestName(typeId, [...seenTypeIds]);
+            errors.push(
+              `${field} names undeclared type "${typeId}" (declared: ${[...seenTypeIds].join(', ')}).${near ? ` Did you mean "${near}"?` : ''}`
+            );
+            continue;
+          }
+          if (
+            !rawTypeBindings ||
+            typeof rawTypeBindings !== 'object' ||
+            Array.isArray(rawTypeBindings) ||
+            Object.keys(rawTypeBindings).length === 0
+          ) {
+            errors.push(`${field} must include at least one CSS token mapping.`);
+            continue;
+          }
+          const bindings: Record<string, string> = {};
+          for (const [k, val] of Object.entries(rawTypeBindings as Record<string, unknown>)) {
+            if (!BINDING_KEY_RE.test(k)) {
+              errors.push(
+                `${field} key "${k}" must be a camelCase property name (e.g. "background", "textColor").`
+              );
+            } else if (typeof val === 'string' && CSS_VAR_NAME_RE.test(val.trim())) {
+              bindings[k] = val.trim();
+            } else {
+              errors.push(
+                `${field}.${k} must be a CSS variable name (e.g. "--atom-color-primary").`
+              );
+            }
+          }
+          if (Object.keys(bindings).length > 0) typeBindings[typeId] = bindings;
+        }
+        if (Object.keys(typeBindings).length === 0) typeBindings = undefined;
+      }
+    }
+
     return {
       id: vId || `var-${idx + 1}`,
       name: vName || vId || `Variable ${idx + 1}`,
@@ -253,6 +429,7 @@ export function validateSubmissionSpec(
         : {}),
       ...(variableStatuses ? { supportedStatuses: variableStatuses } : {}),
       tokenBindings,
+      ...(typeBindings ? { typeBindings } : {}),
     };
   });
 
@@ -263,6 +440,7 @@ export function validateSubmissionSpec(
     if (!Array.isArray(obj.properties)) {
       errors.push('Field "properties" must be an array of property specs.');
     } else {
+      const seenPropertyKeys = new Set<string>();
       properties = obj.properties.map((item, idx) => {
         const p = (item && typeof item === 'object' ? item : null) as Record<
           string,
@@ -276,6 +454,15 @@ export function validateSubmissionSpec(
             category: 'color' as ComponentPropertySpec['category'],
             defaultPaletteId: '--atom-color-primary',
           };
+        }
+        checkUnknownKeys(p, PROPERTY_KEYS, `properties[${idx}]`, errors);
+        if (typeof p.key === 'string' && p.key.trim()) {
+          // Duplicate keys collapse in the category lookup and the
+          // studio picker, so the second declaration never takes effect.
+          if (seenPropertyKeys.has(p.key.trim())) {
+            errors.push(`properties[${idx}].key "${p.key.trim()}" is a duplicate of an earlier property key.`);
+          }
+          seenPropertyKeys.add(p.key.trim());
         }
         for (const field of ['key', 'label', 'defaultPaletteId'] as const) {
           if (p[field] !== undefined && (typeof p[field] !== 'string' || !(p[field] as string).trim())) {
@@ -332,12 +519,104 @@ export function validateSubmissionSpec(
       errors.push(`Field "${field}" must be a string.`);
     }
   }
+  if (
+    typeof obj.componentCode === 'string' &&
+    obj.componentCode.trim() &&
+    KEBAB_ID_RE.test(id) &&
+    !componentCodeExportsName(obj.componentCode, toPascalCase(id))
+  ) {
+    errors.push(
+      `Field "componentCode" must export the registered component as a named export ` +
+        `"${toPascalCase(id)}" (e.g. "export function ${toPascalCase(id)}() { ... }"); ` +
+        'the barrel re-export does not carry a default export or a differently named one, ' +
+        `so importing { ${toPascalCase(id)} } would fail after a successful submit.`
+    );
+  }
   if (obj.overwriteCode !== undefined && typeof obj.overwriteCode !== 'boolean') {
     errors.push('Field "overwriteCode" must be a boolean.');
   }
-  if (obj.docs !== undefined && (!obj.docs || typeof obj.docs !== 'object' || Array.isArray(obj.docs))) {
-    errors.push('Field "docs" must be an object.');
+  let docs: AtomComponentSubmissionSpec['docs'];
+  if (obj.docs !== undefined) {
+    if (!obj.docs || typeof obj.docs !== 'object' || Array.isArray(obj.docs)) {
+      errors.push('Field "docs" must be an object.');
+    } else {
+      const rawDocs = obj.docs as Record<string, unknown>;
+      checkUnknownKeys(rawDocs, DOCS_KEYS, 'docs', errors);
+      docs = {};
+      for (const field of ['useCases', 'usagePatterns'] as const) {
+        const value = rawDocs[field];
+        if (value === undefined) continue;
+        if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+          errors.push(`Field "docs.${field}" must be an array of strings.`);
+        } else {
+          docs[field] = value as string[];
+        }
+      }
+      if (rawDocs.propsSpec !== undefined) {
+        if (!Array.isArray(rawDocs.propsSpec)) {
+          errors.push('Field "docs.propsSpec" must be an array of prop specs.');
+        } else {
+          docs.propsSpec = rawDocs.propsSpec.map((item, idx) => {
+            const entry = (
+              item && typeof item === 'object' && !Array.isArray(item) ? item : {}
+            ) as Record<string, unknown>;
+            checkUnknownKeys(entry, PROPS_SPEC_KEYS, `docs.propsSpec[${idx}]`, errors);
+            const prop: Record<string, string> = {};
+            for (const field of PROPS_SPEC_KEYS) {
+              if (typeof entry[field] !== 'string' || !(entry[field] as string).trim()) {
+                errors.push(`docs.propsSpec[${idx}].${field} must be a non-empty string.`);
+                prop[field] = '';
+              } else {
+                prop[field] = (entry[field] as string).trim();
+              }
+            }
+            return prop as { name: string; type: string; defaultValue: string; description: string };
+          });
+        }
+      }
+    }
   }
+
+  // A binding key outside the default property set and the declared
+  // properties compiles to a CSS variable nothing reads: the scaffold
+  // only consumes background/textColor/borderColor/borderRadius and
+  // the studio picker only exposes declared properties, so a typo'd
+  // "backgroun" registered behind a success result while the surface
+  // kept its fallback color. Declare custom keys in properties (with
+  // a category), or reference the generated variable from
+  // componentCode/customCss.
+  const declaredBindingKeys = [
+    'background',
+    'textColor',
+    'borderColor',
+    'borderRadius',
+    'paddingX',
+    'paddingY',
+    ...(properties ?? []).map((p) => p.key),
+  ];
+  const customCodeText = [obj.componentCode, obj.customCss]
+    .filter((value): value is string => typeof value === 'string')
+    .join('\n');
+  const checkBindingKey = (field: string, key: string, variableId: string) => {
+    if (declaredBindingKeys.includes(key)) return;
+    if (customCodeText.includes(`--atom-${id}-${variableId}-${key}`)) return;
+    const near = nearestName(key, declaredBindingKeys);
+    errors.push(
+      `${field} names undeclared binding key "${key}", which compiles to a CSS variable ` +
+        `nothing reads.${near ? ` Did you mean "${near}"?` : ''} ` +
+        `Declare it in "properties" with a category, or use one of: ${declaredBindingKeys.join(', ')}.`
+    );
+  };
+  variables.forEach((variable, idx) => {
+    for (const key of Object.keys(variable.tokenBindings)) {
+      checkBindingKey(`variables[${idx}].tokenBindings`, key, variable.id);
+    }
+    for (const [typeId, bindings] of Object.entries(variable.typeBindings ?? {})) {
+      for (const key of Object.keys(bindings)) {
+        checkBindingKey(`variables[${idx}].typeBindings.${typeId}`, key, variable.id);
+      }
+    }
+  });
 
   if (errors.length > 0) {
     return { valid: false, errors };
@@ -361,9 +640,7 @@ export function validateSubmissionSpec(
       ...(typeof obj.customCss === 'string' && obj.customCss.trim()
         ? { customCss: obj.customCss }
         : {}),
-      ...(obj.docs && typeof obj.docs === 'object'
-        ? { docs: obj.docs as AtomComponentSubmissionSpec['docs'] }
-        : {}),
+      ...(docs ? { docs } : {}),
     },
   };
 }
@@ -539,6 +816,82 @@ export function caseVariantFile(dir: string, fileName: string): string | null {
   return fs.readdirSync(dir).find((entry) => entry !== fileName && entry.toLowerCase() === lower) ?? null;
 }
 
+export { UI_SUPPORT_MODULE_FILES, reservedUiModuleFile } from './uiSupportModules';
+
+const MODULE_FILE_RE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/i;
+
+/** An existing file in `dir` that module resolution would pick instead
+ * of `fileName`: same basename (case-insensitive) with a different
+ * module extension, e.g. rating-chip.ts beside the scaffolded
+ * RatingChip.tsx, or button.ts beside the installed Button.tsx. The
+ * exact file and its case-variant .tsx (the kept destination) are not
+ * collisions. Returns the existing entry name, or null. */
+export function moduleBasenameCollision(dir: string, fileName: string): string | null {
+  try {
+    if (!fs.statSync(dir).isDirectory()) return null;
+  } catch {
+    return null;
+  }
+  const baseLower = fileName.replace(MODULE_FILE_RE, '').toLowerCase();
+  return (
+    fs
+      .readdirSync(dir)
+      .find(
+        (entry) =>
+          MODULE_FILE_RE.test(entry) &&
+          entry.replace(MODULE_FILE_RE, '').toLowerCase() === baseLower &&
+          entry.toLowerCase() !== fileName.toLowerCase()
+      ) ?? null
+  );
+}
+
+/** Every same-basename module pair in `dir` (Overlay.tsx + overlay.ts),
+ * for doctor: each pair means one of the two files is unreachable
+ * through extensionless imports. */
+export function moduleBasenameCollisions(dir: string): string[] {
+  try {
+    if (!fs.statSync(dir).isDirectory()) return [];
+  } catch {
+    return [];
+  }
+  const byBase = new Map<string, string[]>();
+  for (const entry of fs.readdirSync(dir)) {
+    if (!MODULE_FILE_RE.test(entry)) continue;
+    const baseLower = entry.replace(MODULE_FILE_RE, '').toLowerCase();
+    byBase.set(baseLower, [...(byBase.get(baseLower) ?? []), entry]);
+  }
+  const pairs: string[] = [];
+  for (const entries of byBase.values()) {
+    const distinct = [...new Set(entries.map((e) => e.toLowerCase()))];
+    // A lone case-variant pair (button.tsx + Button.tsx) is the kept
+    // destination caseVariantFile already handles, not an extension
+    // collision; only differing extensions shadow each other.
+    const extensions = new Set(entries.map((e) => e.slice(e.lastIndexOf('.')).toLowerCase()));
+    if (distinct.length > 1 && extensions.size > 1) pairs.push(entries.sort().join(' + '));
+  }
+  return pairs.sort();
+}
+
+/**
+ * True when the barrel really re-exports `./<PascalName>` (star or
+ * named, with or without extension). A commented-out export line —
+ * or one merely quoted inside a string — must not count: add and
+ * doctor --fix reported success on it while blocks importing from
+ * `../ui` still failed to build, and doctor's own check (which
+ * strips comments) kept flagging the export its fix never restored.
+ * Shared by ensureUiBarrelExport and doctor so the two cannot drift.
+ */
+export function barrelExports(barrel: string, pascalName: string): boolean {
+  const stripped = barrel.replace(
+    /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (m, str) => str ?? '',
+  );
+  const pattern = new RegExp(
+    `(?:^|[;\\n])\\s*export\\s+(?:\\*|\\{[^}]*\\})\\s+from\\s+['"]\\./${pascalName}(?:\\.tsx?)?['"]`,
+  );
+  return pattern.test(stripped);
+}
+
 export function ensureUiBarrelExport(uiDir: string, pascalName: string): boolean {
   const indexPath = path.join(uiDir, 'index.ts');
   const exportLine = `export * from './${pascalName}';`;
@@ -548,9 +901,8 @@ export function ensureUiBarrelExport(uiDir: string, pascalName: string): boolean
     return true;
   }
 
-  const content = fs.readFileSync(indexPath, 'utf-8');
-  const pattern = new RegExp(`export\\s+\\*\\s+from\\s+['"]\\./${pascalName}['"]`);
-  if (pattern.test(content)) {
+  const content = decodeAuthoredText(fs.readFileSync(indexPath));
+  if (barrelExports(content, pascalName)) {
     return false;
   }
 

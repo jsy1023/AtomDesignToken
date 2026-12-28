@@ -41,11 +41,14 @@ export function handleMcp() {
   }
   if (writeConfig) {
     try {
-      const result = writeMcpConfig(cwd);
+      // An explicit --cwd pins the written entry to that project, the
+      // same pin --print-config emits; without it the entry relied on
+      // the editor launching from the project root.
+      const result = writeMcpConfig(cwd, { pinCwd: Boolean(cwdArg) });
       const log = json ? console.error : console.log;
-      log(`✅ MCP config ${result.created ? 'created' : 'merged'}: ${result.path}`);
+      log(`✅ MCP config ${result.created ? 'created' : result.keptExisting ? 'kept existing atomsystem entry' : 'merged'}: ${result.path}`);
       log('   AI 에이전트(Cursor/Claude Code/Antigravity)를 재시작하면 atomsystem 툴이 보입니다.');
-      if (json) console.log(JSON.stringify({ ok: true, path: result.path, created: result.created }));
+      if (json) console.log(JSON.stringify({ ok: true, path: result.path, created: result.created, keptExisting: result.keptExisting }));
     } catch (err) {
       fail(`.mcp.json을 쓰지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
     }

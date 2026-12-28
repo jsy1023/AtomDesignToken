@@ -37,6 +37,27 @@ describe('plan chart colors', () => {
     expect(html).toContain('data-grid-color="var(--atom-palette-gray-200)"');
   });
 
+  it('unknown or non-color atom tokens are rejected, used tokens recorded', () => {
+    // A typo'd --atom-* variable used to validate and reach the
+    // generated chart as an undefined paint; a length token is the
+    // same silent break. External (non-atom) variables stay legal,
+    // like token-select options.
+    for (const props of [
+      { strokeColor: 'var(--atom-color-primay)' },
+      { fillColor: 'var(--atom-space-4)' },
+      { gridColor: 'var(--atom-shadow-md)' },
+    ]) {
+      const bad = validate(props);
+      expect(bad.report.ok, JSON.stringify(props)).toBe(false);
+    }
+    const ok = validate({
+      strokeColor: 'var(--atom-color-primary)',
+      fillColor: 'var(--brand-chart-fill)',
+    });
+    expect(ok.report.ok, JSON.stringify(ok.report.errors)).toBe(true);
+    expect(ok.report.usedTokens).toContain('--atom-color-primary');
+  });
+
   it('raw colors and non-strings are rejected (token variables only)', () => {
     for (const props of [
       { strokeColor: '#ff0000' },

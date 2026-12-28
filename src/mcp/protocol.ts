@@ -1,3 +1,4 @@
+import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 // Zero-dependency MCP (Model Context Protocol) wire types: JSON-RPC 2.0
 // frames over stdio, newline-delimited. Kept pure so the server, the CLI
 // and tests share one definition of the protocol surface.
@@ -49,9 +50,11 @@ export function parseJsonRpcFrame(line: string): JsonRpcRequest | JsonRpcRespons
   if (!trimmed) return null;
   let parsed: unknown;
   try {
-    parsed = JSON.parse(trimmed);
-  } catch {
-    return rpcError(null, JSON_RPC_ERRORS.parseError, 'Parse error: frame is not valid JSON.');
+    // Strict: a duplicated "name"/"method" key must not silently
+    // turn a read tool call into a write tool (last-wins).
+    parsed = parseJsonStrict(trimmed);
+  } catch (err) {
+    return rpcError(null, JSON_RPC_ERRORS.parseError, `Parse error: ${err instanceof Error ? err.message : 'frame is not valid JSON.'}`);
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return rpcError(null, JSON_RPC_ERRORS.invalidRequest, 'Invalid Request: frame must be a JSON object.');

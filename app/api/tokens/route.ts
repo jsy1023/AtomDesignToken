@@ -11,6 +11,7 @@ import { blockedDestinations } from '@/lib/services/destinationShape';
 import { loadProjectRegistry } from '@/lib/services/studioRegistryServer';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '@/lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '@/lib/services/aiInstructions';
+import { decodeAuthoredText, parseJsonStrict } from '../../../packages/figma-plugin/src/strictJson';
 
 export async function GET() {
   const cwd = process.cwd();
@@ -21,11 +22,11 @@ export async function GET() {
   }
 
   try {
-    const rawData = fs.readFileSync(tokensJsonPath, 'utf-8');
+    const rawData = decodeAuthoredText(fs.readFileSync(tokensJsonPath));
     if (!rawData || !rawData.trim()) {
       return NextResponse.json({ tokens: {} });
     }
-    const tokens = JSON.parse(rawData);
+    const tokens = parseJsonStrict(rawData);
     return NextResponse.json({ tokens }, {
       headers: {
         'Access-Control-Allow-Origin': '*',
@@ -99,7 +100,16 @@ export async function POST(req: NextRequest) {
     if (!rawText || !rawText.trim()) {
       return NextResponse.json({ error: 'Empty payload' }, { status: 400 });
     }
-    const body = JSON.parse(rawText);
+    // Duplicated keys would silently keep only the last tokens document
+    // (or css) and write that one; refuse like the studio write bodies.
+    let body: any;
+    try {
+      body = parseJsonStrict(rawText);
+    } catch (error: any) {
+      return NextResponse.json({
+        error: `Invalid JSON payload: ${error.message}. tokens/tokens.json was not changed.`,
+      }, { status: 400 });
+    }
     const newTokens: unknown = body?.tokens;
 
     // Validate + compile BEFORE writing (same contract as the local
@@ -118,8 +128,15 @@ export async function POST(req: NextRequest) {
     if (fs.existsSync(tokensJsonPath)) {
       let existing: unknown = null;
       try {
-        existing = JSON.parse(fs.readFileSync(tokensJsonPath, 'utf-8'));
-      } catch {
+        existing = parseJsonStrict(fs.readFileSync(tokensJsonPath));
+      } catch (error: any) {
+        // A duplicated-key SSOT cannot ground the emptied-section guard
+        // (last-wins would hide sections); refuse and preserve it.
+        if (String(error?.message).includes('중복된 JSON 키')) {
+          return NextResponse.json({
+            error: `Existing tokens/tokens.json is ambiguous: ${error.message}. It was not changed.`,
+          }, { status: 400 });
+        }
         existing = null;
       }
       if (isUnifiedTokensDocument(existing)) {
@@ -153,7 +170,7 @@ export async function POST(req: NextRequest) {
     // Read existing css/atom-ui.css to preserve semantic UI classes
     let fullCss = combinedCss;
     if (fs.existsSync(cssPath)) {
-      const existingCss = fs.readFileSync(cssPath, 'utf-8');
+      const existingCss = decodeAuthoredText(fs.readFileSync(cssPath));
       const splitIndex = existingCss.indexOf('/* === Universal Component Classes === */');
       if (splitIndex !== -1) {
         fullCss = combinedCss + '\n' + existingCss.slice(splitIndex);
@@ -176,7 +193,7 @@ export async function POST(req: NextRequest) {
     const instructions = refreshAiInstructions(
       manifestResult.manifest,
       (file) => {
-        try { return fs.readFileSync(path.join(cwd, file), 'utf-8'); } catch { return null; }
+        try { return decodeAuthoredText(fs.readFileSync(path.join(cwd, file))); } catch { return null; }
       },
       (file, content) => fs.writeFileSync(path.join(cwd, file), content, 'utf-8')
     );

@@ -6,9 +6,16 @@ import { writeAtomManifest } from '../../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../../lib/services/aiInstructions';
 import type { AtomManifest } from '../../lib/services/atomManifest';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
-import { blockedDestinations } from '../../lib/services/destinationShape';
+import { blockedDestinations, destinationsOutsideProject, installWriteOutsideProject, writeBlockedDestinations } from '../../lib/services/destinationShape';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
+import {
+  findSsotReferenceIssues,
+  formatSsotReferenceIssueLines,
+  hasSsotReferenceIssues,
+  ssotReferenceIssuesMessage,
+} from '../../lib/services/tokenReferenceAudit';
 
-export { blockedDestinations };
+export { blockedDestinations, destinationsOutsideProject, installWriteOutsideProject, writeBlockedDestinations };
 
 export function getPkgRoot(): string {
   try {
@@ -160,7 +167,7 @@ export function readStdinText(example: string): string {
   if (process.stdin.isTTY) {
     throw new Error(`stdin이 터미널입니다 — JSON을 파이프로 전달하세요 (예: ${example})`);
   }
-  return fs.readFileSync(0, 'utf-8');
+  return decodeAuthoredText(fs.readFileSync(0));
 }
 
 export function writeOutTarget(cwd: string, outValue: string, content: string): string | null {
@@ -185,7 +192,7 @@ export function copyFileSafe(src: string, dest: string, label: string, opts: { k
     opts.seedEmpty &&
     fs.existsSync(dest) &&
     fs.statSync(dest).isFile() &&
-    fs.readFileSync(dest, 'utf-8').trim() === '';
+    decodeAuthoredText(fs.readFileSync(dest)).trim() === '';
   if (opts.keepExisting && fs.existsSync(dest) && !emptyExisting) {
     console.log(`  ↷ ${label} -> ${path.relative(process.cwd(), dest)} (already exists, kept your file; use --force to overwrite)`);
     return false;
@@ -222,13 +229,47 @@ export function refuseMalformedSsot(cwd: string, detail: string): boolean {
   return true;
 }
 
+/**
+ * Same writers, unresolved references: regenerating the manifest
+ * around a typo'd alias wrote the phantom token id into tokens.ids
+ * and the AI guides, behind a success message. Refuse before writing
+ * anything. Returns true when the caller must stop (exit code 2 set).
+ */
+export function refuseUnresolvedSsot(cwd: string, detail: string): boolean {
+  const issues = findSsotReferenceIssues(cwd);
+  if (!hasSsotReferenceIssues(issues)) return false;
+  console.error(`\n❌ ${ssotReferenceIssuesMessage(issues)}`);
+  formatSsotReferenceIssueLines(issues).slice(0, 10).forEach((line) => console.error(`  - ${line}`));
+  const total = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0);
+  if (total > 10) console.error(`  - … 외 ${total - 10}건`);
+  console.error(`   ${detail}\n`);
+  process.exitCode = 2;
+  return true;
+}
+
 export function refreshManifest(cwd: string, port?: number, tailwind?: boolean): { manifest: AtomManifest; templateErrors: string[]; specErrors: Array<{ file: string; errors: string[] }>; instructionsUpdated: string[] } {
+  // Safety net for callers without a pre-check: never regenerate the
+  // manifest/guides around unresolved references (phantom token ids).
+  const referenceIssues = findSsotReferenceIssues(cwd);
+  if (hasSsotReferenceIssues(referenceIssues)) {
+    throw new Error(
+      `${ssotReferenceIssuesMessage(referenceIssues)} — ${formatSsotReferenceIssueLines(referenceIssues).slice(0, 3).join('; ')}. ` +
+      'tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요. atom.manifest.json was not regenerated.',
+    );
+  }
+  // Regenerating the manifest/guides must never follow a symlink out
+  // of the project (studio/MCP already refuse); callers pre-check the
+  // same destinations so their own writes do not land first.
+  const outside = destinationsOutsideProject(cwd, REFRESH_MANIFEST_DESTINATIONS);
+  if (outside.length > 0) {
+    throw new Error(`Cannot regenerate manifest/AI instructions; blocked destination(s): ${outside.join('; ')}. Nothing was written.`);
+  }
   const { registry, specErrors } = loadProjectRegistry(cwd);
   const result = writeAtomManifest(cwd, registry, { ...(port ? { port } : {}), ...(tailwind !== undefined ? { tailwind } : {}) });
   console.log(`  ✓ Manifest (atom.manifest.json) -> ${result.relPath}`);
   result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
   specErrors.forEach((e) =>
-    e.errors.forEach((err) => console.log(`  ⚠ Invalid spec ${e.file}: ${err} (component not registered)`))
+    e.errors.forEach((err) => console.log(`  ⚠ Invalid spec ${e.file}: ${err}`))
   );
   // The generated AI instruction block embeds the manifest hash, so any
   // manifest rewrite (add, block add, token build) stales it. Refresh the
@@ -239,7 +280,7 @@ export function refreshManifest(cwd: string, port?: number, tailwind?: boolean):
     result.manifest,
     (file) => {
       const abs = path.join(cwd, file);
-      return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : null;
+      return fs.existsSync(abs) ? decodeAuthoredText(fs.readFileSync(abs)) : null;
     },
     (file, content) => fs.writeFileSync(path.join(cwd, file), content),
   ).filter((status) => status.updated);

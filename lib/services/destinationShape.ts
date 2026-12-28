@@ -77,3 +77,35 @@ export function destinationsOutsideProject(cwd: string, relPaths: string[]): str
   }
   return [...new Set(outside)];
 }
+
+/** Outside-project check for install destinations, limited to the
+ * ones this run will actually write: every destination under --force,
+ * missing ones (a symlinked ancestor directory redirects the create),
+ * and `alwaysWrite` ones the caller edits in place (barrel export,
+ * guide upsert, global CSS link, config merge). An existing file a
+ * keep-existing install leaves untouched may be the user's shared
+ * symlink and stays allowed; overwriting or creating through a link
+ * out of the project would modify a file the project does not own. */
+export function installWriteOutsideProject(
+  cwd: string,
+  relPaths: string[],
+  force = false,
+  alwaysWrite: string[] = [],
+): string[] {
+  const always = new Set(alwaysWrite);
+  const writeDests = relPaths.filter(
+    (rel) => force || always.has(rel) || !fs.existsSync(path.join(cwd, rel)),
+  );
+  return destinationsOutsideProject(cwd, writeDests);
+}
+
+/** Shape + confinement check for destinations a caller regenerates
+ * (compiled CSS, manifest, AI guides, .mcp.json, CI workflow): a
+ * directory/file shape problem or a symlink resolving outside the
+ * project both refuse the write before anything is touched. */
+export function writeBlockedDestinations(cwd: string, relPaths: string[]): string[] {
+  return [...new Set([
+    ...blockedDestinations(cwd, relPaths),
+    ...destinationsOutsideProject(cwd, relPaths),
+  ])];
+}

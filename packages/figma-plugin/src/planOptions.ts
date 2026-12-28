@@ -73,11 +73,24 @@ export function parsePlanOptions(
     // A bare clock time ("10:00") is one choice, not value "10" with
     // label "00": booking/reservation plans list times this way, and
     // splitting at the colon silently changed the chosen time in the
-    // generated screen while validation passed.
+    // generated screen while validation passed. A labelled time keeps
+    // the whole clock as its value too ("13:00:오후 1시",
+    // "disabled:16:00:마감") — splitting at the first colon made the
+    // value "13" and the label "00:오후 1시", so a defaultValue of
+    // "13:00" was rejected and, without one, the booked time silently
+    // changed. A full HH:MM:SS stays a bare time (seconds), not a
+    // labelled HH:MM.
     const isClockTime = /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(entry);
+    const labelledClock = isClockTime
+      ? null
+      : /^((?:[01]?\d|2[0-3]):[0-5]\d):(.+)$/.exec(entry);
     const colon = isClockTime ? -1 : entry.indexOf(':');
-    const optionValue = (colon === -1 ? entry : entry.slice(0, colon)).trim();
-    let label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
+    const optionValue = labelledClock
+      ? labelledClock[1]
+      : (colon === -1 ? entry : entry.slice(0, colon)).trim();
+    let label = labelledClock
+      ? labelledClock[2].trim()
+      : (colon === -1 ? entry : entry.slice(colon + 1)).trim();
     let href: string | undefined;
     if (opts?.allowHref && colon !== -1) {
       // "home:홈:/search" — href is everything after the second colon,
@@ -149,17 +162,49 @@ export interface PlanTabLabel {
 
 export const PLAN_TABS_EXAMPLE = '전체 / 진행 중 / disabled:완료';
 
+// Slash-separated children spelling (tabs, breadcrumb, stepper,
+// bottom-nav): "전체 / 진행 중". A label that itself contains a slash
+// ("입실/퇴실") escapes it as "\/" — without an escape the label
+// silently split into two entries while validation passed, the same
+// hole "\," closes for the comma spellings. "\\" is a literal
+// backslash; other backslashes stay.
+export function splitPlanSlashLabels(value: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === '\\' && (value[i + 1] === '/' || value[i + 1] === '\\')) {
+      current += value[i + 1];
+      i += 1;
+    } else if (ch === '/') {
+      parts.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
 export function parsePlanTabLabels(
   value: unknown,
 ): { tabs: PlanTabLabel[]; error: null } | { tabs: null; error: string } {
   if (typeof value !== 'string' || !value.trim()) {
     return { tabs: null, error: `tabs children must be tab labels like "${PLAN_TABS_EXAMPLE}"` };
   }
-  // Split on '/' outside brackets so hrefs keep their own slashes.
+  // Split on '/' outside brackets so hrefs keep their own slashes;
+  // "\/" keeps a slash inside the label itself ("입실\/퇴실").
   const segments: string[] = [];
   let depth = 0;
   let current = '';
-  for (const ch of value) {
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === '\\' && (value[i + 1] === '/' || value[i + 1] === '\\')) {
+      current += value[i + 1];
+      i += 1;
+      continue;
+    }
     if (ch === '[') depth += 1;
     if (ch === ']') depth = Math.max(0, depth - 1);
     if (ch === '/' && depth === 0) {

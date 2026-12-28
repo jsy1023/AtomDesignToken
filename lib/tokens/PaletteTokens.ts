@@ -355,6 +355,48 @@ export class PaletteTokenLayer {
       }
     }
 
+    // Carry token groups the registry model does not manage (a
+    // designer-added palette.brand.* group compiles via build:tokens
+    // and theme, so dropping it here silently deleted valid SSOT
+    // tokens on the next sync/studio save). Managed groups above are
+    // rebuilt from studio state and win.
+    if (basePalette) {
+      const managed = new Set([
+        'color', 'spacing', 'radius', 'shadow', 'typography', 'layout', 'size', 'breakpoint', 'motion',
+      ]);
+      const target = tree as unknown as Record<string, unknown>;
+      for (const [group, value] of Object.entries(basePalette)) {
+        if (!managed.has(group) && value !== undefined) target[group] = value;
+      }
+      const carryUnknownSubgroups = (
+        base: Record<string, unknown> | undefined,
+        built: Record<string, unknown>,
+        known: string[]
+      ) => {
+        if (!base) return;
+        for (const [group, value] of Object.entries(base)) {
+          if (!known.includes(group) && value !== undefined) built[group] = value;
+        }
+      };
+      carryUnknownSubgroups(
+        basePalette.typography as Record<string, unknown> | undefined,
+        tree.typography as unknown as Record<string, unknown>,
+        ['font', 'size', 'weight', 'scale', 'display']
+      );
+      carryUnknownSubgroups(
+        basePalette.layout as Record<string, unknown> | undefined,
+        tree.layout as unknown as Record<string, unknown>,
+        ['container', 'gutter', 'gap', 'measure', 'section']
+      );
+      if (tree.motion) {
+        carryUnknownSubgroups(
+          basePalette.motion as Record<string, unknown> | undefined,
+          tree.motion as unknown as Record<string, unknown>,
+          ['duration', 'easing']
+        );
+      }
+    }
+
     return tree;
   }
 }

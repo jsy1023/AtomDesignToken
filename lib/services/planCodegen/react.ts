@@ -7,11 +7,12 @@ import {
   parsePlanTabLabels,
   parsePlanTable,
   parsePlanTreeData,
+  splitPlanSlashLabels,
   type PlanTabLabel,
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from '../atomManifest';
-import { componentExportName, componentName, escapeJsxAttr, escapeJsxText, nodeLayoutCss, planIdForComment, planLayoutCss, reactPlanFunctionName, reactPlanImports, reactStyleObject } from './shared';
+import { componentExportName, componentName, escapeJsxAttr, escapeJsxText, nodeLayoutCss, planDefaultLabel, planIdForComment, planLayoutCss, reactPlanFunctionName, reactPlanImports, reactStyleObject } from './shared';
 import { AT_ALIAS_FIX, formatMissingComponentWarnings, type AtAliasStatus } from './alias';
 
 import {
@@ -251,7 +252,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   }
   // Required-prop defaults / children mapping so output compiles as-is.
   if (name === 'Accordion' && !attrs.some((a) => a.startsWith('items='))) {
-    attrs.push(`items={[{ id: 'item-1', title: ${JSON.stringify(text ?? '항목')}, content: '' }]}`);
+    attrs.push(`items={[{ id: 'item-1', title: ${JSON.stringify(text ?? planDefaultLabel(node.props?.locale, 'item'))}, content: '' }]}`);
   }
   if (name === 'Chart' && !attrs.some((a) => a.startsWith('data='))) attrs.push('data={[]}');
   if ((name === 'Combobox' || name === 'RadioGroup' || name === 'ToggleGroup' || name === 'TokenSelect')
@@ -260,13 +261,13 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   }
   if (name === 'CommandPalette' && !attrs.some((a) => a.startsWith('items='))) attrs.push('items={[]}');
   if (name === 'DropdownMenu') {
-    if (!attrs.some((a) => a.startsWith('trigger='))) attrs.push(`trigger={${JSON.stringify(text ?? '메뉴')}}`);
+    if (!attrs.some((a) => a.startsWith('trigger='))) attrs.push(`trigger={${JSON.stringify(text ?? planDefaultLabel(node.props?.locale, 'menu'))}}`);
     if (!attrs.some((a) => a.startsWith('items='))) attrs.push('items={[]}');
   }
   // Dialogs are uncontrolled with a built-in trigger: isOpen={false} with a
   // no-op onClose generated a screen whose dialog could never open.
   if ((name === 'Modal' || name === 'Offcanvas')
-    && !attrs.some((a) => a.startsWith('trigger=') || a.startsWith('isOpen='))) attrs.push('trigger="열기"');
+    && !attrs.some((a) => a.startsWith('trigger=') || a.startsWith('isOpen='))) attrs.push(`trigger="${planDefaultLabel(node.props?.locale, 'open')}"`);
   if (name === 'Tooltip' && !attrs.some((a) => a.startsWith('content='))) {
     attrs.push(`content={${JSON.stringify(text ?? '')}}`);
   }
@@ -277,7 +278,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   }
   // Start closed (not covering the form) but openable via its trigger.
   if (name === 'Sheet'
-    && !attrs.some((a) => a.startsWith('trigger=') || a.startsWith('isOpen='))) attrs.push('trigger="열기"');
+    && !attrs.some((a) => a.startsWith('trigger=') || a.startsWith('isOpen='))) attrs.push(`trigger="${planDefaultLabel(node.props?.locale, 'open')}"`);
   const hasAttr = (attr: string) => attrs.some((a) => a.startsWith(`${attr}=`));
   if (name === 'Avatar' && text && !hasAttr('fallback')) attrs.push(`fallback="${escapeJsxAttr(text)}"`);
   // Form controls take their accessible name from label/aria-label, not
@@ -300,13 +301,13 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
     attrs.push('circle={true}');
   }
   if (name === 'Breadcrumb' && !hasAttr('items')) {
-    const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
+    const labels = splitPlanSlashLabels(text ?? '');
     const items = labels.map((label) => `{ label: ${JSON.stringify(label)} }`).join(', ');
     attrs.push(`items={[${items}]}`);
   }
   if (name === 'Stepper') {
     if (!hasAttr('steps')) {
-      const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
+      const labels = splitPlanSlashLabels(text ?? '');
       attrs.push(`steps={[${labels.map((l) => JSON.stringify(l)).join(', ')}]}`);
     }
     if (!attrs.some((a) => a.startsWith('current='))) attrs.push('current={0}');
@@ -316,7 +317,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
     if (!attrs.some((a) => a.startsWith('totalPages='))) attrs.push('totalPages={5}');
   }
   if (name === 'BottomNav' && !hasAttr('items')) {
-    const labels = (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
+    const labels = splitPlanSlashLabels(text ?? '');
     const items = labels.map((label, i) => `{ id: 'item-${i}', label: ${JSON.stringify(label)} }`).join(', ');
     attrs.push(`items={[${items}]}`);
   }
@@ -327,7 +328,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
     // Plan spelling (templates): children "전체 / 진행 중 / 완료" is the
     // tab label list. Emitting it as text produced a Tabs with no tabs.
     const tabs: PlanTabLabel[] = parsePlanTabLabels(text).tabs
-      ?? text.split('/').map((t) => t.trim()).filter(Boolean).map((label) => ({ label }));
+      ?? splitPlanSlashLabels(text).map((label) => ({ label }));
     if (tabs.length > 0) {
       used.set('TabsList', 'Tabs');
       used.set('TabsTrigger', 'Tabs');
@@ -424,7 +425,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   const attrText = attrs.length > 0 ? ` ${attrs.join(' ')}` : '';
   const NEEDS_CHILDREN = new Set(['Modal', 'Offcanvas', 'Sheet', 'Tooltip']);
   const showText = text && !NO_CHILDREN.has(name) ? text
-    : NEEDS_CHILDREN.has(name) && childNodes.length === 0 ? (text ?? '내용') : null;
+    : NEEDS_CHILDREN.has(name) && childNodes.length === 0 ? (text ?? planDefaultLabel(node.props?.locale, 'content')) : null;
   if (childNodes.length === 0) {
     return showText
       ? [`${indent}<${name}${attrText}>${escapeJsxText(showText)}</${name}>`]

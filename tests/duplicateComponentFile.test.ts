@@ -12,10 +12,17 @@ function projectWithUiFiles(files: string[]): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-dupe-file-'));
   fs.mkdirSync(path.join(dir, 'components', 'ui'), { recursive: true });
   for (const file of files) {
-    fs.writeFileSync(
-      path.join(dir, 'components', 'ui', file),
-      'export const Placeholder = () => null;\n'
-    );
+    // Export the name the file registers under, like a real component
+    // file; SideMenu is the alias file re-exporting Sidebar.
+    const code =
+      file === 'SideMenu.tsx'
+        ? "export * from './Sidebar';\n"
+        : `export const ${file
+            .replace(/\.tsx$/, '')
+            .split('-')
+            .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+            .join('')} = () => null;\n`;
+    fs.writeFileSync(path.join(dir, 'components', 'ui', file), code);
   }
   return dir;
 }

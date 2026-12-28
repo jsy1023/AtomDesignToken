@@ -4435,7 +4435,7 @@ export const AWESOME_DESIGN_MD_THEMES: AwesomeDesignMdTheme[] = [
       "statusWarning": "#f59e0b"
     },
     "typography": {
-      "fontFamily": "72 Brand Variable",
+      "fontFamily": "'72 Brand Variable', sans-serif",
       "h1": {
         "fontSize": 36,
         "lineHeight": 1.2,

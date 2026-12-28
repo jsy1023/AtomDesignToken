@@ -2,6 +2,7 @@ import type { PaletteVariable } from '../data/studioData';
 import type { StudioTheme, ThemePaletteBindings } from '../data/themeData';
 import { getContrastRatio, hexToRgb, hslToHex, rgbToHsl } from './paletteGenerator';
 import { onPrimaryColor } from './onPrimary';
+import { findDuplicateJsonKeys, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
 /**
  * Sprint 4 theme builder core: one brand seed color + mood + mode smartly
@@ -320,9 +321,13 @@ export function parseThemeJson(
 ): { theme: StudioTheme } | { error: string } {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(stripUtf8Bom(text));
   } catch {
     return { error: 'invalid-json' };
+  }
+  // A duplicated slot would import only the last color silently.
+  if (findDuplicateJsonKeys(text).length > 0) {
+    return { error: 'duplicate-json-key' };
   }
   const raw =
     parsed && typeof parsed === 'object' && 'theme' in parsed

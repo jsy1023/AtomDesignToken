@@ -177,13 +177,21 @@ export function aiInstructionMarkersMalformed(existing: string): boolean {
  * not call this on malformed files (see refreshAiInstructions).
  */
 export function upsertAiInstructions(existing: string, block: string): string {
+  // A Windows checkout (core.autocrlf) turns the whole file CRLF. Writing
+  // the generated block back as LF would leave a mixed-ending file and the
+  // next checkout would flip it again, so the block follows the file's own
+  // dominant line ending; new files stay LF.
+  const crlfCount = existing.split('\r\n').length - 1;
+  const loneLfCount = existing.replace(/\r\n/g, '').split('\n').length - 1;
+  const eol = crlfCount > 0 && crlfCount >= loneLfCount ? '\r\n' : '\n';
+  const localBlock = block.replace(/\r\n|\r/g, '\n').replace(/\n/g, eol);
   const { regions, orphanEnds } = scanAiInstructionMarkers(existing);
   if (regions.length === 0 && orphanEnds.length === 0) {
     const trimmed = existing.replace(/\s+$/, '');
-    return trimmed ? `${trimmed}\n\n${block}\n` : `${block}\n`;
+    return trimmed ? `${trimmed}${eol}${eol}${localBlock}${eol}` : `${localBlock}${eol}`;
   }
   const spans = [
-    ...regions.map((r, i) => ({ ...r, replacement: i === 0 ? block + (r.terminated ? '' : '\n') : '' })),
+    ...regions.map((r, i) => ({ ...r, replacement: i === 0 ? localBlock + (r.terminated ? '' : eol) : '' })),
     ...orphanEnds.map((r) => ({ ...r, terminated: true, replacement: '' })),
   ].sort((a, b) => a.start - b.start);
   let out = '';
@@ -195,7 +203,7 @@ export function upsertAiInstructions(existing: string, block: string): string {
   out += existing.slice(cursor);
   if (regions.length === 0) {
     const trimmed = out.replace(/\s+$/, '');
-    return trimmed ? `${trimmed}\n\n${block}\n` : `${block}\n`;
+    return trimmed ? `${trimmed}${eol}${eol}${localBlock}${eol}` : `${localBlock}${eol}`;
   }
   return out;
 }
@@ -204,7 +212,10 @@ export function upsertAiInstructions(existing: string, block: string): string {
 export function aiInstructionsInSync(existing: string, manifest: AtomManifest): boolean {
   const { regions, malformed } = scanAiInstructionMarkers(existing);
   if (malformed || regions.length !== 1) return false;
-  return existing.slice(regions[0].start, regions[0].end) === renderAiInstructions(manifest);
+  // Line endings alone are not drift: a CRLF checkout of the same block
+  // (Windows autocrlf) must pass the gate instead of looping stale→write.
+  const region = existing.slice(regions[0].start, regions[0].end).replace(/\r\n|\r/g, '\n');
+  return region === renderAiInstructions(manifest);
 }
 
 export interface AiInstructionsFileStatus {

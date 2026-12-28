@@ -40,6 +40,19 @@ describe('plan options: clock-time entries stay whole', () => {
     });
   });
 
+  it('keeps a labelled clock time whole as the value', () => {
+    expect(
+      parsePlanOptions('10:00:오전 10시,13:00:오후 1시,disabled:16:00:오후 4시 마감'),
+    ).toEqual({
+      options: [
+        { value: '10:00', label: '오전 10시' },
+        { value: '13:00', label: '오후 1시' },
+        { value: '16:00', label: '오후 4시 마감', disabled: true },
+      ],
+      error: null,
+    });
+  });
+
   it('still splits explicit value:label pairs', () => {
     expect(parsePlanOptions('ko:한국어, ja:일본어')).toEqual({
       options: [
@@ -73,5 +86,34 @@ describe('plan options: clock-time entries stay whole', () => {
     const html = planToHtmlCode(plan!, manifest);
     expect(html).toContain('value="10:00"');
     expect(html).toContain('>10:00<');
+  });
+
+  it('accepts a labelled time as defaultValue and generates it', () => {
+    const { plan, report } = validateCompositionRequest(
+      {
+        id: 'reservation',
+        root: {
+          component: 'container',
+          children: [
+            {
+              component: 'toggle-group',
+              props: {
+                label: '시간',
+                name: 'time',
+                required: true,
+                options: '10:00:오전 10시,13:00:오후 1시,disabled:16:00:마감',
+                defaultValue: '13:00',
+              },
+            },
+          ],
+        },
+      },
+      manifest,
+    );
+    expect(report.ok, JSON.stringify(report.errors)).toBe(true);
+    const react = planToReactCode(plan!, manifest);
+    expect(react).toContain('{ value: "13:00", label: "오후 1시" }');
+    expect(react).toContain('{ value: "16:00", label: "마감", disabled: true }');
+    expect(react).not.toContain('label: "00:');
   });
 });

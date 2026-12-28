@@ -11,6 +11,7 @@ import type { AddressInfo } from 'net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startLocalTokenStudio } from '../src/studioServer';
 import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
+import { exportStudioToTokensJson } from '../lib/services/studioEngine';
 
 const tempDirs: string[] = [];
 const servers: http.Server[] = [];
@@ -214,6 +215,45 @@ describe('POST /api/studio/save shape validation', () => {
     expect(json.success).toBe(false);
     expect(json.error).toMatch(/duplicate/i);
     expect(fs.readFileSync(tokensPath, 'utf-8')).toBe(before);
+  });
+
+  it('preserves SSOT sections the registry cannot represent on a studio save', async () => {
+    const dir = createTempProject();
+    const tokensPath = path.join(dir, 'tokens', 'tokens.json');
+    // Designer-customized SSOT sections that have no registry field:
+    // brand/name plus the shadow/layout/breakpoint/motion palette groups
+    // (paletteVariables only carries color/spacing/radius/typography).
+    const doc = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    doc.brand = { name: '내 브랜드', slogan: '유지되어야 함' };
+    doc.name = '내 시스템';
+    doc.palette.shadow.sm.$value = '0 9px 99px rgb(1 2 3 / 0.5)';
+    doc.palette.layout.container.sm.$value = '777px';
+    doc.palette.breakpoint.sm.$value = '555px';
+    doc.palette.motion.duration.instant.$value = '321ms';
+    fs.writeFileSync(tokensPath, JSON.stringify(doc, null, 2), 'utf-8');
+
+    const base = await startStudio(dir);
+    const { registry } = loadProjectRegistry(dir);
+    // Exactly what StudioContext.handleSaveToProject sends on an ordinary
+    // (non-brand) save: registry without brand + a client-generated
+    // tokensJson rendered from the packaged defaults, not this project.
+    const tokensJson = exportStudioToTokensJson(
+      registry.paletteVariables,
+      registry.components,
+      registry.statusTokens,
+      { activeThemeId: registry.activeThemeId, themes: registry.themes }
+    );
+    const { status, json } = await postSave(base, { registry, tokensJson });
+    expect(status).toBe(200);
+    expect(json.success).toBe(true);
+
+    const after = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    expect(after.brand).toEqual({ name: '내 브랜드', slogan: '유지되어야 함' });
+    expect(after.name).toBe('내 시스템');
+    expect(after.palette.shadow.sm.$value).toBe('0 9px 99px rgb(1 2 3 / 0.5)');
+    expect(after.palette.layout.container.sm.$value).toBe('777px');
+    expect(after.palette.breakpoint.sm.$value).toBe('555px');
+    expect(after.palette.motion.duration.instant.$value).toBe('321ms');
   });
 
   it('still saves a valid registry', async () => {

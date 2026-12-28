@@ -8,6 +8,9 @@ const withNextIntl = createNextIntlPlugin();
 const nextConfig: NextConfig = {
   /* config options here */
   reactStrictMode: false,
+  // studioRegistryServer loads esbuild at runtime via createRequire;
+  // bundling it breaks the production build (native package).
+  serverExternalPackages: ["esbuild"],
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   eslint: {
     ignoreDuringBuilds: true,

@@ -387,6 +387,7 @@ export function getStudioHtml(): string {
     }
 
     async function validatePlan() {
+      try {
       const text = document.getElementById('plan-json').value;
       const res = await fetch('/api/studio/plan/validate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -405,6 +406,9 @@ export function getStudioHtml(): string {
         ? '✅ 검증 통과 · 노드 ' + r.nodeCount + '개'
         : '❌ 검증 실패 · 오류 ' + r.errors.length + '건';
       reportEl.textContent = JSON.stringify(r, null, 2);
+      } catch (e) {
+        document.getElementById('plan-status').textContent = '❌ 검증 요청 실패: ' + e.message;
+      }
     }
 
     function collectPlanComponents(node, found) {
@@ -449,6 +453,7 @@ export function getStudioHtml(): string {
       try {
         components = [...collectPlanComponents(JSON.parse(document.getElementById('plan-json').value), new Set())];
       } catch (e) { /* judging without a parseable plan still records the decision */ }
+      try {
       const res = await fetch('/api/studio/feedback', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -463,6 +468,9 @@ export function getStudioHtml(): string {
       document.getElementById('judgment-reasons').value = '';
       document.getElementById('judgment-note').value = '';
       renderJudgmentSummary(data.report);
+      } catch (e) {
+        statusEl.textContent = '❌ 판정 기록 실패: ' + e.message;
+      }
     }
 
     async function searchTokens() {
@@ -559,27 +567,38 @@ export function getStudioHtml(): string {
     }
 
     async function syncRegistry() {
-      const res = await fetch('/api/studio/sync', { method: 'POST' });
-      const data = await res.json();
-      if (data.success) {
-        registryState = data.registry;
-        tokenUsageState = null;
-        document.getElementById('comp-count').textContent = registryState.components.length;
-        renderComponentList();
-        renderComponentDetail();
-        showToast('✓ ' + data.componentCount + '개 컴포넌트 스캔 및 CSS 재컴파일 완료');
+      try {
+        const res = await fetch('/api/studio/sync', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          registryState = data.registry;
+          tokenUsageState = null;
+          document.getElementById('comp-count').textContent = registryState.components.length;
+          renderComponentList();
+          renderComponentDetail();
+          showToast('✓ ' + data.componentCount + '개 컴포넌트 스캔 및 CSS 재컴파일 완료');
+        } else {
+          showToast('❌ ' + (data.error || '컴포넌트 동기화 실패'));
+        }
+      } catch (e) {
+        showToast('❌ 컴포넌트 동기화 실패: ' + e.message);
       }
     }
 
     async function saveRegistry() {
       if (!registryState) return;
-      const res = await fetch('/api/studio/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ registry: registryState }),
-      });
-      const data = await res.json();
-      if (data.success) { tokenUsageState = null; renderComponentDetail(); showToast('✓ SSOT 레지스트리 및 CSS 저장 완료'); }
+      try {
+        const res = await fetch('/api/studio/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ registry: registryState }),
+        });
+        const data = await res.json();
+        if (data.success) { tokenUsageState = null; renderComponentDetail(); showToast('✓ SSOT 레지스트리 및 CSS 저장 완료'); }
+        else { showToast('❌ ' + (data.error || 'SSOT 저장 실패')); }
+      } catch (e) {
+        showToast('❌ SSOT 저장 실패: ' + e.message);
+      }
     }
 
     function copyAiPrompt() {
@@ -621,14 +640,29 @@ export function getStudioHtml(): string {
     }
 
     async function saveQuickTokens() {
+      try {
       const resGet = await fetch('/api/tokens');
       const cur = await resGet.json();
-      if (!cur.color) cur.color = {};
-      if (!cur.color.brand) cur.color.brand = {};
-      cur.color.brand['color-primary'] = { $value: document.getElementById('quick-primary').value, variable: '--atom-color-primary' };
+      // Unified SSOT paths: primary is the semantic token
+      // (theme.semantic.primary -> --atom-color-primary) and the
+      // default radius is palette.radius.md (--atom-radius-md).
+      // Writing anywhere else (the old top-level color.brand section)
+      // saved successfully without changing either variable.
+      const primary = document.getElementById('quick-primary').value.trim();
+      const radius = document.getElementById('quick-radius').value.trim();
+      if (primary && cur.theme && cur.theme.semantic && cur.theme.semantic.primary) {
+        cur.theme.semantic.primary.$value = primary;
+      }
+      if (radius && cur.palette && cur.palette.radius && cur.palette.radius.md) {
+        cur.palette.radius.md.$value = radius;
+      }
       const res = await fetch('/api/tokens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cur) });
       const d = await res.json();
       if (d.success) { tokenUsageState = null; renderComponentDetail(); showToast('✓ tokens.json & atom-ui.css 재컴파일 완료'); }
+      else { showToast('❌ ' + (d.error || '토큰 저장 실패')); }
+      } catch (e) {
+        showToast('❌ 토큰 저장 실패: ' + e.message);
+      }
     }
 
     resetSampleJson();

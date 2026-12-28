@@ -9,7 +9,7 @@ import {
   type PlanTabLabel,
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
-import { escapeJsxAttr, escapeJsxText } from './shared';
+import { escapeJsxAttr, escapeJsxText, planDefaultLabel } from './shared';
 import { newTabHint, nextGeneratedId, splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
@@ -29,8 +29,10 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     if (typeof href === 'string') {
       // Link CTA: an anchor with button classes. Disabled/loading drops
       // href (not navigable/focusable); _blank merges noopener noreferrer.
-      const busy = props.loading === true;
-      const off = props.disabled === true || busy;
+      // React Button: status disabled/loading is functionally off too,
+      // not just the atom-status--* paint class.
+      const busy = props.loading === true || props.status === 'loading';
+      const off = props.disabled === true || props.status === 'disabled' || busy;
       const target = str('target');
       const relTokens = (str('rel') ?? '').split(/\s+/).filter(Boolean);
       if (target === '_blank') {
@@ -50,8 +52,8 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     const type = str('buttonType') ?? 'button';
     // Loading disables the React Button too (no double submit); static
     // markup keeps both the disabled state and aria-busy.
-    const busy = props.loading === true;
-    const disabled = props.disabled === true || busy ? ' disabled' : '';
+    const busy = props.loading === true || props.status === 'loading';
+    const disabled = props.disabled === true || props.status === 'disabled' || busy ? ' disabled' : '';
     const busyAttr = busy ? ' aria-busy="true"' : '';
     const iconAttr = props.isIconOnly === true ? ' data-icon-only="true"' : '';
     const formAttr = str('form') ? ` form="${escapeJsxAttr(str('form')!)}"` : '';
@@ -362,7 +364,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     const points = parsePlanChartData(props.data).points ?? [];
     const busy = props.loading === true;
     const stateText = busy
-      ? (str('loadingText') ?? '차트 불러오는 중…')
+      ? (str('loadingText') ?? planDefaultLabel(str('locale'), 'chartLoading'))
       : points.length === 0 ? str('emptyText') : null;
     return [
       `${indent}<figure ${attrs.join(' ')}${str('chartType') ? ` data-chart-type="${escapeJsxAttr(str('chartType')!)}"` : ''}${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${busy ? ' aria-busy="true"' : ''}>`,
@@ -406,7 +408,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
     return [
       `${indent}<ul ${attrs.join(' ')} role="tree"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${busy ? ' aria-busy="true"' : ''}>`,
       ...(nodes.length === 0 && busy
-        ? [`${indent}  <li class="atom-tree-loading" role="status">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`]
+        ? [`${indent}  <li class="atom-tree-loading" role="status">${escapeJsxText(str('loadingText') ?? planDefaultLabel(str('locale'), 'loading'))}</li>`]
         : nodes.length === 0 && str('emptyText')
           ? [`${indent}  <li class="atom-tree-empty" role="status">${escapeJsxText(str('emptyText')!)}</li>`]
           : renderTree(nodes, depth + 1)),
@@ -434,7 +436,7 @@ export function renderHtmlDisplay(c: HtmlNodeContext): string[] | null {
       // empty); bare <li> rows rendered unstyled.
       `${indent}  <ul id="${listId}" class="atom-command-palette-list" role="listbox"${busy ? ' aria-busy="true"' : ''}>`,
       ...(busy
-        ? [`${indent}    <li class="atom-command-palette-loading" role="status">${escapeJsxText(str('loadingText') ?? '명령 불러오는 중…')}</li>`]
+        ? [`${indent}    <li class="atom-command-palette-loading" role="status">${escapeJsxText(str('loadingText') ?? planDefaultLabel(str('locale'), 'commandLoading'))}</li>`]
         : items.map((o) => o.href
           ? (o.disabled
             ? `${indent}    <li role="option" data-value="${escapeJsxAttr(o.value)}" aria-disabled="true"><a class="atom-command-palette-item" aria-disabled="true">${escapeJsxText(o.label)}</a></li>`

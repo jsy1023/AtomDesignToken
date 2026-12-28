@@ -5,9 +5,10 @@ import { fileURLToPath } from 'url';
 import { loadProjectRegistry } from '../../lib/services/studioRegistryServer';
 import { buildAtomManifest } from '../../lib/services/atomManifest';
 import { refreshAiInstructions } from '../../lib/services/aiInstructions';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
 export function readProjectFile(cwd: string, file: string): string | null {
-  try { return fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { return null; }
+  try { return decodeAuthoredText(fs.readFileSync(path.join(cwd, file))); } catch { return null; }
 }
 export function refreshInstructionsFor(cwd: string) {
   const { registry } = loadProjectRegistry(cwd);

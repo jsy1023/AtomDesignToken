@@ -81,10 +81,10 @@ export function StudioBrandSettings() {
       logoHeight: Number(logoHeight) || 22,
     };
     updateBrandConfig(nextBrand);
-    await handleSaveToProject(nextBrand);
-
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+    if (await handleSaveToProject(nextBrand)) {
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    }
   };
 
   // Reset to default & save to project SSOT
@@ -103,9 +103,10 @@ export function StudioBrandSettings() {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-    await handleSaveToProject(defaultBrand);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+    if (await handleSaveToProject(defaultBrand)) {
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    }
   };
 
   const isCustom = !!logoUrl || name !== 'AtomDesignToken';

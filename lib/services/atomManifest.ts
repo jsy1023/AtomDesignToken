@@ -6,8 +6,10 @@ import { resolveComponentAlias } from '../../packages/figma-plugin/src/component
 import { layoutTokenTypeMismatch, resolveTokenAlias, tokenSuffixCandidates } from '../../packages/figma-plugin/src/tokenAliases';
 import { didYouMean } from '../../packages/figma-plugin/src/nameSuggestion';
 import { parsePlanOptions } from '../../packages/figma-plugin/src/planOptions';
+import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 import { componentSourceTokenRefs, parseCssClassTokenRefs } from './componentCssTokens';
-import { COMPONENT_MAP } from './componentDeps';
+import { BLOCK_MAP, COMPONENT_MAP } from './componentDeps';
+import { UI_SUPPORT_MODULE_FILES } from './uiSupportModules';
 
 /**
  * atom.manifest.json — the small, deterministic contract that links the
@@ -39,6 +41,22 @@ export interface ManifestComponent {
    *  are scaffolded with every axis, so plan validation/codegen must not
    *  reject or drop their variable/componentType/size. */
   planAxes?: { variant: boolean; variable: boolean; componentType: boolean; status: boolean; sizes: string[] };
+  /** Props the source signature requires (no `?`, no default). Only set
+   *  when extracted from a custom component's own source; plan/template
+   *  validation rejects a node that omits one instead of generating a
+   *  call that does not compile. */
+  requiredProps?: string[];
+  /** True when `props` is the component's complete source signature
+   *  (custom component, no HTML-attribute passthrough): the common
+   *  props (children/variant/size/...) must not be assumed, because the
+   *  real component would reject them. */
+  exactProps?: boolean;
+  /** True when `props` is only the readable part of the source
+   *  signature (the props type is imported from an unreadable package
+   *  or composed with an unread base): known names register and the
+   *  common props are still not assumed, but the list must not be
+   *  presented as the complete API. */
+  partialProps?: boolean;
   /** Registered child slots; 'default' accepts plan/template children. */
   slots: string[];
   /** variableId -> propertyKey -> token id (e.g. --atom-color-primary) */
@@ -162,6 +180,755 @@ const COMMON_COMPONENT_PROPS = [
   'children',
   'className',
 ];
+
+
+export interface ExtractedSourceProps {
+  names: string[];
+  required: string[];
+  /** Spreads HTML attributes / rest props onto a DOM element, so the
+   *  common props really are accepted. */
+  passthrough: boolean;
+  /** The props type could not be fully read (imported from an
+   *  unreadable package, composed with an unread base): `names` are
+   *  the known props only, not the complete signature. */
+  partial?: boolean;
+}
+
+function stripTypeComments(block: string): string {
+  // Comments are not code: an apostrophe in a JSDoc line ("Don't
+  // render when empty") used to open a phantom string literal in
+  // the member splitter, swallowing every member after it into one
+  // unparseable segment while the signature still claimed exact.
+  // String-literal types ('https://…', '}') keep their contents.
+  let out = '';
+  let quote: string | null = null;
+  for (let i = 0; i < block.length; i++) {
+    const ch = block[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\') out += block[++i] ?? '';
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      out += ch;
+      continue;
+    }
+    if (ch === '/' && block[i + 1] === '/') {
+      const end = block.indexOf('\n', i);
+      if (end === -1) break;
+      out += ' ';
+      i = end - 1;
+      continue;
+    }
+    if (ch === '/' && block[i + 1] === '*') {
+      const end = block.indexOf('*/', i + 2);
+      const stop = end === -1 ? block.length : end + 2;
+      out += block.slice(i, stop).replace(/[^\n]/g, ' ');
+      i = stop - 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function parsePropMembers(rawBlock: string, into: Map<string, boolean>): boolean {
+  const block = stripTypeComments(rawBlock);
+  // Only top-level members are props. A nested object type
+  // (range?: { min: number; max: number }) used to register min/max
+  // as required top-level props, so plans were forced to supply
+  // props the component does not accept and generated code carrying
+  // them did not compile. Members are split on top-level separators
+  // (; , newline) rather than lines: a compact one-line declaration
+  // ({ label: string; count: number }) used to register only its
+  // first member, so plans using the rest were rejected as
+  // unknown-prop and their requiredness was never enforced.
+  // Returns false when the member list cannot be exact (index or
+  // call signature accepts arbitrary props).
+  const segments: string[] = [];
+  let current = '';
+  let brace = 0;
+  let paren = 0;
+  let bracket = 0;
+  let angle = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < block.length; i++) {
+    const ch = block[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\') {
+        current += block[++i] ?? '';
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === '{') brace++;
+    else if (ch === '}') brace = Math.max(0, brace - 1);
+    else if (ch === '(') paren++;
+    else if (ch === ')') paren = Math.max(0, paren - 1);
+    else if (ch === '[') bracket++;
+    else if (ch === ']') bracket = Math.max(0, bracket - 1);
+    else if (ch === '<') angle++;
+    else if (ch === '>' && block[i - 1] !== '=') angle = Math.max(0, angle - 1);
+    if (
+      (ch === ';' || ch === ',' || ch === '\n') &&
+      brace === 0 && paren === 0 && bracket === 0 && angle === 0
+    ) {
+      segments.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  segments.push(current);
+
+  for (const segment of segments) {
+    const trimmed = segment.trim();
+    if (!trimmed) continue;
+    // Index signature ([key: string]: unknown) or call signature
+    // ((id: string) => void): arbitrary props are accepted, so an
+    // exact member list would reject real usage.
+    if (trimmed.startsWith('[') || trimmed.startsWith('(')) return false;
+    // Hyphenated props must be quoted in TypeScript
+    // ('aria-label': string, the spelling the built-in components
+    // use); single-quoted names dropped out of the exact signature,
+    // so plans using them were rejected and a required aria-label
+    // was never enforced.
+    const m = trimmed.match(
+      /^(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?(\?)?\s*(?:<[^<>]*>)?\s*[:(]/
+    );
+    if (m && !into.has(m[1])) into.set(m[1], !m[2]);
+  }
+  return true;
+}
+
+function balancedBlock(source: string, openIndex: number): string | null {
+  // Braces inside string literals and comments do not nest: a
+  // glyph: '}' member used to end the props block early, dropping
+  // every member after it while still claiming an exact signature.
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIndex; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      const end = source.indexOf('\n', i);
+      if (end === -1) return null;
+      i = end;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      if (end === -1) return null;
+      i = end + 1;
+      continue;
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return source.slice(openIndex + 1, i);
+    }
+  }
+  return null;
+}
+
+function balancedParens(source: string, openIndex: number): string | null {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIndex; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      const end = source.indexOf('\n', i);
+      if (end === -1) return null;
+      i = end;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      if (end === -1) return null;
+      i = end + 1;
+      continue;
+    }
+    if (ch === '(') depth++;
+    else if (ch === ')') {
+      depth--;
+      if (depth === 0) return source.slice(openIndex, i + 1);
+    }
+  }
+  return null;
+}
+
+/** Does the text right before a parameter list define `name`?
+ *  function Name( / const Name [: Type] = [memo(] ( */
+function definesComponent(prefix: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return (
+    new RegExp(`\\bfunction\\s+${escaped}\\s*(?:<[^<>]*>)?\\s*$`).test(prefix) ||
+    new RegExp(
+      `(?:^|[;\\n])\\s*(?:export\\s+(?:default\\s+)?)?(?:const|let|var)\\s+${escaped}\\b[^=;]*=\\s*(?:[\\w.]+\\s*\\(\\s*)?$`
+    ).test(prefix)
+  );
+}
+
+/** Split a destructured parameter list on top-level commas only:
+ *  a comma inside a default value (label = 'a,b', sizes = [1, 2],
+ *  style = { margin: 0, padding: 0 }) is not an entry separator —
+ *  splitting on it invented props ('b') in the exact signature. */
+function splitTopLevelEntries(block: string): string[] {
+  const entries: string[] = [];
+  let current = '';
+  let brace = 0;
+  let paren = 0;
+  let bracket = 0;
+  let angle = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < block.length; i++) {
+    const ch = block[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\') current += block[++i] ?? '';
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '{') brace++;
+    else if (ch === '}') brace = Math.max(0, brace - 1);
+    else if (ch === '(') paren++;
+    else if (ch === ')') paren = Math.max(0, paren - 1);
+    else if (ch === '[') bracket++;
+    else if (ch === ']') bracket = Math.max(0, bracket - 1);
+    else if (ch === '<') angle++;
+    else if (ch === '>' && block[i - 1] !== '=') angle = Math.max(0, angle - 1);
+    if (ch === ',' && brace === 0 && paren === 0 && bracket === 0 && angle === 0) {
+      entries.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  entries.push(current);
+  return entries;
+}
+
+/**
+ * Read a custom component's real prop signature from its source:
+ * `*Props` interface/type members, an inline parameter type, and the
+ * destructured parameter list. Auto-discovery used to register every
+ * dropped-in component with the invented common axes (children /
+ * variant / size / status) and none of its actual props, so a plan
+ * using the real API was rejected while a plan using the invented
+ * axes validated and generated code that does not compile against
+ * the component. Returns null when no signature can be read (the
+ * caller keeps the legacy registration rather than guessing).
+ */
+export function extractSourceProps(
+  sourceText: string,
+  componentName?: string,
+  resolveImportText?: (specifier: string) => string | null
+): ExtractedSourceProps | null {
+  const members = new Map<string, boolean>();
+  let sawSignature = false;
+  let partial = false;
+
+  // interface XProps extends ... { ... } / type XProps = { ... }
+  // A file can hold several components, each with its own *Props:
+  // merging them registered the sibling's props (and required ones)
+  // on this component, so plans were forced to supply props it does
+  // not accept. When the component's own *Props exists it alone is
+  // authoritative; several unattributable *Props make no claim.
+  const declRe = /(?:interface|type)\s+(\w*Props)\b([^{]*?)\{/g;
+  const decls: { name: string; header: string; block: string | null; after: string }[] = [];
+  let decl: RegExpExecArray | null;
+  while ((decl = declRe.exec(sourceText)) !== null) {
+    const block = balancedBlock(sourceText, declRe.lastIndex - 1);
+    decls.push({
+      name: decl[1],
+      header: decl[2],
+      block,
+      after: block === null
+        ? ''
+        : sourceText.slice(declRe.lastIndex + block.length + 1),
+    });
+  }
+  const ownDecls = componentName
+    ? decls.filter((d) => d.name === `${componentName}Props`)
+    : [];
+  if (ownDecls.length === 0 && new Set(decls.map((d) => d.name)).size > 1) {
+    return null;
+  }
+  const selectedDecls = ownDecls.length > 0 ? ownDecls : decls;
+  const attributed = ownDecls.length > 0;
+  let passthrough = attributed
+    ? selectedDecls.some((d) => /\b\w*HTMLAttributes\s*</.test(d.header))
+    : false;
+
+  for (const { header, block, after } of selectedDecls) {
+    // Composed with another props type (extends BaseProps,
+    // type XProps = BaseProps & { ... }): the member list in this
+    // file is incomplete, so an exact claim would reject real
+    // props. HTMLAttributes / PropsWithChildren composition is
+    // readable (passthrough / children below), anything else bails.
+    const composed = header
+      .replace(/<[^<>]*>/g, '')
+      .replace(/^\s*=\s*/, '')
+      .replace(/^\s*extends\s+/, '')
+      .replace(/\s*=\s*$/, '')
+      .split(/[,&]/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    // React-qualified composition (extends React.HTMLAttributes<...>,
+    // React.PropsWithChildren<{ ... }>) is the same readable
+    // contract as the bare imported names; bailing on it fell back
+    // to the invented common axes and rejected the real props.
+    if (composed.some((part) => !/^(?:React\.)?(?:\w*HTMLAttributes|PropsWithChildren)\b/.test(part))) {
+      return null;
+    }
+    if (block === null) continue;
+    // Trailing intersection or union: type XProps = { ... } &
+    // BaseProps, or { label: string } | { text: string } — the
+    // member list is incomplete (or only one branch of it), so an
+    // exact claim would force the first branch's required props
+    // and reject the other branch's real props.
+    if (/^\s*[&|]/.test(after)) return null;
+    sawSignature = true;
+    if (!parsePropMembers(block, members)) return null;
+  }
+  const selectedDeclNames = new Set(selectedDecls.map((d) => d.name));
+  const declKeys = new Set(members.keys());
+  const knownKeys = new Set<string>();
+  let declSuperseded = false;
+
+  const mergeMembers = (from: Map<string, boolean>) => {
+    for (const [name, required] of from) {
+      if (!members.has(name) || required) members.set(name, required);
+      knownKeys.add(name);
+    }
+  };
+
+  // Read one named type declaration (interface/type, any name) from a
+  // text: the annotation may reference a type that is not spelled
+  // *Props, or one imported from a sibling types file. Composition
+  // with an unread base, a trailing union, or an index signature
+  // makes the reading partial instead of exact.
+  const readNamedDecl = (
+    text: string,
+    name: string
+  ): { members: Map<string, boolean>; passthrough: boolean; partial: boolean } | null => {
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = new RegExp(
+      `(?:interface|type)\\s+${escapedName}\\b(?:<[^<>]*>)?([^{]*?)\\{`
+    ).exec(text);
+    if (!match) return null;
+    const blockStart = match.index + match[0].length - 1;
+    const block = balancedBlock(text, blockStart);
+    if (block === null) return null;
+    const after = text.slice(blockStart + block.length + 2);
+    const found = new Map<string, boolean>();
+    let declPartial = false;
+    let declPassthrough = false;
+    const composed = match[1]
+      .replace(/<[^<>]*>/g, '')
+      .replace(/^\s*=\s*/, '')
+      .replace(/^\s*extends\s+/, '')
+      .replace(/\s*=\s*$/, '')
+      .split(/[,&]/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    for (const part of composed) {
+      if (/^(?:React\.)?\w*HTMLAttributes\b/.test(part)) declPassthrough = true;
+      else if (/^(?:React\.)?PropsWithChildren\b/.test(part)) found.set('children', false);
+      else declPartial = true;
+    }
+    if (!parsePropMembers(block, found)) declPartial = true;
+    if (/^\s*&/.test(after)) declPartial = true;
+    if (/^\s*\|/.test(after)) {
+      declPartial = true;
+      for (const key of found.keys()) found.set(key, false);
+    }
+    return { members: found, passthrough: declPassthrough, partial: declPartial };
+  };
+
+  const importMap = new Map<string, { original: string; specifier: string }>();
+  for (const match of sourceText.matchAll(
+    /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+['"]([^'"]+)['"]/g
+  )) {
+    for (const entry of match[1].split(',')) {
+      const parsed = entry.trim().match(/^(?:type\s+)?(\w+)(?:\s+as\s+(\w+))?$/);
+      if (parsed) {
+        importMap.set(parsed[2] ?? parsed[1], {
+          original: parsed[1],
+          specifier: match[2],
+        });
+      }
+    }
+  }
+
+  // A parameter annotation naming a type this file does not declare
+  // used to leave the destructured names claiming to be the exact
+  // signature: a required prop was never enforced and a real
+  // non-destructured prop was rejected as unknown. Read the type
+  // from this file or its relative import when possible; otherwise
+  // the signature is partial, never exact and never invented.
+  const resolveNamedType = (localName: string) => {
+    if (selectedDeclNames.has(localName)) return;
+    declSuperseded = true;
+    const local = readNamedDecl(sourceText, localName);
+    if (local) {
+      mergeMembers(local.members);
+      passthrough = passthrough || local.passthrough;
+      partial = partial || local.partial;
+      return;
+    }
+    const imported = importMap.get(localName);
+    const importedText =
+      imported && resolveImportText ? resolveImportText(imported.specifier) : null;
+    const remote = importedText
+      ? readNamedDecl(importedText, imported!.original)
+      : null;
+    if (remote) {
+      mergeMembers(remote.members);
+      passthrough = passthrough || remote.passthrough;
+      partial = partial || remote.partial;
+      return;
+    }
+    partial = true;
+  };
+
+  const analyzeTypeExpr = (rawExpr: string, topLevel = true) => {
+    // Cut at the first top-level ',', '=', ';' or unmatched ')':
+    // the expression may be followed by another parameter, a
+    // default value, or the function body.
+    let expr = '';
+    let brace = 0;
+    let paren = 0;
+    let bracket = 0;
+    let angle = 0;
+    let quote: string | null = null;
+    for (let i = 0; i < rawExpr.length; i++) {
+      const ch = rawExpr[i];
+      if (quote) {
+        expr += ch;
+        if (ch === '\\') expr += rawExpr[++i] ?? '';
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+      else if (ch === '{') brace++;
+      else if (ch === '}') brace = Math.max(0, brace - 1);
+      else if (ch === '(') paren++;
+      else if (ch === ')') {
+        if (paren === 0 && brace === 0 && angle === 0) break;
+        paren = Math.max(0, paren - 1);
+      } else if (ch === '[') bracket++;
+      else if (ch === ']') bracket = Math.max(0, bracket - 1);
+      else if (ch === '<') angle++;
+      else if (ch === '>' && rawExpr[i - 1] !== '=') angle = Math.max(0, angle - 1);
+      if (
+        (ch === ',' || ch === ';' || (ch === '=' && rawExpr[i + 1] !== '>')) &&
+        brace === 0 && paren === 0 && bracket === 0 && angle === 0
+      ) {
+        break;
+      }
+      expr += ch;
+    }
+    expr = expr.trim();
+    if (!expr) return;
+    sawSignature = true;
+
+    const analyzeComposition = (remainder: string, branchKeys: Set<string>) => {
+      const rest = remainder.trim();
+      if (rest.startsWith('&')) {
+        analyzeTypeExpr(rest.slice(1), false);
+      } else if (rest.startsWith('|')) {
+        partial = true;
+        for (const key of branchKeys) members.set(key, false);
+        const before = new Set(members.keys());
+        analyzeTypeExpr(rest.slice(1), false);
+        for (const key of members.keys()) {
+          if (!before.has(key)) members.set(key, false);
+        }
+      }
+    };
+
+    if (expr.startsWith('{')) {
+      if (topLevel) declSuperseded = true;
+      const block = balancedBlock(expr, 0);
+      if (block === null) {
+        partial = true;
+        return;
+      }
+      const before = new Set(members.keys());
+      if (!parsePropMembers(block, members)) partial = true;
+      const added = new Set<string>();
+      for (const key of members.keys()) {
+        if (!before.has(key)) {
+          added.add(key);
+          knownKeys.add(key);
+        }
+      }
+      analyzeComposition(expr.slice(block.length + 2), added);
+      return;
+    }
+
+    const named = expr.match(/^([\w.]+)\s*(<)?/);
+    if (!named) {
+      partial = true;
+      return;
+    }
+    const base = named[1].split('.').pop()!;
+    let remainder = expr.slice(named[0].length);
+    let genericInner: string | null = null;
+    if (named[2]) {
+      let depth = 1;
+      let end = -1;
+      for (let i = 0; i < remainder.length; i++) {
+        if (remainder[i] === '<') depth++;
+        else if (remainder[i] === '>') {
+          depth--;
+          if (depth === 0) {
+            end = i;
+            break;
+          }
+        }
+      }
+      if (end === -1) {
+        partial = true;
+        return;
+      }
+      genericInner = remainder.slice(0, end);
+      remainder = remainder.slice(end + 1);
+    }
+    const before = new Set(members.keys());
+    if (base === 'PropsWithChildren' && genericInner !== null) {
+      if (!members.has('children')) members.set('children', false);
+      knownKeys.add('children');
+      analyzeTypeExpr(genericInner, topLevel);
+    } else if (/^\w*HTMLAttributes$/.test(base)) {
+      passthrough = true;
+      if (topLevel) declSuperseded = true;
+    } else if (
+      genericInner !== null &&
+      /^(?:Omit|Pick|Partial|Required|Readonly|Record|Exclude|Extract)$/.test(base)
+    ) {
+      if (topLevel) declSuperseded = true;
+      partial = true;
+    } else {
+      resolveNamedType(base);
+    }
+    const added = new Set<string>();
+    for (const key of members.keys()) {
+      if (!before.has(key)) added.add(key);
+    }
+    analyzeComposition(remainder, added);
+  };
+
+  // With the component's own *Props attributed, inline types and
+  // destructured lists in the file belong to sibling components as
+  // often as to this one; the declaration alone is authoritative.
+  // Without an attributed declaration the same attribution applies
+  // to parameter lists: a sibling component's inline type (or a
+  // helper function's) used to merge into this component, forcing
+  // required props it does not accept and admitting invented ones.
+  // Only the component's own parameter list is read; several
+  // unattributable lists make no exact claim, a single list keeps
+  // the legacy reading (anonymous default export).
+  let paramScope = '';
+  if (!attributed) {
+    // Parameter lists are found by balanced scanning, not by a
+    // brace-free regex: a default value with braces (style = {},
+    // onClose = () => {}) or a nested destructure (user: { name })
+    // used to make the whole signature unreadable, falling back to
+    // the invented common axes. A candidate must open with a
+    // destructure and be followed by a body/arrow (a definition,
+    // not a call site passing an object literal).
+    const candidates: { text: string; own: boolean; prefix: string }[] = [];
+    let coveredUntil = -1;
+    for (let i = 0; i < sourceText.length; i++) {
+      if (sourceText[i] !== '(' || i < coveredUntil) continue;
+      const text = balancedParens(sourceText, i);
+      if (text === null || !/^\(\s*\{/.test(text)) continue;
+      const after = sourceText.slice(i + text.length, i + text.length + 200);
+      if (!/^\s*(?:=>|\{|:\s*[\w.<>\[\]|& ]+?(?:\{|=>))/.test(after)) continue;
+      coveredUntil = i + text.length;
+      const prefix = sourceText.slice(Math.max(0, i - 400), i);
+      candidates.push({
+        text,
+        prefix,
+        own: componentName ? definesComponent(prefix, componentName) : false,
+      });
+    }
+    const own = candidates.filter((c) => c.own);
+    let selected: { text: string; own: boolean; prefix: string }[];
+    if (own.length > 0) {
+      selected = own;
+    } else if (componentName && candidates.length > 1) {
+      return null;
+    } else {
+      selected = candidates;
+    }
+    paramScope = selected.map((c) => c.text).join('\n');
+    if (/\b\w*HTMLAttributes\s*</.test(paramScope)) {
+      passthrough = true;
+    }
+
+    for (const candidate of selected) {
+      const braceIndex = candidate.text.indexOf('{');
+      const destructure = balancedBlock(candidate.text, braceIndex);
+      if (destructure === null) continue;
+      sawSignature = true;
+      // Parameter type first, so its requiredness wins over the
+      // destructured names below: ({ label }: { label: string }),
+      // ({ label }: ImportedProps), PropsWithChildren<...>, and
+      // compositions with an unread base (partial, not exact).
+      const annotation = candidate.text.slice(braceIndex + destructure.length + 2);
+      const annotationType = annotation.match(/^\s*:\s*([\s\S]*)$/)?.[1];
+      if (annotationType) analyzeTypeExpr(annotationType);
+      // The props type may ride on the definition instead of the
+      // parameter: const X: React.FC<Props> = ({ label }) => ...,
+      // forwardRef<Ref, Props>(({ label }, ref) => ...),
+      // memo<Props>(({ label }) => ...). An unread type there made
+      // the destructured names claim exactness the same way.
+      if (candidate.own || selected.length === 1) {
+        const definitionAt = componentName
+          ? candidate.prefix.search(
+              new RegExp(
+                `(?:const|let|var)\\s+${componentName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`
+              )
+            )
+          : -1;
+        const tail =
+          definitionAt >= 0 ? candidate.prefix.slice(definitionAt) : candidate.prefix;
+        const fc = tail.match(
+          /(?:React\.)?(?:FC|FunctionComponent|ComponentType)\s*<\s*([\w.]+)\s*>/
+        );
+        const wrapped = candidate.prefix.match(
+          /(?:React\.)?(forwardRef|memo)\s*<([\s\S]*)>\s*\(\s*$/
+        );
+        if (fc) {
+          analyzeTypeExpr(fc[1]);
+        } else if (wrapped) {
+          const segments = splitTopLevelEntries(wrapped[2]);
+          analyzeTypeExpr(
+            wrapped[1] === 'forwardRef' ? segments[segments.length - 1] : segments[0]
+          );
+        }
+      }
+      // Destructured parameter list: ({ label, count = 0, ...rest }: Props)
+      for (const entry of splitTopLevelEntries(stripTypeComments(destructure))) {
+        const trimmed = entry.trim();
+        if (!trimmed) continue;
+        if (trimmed.startsWith('...')) { passthrough = true; continue; }
+        const name = trimmed.match(/^['"]?([A-Za-z_$][\w$-]*)['"]?/)?.[1];
+        if (name) {
+          knownKeys.add(name);
+          if (!members.has(name)) members.set(name, false);
+        }
+      }
+    }
+    // An annotation naming its own type supersedes a single
+    // unattributed *Props declaration in the file (a sibling's):
+    // its members must not stay registered on this component.
+    if (declSuperseded) {
+      for (const key of declKeys) {
+        if (!knownKeys.has(key)) members.delete(key);
+      }
+    }
+  }
+
+  if (attributed
+    ? selectedDecls.some((d) => /PropsWithChildren/.test(d.header))
+    : /PropsWithChildren/.test(paramScope)) {
+    sawSignature = true;
+    if (!members.has('children')) members.set('children', false);
+  }
+
+  if (!sawSignature && componentName && !attributed) {
+    // No destructure and no *Props declaration, but the definition
+    // still names its props type: function X(props: ImportedProps),
+    // const X: React.FC<Props> = (props) => ..., class X extends
+    // Component<Props>, forwardRef<Ref, Props>((props, ref) => ...).
+    // Falling back to the invented common axes rejected the real
+    // API and validated axes the component does not accept.
+    const escapedName = componentName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const typedParam = new RegExp(
+      `(?:function\\s+${escapedName}\\s*\\(\\s*\\w+\\s*:\\s*|(?:const|let|var)\\s+${escapedName}\\b[^=;]*=\\s*(?:function\\s*)?\\(\\s*\\w+\\s*:\\s*)`
+    ).exec(sourceText);
+    const fcDecl = new RegExp(
+      `(?:const|let|var)\\s+${escapedName}\\s*:\\s*(?:React\\.)?(?:FC|FunctionComponent|ComponentType)\\s*<\\s*([\\w.]+)\\s*>`
+    ).exec(sourceText);
+    const classDecl = new RegExp(
+      `class\\s+${escapedName}\\s+extends\\s+(?:React\\.)?(?:Pure)?Component\\s*<\\s*([\\w.]+)\\s*>`
+    ).exec(sourceText);
+    const wrapped = new RegExp(
+      `(?:const|let|var)\\s+${escapedName}\\b[^=;]*=\\s*(?:React\\.)?(forwardRef|memo)\\s*<([\\s\\S]*?)>\\s*\\(`
+    ).exec(sourceText);
+    if (typedParam) {
+      analyzeTypeExpr(sourceText.slice(typedParam.index + typedParam[0].length));
+    } else if (fcDecl) {
+      analyzeTypeExpr(fcDecl[1]);
+    } else if (classDecl) {
+      analyzeTypeExpr(classDecl[1]);
+    } else if (wrapped) {
+      const segments = splitTopLevelEntries(wrapped[2]);
+      analyzeTypeExpr(
+        wrapped[1] === 'forwardRef' ? segments[segments.length - 1] : segments[0]
+      );
+    }
+    if (declSuperseded) {
+      for (const key of declKeys) {
+        if (!knownKeys.has(key)) members.delete(key);
+      }
+    }
+  }
+
+  if (!sawSignature) {
+    // A component that takes no props at all: exact empty signature.
+    // The empty parameter list must be this component's own — a
+    // no-argument helper in the file does not make a component
+    // whose props type lives elsewhere prop-less.
+    const escaped = componentName?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const takesNoProps = escaped
+      ? new RegExp(
+          `(?:function\\s+${escaped}\\s*\\(\\s*\\)|(?:const|let|var)\\s+${escaped}\\b[^=;]*=\\s*(?:[\\w.]+\\s*\\(\\s*)?\\(\\s*\\)\\s*=>)`
+        ).test(sourceText)
+      : /(?:function\s+\w+\s*\(\s*\)|const\s+\w+\s*(?::[^=]+)?=\s*\(\s*\)\s*=>)/.test(sourceText);
+    if (takesNoProps) {
+      return { names: [], required: [], passthrough: false };
+    }
+    return null;
+  }
+  return {
+    names: [...members.keys()],
+    required: [...members.entries()].filter(([, req]) => req).map(([name]) => name),
+    passthrough,
+    ...(partial ? { partial: true } : {}),
+  };
+}
 
 /**
  * Semantic content props a composition plan may set per component.
@@ -387,7 +1154,20 @@ function sha256(content: string | Buffer): string {
  * on every file. Byte-level so non-UTF8 content is preserved untouched;
  * buffers containing NUL are treated as binary and hashed raw.
  */
-export function normalizeLineEndingsForHash(content: Buffer): Buffer {
+export function normalizeLineEndingsForHash(rawContent: Buffer): Buffer {
+  // A UTF-8 BOM (Windows editor / PowerShell default) is not content
+  // either: hashing it reports fake drift on an unchanged tokens.json.
+  // UTF-16 (PowerShell 5.1 default) is the same content in another
+  // encoding, not drift: hash its decoded UTF-8 form.
+  const decoded =
+    rawContent.length >= 2 &&
+    ((rawContent[0] === 0xff && rawContent[1] === 0xfe) || (rawContent[0] === 0xfe && rawContent[1] === 0xff))
+      ? Buffer.from(decodeAuthoredText(rawContent), 'utf-8')
+      : rawContent;
+  const content =
+    decoded.length >= 3 && decoded[0] === 0xef && decoded[1] === 0xbb && decoded[2] === 0xbf
+      ? decoded.subarray(3)
+      : decoded;
   if (!content.includes(0x0d) || content.includes(0x00)) return content;
   const out = Buffer.alloc(content.length);
   let written = 0;
@@ -475,7 +1255,7 @@ function readTokensDocument(cwd: string): unknown {
       return cached.value;
     }
     manifestCacheStats.docMisses += 1;
-    const parsed: unknown = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(tokensPath));
     tokensDocumentCache.set(tokensPath, { mtimeMs: stat.mtimeMs, size: stat.size, value: parsed });
     return parsed;
   } catch {
@@ -624,7 +1404,7 @@ function readTemplateFile(
   relPath: string
 ): { template: AtomTemplateFile | null; error?: string } {
   try {
-    const parsed = JSON.parse(fs.readFileSync(path.join(cwd, relPath), 'utf-8'));
+    const parsed = parseJsonStrict(fs.readFileSync(path.join(cwd, relPath))) as any;
     if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string' || !parsed.root) {
       return { template: null, error: `${relPath}: template must have string "id" and a "root" node` };
     }
@@ -775,9 +1555,21 @@ export function validateTemplate(
         : (() => { const near = didYouMean(node.component, byId.keys()); return near ? `; ${near}` : ''; })();
       errors.push(`${relPath}: ${where} references unknown component "${node.component}"${hint}`);
     } else {
-      const allowedProps = new Set([...component.props, ...COMMON_COMPONENT_PROPS]);
+      const allowedProps = new Set(component.exactProps || component.partialProps ? component.props : [...component.props, ...COMMON_COMPONENT_PROPS]);
       if (node.props !== undefined && !isTemplateRecord(node.props)) {
         errors.push(`${relPath}: ${where}.props must be an object`);
+      }
+      for (const required of component.requiredProps ?? []) {
+        const satisfied = (isTemplateRecord(node.props) && node.props[required] !== undefined)
+          || (required === 'children'
+            && ((Array.isArray(node.children) && node.children.length > 0)
+              || (isTemplateRecord(node.slots)
+                && Object.values(node.slots).some((v) => Array.isArray(v) && v.length > 0))));
+        if (!satisfied) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) is missing required prop "${required}" from its source signature`
+          );
+        }
       }
       for (const [key, value] of Object.entries(isTemplateRecord(node.props) ? node.props : {})) {
         if (!allowedProps.has(key)) {
@@ -867,7 +1659,7 @@ export function buildAtomManifest(
   let classTokenRefs = new Map<string, Set<string>>();
   try {
     classTokenRefs = parseCssClassTokenRefs(
-      fs.readFileSync(path.join(cwd, 'css', 'atom-ui.css'), 'utf-8')
+      decodeAuthoredText(fs.readFileSync(path.join(cwd, 'css', 'atom-ui.css')))
     );
   } catch {
     classTokenRefs = new Map();
@@ -893,9 +1685,10 @@ export function buildAtomManifest(
         tokenBindings[variable.id] = bindings;
       }
       const actualSourcePath = sourcePath ? resolveActualSourcePath(cwd, sourcePath) : null;
+      let sourceText: string | null = null;
       if (actualSourcePath) {
         try {
-          const sourceText = fs.readFileSync(actualSourcePath, 'utf-8');
+          sourceText = decodeAuthoredText(fs.readFileSync(actualSourcePath));
           for (const ref of componentSourceTokenRefs(sourceText, classTokenRefs, knownTokenIds)) {
             tokenRefs.add(ref);
           }
@@ -904,14 +1697,70 @@ export function buildAtomManifest(
         }
       }
       const props: string[] = [];
-      for (const spec of Array.isArray(comp.docs?.propsSpec) ? comp.docs.propsSpec : []) {
+      const declaredProps = Array.isArray(comp.docs?.propsSpec) ? comp.docs.propsSpec : [];
+      for (const spec of declaredProps) {
         if (spec.name && !props.includes(spec.name)) props.push(spec.name);
       }
       for (const prop of COMPONENT_CONTENT_PROPS[comp.id] ?? []) {
         if (!props.includes(prop)) props.push(prop);
       }
-      for (const prop of COMMON_COMPONENT_PROPS) {
-        if (!props.includes(prop)) props.push(prop);
+      // A custom (non-built-in) component with no declared propsSpec:
+      // its source signature is the only honest prop list. Registering
+      // the common axes instead rejected the real API and validated
+      // invented props (children/variant/size) that generate code the
+      // component does not accept.
+      // A props type imported from a relative file (the usual
+      // sibling types.ts layout) is read from that file, confined to
+      // the project tree; package imports stay unreadable and the
+      // signature registers as partial instead of exact.
+      const resolveImportText = (specifier: string): string | null => {
+        if (!actualSourcePath || !/^\.\.?\//.test(specifier)) return null;
+        const base = path.resolve(path.dirname(actualSourcePath), specifier);
+        const candidates = [
+          base,
+          `${base}.ts`,
+          `${base}.tsx`,
+          `${base}.d.ts`,
+          path.join(base, 'index.ts'),
+          path.join(base, 'index.tsx'),
+        ];
+        for (const candidate of candidates) {
+          const resolved = path.resolve(candidate);
+          if (!resolved.startsWith(path.resolve(cwd) + path.sep)) continue;
+          try {
+            if (fs.statSync(resolved).isFile()) {
+              return decodeAuthoredText(fs.readFileSync(resolved));
+            }
+          } catch {
+            // Try the next candidate spelling.
+          }
+        }
+        return null;
+      };
+      const extracted = !COMPONENT_MAP[comp.id] && declaredProps.length === 0 && sourceText
+        ? extractSourceProps(sourceText, pascalCase(comp.id), resolveImportText)
+        : null;
+      let requiredProps: string[] | undefined;
+      let exactProps: boolean | undefined;
+      let partialProps: boolean | undefined;
+      if (extracted) {
+        for (const prop of extracted.names) {
+          if (!props.includes(prop)) props.push(prop);
+        }
+        if (extracted.passthrough) {
+          for (const prop of COMMON_COMPONENT_PROPS) {
+            if (!props.includes(prop)) props.push(prop);
+          }
+        } else if (extracted.partial) {
+          partialProps = true;
+        } else {
+          exactProps = true;
+        }
+        if (extracted.required.length > 0) requiredProps = extracted.required;
+      } else {
+        for (const prop of COMMON_COMPONENT_PROPS) {
+          if (!props.includes(prop)) props.push(prop);
+        }
       }
       const variants = variables.map((v) => v.id);
       const types = (Array.isArray(comp.types) ? comp.types : []).map((t) => t.id);
@@ -940,8 +1789,20 @@ export function buildAtomManifest(
         // bloat the manifest past its snapshot budget for no new fact.
         planAxes: COMPONENT_MAP[comp.id]
           ? undefined
-          : { variant: true, variable: true, componentType: true, status: true, sizes: ['sm', 'md', 'lg'] },
-        slots: COMPONENT_SLOTS[comp.id] ?? [],
+          : extracted
+            ? {
+                variant: extracted.names.includes('variant'),
+                variable: extracted.names.includes('variable'),
+                componentType: extracted.names.includes('componentType') || extracted.names.includes('type'),
+                status: extracted.names.includes('status'),
+                sizes: extracted.names.includes('size') ? ['sm', 'md', 'lg'] : [],
+              }
+            : { variant: true, variable: true, componentType: true, status: true, sizes: ['sm', 'md', 'lg'] },
+        ...(requiredProps ? { requiredProps } : {}),
+        ...(exactProps ? { exactProps } : {}),
+        ...(partialProps ? { partialProps } : {}),
+        slots: COMPONENT_SLOTS[comp.id]
+          ?? (extracted?.names.includes('children') ? ['default'] : []),
         tokenBindings,
         tokenRefs: [...tokenRefs].sort(),
         tokenValueHash: sha256(
@@ -1010,6 +1871,25 @@ export function buildAtomManifest(
     'css/tokens.css',
     'css/atom-ui.css',
     ...components.map((c) => c.sourcePath).filter((p): p is string => Boolean(p)),
+    // The other files atomsystem copies into the project: support
+    // modules the installed components import (Button -> ./labels),
+    // the barrel "@/components/ui" resolves through, and installed
+    // blocks. Hashing only component sources let deleting any of
+    // these pass `check` while the app build broke on the missing
+    // import. Only files that exist get a hash, so artifacts that
+    // were never installed are not reported missing.
+    'components/ui/index.ts',
+    // Guidance init / skill install copies and the generated AI
+    // instructions point at (atom.design.md, the installed skill):
+    // deleting it left the AI following references to missing files
+    // while `check`/`doctor` still reported sync.
+    'atom.design.md',
+    'atom.components.md',
+    'atom.blocks.md',
+    'atom.uxPattern.md',
+    '.agents/skills/atomsystem/SKILL.md',
+    ...UI_SUPPORT_MODULE_FILES.map((file) => `components/ui/${file}`),
+    ...Object.values(BLOCK_MAP).map((block) => `components/blocks/${block.file}`),
     ...templates.map((t) => t.path),
   ];
   const hashes: Record<string, string> = {};
@@ -1073,7 +1953,8 @@ export function readAtomManifest(cwd: string): AtomManifest | null {
   const manifestPath = path.join(cwd, ATOM_MANIFEST_REL_PATH);
   if (!fs.existsSync(manifestPath)) return null;
   try {
-    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+    // Duplicated keys (stale + real contentHash) must not pass checksum.
+    const parsed = parseJsonStrict(fs.readFileSync(manifestPath)) as any;
     if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== ATOM_MANIFEST_SCHEMA_VERSION) {
       return null;
     }

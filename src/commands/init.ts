@@ -7,10 +7,11 @@ import { GLOBAL_CSS_CANDIDATES, ensureLocalCssLinked } from '../cssLinker';
 import { loadProjectRegistry, saveProjectRegistry } from '../../lib/services/studioRegistryServer';
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, aiInstructionMarkersMalformed, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
 import { INIT_CATEGORIES, INIT_PRESETS, catalogByCategory, parseInitSelectionFlags, previewSelection, resolveInitSelection, searchCatalog, shouldOpenStudioOnInit } from '../../lib/services/initComponentSelection';
-import { componentDestinations, componentSources, installUiComponent, installedComponentFileName, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, registryErrorWarning, isPromptCancellation, refuseMalformedSsot, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
+import { componentDestinations, componentModuleCollisions, componentSources, installUiComponent, installedComponentFileName, warnMissingExternalPackages } from './add';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe, installWriteOutsideProject, failOnRegistryErrors, registryErrorWarning, isPromptCancellation, refuseMalformedSsot, refuseUnresolvedSsot, refreshManifest, reportPromptCancelled, suggestSimilar } from './context';
 
 const INIT_TEMPLATE_NAMES = ['dashboard', 'mobile-list', 'mobile-detail-form', 'login', 'settings', 'list-detail', 'ai-chat', 'onboarding-wizard', 'pricing', 'search-results'];
 
@@ -140,7 +141,7 @@ export interface InitResult {
   filesKept?: string[];
   cssLinked?: { updated: string[]; alreadyLinked: string[] };
   manifest?: { file: string; contentHash: string };
-  mcp?: { created: boolean } | { error: string };
+  mcp?: { created: boolean; keptExisting: boolean } | { error: string };
   missingPackages?: string[];
   templateErrors?: string[];
   specErrors?: Array<{ file: string; errors: string[] }>;
@@ -179,6 +180,7 @@ async function runInit(): Promise<InitResult> {
   // behind a success message. Refuse before prompting or writing;
   // --force is the explicit opt-in to replace the broken file.
   if (!force && refuseMalformedSsot(process.cwd(), 'Nothing was written. Fix the file, move it aside, or re-run with --force to replace it with the packaged SSOT.')) return { ok: false, error: 'malformed SSOT; nothing was written' };
+  if (!force && refuseUnresolvedSsot(process.cwd(), 'Nothing was written. Fix the references in tokens/tokens.json, or re-run with --force to replace it with the packaged SSOT.')) return { ok: false, error: 'unresolved token references; nothing was written' };
   // Validate the selection before prompting or writing anything, so a
   // rejected selection leaves the project untouched.
   // Both prompts run before anything is written, so Ctrl+C here is a
@@ -216,7 +218,31 @@ async function runInit(): Promise<InitResult> {
     // (or a file named app/) must not block init.
     ...GLOBAL_CSS_CANDIDATES.filter((rel) => fs.existsSync(path.join(cwd, rel))),
   ];
-  const blocked = blockedDestinations(cwd, destinations);
+  const templateDestinations = INIT_TEMPLATE_NAMES.map((name) => path.join('templates', `${name}.template.json`));
+  const blocked = [
+    ...blockedDestinations(cwd, destinations),
+    // The writes this run makes must not follow a symlink out of the
+    // project: --force overwrites and missing-file creates (a
+    // symlinked ancestor redirects them), plus the in-place edits
+    // (manifest/guide regeneration, barrel append, global CSS link,
+    // --mcp merge). Templates are never overwritten, even --force,
+    // so only a missing template counts as a write.
+    ...installWriteOutsideProject(
+      cwd,
+      destinations.filter((rel) => !templateDestinations.includes(rel)),
+      force,
+      [
+        'atom.manifest.json', 'AGENTS.md', 'CLAUDE.md', '.cursorrules', 'GEMINI.md',
+        path.join('components', 'ui', 'index.ts'),
+        ...(args.includes('--mcp') ? ['.mcp.json'] : []),
+        ...GLOBAL_CSS_CANDIDATES.filter((rel) => fs.existsSync(path.join(cwd, rel))),
+      ],
+    ),
+    ...installWriteOutsideProject(cwd, templateDestinations),
+    ...(selectedComponents.length > 0
+      ? componentModuleCollisions(previewSelection(selectedComponents).installOrder, cwd)
+      : []),
+  ];
   if (blocked.length > 0) {
     console.error('\n❌ Cannot initialize; blocked destination(s):');
     blocked.forEach((entry) => console.error(`  - ${entry}`));
@@ -320,7 +346,7 @@ async function runInit(): Promise<InitResult> {
       componentDestinations(preview.installOrder, cwd).filter((rel) => fs.existsSync(path.join(cwd, rel)))
     );
     const visitedInstalls = new Set<string>();
-    for (const id of preview.installOrder) installUiComponent(cwd, id, visitedInstalls);
+    for (const id of preview.installOrder) installUiComponent(cwd, id, visitedInstalls, force);
     for (const rel of componentDestinations(preview.installOrder, cwd)) {
       track(rel, force || !preExisting.has(rel));
     }
@@ -346,7 +372,7 @@ async function runInit(): Promise<InitResult> {
   for (const target of Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[]) {
     const rel = AI_INSTRUCTION_TARGETS[target];
     const file = path.join(cwd, rel);
-    const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+    const existing = fs.existsSync(file) ? decodeAuthoredText(fs.readFileSync(file)) : '';
     // refreshManifest above already regenerated files that existed; only
     // seed/print here when the block is actually missing or stale, so
     // init output does not list every instruction file twice.
@@ -370,9 +396,9 @@ async function runInit(): Promise<InitResult> {
   if (args.includes('--mcp')) {
     try {
       const result = writeMcpConfig(cwd);
-      mcp = { created: result.created };
-      track('.mcp.json', true);
-      console.log(`  ✓ MCP config (.mcp.json) -> ${result.created ? 'created' : 'merged (existing servers kept)'}`);
+      mcp = { created: result.created, keptExisting: result.keptExisting };
+      track('.mcp.json', !result.keptExisting);
+      console.log(`  ✓ MCP config (.mcp.json) -> ${result.created ? 'created' : result.keptExisting ? 'kept existing atomsystem entry' : 'merged (existing servers kept)'}`);
     } catch (err) {
       mcp = { error: err instanceof Error ? err.message : String(err) };
       console.error(`  ⚠ MCP config (.mcp.json) not written: ${err instanceof Error ? err.message : String(err)}`);

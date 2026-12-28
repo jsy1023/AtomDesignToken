@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { nextNavIndex, trapTabIndex } from '../components/ui/keyboardNav';
+import { SUPPORT_MODULES } from '../lib/services/componentDeps';
 const read = (f: string) => fs.readFileSync(path.join(process.cwd(), 'components/ui', f), 'utf-8');
 
 describe('keyboard navigation', () => {
@@ -34,7 +35,9 @@ describe('keyboard navigation', () => {
   });
   it('CLI add copies the keyboardNav support module and button deps', () => {
     const cli = fs.readFileSync(path.join(process.cwd(), 'lib/services/componentDeps.ts'), 'utf-8');
-    expect(cli).toContain('keyboardNav.ts');
+    // Support-module list lives in uiSupportModules (shared with the
+    // reserved-id guard) and is re-exported as SUPPORT_MODULES.
+    expect(SUPPORT_MODULES).toContain('keyboardNav.ts');
     expect(cli).toContain("sheet: ['button']");
   });
 });

@@ -132,6 +132,25 @@ describe('aiInstructions generation from manifest', () => {
     expect(files.get('AGENTS.md')).toBe(unterminated);
   });
 
+  it('CRLF checkouts (Windows autocrlf) stay in sync and upsert keeps CRLF', () => {
+    const block = renderAiInstructions(manifest);
+    const lf = upsertAiInstructions('# My rules\n\nHand-written section.\n', block);
+    const crlf = lf.replace(/\n/g, '\r\n');
+    // Same content, only line endings differ: the gate must not call it stale.
+    expect(aiInstructionsInSync(crlf, manifest)).toBe(true);
+    // A stale CRLF file is still stale, and repairing it must not leave a
+    // mixed-ending file (hand-written CRLF + generated LF).
+    const staleCrlf = crlf.replace(manifest.contentHash, '0'.repeat(64));
+    expect(aiInstructionsInSync(staleCrlf, manifest)).toBe(false);
+    const repaired = upsertAiInstructions(staleCrlf, block);
+    expect(repaired).toBe(crlf);
+    expect(repaired.replace(/\r\n/g, '')).not.toContain('\n');
+    // Appending to a hand-written CRLF file with no block yet keeps CRLF too.
+    const appended = upsertAiInstructions('# My rules\r\n', block);
+    expect(appended.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(aiInstructionsInSync(appended, manifest)).toBe(true);
+  });
+
   it('CLI --write/--check round-trips in a fixture project', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-instructions-'));
     fs.copyFileSync(path.join(process.cwd(), 'atom.manifest.json'), path.join(dir, 'atom.manifest.json'));

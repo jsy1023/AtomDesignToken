@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { decodeAuthoredText } from '../packages/figma-plugin/src/strictJson';
 import {
   blankCssComments,
   hasLocalAtomCssImport,
@@ -59,7 +60,10 @@ export function ensureLocalCssLinked(cwd: string): CssLinkResult {
     if (!isFile(absCssFile)) continue;
 
     foundCssFiles.push(relCandidate);
-    const content = fs.readFileSync(absCssFile, 'utf-8');
+    // Decode by BOM like authored JSON/instructions: a UTF-16 globals.css
+    // (PowerShell 5.1 default) read as UTF-8 was written back as NUL
+    // garbage while init/doctor reported the link as updated.
+    const content = decodeAuthoredText(fs.readFileSync(absCssFile));
     const relImportPath = toPosixRelativeImport(absCssFile, localAtomCss);
     const importStatement = `@import "${relImportPath}";`;
 

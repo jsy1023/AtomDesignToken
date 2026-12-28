@@ -12,6 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { blockedDestinations } from './destinationShape';
+import { decodeAuthoredText, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
 export type JudgmentDecision = 'approve' | 'reject';
 
@@ -335,7 +336,7 @@ export function readJudgmentLog(root: string): JudgmentLog {
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(fs.readFileSync(logPath, 'utf-8'));
+    parsed = JSON.parse(decodeAuthoredText(fs.readFileSync(logPath)));
   } catch {
     return {
       path: logPath,

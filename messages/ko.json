@@ -634,6 +634,7 @@
     "gatewayChangedFiles": "변경된 파일",
     "gatewayRefreshManifest": "manifest·AI 지침 재생성",
     "gatewayManifestRefreshed": "manifest와 AI 지침을 재생성했어요.",
+    "gatewayThemeApplied": "기본 테마를 저장했어요.",
     "gatewayDownloadDtcg": "DTCG / Figma Variables 다운로드",
     "gatewayFigmaPingNever": "플러그인 최근 통신: 아직 없음",
     "gatewayFigmaPingJustNow": "플러그인 최근 통신: 방금 전",

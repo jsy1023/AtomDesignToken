@@ -4,7 +4,13 @@ import {
   malformedSsotMessage,
 } from '../../lib/services/studioRegistryServer';
 import { checkManifestDrift, writeAtomManifest } from '../../lib/services/atomManifest';
-import { args, blockedDestinations } from './context';
+import {
+  findSsotReferenceIssues,
+  formatSsotReferenceIssueLines,
+  hasSsotReferenceIssues,
+  ssotReferenceIssuesMessage,
+} from '../../lib/services/tokenReferenceAudit';
+import { args, blockedDestinations, destinationsOutsideProject } from './context';
 
 export interface ManifestCommandResult {
   data: Record<string, unknown>;
@@ -38,7 +44,12 @@ export function handleManifest(collect = false): ManifestCommandResult {
   // EISDIR stack, and --check reported it as ordinary drift whose
   // suggested fix ("run manifest") crashed the same way. Name the
   // shape problem up front like init/add/recipe/ci/doctor do.
-  const blocked = blockedDestinations(cwd, ['atom.manifest.json']);
+  const blocked = [
+    ...blockedDestinations(cwd, ['atom.manifest.json']),
+    // Writing regenerates the manifest; --check only reads it, so an
+    // outside symlink blocks the write, not the drift report.
+    ...(args.includes('--check') ? [] : destinationsOutsideProject(cwd, ['atom.manifest.json'])),
+  ];
   if (blocked.length > 0) {
     return finish({ ok: false, error: 'blocked destination', blocked }, 2, () => {
       console.error('\n❌ Cannot use atom.manifest.json; blocked destination(s):');
@@ -58,6 +69,30 @@ export function handleManifest(collect = false): ManifestCommandResult {
       console.error(`\n❌ ${malformedSsotMessage(malformedFiles)}`);
       console.error('   Nothing was written; atom.manifest.json was not generated from defaults.\n');
     });
+  }
+  // Regenerating around a typo'd alias wrote the phantom token id into
+  // tokens.ids and --check then passed the phantom manifest; refuse
+  // both directions like compile/doctor/contrast do. --check is a
+  // read-only gate, so it exits 1 like drift (and the check umbrella's
+  // own reference audits); refusing the write keeps exit 2.
+  const referenceIssues = findSsotReferenceIssues(cwd);
+  if (hasSsotReferenceIssues(referenceIssues)) {
+    return finish(
+      {
+        ok: false,
+        error: ssotReferenceIssuesMessage(referenceIssues),
+        unresolved: referenceIssues.unresolved,
+        unknownActiveTheme: referenceIssues.unknownActiveTheme,
+      },
+      args.includes('--check') ? 1 : 2,
+      () => {
+        console.error(`\n❌ ${ssotReferenceIssuesMessage(referenceIssues)}`);
+        formatSsotReferenceIssueLines(referenceIssues).slice(0, 10).forEach((line) => console.error(`  - ${line}`));
+        const total = referenceIssues.unresolved.length + (referenceIssues.unknownActiveTheme ? 1 : 0);
+        if (total > 10) console.error(`  - … 외 ${total - 10}건`);
+        console.error('   tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요. Nothing was written.\n');
+      },
+    );
   }
   const { registry, specErrors } = loadProjectRegistry(cwd);
   if (args.includes('--check')) {
@@ -115,7 +150,7 @@ export function handleManifest(collect = false): ManifestCommandResult {
     console.log(`  - ContentHash: ${result.manifest.contentHash}`);
     result.templateErrors.forEach((err) => console.log(`  ⚠ Template: ${err}`));
     specErrors.forEach((e) =>
-      e.errors.forEach((err) => console.log(`  ⚠ Invalid spec ${e.file}: ${err} (component not registered)`))
+      e.errors.forEach((err) => console.log(`  ⚠ Invalid spec ${e.file}: ${err}`))
     );
     console.log('');
   });

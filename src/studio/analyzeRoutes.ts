@@ -2,6 +2,7 @@ import type http from 'http';
 import { analyzeProject, importAnalyzedProject, tokenizeComponentSource } from '../projectAnalyzer';
 import { readRequestBody, sendJson } from './security';
 import { validateAnalyzePayload, validateImportPayload, validateTokenizePayload } from './payloadShape';
+import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 
 // Analyze / tokenize / import write endpoints for the local studio.
 // Extracted from studioServer.ts so the server module stays under the
@@ -17,7 +18,7 @@ export async function handleStudioAnalyzeRoutes(
   if (url.pathname === '/api/studio/analyze' && req.method === 'POST') {
     try {
       const raw = await readRequestBody(req);
-      const body = raw.trim() ? JSON.parse(raw) : {};
+      const body = raw.trim() ? (parseJsonStrict(raw) as any) : {};
       const shapeError = validateAnalyzePayload(body);
       if (shapeError) { sendJson(res, 400, { success: false, error: shapeError }); return true; }
       const report = analyzeProject(cwd, {
@@ -35,7 +36,7 @@ export async function handleStudioAnalyzeRoutes(
   if (url.pathname === '/api/studio/tokenize' && req.method === 'POST') {
     try {
       const raw = await readRequestBody(req);
-      const body = JSON.parse(raw || '{}');
+      const body = parseJsonStrict(raw || '{}') as any;
       const shapeError = validateTokenizePayload(body);
       if (shapeError) { sendJson(res, 400, { success: false, error: shapeError }); return true; }
       if (typeof body.content !== 'string') {
@@ -54,10 +55,11 @@ export async function handleStudioAnalyzeRoutes(
   if (url.pathname === '/api/studio/import' && req.method === 'POST') {
     try {
       const raw = await readRequestBody(req);
-      const body = JSON.parse(raw || '{}');
+      const body = parseJsonStrict(raw || '{}') as any;
       const shapeError = validateImportPayload(body);
       if (shapeError) { sendJson(res, 400, { success: false, errors: [shapeError] }); return true; }
       const result = importAnalyzedProject(cwd, {
+        confineToProject: true,
         themeName: body.themeName,
         brandColor: body.brandColor,
         specs: Array.isArray(body.specs) ? (body.specs as any) : [],

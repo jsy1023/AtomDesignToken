@@ -118,13 +118,32 @@ const LAYOUT_SLOT_TYPES: Record<string, 'color' | 'length'> = {
  * Why `ref` cannot fill layout slot `key`, or null when it can (or
  * when the token's family is unknown and cannot be judged by name).
  */
-export function layoutTokenTypeMismatch(key: string, ref: string): string | null {
-  const slotType = LAYOUT_SLOT_TYPES[key];
-  if (!slotType) return null;
+function tokenFamilyMismatch(ref: string, slotType: 'color' | 'length'): { family: string; tokenType: string } | null {
   const family = ref.match(/^--atom-([a-z]+)-/)?.[1];
   if (!family) return null;
   const tokenType = TOKEN_FAMILY_TYPES[family];
   if (!tokenType || tokenType === slotType) return null;
+  return { family, tokenType };
+}
+
+export function layoutTokenTypeMismatch(key: string, ref: string): string | null {
+  const slotType = LAYOUT_SLOT_TYPES[key];
+  if (!slotType) return null;
+  const mismatch = tokenFamilyMismatch(ref, slotType);
+  if (!mismatch) return null;
   const example = slotType === 'length' ? '--atom-space-4' : '--atom-color-primary-subtle';
-  return `${key} needs a ${slotType} token (e.g. "${example}"), but "${ref}" is a ${tokenType === 'other' ? family : tokenType} token; the declaration would be dropped and the layout would silently not apply`;
+  return `${key} needs a ${slotType} token (e.g. "${example}"), but "${ref}" is a ${mismatch.tokenType === 'other' ? mismatch.family : mismatch.tokenType} token; the declaration would be dropped and the layout would silently not apply`;
+}
+
+/**
+ * Same family check for a component prop that takes a `var(--atom-*)`
+ * value (chart colors, sidebar widths): a length token as a chart
+ * stroke or a color token as a sidebar width validates by shape, then
+ * the browser drops the declaration and the design silently reverts.
+ */
+export function propTokenTypeMismatch(key: string, ref: string, slotType: 'color' | 'length'): string | null {
+  const mismatch = tokenFamilyMismatch(ref, slotType);
+  if (!mismatch) return null;
+  const example = slotType === 'length' ? '--atom-container-sm' : '--atom-color-primary';
+  return `prop "${key}" needs a ${slotType} token (e.g. "var(${example})"), but "${ref}" is a ${mismatch.tokenType === 'other' ? mismatch.family : mismatch.tokenType} token; the declaration would be dropped and the value would silently not apply`;
 }

@@ -20,7 +20,9 @@ import {
   type AiInstructionTarget,
 } from '../../lib/services/aiInstructions';
 import { loadAtomManifest } from './manifestFile';
-import { PKG_ROOT, args, blockedDestinations, copyFileSafe, readStdinText, refuseMalformedSsot } from './context';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe, destinationsOutsideProject, installWriteOutsideProject, readStdinText, refuseMalformedSsot, refuseUnresolvedSsot } from './context';
+import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
+import { findSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../lib/services/tokenReferenceAudit';
 
 /** Machine-readable outcome of `skill install --json`. */
 export interface SkillInstallResult {
@@ -64,6 +66,10 @@ function runSkillInstall(): SkillInstallResult {
       refuseMalformedSsot(cwd, 'Nothing was written; AI instructions were not synced from a stale atom.manifest.json.')) {
     return { ok: false, error: malformedSsotMessage(findMalformedSsotFiles(cwd)) };
   }
+  if (fs.existsSync(path.join(cwd, 'atom.manifest.json')) &&
+      refuseUnresolvedSsot(cwd, 'Nothing was written; AI instructions were not synced from a manifest derived from unresolved token references.')) {
+    return { ok: false, error: ssotReferenceIssuesMessage(findSsotReferenceIssues(cwd)) };
+  }
 
   // A broken package (missing preset/skill sources) used to install
   // nothing and still claim success. Check every source before writing.
@@ -97,7 +103,15 @@ function runSkillInstall(): SkillInstallResult {
   // your file" while the run claimed success, and a regular file at
   // `.agents` crashed with a raw ENOTDIR stack after the guides were
   // already written. Check every destination's shape before writing.
-  const blocked = blockedDestinations(cwd, installs.map(([, rel]) => rel));
+  const guideDestinations = installs.slice(0, 4).map(([, rel]) => rel);
+  const blocked = [
+    ...blockedDestinations(cwd, installs.map(([, rel]) => rel)),
+    // The guide upsert below rewrites the guides in place, and the
+    // skill/spec copies write under --force or when missing; none of
+    // those writes may follow a symlink out of the project.
+    ...destinationsOutsideProject(cwd, guideDestinations),
+    ...installWriteOutsideProject(cwd, installs.slice(4).map(([, rel]) => rel), force),
+  ];
   if (blocked.length > 0) {
     console.error('\n❌ Cannot install the Agent Skill; blocked destination(s):');
     blocked.forEach((entry) => console.error(`  - ${entry}`));
@@ -133,7 +147,7 @@ function runSkillInstall(): SkillInstallResult {
     for (const target of Object.keys(AI_INSTRUCTION_TARGETS) as AiInstructionTarget[]) {
       const rel = AI_INSTRUCTION_TARGETS[target];
       const file = path.join(cwd, rel);
-      const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+      const existing = fs.existsSync(file) ? decodeAuthoredText(fs.readFileSync(file)) : '';
       if (existing && aiInstructionsInSync(existing, manifest)) continue;
       // Damaged markers (e.g. END deleted): repairing deletes through EOF,
       // which can erase hand-written sections after the block. Leave the
@@ -227,8 +241,8 @@ export function handleRefactor() {
   if (shouldSuggest) {
     let tokensDoc: unknown = null;
     try {
-      tokensDoc = JSON.parse(
-        fs.readFileSync(path.join(cwd, 'tokens', 'tokens.json'), 'utf-8'),
+      tokensDoc = parseJsonStrict(
+        fs.readFileSync(path.join(cwd, 'tokens', 'tokens.json')),
       );
     } catch {
       tokensDoc = null;
@@ -263,6 +277,12 @@ export function handleRefactor() {
       suggest: shouldSuggest,
       rawHtmlHints: true,
       tokensPath: path.join(cwd, 'tokens', 'tokens.json'),
+      // Fix writes stay inside the project: a discovered symlink that
+      // resolves outside must not rewrite an outside file behind an
+      // in-project path. An explicitly named target outside the
+      // project keeps itself as the boundary.
+      writeRoot:
+        fullDir === cwd || fullDir.startsWith(`${cwd}${path.sep}`) ? cwd : fullDir,
     });
     grandScanned += report.scannedFiles;
     grandMatches += report.totalMatches;
@@ -364,12 +384,12 @@ export function handleSubmit(filePathArg?: string, json = false) {
   }
 
   try {
-    const raw = JSON.parse(
+    const raw = parseJsonStrict(
       fromStdin
         ? readStdinText('cat rating-chip.atom.json | npx atomsystem submit -')
-        : fs.readFileSync(absPath, 'utf-8'),
+        : fs.readFileSync(absPath),
     );
-    const spec = raw?.spec && typeof raw.spec === 'object' ? raw.spec : raw;
+    const spec = (raw as any)?.spec && typeof (raw as any).spec === 'object' ? (raw as any).spec : raw;
     const result = submitComponentSpec(cwd, spec);
     if (!result.success) {
       console.error('\n❌ Component spec validation failed:');
@@ -434,7 +454,7 @@ export function handleSync(json = false) {
   saved.filesWritten.forEach((f) => log(`  ✓ Recompiled ${f}`));
   saved.templateErrors.forEach((err) => log(`  ⚠ Template: ${err}`));
   loaded.specErrors.forEach((e) =>
-    e.errors.forEach((err) => log(`  ⚠ Invalid spec ${e.file}: ${err} (component not registered)`))
+    e.errors.forEach((err) => log(`  ⚠ Invalid spec ${e.file}: ${err}`))
   );
   const ok = saved.templateErrors.length === 0 && loaded.specErrors.length === 0;
   if (!ok) process.exitCode = 1;

@@ -159,6 +159,7 @@ export class McpServer {
                   typeof tokens?.theme?.activeThemeId === 'string' ? tokens.theme.activeThemeId : null,
                 recipeIds: RECIPES.map((r) => r.id),
                 malformedSsotFiles: project.malformedSsotFiles,
+                ssotReferenceIssues: project.ssotReferenceIssues,
               }),
             );
           } catch (err) {

@@ -18,11 +18,13 @@ const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
 // (52 components) plus plan prop wiring pushed it to 1,443,152, and
 // to 1,475,000 when the studio code-export CSS safety validation
 // (cssValueSafety, shared with the token compiler) pushed the built
-// bundle to 1,463,043.
+// bundle to 1,463,043, and to 1,495,000 when full CSS color-form
+// judging (named colors packed + deduped, lab/lch/oklab/oklch/color()/
+// color-mix() parsing in tokenContrast) pushed it to 1,482,940.
 // The bundle now exceeds the pre-split size on component growth
 // alone, but a dataset re-import (~150KB on top, ~1.61MB) still
 // fails this cap by a wide margin.
-const MAIN_BUNDLE_CAP_BYTES = 1_475_000;
+const MAIN_BUNDLE_CAP_BYTES = 1_495_000;
 
 describe('main bundle theme-data split (Sprint 1-6)', () => {
   it('main entry graph does not statically import the curated theme dataset', () => {

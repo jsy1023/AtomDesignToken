@@ -1,8 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { measureBundle, formatBundleLines } from '../../lib/services/bundleSize';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 import { args, emitJsonCliError } from './context';
-import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure } from './manifestFile';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportUnresolvedSsotGate, unresolvedSsotForOwnManifest } from './manifestFile';
+import { hasSsotReferenceIssues } from '../../lib/services/tokenReferenceAudit';
 
 /** `atomsystem bundle [--json] [--budget=<gzipKB>] [--manifest=<path>]` */
 export function handleBundle() {
@@ -23,6 +25,11 @@ export function handleBundle() {
   const malformedFiles = malformedSsotForOwnManifest(cwd, manifestPath);
   if (malformedFiles.length > 0) {
     reportMalformedSsotGate(malformedFiles, 'Bundle was not measured from a stale atom.manifest.json.');
+    return;
+  }
+  const referenceIssues = unresolvedSsotForOwnManifest(cwd, manifestPath);
+  if (hasSsotReferenceIssues(referenceIssues)) {
+    reportUnresolvedSsotGate(referenceIssues, 'Bundle was not measured from a manifest derived from unresolved token references.');
     return;
   }
   const { manifest, errors } = loadAtomManifest(manifestPath);
@@ -48,7 +55,7 @@ export function handleBundle() {
       continue;
     }
     try {
-      files.push({ id: c.id, path: c.sourcePath, source: fs.readFileSync(file, 'utf-8') });
+      files.push({ id: c.id, path: c.sourcePath, source: decodeAuthoredText(fs.readFileSync(file)) });
     } catch {
       unmeasurable.push(`${c.id} (${c.sourcePath})`);
     }

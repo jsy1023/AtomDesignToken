@@ -96,6 +96,7 @@ export function StudioOnboardingWizard() {
   const [pickQuery, setPickQuery] = useState('');
   const [picked, setPicked] = useState<Set<string>>(() => new Set(INIT_PRESETS[0].components));
   const [installState, setInstallState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const [installWarnings, setInstallWarnings] = useState<string[]>([]);
   const pickPreview = previewSelection([...picked]);
   const visibleEntries = searchCatalog(pickQuery).filter(
     (e) => pickCategory === 'all' || e.category === pickCategory,
@@ -110,6 +111,31 @@ export function StudioOnboardingWizard() {
         body: JSON.stringify({ ids: [...picked] }),
       });
       if (!res.ok) throw new Error('install failed');
+      const data = (await res.json().catch(() => ({}))) as {
+        missingPackages?: string[];
+        keptExisting?: string[];
+        keptSupportFiles?: string[];
+      };
+      // A clean "설치 완료" hid three build-breaking outcomes: undeclared
+      // packages the copies import, kept stale support modules, and
+      // components kept as the designer's older file. Name them.
+      const warnings: string[] = [];
+      if (data.missingPackages?.length) {
+        warnings.push(isKo
+          ? `미설치 패키지: ${data.missingPackages.join(', ')} — 빌드 전에 npm install ${data.missingPackages.join(' ')}`
+          : `Missing packages: ${data.missingPackages.join(', ')} — run npm install ${data.missingPackages.join(' ')} before building`);
+      }
+      if (data.keptSupportFiles?.length) {
+        warnings.push(isKo
+          ? `기존 지원 모듈 유지(패키지 버전과 다름): ${data.keptSupportFiles.join(', ')}`
+          : `Kept existing support modules (differ from packaged): ${data.keptSupportFiles.join(', ')}`);
+      }
+      if (data.keptExisting?.length) {
+        warnings.push(isKo
+          ? `기존 파일 유지: ${data.keptExisting.join(', ')}`
+          : `Kept your existing files: ${data.keptExisting.join(', ')}`);
+      }
+      setInstallWarnings(warnings);
       setInstallState('done');
     } catch { setInstallState('error'); }
   };
@@ -586,6 +612,9 @@ export function StudioOnboardingWizard() {
                       : `${pickPreview.selected.length} selected · ${pickPreview.installOrder.length} installed with deps`}
                     {installState === 'done' && (isKo ? ' · 설치 완료' : ' · Installed')}
                     {installState === 'error' && (isKo ? ' · 설치 실패, 다시 시도해 주세요' : ' · Install failed')}
+                    {installWarnings.map((warning) => (
+                      <span key={warning} className="block font-medium text-(--text-primary)">{warning}</span>
+                    ))}
                   </p>
                   <Button variant="primary" size="sm" disabled={picked.size === 0 || installState === 'busy'}
                     onClick={() => void installPicked()}>

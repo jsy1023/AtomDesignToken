@@ -4,8 +4,8 @@ import { readAtomManifest } from '../../lib/services/atomManifest';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { RECIPES, formatRecipeDetailLines, formatRecipeListLines, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../lib/services/recipes';
 import { COMPONENT_MAP } from '../../lib/services/componentDeps';
-import { caseVariantFile, componentDestinations, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
-import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, copyFileSafe, failOnRegistryErrors, registryErrorWarning, refuseMalformedSsot, refreshManifest } from './context';
+import { caseVariantFile, componentDestinations, componentModuleCollisions, componentSources, installUiComponent, warnMissingExternalPackages } from './add';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, copyFileSafe, destinationsOutsideProject, installWriteOutsideProject, failOnRegistryErrors, registryErrorWarning, refuseMalformedSsot, refuseUnresolvedSsot, refreshManifest } from './context';
 
 /** Purpose-first entry: recipe list/detail/apply over existing templates. */
 export function handleRecipe() {
@@ -73,17 +73,28 @@ export function handleRecipe() {
     emitError('malformed SSOT; nothing was written', { recipe: { id: recipe.id, title: recipe.title } });
     return;
   }
+  if (refuseUnresolvedSsot(cwd, `Nothing was written; recipe "${recipe.id}" was not applied and atom.manifest.json was not regenerated around unresolved references.`)) {
+    emitError('unresolved token references; nothing was written', { recipe: { id: recipe.id, title: recipe.title } });
+    return;
+  }
   const templatePath = recipeTemplatePath(recipe);
   // Same destination-shape check as add/init: a directory at the
   // template or a component counted as "kept your file" while the
   // recipe claimed success, and a file at an ancestor crashed raw
   // after earlier components were already installed. The manifest and
   // instruction files refreshManifest rewrites are checked too.
-  const blocked = blockedDestinations(cwd, [
-    ...componentDestinations(components, cwd),
-    templatePath,
-    ...REFRESH_MANIFEST_DESTINATIONS,
-  ]);
+  const blocked = [
+    ...blockedDestinations(cwd, [
+      ...componentDestinations(components, cwd),
+      templatePath,
+      ...REFRESH_MANIFEST_DESTINATIONS,
+    ]),
+    ...installWriteOutsideProject(cwd, [...componentDestinations(components, cwd), templatePath], force, [path.join('components', 'ui', 'index.ts')]),
+    ...destinationsOutsideProject(cwd, REFRESH_MANIFEST_DESTINATIONS),
+    // Same-name module files (button.ts) would shadow installed .tsx
+    // files in extensionless imports; refuse before writing.
+    ...componentModuleCollisions(components, cwd),
+  ];
   if (blocked.length > 0) {
     console.error(`\n❌ Cannot apply recipe "${recipe.id}"; blocked destination(s):`);
     blocked.forEach((entry) => console.error(`  - ${entry}`));
