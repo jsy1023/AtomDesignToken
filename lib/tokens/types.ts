@@ -152,6 +152,10 @@ export interface ComponentVariableTokenNode {
   statuses?: Record<string, { behavior: string }>;
   supportedStatuses?: ComponentInteractiveStatus[];
   tokens: Record<string, ComponentBindingNode>;
+  // Type-scoped overrides (typeId -> prop -> binding), mirroring
+  // StudioComponentDefinition variable typeBindings. Without this the
+  // submit gate accepted typeBindings but save dropped them silently.
+  typeTokens?: Record<string, Record<string, ComponentBindingNode>>;
 }
 
 /**

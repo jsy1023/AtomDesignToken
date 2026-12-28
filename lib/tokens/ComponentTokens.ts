@@ -88,6 +88,20 @@ export class ComponentTokenLayer {
               this.resolver.resolveValue(binding.$value);
           }
 
+          const typeBindings: Record<string, Record<string, string>> = {};
+          for (const [typeId, bindings] of Object.entries(vNode.typeTokens || {})) {
+            const resolved: Record<string, string> = {};
+            for (const [propKey, binding] of Object.entries(bindings || {})) {
+              resolved[propKey] =
+                this.resolver.getVariableByPath(binding.$value) ||
+                (this.resolver.isAlias(binding.$value)
+                  ? undefined
+                  : binding.targetVariable) ||
+                this.resolver.resolveValue(binding.$value);
+            }
+            if (Object.keys(resolved).length > 0) typeBindings[typeId] = resolved;
+          }
+
           const role = (vNode.variableRole || vNode.variable?.role) as
             | ComponentVariable['variableRole']
             | undefined;
@@ -102,6 +116,7 @@ export class ComponentTokenLayer {
             ...(role ? { variableRole: role } : {}),
             ...(vNode.supportedStatuses ? { supportedStatuses: vNode.supportedStatuses } : {}),
             tokenBindings,
+            ...(Object.keys(typeBindings).length > 0 ? { typeBindings } : {}),
           };
         }
       );
@@ -150,6 +165,18 @@ export class ComponentTokenLayer {
           };
         }
 
+        const typeTokens: Record<string, Record<string, ComponentBindingNode>> = {};
+        for (const [typeId, bindings] of Object.entries(v.typeBindings || {})) {
+          const resolved: Record<string, ComponentBindingNode> = {};
+          for (const [propKey, paletteOrStatusId] of Object.entries(bindings || {})) {
+            resolved[propKey] = {
+              $value: resolver.toAliasByVariable(paletteOrStatusId),
+              targetVariable: paletteOrStatusId,
+            };
+          }
+          if (Object.keys(resolved).length > 0) typeTokens[typeId] = resolved;
+        }
+
         const typeSpec = resolveTypeSpec(comp.id, v.id, v.name);
         const role = v.variableRole || resolveVariableRole(v.id);
 
@@ -170,6 +197,7 @@ export class ComponentTokenLayer {
           statuses: { ...DEFAULT_STATUS_BEHAVIORS },
           ...(v.supportedStatuses ? { supportedStatuses: v.supportedStatuses } : {}),
           tokens,
+          ...(Object.keys(typeTokens).length > 0 ? { typeTokens } : {}),
         };
       }
 
