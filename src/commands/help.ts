@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { decodeAuthoredText, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 import { INIT_PRESETS } from '../../lib/services/initComponentSelection';
 import { PLAN_CODE_FORMATS } from '../../lib/services/planCodegen';
 import { AI_INSTRUCTION_TARGETS } from '../../lib/services/aiInstructions';
@@ -41,7 +42,7 @@ All commands:
   studio         Launch Local SSOT Web Studio GUI (alias: editor)
   mcp [--cwd=<path>]  Built-in MCP server (stdio JSON-RPC): components/tokens/recipes/plan tools, apply_theme/install_components/run_doctor execution tools (dryRun supported), workflow prompts, manifest/tokens/guidelines resources
   mcp --print-config  Print .mcp.json snippet (Cursor / Claude Code / Antigravity)
-  mcp --write-config [--json]  Create/merge .mcp.json in the project (existing servers kept; --json reports path/created)
+  mcp --write-config [--json]  Create/merge .mcp.json in the project (existing servers and a valid atomsystem entry kept; --json reports path/created/keptExisting)
   plan --check <file|-> Validate a composition plan JSON + Anti-Slop audit (--json, --homepage, --manifest=<path>)
   plan --code <file|->  Emit code from a validated plan (--format=react|html|vue; --json wraps it as {ok, format, code, warnings})
   plan --figma <file|-> Dry-run Figma assembly report (--synced=id1,id2, --json)
@@ -669,7 +670,7 @@ function commandHelpEntry(target: string) {
 function cliVersion(): string {
   const pkgPath = path.join(PKG_ROOT, 'package.json');
   return fs.existsSync(pkgPath)
-    ? JSON.parse(fs.readFileSync(pkgPath, 'utf-8')).version
+    ? JSON.parse(decodeAuthoredText(fs.readFileSync(pkgPath))).version
     : ATOM_VERSION;
 }
 

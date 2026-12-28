@@ -6,8 +6,9 @@ import { AI_INSTRUCTION_TARGETS, aiInstructionsInSync } from '../../lib/services
 import type { AtomManifest } from '../../lib/services/atomManifest';
 import { REQUIRED_RELEASE_DOCS, evaluateReleaseReadiness, formatReleaseLines } from '../../lib/services/releaseChecklist';
 import { formatJudgmentLines, parseJudgments, summarizeJudgments } from '../../lib/services/judgmentFeedback';
-import { generateMigrationGuide, parseMigrationRange } from '../../lib/services/migrationGuide';
+import { generateMigrationGuide, parseChangelog, parseMigrationRange } from '../../lib/services/migrationGuide';
 import { PKG_ROOT, args, emitJsonCliError, isStdoutOut, readStdinText, writeOutTarget } from './context';
+import { decodeAuthoredText, parseJsonStrict, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
 /**
  * `atomsystem release --check [--json]` — readiness gates, never publishes.
@@ -16,7 +17,7 @@ import { PKG_ROOT, args, emitJsonCliError, isStdoutOut, readStdinText, writeOutT
  */
 export function handleRelease() {
   const cwd = process.cwd();
-  const read = (rel: string) => { try { return fs.readFileSync(path.join(cwd, rel), 'utf-8'); } catch { return ''; } };
+  const read = (rel: string) => { try { return decodeAuthoredText(fs.readFileSync(path.join(cwd, rel))); } catch { return ''; } };
   const migrationArg = args.find((a) => a.startsWith('--migration='));
   if (migrationArg) {
     // --json reports the guide as one object on stdout (errors as
@@ -46,6 +47,19 @@ export function handleRelease() {
       return;
     }
     const guide = generateMigrationGuide(changelog, { from, to });
+    if (guide.sections.length === 0) {
+      // A well-formed forward range that crosses no recorded release
+      // (typo'd version, or a gap like 0.20.0..0.21.0) must not report
+      // "breaking 후보 없음" as success — that is the false reassurance
+      // parseMigrationRange already rejects malformed ranges for.
+      const known = parseChangelog(changelog).map((s) => s.version).join(', ');
+      const error = `--migration=${from}..${to} 구간에 CHANGELOG 릴리스가 없습니다. 버전을 확인하세요 (기록된 버전: ${known})`;
+      console.error(`\n❌ ${error}`);
+      console.error('  ↳ 사용법: npx atomsystem release --migration=<from>..<to> [--out=<md>] [--json] (예: --migration=0.19.0..unreleased)\n');
+      emitJsonCliError(error);
+      process.exitCode = 2;
+      return;
+    }
     const outArg = args.find((a) => a.startsWith('--out='));
     if (outArg) {
       const outValue = outArg.slice('--out='.length);
@@ -77,14 +91,14 @@ export function handleRelease() {
     return;
   }
   let pkg: any = {};
-  try { pkg = JSON.parse(read('package.json')); } catch { /* gate reports it */ }
+  try { pkg = JSON.parse(stripUtf8Bom(read('package.json'))); } catch { /* gate reports it */ }
   const version = typeof pkg.version === 'string' ? pkg.version : null;
   const srcVersion = read('lib/version.ts').match(/ATOM_VERSION\s*=\s*'([^']+)'/)?.[1] ?? null;
   const changelog = read('CHANGELOG.md');
   const { registry } = loadProjectRegistry(cwd);
   const drift = checkManifestDrift(cwd, registry);
   let manifest: AtomManifest | null = null;
-  try { manifest = JSON.parse(read('atom.manifest.json')); } catch { /* gate reports it */ }
+  try { manifest = parseJsonStrict(read('atom.manifest.json')) as AtomManifest; } catch { /* gate reports it */ }
   const instructionsInSync = !!manifest && Object.values(AI_INSTRUCTION_TARGETS).every((rel) => {
     const content = read(rel);
     return content !== '' && aiInstructionsInSync(content, manifest as AtomManifest);
@@ -134,11 +148,11 @@ export function handleFeedback() {
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(
+    parsed = JSON.parse(stripUtf8Bom(
       file === '-'
         ? readStdinText('cat judgments.json | npx atomsystem feedback --report -')
-        : fs.readFileSync(path.resolve(process.cwd(), file), 'utf-8'),
-    );
+        : decodeAuthoredText(fs.readFileSync(path.resolve(process.cwd(), file))),
+    ));
   } catch (err) {
     emitJsonCliError(file === '-'
       ? `stdin에서 판정 JSON을 읽을 수 없습니다: ${err instanceof Error ? err.message : String(err)}`

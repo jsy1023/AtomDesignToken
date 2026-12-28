@@ -18,6 +18,7 @@ import { buildComponentTokenUsage } from '../../lib/services/componentTokenUsage
 import { EXAMPLE_COMPOSITION_PLAN } from '../../packages/figma-plugin/src/compositionPlan';
 import { aiInstructionsStatus } from '../../lib/services/aiInstructions';
 import { buildComponentPreviewList } from '../../lib/services/studioPreviews';
+import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 import {
   parseTokenSearchQuery,
   searchStudioTokens,
@@ -129,7 +130,7 @@ export function handleStudioReadRoutes(
   // 0.6 Token search/filter over the SSOT (q, tier, type, family, used, limit, offset)
   if (url.pathname === '/api/studio/tokens' && req.method === 'GET') {
     try {
-      const ssot = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+      const ssot = parseJsonStrict(fs.readFileSync(tokenJsonPath));
       const { registry } = loadProjectRegistry(cwd);
       const { manifest } = buildAtomManifest(cwd, registry);
       const result = searchStudioTokens(ssot, manifest, parseTokenSearchQuery(url.searchParams));
@@ -286,9 +287,12 @@ export function handleStudioReadRoutes(
     let data: Record<string, unknown> = {};
     if (fs.existsSync(tokenJsonPath)) {
       try {
-        data = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
-      } catch {
-        data = { error: 'Failed to parse tokens/tokens.json' };
+        data = parseJsonStrict(fs.readFileSync(tokenJsonPath)) as Record<string, unknown>;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        data = { error: message.includes('중복된 JSON 키')
+          ? `tokens/tokens.json ${message}`
+          : 'Failed to parse tokens/tokens.json' };
       }
     }
     sendJson(res, 200, data);

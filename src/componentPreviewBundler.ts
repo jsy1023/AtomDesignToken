@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
+import { decodeAuthoredText } from '../packages/figma-plugin/src/strictJson';
 
 export interface ResolvedComponentFile {
   filePath: string;
@@ -217,7 +218,7 @@ if (rootEl) {
 
     const jsCode = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
     const cssPath = path.join(cwd, 'css', 'atom-ui.css');
-    const projectCss = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf-8') : '';
+    const projectCss = fs.existsSync(cssPath) ? decodeAuthoredText(fs.readFileSync(cssPath)) : '';
 
     const html = `<!doctype html>
 <html lang="ko">

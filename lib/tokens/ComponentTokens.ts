@@ -54,10 +54,11 @@ export class ComponentTokenLayer {
     if (!binding) return undefined;
 
     // $value alias is the SSOT; targetVariable is a derived cache and may
-    // be stale (see ThemeTokens.hydratePreset).
+    // be stale (see ThemeTokens.hydratePreset). An unresolved alias must
+    // not fall back to it, or the next save silently rewrites $value.
     const targetVariable =
       this.resolver.getVariableByPath(binding.$value) ||
-      binding.targetVariable ||
+      (this.resolver.isAlias(binding.$value) ? '' : binding.targetVariable) ||
       '';
     const resolvedValue =
       this.resolver.resolveValue(binding.$value) || binding.resolvedValue || '';
@@ -81,7 +82,9 @@ export class ComponentTokenLayer {
           for (const [propKey, binding] of Object.entries(vNode.tokens || {})) {
             tokenBindings[propKey] =
               this.resolver.getVariableByPath(binding.$value) ||
-              binding.targetVariable ||
+              (this.resolver.isAlias(binding.$value)
+                ? undefined
+                : binding.targetVariable) ||
               this.resolver.resolveValue(binding.$value);
           }
 

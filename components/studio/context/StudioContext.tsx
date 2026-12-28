@@ -76,7 +76,8 @@ interface StudioContextValue {
   saveSuccess: boolean;
   statusMessage: string | null;
   setStatusMessage: React.Dispatch<React.SetStateAction<string | null>>;
-  handleSaveToProject: (brandOverride?: { name: string; slogan?: string; logoUrl?: string | null; logoHeight?: number }) => Promise<void>;
+  /** Resolves true only when the save actually landed; callers must not show "saved"/advance on false. */
+  handleSaveToProject: (brandOverride?: { name: string; slogan?: string; logoUrl?: string | null; logoHeight?: number }) => Promise<boolean>;
   handleResetAll: () => void;
   /** Any unsaved edit across themes/palette/tokens/components/brand. */
   isDirty: boolean;
@@ -1141,9 +1142,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setSaveSuccess(false);
         setStatusMessage(null);
       }, 3500);
+      return true;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       setStatusMessage(`${t('saveFailMsg')}${message}`);
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -1302,8 +1305,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [isDirty]);
 
   const completeOnboarding = async (brandOverride?: { name: string }) => {
-    await handleSaveToProject(brandOverride);
-    exitOnboarding();
+    // Stay in onboarding when the save was rejected; exiting would
+    // present the setup as applied while nothing was written. The
+    // failure reason is already in the status message.
+    if (await handleSaveToProject(brandOverride)) {
+      exitOnboarding();
+    }
   };
 
   const filteredComponents = useMemo(

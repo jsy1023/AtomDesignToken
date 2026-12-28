@@ -87,6 +87,22 @@ describe('migration guide generation', () => {
     }
   }, 60_000);
 
+  it('CLI release --migration rejects a well-formed range with no changelog sections', () => {
+    // 9.9.9..9.9.10 is a valid forward range but crosses no recorded
+    // release; it used to exit 0 with ok:true and "breaking 후보 없음",
+    // the same false reassurance parseMigrationRange rejects typos for.
+    const out = path.join(os.tmpdir(), `atom-migration-empty-${process.pid}.md`);
+    fs.rmSync(out, { force: true });
+    const run = runCli(['src/cli.ts', 'release', '--migration=9.9.9..9.9.10', `--out=${out}`, '--json'],
+      { cwd: REPO, encoding: 'utf-8', timeout: 60_000 }
+    );
+    expect(run.status).toBe(2);
+    expect(run.stdout).not.toContain('"ok": true');
+    expect(run.stdout).not.toContain('breaking 후보 없음');
+    expect(run.stderr).toContain('9.9.9');
+    expect(fs.existsSync(out)).toBe(false);
+  }, 60_000);
+
   it('CLI release --migration generates from the real CHANGELOG', () => {
     const run = runCli(['src/cli.ts', 'release', '--migration=0.19.0..unreleased'],
       { cwd: REPO, encoding: 'utf-8', timeout: 60_000 }

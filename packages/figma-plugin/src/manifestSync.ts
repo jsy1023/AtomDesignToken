@@ -111,6 +111,14 @@ export interface ManifestComponentLike {
    *  components are scaffolded with every axis, so without this record
    *  plan validation rejected their variable/componentType/size. */
   planAxes?: { variant: boolean; variable: boolean; componentType: boolean; status: boolean; sizes: string[] };
+  /** Props the custom component's source signature requires. */
+  requiredProps?: string[];
+  /** `props` is the complete source signature; common props are not
+   *  assumed for this component. */
+  exactProps?: boolean;
+  /** `props` is only the readable part of the source signature;
+   *  common props are still not assumed for this component. */
+  partialProps?: boolean;
   /** Registered child slots; absent in older manifests (unrestricted). */
   slots?: string[];
   tokenBindings?: Record<string, Record<string, string>>;
@@ -360,6 +368,8 @@ export interface ExistingFigmaComponent {
   /** pluginData fingerprint from the last sync. */
   fingerprint?: string | null;
   isComponentSet: boolean;
+  /** Variant child names of a component set, when the adapter read them. */
+  variantNames?: string[];
 }
 
 export type ManifestSyncAction = 'create' | 'update' | 'unchanged' | 'removed-report';

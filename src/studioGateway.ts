@@ -13,10 +13,18 @@ import {
   refreshAiInstructions,
 } from '../lib/services/aiInstructions';
 import { blockedDestinations, destinationsOutsideProject } from '../lib/services/destinationShape';
+import { decodeAuthoredText, parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
 import { runDoctorChecks, type DoctorCheck } from '../lib/services/doctor';
 import { exportFigmaVariables, type FigmaVariablesExport } from '../lib/services/figmaVariablesExport';
+import { findFigmaExportBlocker } from '../lib/services/figmaExportGate';
 import { evaluateAtomsystemMcpEntry } from '../lib/services/mcpConfigEntry';
 import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../lib/services/studioRegistryServer';
+import {
+  findSsotReferenceIssues,
+  formatSsotReferenceIssueLines,
+  hasSsotReferenceIssues,
+  ssotReferenceIssuesMessage,
+} from '../lib/services/tokenReferenceAudit';
 import { mcpConfigSnippet, writeMcpConfig } from './mcp/tools';
 import { applyThemeById } from './themeFloatingServer';
 
@@ -124,7 +132,7 @@ export interface StudioGatewayStatus {
 
 function readJsonFile(file: string): Record<string, unknown> | null {
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf-8'));
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(file));
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null;
@@ -218,7 +226,7 @@ export function buildStudioGatewayStatus(
       contentHash: manifest.contentHash,
       instructions: aiInstructionsStatus(manifest, (file) => {
         try {
-          return fs.readFileSync(path.join(cwd, file), 'utf-8');
+          return decodeAuthoredText(fs.readFileSync(path.join(cwd, file)));
         } catch {
           return null;
         }
@@ -288,7 +296,13 @@ export function applyGatewayTheme(
       `${malformedSsotMessage(malformedFiles)} Nothing was written; the theme was not applied and atom.manifest.json was not regenerated from defaults.`,
     );
   }
-  const themeDestinations = [ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS)];
+  const themeDestinations = [
+    'tokens/tokens.json',
+    'css/tokens.css',
+    'css/atom-ui.css',
+    ATOM_MANIFEST_REL_PATH,
+    ...Object.values(AI_INSTRUCTION_TARGETS),
+  ];
   const outsideTheme = destinationsOutsideProject(cwd, themeDestinations);
   if (outsideTheme.length > 0) {
     throw new Error(
@@ -303,7 +317,7 @@ export function applyGatewayTheme(
     manifest,
     (file) => {
       try {
-        return fs.readFileSync(path.join(cwd, file), 'utf-8');
+        return decodeAuthoredText(fs.readFileSync(path.join(cwd, file)));
       } catch {
         return null;
       }
@@ -353,6 +367,17 @@ export function refreshGatewayManifest(cwd: string): {
   status: StudioGatewayStatus;
 } {
   refuseMalformedSsot(cwd, 'atom.manifest.json was not regenerated from defaults');
+  // Same gate as CLI manifest/instructions regeneration: a typo'd alias
+  // ({palette.color.blue.999}) must not regenerate here either, or the
+  // phantom token id lands in tokens.ids and the AI guides behind a
+  // success reply while check/doctor refuse the same SSOT.
+  const referenceIssues = findSsotReferenceIssues(cwd);
+  if (hasSsotReferenceIssues(referenceIssues)) {
+    throw new Error(
+      `${ssotReferenceIssuesMessage(referenceIssues)} — ${formatSsotReferenceIssueLines(referenceIssues).slice(0, 3).join('; ')}. ` +
+      'Nothing was written; atom.manifest.json was not regenerated. tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요.'
+    );
+  }
   const instructionFiles = Object.values(AI_INSTRUCTION_TARGETS);
   const blocked = [
     ...blockedDestinations(cwd, [ATOM_MANIFEST_REL_PATH, ...instructionFiles]),
@@ -370,7 +395,7 @@ export function refreshGatewayManifest(cwd: string): {
     manifest,
     (file) => {
       try {
-        return fs.readFileSync(path.join(cwd, file), 'utf-8');
+        return decodeAuthoredText(fs.readFileSync(path.join(cwd, file)));
       } catch {
         return null;
       }
@@ -396,6 +421,12 @@ export function exportGatewayFigmaVariables(cwd: string): FigmaVariablesExport {
     throw new Error(
       `Cannot export Figma variables: ${paths.tokensRelPath} is missing or not a JSON object.`
     );
+  }
+  // Same refusal gate as CLI `tokens --export-figma`: a broken SSOT
+  // must not download as a clean export the designer imports.
+  const blocker = findFigmaExportBlocker(ssot);
+  if (blocker) {
+    throw new Error(`${blocker.summary}: ${blocker.lines.join('; ')}`);
   }
   return exportFigmaVariables(ssot);
 }

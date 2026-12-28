@@ -53,6 +53,39 @@ describe('stale targetVariable does not override $value alias', () => {
     expect(variable?.tokenBindings[mutated!.prop]).toBe('--atom-palette-emerald-700');
   });
 
+  // An alias that resolves nowhere (typo'd palette step) must not fall
+  // back to targetVariable either: hydration then looks healthy, the
+  // next sync rewrites $value back to the old step, and the designer's
+  // edit disappears behind a success report instead of the unresolved
+  // reference gate refusing the save.
+  it('unresolved preset alias does not fall back to targetVariable', () => {
+    const doc = loadDoc();
+    const preset = doc.theme.presets['ocean-blue'];
+    preset.tokens.primary.$value = '{palette.color.nonexistent.999}';
+    expect(preset.tokens.primary.targetVariable).toBe('--atom-palette-blue-600');
+
+    const theme = AtomTokenSystem.fromDocument(doc).theme.getPreset('ocean-blue');
+    expect(theme?.paletteBindings?.primary).toBeUndefined();
+    expect(theme?.colors.primary).toBe('{palette.color.nonexistent.999}');
+  });
+
+  it('unresolved component alias does not fall back to targetVariable', () => {
+    const doc = loadDoc();
+    const binding =
+      doc.components.button.variables.primary.tokens.background;
+    binding.$value = '{theme.semantic.nonexistent}';
+    expect(binding.targetVariable).toBe('--atom-color-primary');
+
+    const system = AtomTokenSystem.fromDocument(doc);
+    const detail = system.components.resolveBinding('button', 'primary', 'background');
+    expect(detail?.targetVariable).toBe('');
+    const studio = system.components
+      .toStudioComponents()
+      .find((c) => c.id === 'button');
+    const variable = studio?.variables.find((v) => v.id === 'primary');
+    expect(variable?.tokenBindings.background).toBe('{theme.semantic.nonexistent}');
+  });
+
   it('committed SSOT targetVariable matches its $value alias everywhere', () => {
     const doc = loadDoc();
     const system = AtomTokenSystem.fromDocument(doc);

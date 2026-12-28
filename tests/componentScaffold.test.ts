@@ -113,4 +113,36 @@ describe('componentScaffold', () => {
     expect(content.match(/StatusPill/g)?.length).toBe(1);
     expect(content).toContain("export * from './RatingChip';");
   });
+
+  it('does not count a commented-out or quoted barrel export as present', () => {
+    // A designer who commented the export out (or a barrel that merely
+    // mentions it in a string) got a success report from add/doctor
+    // --fix while blocks importing from ../ui still failed to build.
+    for (const seed of [
+      "// export * from './Button';\n",
+      "/* export * from './Button'; */\n",
+      'const note = "export * from \'./Button\';";\n',
+    ]) {
+      const uiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-barrel-'));
+      tempDirs.push(uiDir);
+      fs.writeFileSync(path.join(uiDir, 'index.ts'), seed);
+      expect(ensureUiBarrelExport(uiDir, 'Button')).toBe(true);
+      const lines = fs.readFileSync(path.join(uiDir, 'index.ts'), 'utf-8').trim().split('\n');
+      expect(lines[lines.length - 1]).toBe("export * from './Button';");
+      expect(ensureUiBarrelExport(uiDir, 'Button')).toBe(false);
+    }
+  });
+
+  it('keeps an existing named or extensioned barrel export without duplicating it', () => {
+    for (const seed of [
+      "export { Button } from './Button';\n",
+      "export * from './Button.tsx';\n",
+    ]) {
+      const uiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-barrel-'));
+      tempDirs.push(uiDir);
+      fs.writeFileSync(path.join(uiDir, 'index.ts'), seed);
+      expect(ensureUiBarrelExport(uiDir, 'Button')).toBe(false);
+      expect(fs.readFileSync(path.join(uiDir, 'index.ts'), 'utf-8')).toBe(seed);
+    }
+  });
 });

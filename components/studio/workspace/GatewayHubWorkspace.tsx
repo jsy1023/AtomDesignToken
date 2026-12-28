@@ -163,6 +163,7 @@ export function GatewayHubWorkspace() {
 
   const applyTheme = async (themeId: string) => {
     setApplyingId(themeId);
+    setActionStatus('');
     try {
       const res = await fetch('/api/studio/gateway/theme', {
         method: 'POST',
@@ -170,7 +171,11 @@ export function GatewayHubWorkspace() {
         body: JSON.stringify({ themeId }),
       });
       const data = await res.json();
-      if (data.success) setGateway(data.status as StudioGatewayStatus);
+      if (!data.success) throw new Error(data.error || 'theme apply failed');
+      setGateway(data.status as StudioGatewayStatus);
+      setActionStatus(t('gatewayThemeApplied'));
+    } catch (err) {
+      setActionStatus(err instanceof Error ? err.message : 'theme apply failed');
     } finally {
       setApplyingId(null);
     }

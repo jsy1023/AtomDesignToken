@@ -66,6 +66,7 @@ describe('site dark toggle', () => {
       setAttribute: vi.fn(),
       style: {
         setProperty: (k: string, v: string) => inline.set(k, v),
+        removeProperty: (k: string) => inline.delete(k),
         colorScheme: '',
       },
     };

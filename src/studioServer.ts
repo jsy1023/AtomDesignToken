@@ -15,7 +15,7 @@ import {
   saveProjectRegistry,
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
-import { blockedDestinations } from '../lib/services/destinationShape';
+import { blockedDestinations, destinationsOutsideProject } from '../lib/services/destinationShape';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import {
   ATOM_MANIFEST_REL_PATH,
@@ -43,6 +43,12 @@ import { handleStudioAnalyzeRoutes } from './studio/analyzeRoutes';
 import { handleStudioInstallRoute } from './studio/installRoute';
 import { createExternalChangeWatcher, handleStudioEventsRoute, ssotWatchTargets } from './studio/eventsRoute';
 import { getStudioDistDir, openBrowserUrl, readProjectFile, refreshInstructionsFor } from './studio/serverUtils';
+import { parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
+import {
+  findSsotReferenceIssues,
+  hasSsotReferenceIssues,
+  ssotReferenceIssuesMessage,
+} from '../lib/services/tokenReferenceAudit';
 
 export function startLocalTokenStudio(
   options: { port?: number; host?: string; cwd?: string; openBrowser?: boolean; onboarding?: boolean } = {}
@@ -133,9 +139,22 @@ export function startLocalTokenStudio(
         });
         return;
       }
+      // A manifest built around a typo'd alias registers phantom token
+      // ids, so validation would bless a plan bound to a token that
+      // resolves to nothing. Same refusal as the CLI/MCP plan gates.
+      const referenceIssues = findSsotReferenceIssues(cwd);
+      if (hasSsotReferenceIssues(referenceIssues)) {
+        sendJson(res, 409, {
+          success: false,
+          error: ssotReferenceIssuesMessage(referenceIssues),
+          unresolved: referenceIssues.unresolved,
+          unknownActiveTheme: referenceIssues.unknownActiveTheme,
+        });
+        return;
+      }
       try {
         const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}') as { request?: unknown; requestText?: unknown };
+        const body = parseJsonStrict(raw || '{}') as { request?: unknown; requestText?: unknown };
         let request: unknown = body.request;
         if (typeof body.requestText === 'string') {
           const parsed = parseCompositionPlanJson(body.requestText);
@@ -163,7 +182,7 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/gateway/theme' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}') as { themeId?: unknown };
+        const body = parseJsonStrict(raw || '{}') as { themeId?: unknown };
         if (typeof body.themeId !== 'string' || !body.themeId) {
           sendJson(res, 400, { success: false, error: 'Missing themeId.' });
           return;
@@ -179,7 +198,7 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/feedback' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}') as Record<string, unknown>;
+        const body = parseJsonStrict(raw || '{}') as Record<string, unknown>;
         // Accept the flat MCP record_judgment shape; appendJudgment
         // validates subject/decision and refuses to overwrite a
         // corrupted existing log.
@@ -210,7 +229,7 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/save' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const body = JSON.parse(raw || '{}') as {
+        const body = parseJsonStrict(raw || '{}') as {
           registry?: StudioRegistry;
           tokensJson?: unknown;
           cssString?: string;
@@ -224,6 +243,7 @@ export function startLocalTokenStudio(
               ? JSON.stringify(body.tokensJson, null, 2)
               : undefined;
           const result = saveProjectRegistry(cwd, body.registry, {
+            confineToProject: true,
             tokensJson: formattedTokens,
             cssString: typeof body.cssString === 'string' ? body.cssString : undefined,
           });
@@ -249,9 +269,9 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/components' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const parsed = JSON.parse(raw || '{}');
+        const parsed = parseJsonStrict(raw || '{}') as any;
         const spec = parsed?.spec && typeof parsed.spec === 'object' ? parsed.spec : parsed;
-        const result = submitComponentSpec(cwd, spec);
+        const result = submitComponentSpec(cwd, spec, { confineToProject: true });
         sendJson(res, result.success ? 200 : 400, result);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Invalid component JSON';
@@ -268,7 +288,7 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/studio/sync' && req.method === 'POST') {
       try {
         const loaded = loadProjectRegistry(cwd);
-        const saved = saveProjectRegistry(cwd, loaded.registry);
+        const saved = saveProjectRegistry(cwd, loaded.registry, { confineToProject: true });
         sendJson(res, 200, {
           success: true,
           componentCount: saved.registry.components.length,
@@ -293,7 +313,7 @@ export function startLocalTokenStudio(
     if (url.pathname === '/api/tokens' && req.method === 'POST') {
       try {
         const raw = await readRequestBody(req);
-        const newTokens: unknown = JSON.parse(raw);
+        const newTokens: unknown = parseJsonStrict(raw);
         // Validate + compile BEFORE writing: a shape-wrong body used to
         // wipe tokens/tokens.json behind a success response, and a compile
         // failure left the broken document on disk behind a 400.
@@ -307,7 +327,7 @@ export function startLocalTokenStudio(
         if (fs.existsSync(tokenJsonPath)) {
           let existing: unknown = null;
           try {
-            existing = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+            existing = parseJsonStrict(fs.readFileSync(tokenJsonPath));
           } catch {
             existing = null;
           }
@@ -325,13 +345,22 @@ export function startLocalTokenStudio(
         // tokens.json used to land first, so a directory at
         // css/atom-ui.css / css/tokens.css / atom.manifest.json died
         // with a raw EISDIR after the SSOT had already changed.
-        const blocked = blockedDestinations(cwd, [
-          manifestPaths.tokensRelPath,
-          'css/tokens.css',
-          manifestPaths.cssRelPath,
-          ATOM_MANIFEST_REL_PATH,
-          ...Object.values(AI_INSTRUCTION_TARGETS),
-        ]);
+        const blocked = [
+          ...destinationsOutsideProject(cwd, [
+            manifestPaths.tokensRelPath,
+            'css/tokens.css',
+            manifestPaths.cssRelPath,
+            ATOM_MANIFEST_REL_PATH,
+            ...Object.values(AI_INSTRUCTION_TARGETS),
+          ]),
+          ...blockedDestinations(cwd, [
+            manifestPaths.tokensRelPath,
+            'css/tokens.css',
+            manifestPaths.cssRelPath,
+            ATOM_MANIFEST_REL_PATH,
+            ...Object.values(AI_INSTRUCTION_TARGETS),
+          ]),
+        ];
         if (blocked.length > 0) {
           sendJson(res, 400, { success: false, error: `Cannot save tokens: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.` });
           return;

@@ -3,6 +3,14 @@ import path from 'path';
 import { findMalformedSsotFiles, malformedSsotMessage } from '../../lib/services/studioRegistryServer';
 import { ATOM_MANIFEST_SCHEMA_VERSION, type AtomManifest } from '../../lib/services/atomManifest';
 import { emitJsonCliError } from './context';
+import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
+import {
+  findSsotReferenceIssues,
+  formatSsotReferenceIssueLines,
+  hasSsotReferenceIssues,
+  ssotReferenceIssuesMessage,
+  type SsotReferenceIssues,
+} from '../../lib/services/tokenReferenceAudit';
 
 /**
  * Shared loader for atom.manifest.json in CLI commands.
@@ -123,9 +131,14 @@ export function manifestShapeErrors(input: unknown): string[] {
 export function loadAtomManifest(manifestPath: string): LoadedManifest {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
-  } catch {
-    return { manifest: null, errors: [] };
+    // Duplicated keys would load only the last registry silently.
+    parsed = parseJsonStrict(fs.readFileSync(manifestPath));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      manifest: null,
+      errors: message.includes('중복된 JSON 키') ? [message] : [],
+    };
   }
   const errors = manifestShapeErrors(parsed);
   return errors.length > 0
@@ -155,6 +168,75 @@ export function reportManifestLoadFailure(manifestPath: string, errors: string[]
 export function malformedSsotForOwnManifest(cwd: string, manifestPath: string): string[] {
   if (manifestPath !== path.join(cwd, 'atom.manifest.json')) return [];
   return findMalformedSsotFiles(cwd);
+}
+
+/**
+ * Same own-manifest contract for unresolved references: regenerating
+ * the manifest around a typo'd alias ({palette.color.blue.999}) wrote
+ * the phantom id into tokens.ids, manifest --check then passed, and
+ * instructions registered the nonexistent token for AI agents — while
+ * check/doctor/contrast/compile refused the same SSOT. An explicit
+ * external --manifest is not derived from this cwd's SSOT, so it stays
+ * usable; absent/malformed SSOT is the malformed gate's diagnosis.
+ */
+export function unresolvedSsotForOwnManifest(cwd: string, manifestPath: string): SsotReferenceIssues {
+  if (manifestPath !== path.join(cwd, 'atom.manifest.json')) {
+    return { unresolved: [], unknownActiveTheme: null };
+  }
+  return findSsotReferenceIssues(cwd);
+}
+
+/**
+ * The one error block manifest-only gates print for unresolved SSOT
+ * references. A read-only --check gate reports them as a validation
+ * failure (exit 1, like drift and the check umbrella's own audits);
+ * a refused write keeps exit 2 like the other writer gates.
+ */
+export function reportUnresolvedSsotGate(issues: SsotReferenceIssues, detail: string, emitJson = true, exitCode = 2): void {
+  if (!hasSsotReferenceIssues(issues)) return;
+  if (emitJson) {
+    emitJsonCliError(ssotReferenceIssuesMessage(issues), {
+      unresolved: issues.unresolved,
+      unknownActiveTheme: issues.unknownActiveTheme,
+    });
+  }
+  console.error(`\n❌ ${ssotReferenceIssuesMessage(issues)}`);
+  formatSsotReferenceIssueLines(issues).slice(0, 10).forEach((line) => console.error(`  - ${line}`));
+  const total = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0);
+  if (total > 10) console.error(`  - … 외 ${total - 10}건`);
+  console.error(`   ${detail}\n`);
+  process.exitCode = exitCode;
+}
+
+/**
+ * The manifest's `installed` flag is a snapshot from generation time.
+ * Deleting a component file (or pulling one in) without regenerating
+ * leaves it stale, and plan --code then imported a missing file with
+ * no warning — or told the user to add a component already on disk.
+ * For the project's own manifest, recompute the flag from disk before
+ * reporting installed state. Validation/hash checks keep the original
+ * manifest; only the returned copy is reconciled. An explicit external
+ * --manifest describes another tree, so its flags stand.
+ */
+export function reconcileInstalledFromDisk(
+  manifest: AtomManifest,
+  cwd: string,
+  manifestPath: string,
+): AtomManifest {
+  if (manifestPath !== path.join(cwd, 'atom.manifest.json')) return manifest;
+  return {
+    ...manifest,
+    components: manifest.components.map((component) => {
+      if (!component.sourcePath) return { ...component, installed: false };
+      let installed = false;
+      try {
+        installed = fs.statSync(path.join(cwd, component.sourcePath)).isFile();
+      } catch {
+        installed = false;
+      }
+      return { ...component, installed };
+    }),
+  };
 }
 
 /** The one error block manifest-only gates print for a malformed SSOT. */

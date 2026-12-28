@@ -270,8 +270,11 @@ function renderHtmlNode(
     if (str('placeholder')) out.push(`placeholder="${escapeJsxAttr(str('placeholder')!)}"`);
     if (str('aria-label')) out.push(`aria-label="${escapeJsxAttr(str('aria-label')!)}"`);
     if (props.required === true) out.push('required', 'aria-required="true"');
-    if (props.disabled === true) out.push('disabled');
-    if (props.autoFocus === true && props.disabled !== true) out.push('autofocus');
+    // React Input: status disabled/loading disables the field itself;
+    // the atom-status--* class alone leaves it keyboard-editable.
+    const statusOff = id === 'input' && (props.status === 'disabled' || props.status === 'loading');
+    if (props.disabled === true || statusOff) out.push('disabled');
+    if (props.autoFocus === true && props.disabled !== true && !statusOff) out.push('autofocus');
     // Native readonly only works on text-like inputs/textarea; select,
     // checkbox, switch and range ignore it, so those carry aria-readonly
     // (and, unlike disabled, still submit their value).
@@ -339,9 +342,12 @@ function renderHtmlNode(
   const badgeRemovableLink = id === 'badge' && props.removable === true && typeof props.href === 'string';
   const cardHref = ((id === 'card' || id === 'badge') && typeof props.href === 'string' && !badgeRemovableLink) ? props.href : null;
   const tag = cardHref !== null ? 'a' : semanticAs ?? HTML_ELEMENT[id] ?? 'div';
+  // React Badge: status="disabled" is inert like disabled (href dropped,
+  // remove button disabled); Card has no such status behavior.
+  const badgeInert = id === 'badge' && (props.disabled === true || props.status === 'disabled');
   let cardLinkAttrs = '';
   if (cardHref !== null) {
-    if (props.disabled === true) {
+    if (props.disabled === true || badgeInert) {
       cardLinkAttrs = ' aria-disabled="true" tabindex="-1"';
     } else {
       const target = str('target');
@@ -426,10 +432,10 @@ function renderHtmlNode(
         if (!relTokens.includes(token)) relTokens.push(token);
       }
     }
-    const linkAttrs = props.disabled === true
+    const linkAttrs = badgeInert
       ? ' aria-disabled="true" tabindex="-1"'
       : ` href="${escapeJsxAttr(String(props.href))}"${target ? ` target="${escapeJsxAttr(target)}"` : ''}${relTokens.length ? ` rel="${escapeJsxAttr(relTokens.join(' '))}"` : ''}`;
-    const hint = props.disabled !== true && target === '_blank' ? newTabHint(str('locale')) : '';
+    const hint = !badgeInert && target === '_blank' ? newTabHint(str('locale')) : '';
     lines.push(`${indent}  <a class="atom-badge-link"${linkAttrs}${currentAttr}>${escapeJsxText(text)}${hint}</a>`);
   } else if (text && !HTML_NO_TEXT.has(id)) lines.push(`${indent}  ${escapeJsxText(text)}`);
   if (id === 'badge' && props.removable === true) {
@@ -440,10 +446,10 @@ function renderHtmlNode(
       ? (locale === 'en' ? `Remove ${text}` : locale === 'ja' ? `${text}を削除` : `${text} 제거`)
       : (locale === 'en' ? 'Remove' : locale === 'ja' ? '削除' : '제거');
     const label = str('removeLabel') ?? fallback;
-    lines.push(`${indent}  <button type="button" class="atom-badge-remove" aria-label="${escapeJsxAttr(label)}"${props.disabled === true ? ' disabled' : ''}><span aria-hidden="true">×</span></button>`);
+    lines.push(`${indent}  <button type="button" class="atom-badge-remove" aria-label="${escapeJsxAttr(label)}"${badgeInert ? ' disabled' : ''}><span aria-hidden="true">×</span></button>`);
   }
   for (const child of childNodes) lines.push(...renderHtmlNode(child, depth + 1, ctx));
-  if (cardHref !== null && props.disabled !== true && str('target') === '_blank') {
+  if (cardHref !== null && props.disabled !== true && !badgeInert && str('target') === '_blank') {
     lines.push(`${indent}  ${newTabHint(str('locale'))}`);
   }
   lines.push(`${indent}</${tag}>`);
