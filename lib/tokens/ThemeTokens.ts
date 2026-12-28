@@ -139,9 +139,13 @@ export class ThemeTokenLayer {
       // $value alias is the SSOT; targetVariable is a derived cache. A stale
       // targetVariable (e.g. left at blue-500 after $value moved to blue.600
       // for AA contrast) must not win, or the next registry save rewrites
-      // $value back to the stale step.
+      // $value back to the stale step. An alias that resolves nowhere
+      // (typo'd step) must not fall back either, or hydration looks
+      // healthy and sync silently discards the edit instead of the
+      // unresolved-reference gate refusing the save.
       const targetVar =
-        this.resolver.getVariableByPath(leaf.$value) || leaf.targetVariable;
+        this.resolver.getVariableByPath(leaf.$value) ||
+        (this.resolver.isAlias(leaf.$value) ? undefined : leaf.targetVariable);
       if (targetVar && targetVar.startsWith('--')) {
         paletteBindings[key] = targetVar;
       }
@@ -179,17 +183,15 @@ export class ThemeTokenLayer {
   }): ThemeTokenTree {
     const { activeThemeId, statusTokens, palette, resolver, themes, baseTheme } = params;
 
+    // Carry every base semantic entry, not only the known status/group
+    // keys: a designer-added custom role (theme.semantic.brand) is a
+    // valid SSOT token that build:tokens/theme compile and emit, but
+    // rebuilding from the known keys alone silently deleted it on the
+    // next sync/studio save behind a success report. The status loop
+    // below still overwrites the six managed roles from studio state.
     const semantic: ThemeTokenTree['semantic'] = {
-      primary: baseTheme?.semantic?.primary as SemanticStatusGroupNode,
-      secondary: baseTheme?.semantic?.secondary as SemanticStatusGroupNode,
-      success: baseTheme?.semantic?.success as SemanticStatusGroupNode,
-      danger: baseTheme?.semantic?.danger as SemanticStatusGroupNode,
-      warning: baseTheme?.semantic?.warning as SemanticStatusGroupNode,
-      info: baseTheme?.semantic?.info as SemanticStatusGroupNode,
-      ...(baseTheme?.semantic?.surface ? { surface: baseTheme.semantic.surface } : {}),
-      ...(baseTheme?.semantic?.text ? { text: baseTheme.semantic.text } : {}),
-      ...(baseTheme?.semantic?.border ? { border: baseTheme.semantic.border } : {}),
-    };
+      ...(baseTheme?.semantic ?? {}),
+    } as ThemeTokenTree['semantic'];
 
     for (const st of statusTokens) {
       semantic[st.key] = {

@@ -99,29 +99,43 @@ const STUDIO_FONT_OPTIONS = [
   },
 ];
 
-function applyTokenOverridesToRoot(overrides: TokenOverrides): void {
+export function applyTokenOverridesToRoot(overrides: TokenOverrides): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
+  // Clearing overrides (preset select / reset) must drop the inline pins
+  // they set, or the old spacing/font/radius-lg keep rendering over the
+  // newly selected preset while the UI reports overrides cleared.
+  // --radius/--atom-radius-md are exempt: the clear call sites re-apply
+  // the studio theme first, so those pins belong to the preset.
   if (overrides.radius) {
     root.style.setProperty('--radius', overrides.radius);
     root.style.setProperty('--atom-radius-md', overrides.radius);
     root.style.setProperty('--atom-radius-lg', overrides.radius);
+  } else {
+    root.style.removeProperty('--atom-radius-lg');
   }
   if (overrides.spacing) {
     root.style.setProperty('--atom-layout-gutter', overrides.spacing);
     root.style.setProperty('--atom-space-4', overrides.spacing);
+  } else {
+    root.style.removeProperty('--atom-layout-gutter');
+    root.style.removeProperty('--atom-space-4');
   }
   if (overrides.fontFamily) {
     root.style.setProperty('--font-sans', overrides.fontFamily);
     root.style.setProperty('--atom-font-sans', overrides.fontFamily);
     if (overrides.fontCdnUrl) injectWebfontLink(overrides.fontCdnUrl);
+  } else {
+    root.style.removeProperty('--font-sans');
+    root.style.removeProperty('--atom-font-sans');
   }
   if (overrides.fontSize) {
     root.style.fontSize = overrides.fontSize;
     root.style.setProperty('--atom-typography-base', overrides.fontSize);
   } else {
     root.style.removeProperty('font-size');
+    root.style.removeProperty('--atom-typography-base');
   }
 
   let iconStyleEl = document.getElementById(ICON_STYLE_ID) as HTMLStyleElement | null;
@@ -208,8 +222,20 @@ export function applyStudioThemeToRoot(theme: StudioTheme): void {
     ['--atom-border-strong', c.borderStrong],
     ['--border-strong', c.borderStrong],
     ['--atom-color-success', c.statusSuccess],
+    ['--atom-status-success', c.statusSuccess],
+    // A prior live edit pins danger/status/radius-md/inverse inline;
+    // selecting a preset must overwrite those pins, not just the
+    // destructive alias, or the live values survive the preset.
+    ['--atom-color-danger', c.statusDanger],
+    ['--atom-status-danger', c.statusDanger],
     ['--atom-color-destructive', c.statusDanger],
     ['--atom-color-warning', c.statusWarning],
+    ['--atom-status-warning', c.statusWarning],
+    ['--atom-primary-light', c.primaryLight],
+    ['--accent-light', c.primaryLight],
+    ['--atom-text-inverse', c.bgPrimary],
+    ['--atom-radius', theme.borderRadius],
+    ['--atom-radius-md', theme.borderRadius],
     ['--radius', theme.borderRadius],
   ];
 

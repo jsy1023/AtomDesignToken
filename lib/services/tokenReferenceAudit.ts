@@ -9,6 +9,10 @@
 // it, and its index only covered palette + theme.semantic. This audit
 // walks the whole document (palette, semantic, presets, component
 // bindings, composite typography fields) against a full $value index.
+import fs from 'fs';
+import path from 'path';
+import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
+import { isUnifiedTokensDocument } from '../tokens';
 
 export interface UnresolvedTokenReference {
   /** Dotted location of the alias, e.g. theme.semantic.info.$value */
@@ -35,21 +39,57 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-export function findUnresolvedTokenReferences(ssot: unknown): UnresolvedTokenReference[] {
-  if (!isRecord(ssot)) return [];
-  const byPath = new Map<string, unknown>();
-  const index = (node: unknown, trail: string[]): void => {
-    if (!isRecord(node)) return;
-    if ('$value' in node) byPath.set(trail.join('.'), node.$value);
-    for (const [key, child] of Object.entries(node)) index(child, [...trail, key]);
-  };
-  index(ssot, []);
+// Variables the token compiler generates without any `variable` leaf
+// declaring them (src/tokenCompiler.ts SEMANTIC_ALIASES /
+// COMPONENT_TOKEN_DEFAULTS / preset blocks). They are real, documented
+// CSS variables — analyze --import binds --atom-bg-secondary — so an
+// audit that only reads leaves flags them as missing and submit then
+// refuses every import. The submitTokenBindingRefs test pins this set
+// against the compiler's actual output so the two cannot drift apart.
+const GENERATED_SEMANTIC_ALIASES: Array<[string, string]> = [
+  ['--atom-primary', '--atom-color-primary'],
+  ['--atom-primary-hover', '--atom-color-primary-hover'],
+  ['--atom-primary-light', '--atom-color-primary-subtle'],
+  ['--atom-secondary', '--atom-color-secondary'],
+  ['--atom-secondary-hover', '--atom-color-secondary-hover'],
+  ['--atom-secondary-light', '--atom-color-secondary-subtle'],
+  ['--atom-success', '--atom-color-success'],
+  ['--atom-success-hover', '--atom-color-success-hover'],
+  ['--atom-success-light', '--atom-color-success-subtle'],
+  ['--atom-destructive', '--atom-color-danger'],
+  ['--atom-destructive-hover', '--atom-color-danger-hover'],
+  ['--atom-destructive-light', '--atom-color-danger-subtle'],
+  ['--atom-warning', '--atom-color-warning'],
+  ['--atom-warning-hover', '--atom-color-warning-hover'],
+  ['--atom-warning-light', '--atom-color-warning-subtle'],
+  ['--atom-info', '--atom-color-info'],
+  ['--atom-info-hover', '--atom-color-info-hover'],
+  ['--atom-info-light', '--atom-color-info-subtle'],
+  ['--atom-status-success', '--atom-color-success'],
+  ['--atom-status-danger', '--atom-color-danger'],
+  ['--atom-status-warning', '--atom-color-warning'],
+  ['--atom-status-info', '--atom-color-info'],
+];
+const GENERATED_COMPONENT_TOKEN_DEFAULTS = [
+  '--atom-btn-py',
+  '--atom-btn-px',
+  '--atom-btn-py-sm',
+  '--atom-btn-px-sm',
+  '--atom-btn-py-lg',
+  '--atom-btn-px-lg',
+  '--atom-overlay-backdrop',
+];
 
-  // Declared variables: every `variable` leaf, plus the component-token
-  // variables the compiler generates (--atom-<component>-<variable>-<prop>
-  // for components.*.variables.*.tokens.*), which are real CSS variables
-  // even though no leaf declares them.
+/**
+ * Declared variables: every `variable` leaf, plus the variables the
+ * compiler generates (component-token variables
+ * --atom-<component>-<variable>-<prop>, semantic aliases, component
+ * token defaults, and preset variables), which are real CSS variables
+ * even though no leaf declares them.
+ */
+export function collectDeclaredCssVariables(ssot: unknown): Set<string> {
   const declaredVariables = new Set<string>();
+  if (!isRecord(ssot)) return declaredVariables;
   const collectDeclared = (node: unknown): void => {
     if (!isRecord(node)) return;
     if (typeof node.variable === 'string') declaredVariables.add(node.variable.trim());
@@ -67,6 +107,40 @@ export function findUnresolvedTokenReferences(ssot: unknown): UnresolvedTokenRef
       }
     }
   }
+  // Compiler-generated variables, under the same conditions the
+  // compiler emits them: aliases only where their canonical token is
+  // declared, defaults on every unified document, and the preset
+  // variables only where a preset carries the source token.
+  for (const [alias, canonical] of GENERATED_SEMANTIC_ALIASES) {
+    if (declaredVariables.has(canonical)) declaredVariables.add(alias);
+  }
+  if (isRecord(ssot.palette) || isRecord(ssot.theme)) {
+    for (const variable of GENERATED_COMPONENT_TOKEN_DEFAULTS) {
+      declaredVariables.add(variable);
+    }
+  }
+  const presets = isRecord(ssot.theme) ? ssot.theme.presets : undefined;
+  if (isRecord(presets)) {
+    for (const preset of Object.values(presets)) {
+      if (!isRecord(preset) || !isRecord(preset.tokens)) continue;
+      if (preset.tokens.bgSecondary) declaredVariables.add('--atom-bg-secondary');
+      if (preset.tokens.statusDanger) declaredVariables.add('--atom-color-destructive');
+    }
+  }
+  return declaredVariables;
+}
+
+export function findUnresolvedTokenReferences(ssot: unknown): UnresolvedTokenReference[] {
+  if (!isRecord(ssot)) return [];
+  const byPath = new Map<string, unknown>();
+  const index = (node: unknown, trail: string[]): void => {
+    if (!isRecord(node)) return;
+    if ('$value' in node) byPath.set(trail.join('.'), node.$value);
+    for (const [key, child] of Object.entries(node)) index(child, [...trail, key]);
+  };
+  index(ssot, []);
+
+  const declaredVariables = collectDeclaredCssVariables(ssot);
 
   const issues: UnresolvedTokenReference[] = [];
   const checkVariableRefs = (location: string, candidate: unknown): void => {
@@ -135,6 +209,262 @@ export function findUnresolvedTokenReferences(ssot: unknown): UnresolvedTokenRef
     }
   };
   walk(ssot, []);
+
+  // CSS-variable cycles: the alias check above only follows whole-value
+  // {path} references, so primary = "var(--atom-color-primary)" (or a
+  // mixed var()/alias pair, or a cycle through a compiler-generated
+  // alias like --atom-primary) compiled and checked clean while the
+  // declaration is invalid at computed-value time and the color
+  // silently drops. Build the variable graph the compiler emits —
+  // declared leaves, component-token variables, generated aliases —
+  // and name every cycle member.
+  const variableByPath = new Map<string, string>();
+  const indexVariables = (node: unknown, trail: string[]): void => {
+    if (!isRecord(node)) return;
+    if (typeof node.variable === 'string' && '$value' in node) {
+      variableByPath.set(trail.join('.'), node.variable.trim());
+    }
+    for (const [key, child] of Object.entries(node)) indexVariables(child, [...trail, key]);
+  };
+  indexVariables(ssot, []);
+
+  const edges = new Map<string, Set<string>>();
+  const locationByVariable = new Map<string, string>();
+  const addEdge = (from: string, to: string): void => {
+    if (!declaredVariables.has(to)) return;
+    if (!edges.has(from)) edges.set(from, new Set());
+    edges.get(from)!.add(to);
+  };
+  const refsInValue = (value: unknown, out: Set<string>): void => {
+    if (typeof value === 'string') {
+      const alias = value.trim().match(ALIAS_PATTERN);
+      if (alias) {
+        const target = variableByPath.get(alias[1].trim());
+        if (target) out.add(target);
+      }
+      for (const match of value.matchAll(VARIABLE_REF_PATTERN)) {
+        out.add(match[0].replace(/-+$/, ''));
+      }
+    } else if (Array.isArray(value)) {
+      value.forEach((item) => refsInValue(item, out));
+    } else if (isRecord(value)) {
+      Object.values(value).forEach((child) => refsInValue(child, out));
+    }
+  };
+  const collectLeafEdges = (node: unknown, trail: string[]): void => {
+    if (!isRecord(node)) return;
+    if (typeof node.variable === 'string' && '$value' in node) {
+      const variable = node.variable.trim();
+      if (!locationByVariable.has(variable)) {
+        locationByVariable.set(variable, [...trail, '$value'].join('.'));
+      }
+      const refs = new Set<string>();
+      refsInValue(node.$value, refs);
+      refs.forEach((ref) => addEdge(variable, ref));
+    }
+    for (const [key, child] of Object.entries(node)) collectLeafEdges(child, [...trail, key]);
+  };
+  collectLeafEdges(ssot, []);
+  if (isRecord(ssot.components)) {
+    for (const [componentId, component] of Object.entries(ssot.components)) {
+      if (!isRecord(component) || !isRecord(component.variables)) continue;
+      for (const [variableId, variable] of Object.entries(component.variables)) {
+        if (!isRecord(variable) || !isRecord(variable.tokens)) continue;
+        for (const [prop, binding] of Object.entries(variable.tokens)) {
+          if (!isRecord(binding) || !('$value' in binding)) continue;
+          const name = `--atom-${componentId}-${variableId}-${prop}`;
+          if (!locationByVariable.has(name)) {
+            locationByVariable.set(name, `components.${componentId}.variables.${variableId}.tokens.${prop}.$value`);
+          }
+          const refs = new Set<string>();
+          refsInValue(binding.$value, refs);
+          refs.forEach((ref) => addEdge(name, ref));
+        }
+      }
+    }
+  }
+  for (const [alias, canonical] of GENERATED_SEMANTIC_ALIASES) {
+    if (declaredVariables.has(canonical)) addEdge(alias, canonical);
+  }
+
+  const reportedCycleLocations = new Set(
+    issues.filter((issue) => issue.reason === 'cycle').map((issue) => issue.location),
+  );
+  const state = new Map<string, 'visiting' | 'done'>();
+  const stack: string[] = [];
+  const visit = (variable: string): void => {
+    state.set(variable, 'visiting');
+    stack.push(variable);
+    for (const next of edges.get(variable) ?? []) {
+      if (state.get(next) === 'visiting') {
+        for (const member of stack.slice(stack.indexOf(next))) {
+          const location = locationByVariable.get(member);
+          if (location && !reportedCycleLocations.has(location)) {
+            reportedCycleLocations.add(location);
+            issues.push({ location, alias: member, reason: 'cycle' });
+          }
+        }
+      } else if (!state.has(next)) {
+        visit(next);
+      }
+    }
+    stack.pop();
+    state.set(variable, 'done');
+  };
+  for (const variable of edges.keys()) {
+    if (!state.has(variable)) visit(variable);
+  }
+
+  // Preset-block cycles: preset tokens carry no `variable` leaf, so the
+  // graph above never sees them, yet the compiler emits each preset
+  // into a [data-atom-theme] block under fixed semantic names
+  // (buildPresetCssVars in src/tokenCompiler.ts). A preset primary of
+  // var(--atom-color-primary) — or {theme.semantic.primary}, which
+  // resolves to the same var() — declared --atom-color-primary:
+  // var(--atom-color-primary) in the block and passed build/check/
+  // theme --set while the color silently dropped once applied. Audit
+  // each block on its own: edges from every emitted variable to the
+  // references in the value that produced it, following only
+  // references the same block also emits (a reference to a base token
+  // the block does not override resolves against :root, and blocks
+  // never co-apply, so neither can cycle here).
+  const presets = isRecord(ssot.theme) && isRecord(ssot.theme.presets)
+    ? ssot.theme.presets
+    : {};
+  // Every --name reference, not only --atom-*: the block also emits
+  // bare aliases (--accent-primary, --bg-primary, --text-primary, …)
+  // and a value referencing one of those cycles the same way. An
+  // external name the block does not emit stays the consumer's.
+  const ANY_VARIABLE_REF_PATTERN = /--[A-Za-z0-9_-]+/g;
+  const presetRefsInValue = (value: unknown, out: Set<string>, seenPaths = new Set<string>()): void => {
+    if (typeof value !== 'string') return;
+    const alias = value.trim().match(ALIAS_PATTERN);
+    if (alias) {
+      const targetPath = alias[1].trim();
+      const targetVariable = variableByPath.get(targetPath);
+      if (targetVariable) {
+        out.add(targetVariable);
+        return;
+      }
+      // Alias to a node without a variable (e.g. another preset
+      // token): the compiler emits its resolved value, so follow it.
+      if (!seenPaths.has(targetPath) && byPath.has(targetPath)) {
+        seenPaths.add(targetPath);
+        presetRefsInValue(byPath.get(targetPath), out, seenPaths);
+        return;
+      }
+    }
+    for (const match of value.matchAll(ANY_VARIABLE_REF_PATTERN)) {
+      out.add(match[0].replace(/-+$/, ''));
+    }
+  };
+
+  for (const [presetId, preset] of Object.entries(presets)) {
+    if (!isRecord(preset)) continue;
+    const tokens = isRecord(preset.tokens) ? preset.tokens : {};
+    const tokenValue = (key: string): unknown =>
+      isRecord(tokens[key]) ? tokens[key].$value : undefined;
+    const tokenLocation = (key: string): string =>
+      `theme.presets.${presetId}.tokens.${key}.$value`;
+    // [value, location, emitted variables], mirroring buildPresetCssVars
+    // including its fallbacks (brandColor, bgSecondary, borderStrong)
+    // and the color-mix hover/subtle derivations from status colors.
+    const emissions: Array<[unknown, string, string[]]> = [];
+    const emit = (value: unknown, location: string, vars: string[]): void => {
+      if (typeof value === 'string' && value.trim()) emissions.push([value, location, vars]);
+    };
+    const emitToken = (key: string, vars: string[]): void =>
+      emit(tokenValue(key), tokenLocation(key), vars);
+    const emitFallback = (key: string, fallbackKey: string, vars: string[]): void => {
+      const value = tokenValue(key);
+      if (typeof value === 'string' && value.trim()) emit(value, tokenLocation(key), vars);
+      else emitToken(fallbackKey, vars);
+    };
+    if (typeof tokenValue('primary') === 'string' && (tokenValue('primary') as string).trim()) {
+      emitToken('primary', ['--atom-color-primary', '--atom-primary', '--accent-primary']);
+    } else {
+      emit(preset.brandColor, `theme.presets.${presetId}.brandColor`,
+        ['--atom-color-primary', '--atom-primary', '--accent-primary']);
+    }
+    emitToken('primaryHover', ['--atom-color-primary-hover', '--accent-primary-hover']);
+    emitToken('primaryLight', ['--atom-color-primary-subtle']);
+    emitFallback('secondary', 'bgSecondary', ['--atom-color-secondary']);
+    emitFallback('secondaryHover', 'borderStrong', ['--atom-color-secondary-hover']);
+    emitFallback('secondaryLight', 'bgSecondary', ['--atom-color-secondary-subtle']);
+    emitToken('bgPrimary', ['--atom-bg-primary', '--bg-primary', '--atom-text-inverse']);
+    emitToken('bgSecondary', ['--atom-bg-secondary', '--atom-bg-surface', '--atom-bg-muted', '--bg-secondary']);
+    emitToken('textPrimary', ['--atom-text-primary', '--text-primary']);
+    emitToken('textSecondary', ['--atom-text-secondary', '--text-secondary']);
+    emitToken('textMuted', ['--atom-text-muted', '--text-muted']);
+    emitToken('borderSubtle', ['--atom-border-subtle', '--border-subtle']);
+    emitToken('borderStrong', ['--atom-border-strong', '--border-strong']);
+    emitToken('statusSuccess',
+      ['--atom-color-success', '--atom-color-success-hover', '--atom-color-success-subtle']);
+    emitToken('statusWarning',
+      ['--atom-color-warning', '--atom-color-warning-hover', '--atom-color-warning-subtle']);
+    emitToken('statusDanger',
+      ['--atom-color-destructive', '--atom-color-danger', '--atom-color-danger-hover', '--atom-color-danger-subtle']);
+    emit(preset.borderRadius, `theme.presets.${presetId}.borderRadius`,
+      ['--radius', '--atom-radius-md']);
+    emit(preset.fontFamily, `theme.presets.${presetId}.fontFamily`,
+      ['--atom-font-sans', '--font-sans']);
+
+    const blockEdges = new Map<string, Set<string>>();
+    const blockLocation = new Map<string, string>();
+    const emitted = new Set(emissions.flatMap(([, , vars]) => vars));
+    // Semantic aliases the compiler appends for canonical tokens the
+    // block defines (appendSemanticAliases), unless already emitted.
+    for (const [alias, canonical] of GENERATED_SEMANTIC_ALIASES) {
+      if (emitted.has(canonical) && !emitted.has(alias)) {
+        emitted.add(alias);
+        blockEdges.set(alias, new Set([canonical]));
+      }
+    }
+    for (const [value, location, vars] of emissions) {
+      const refs = new Set<string>();
+      presetRefsInValue(value, refs);
+      // borderRadius/fontFamily aliasing the very token they override
+      // ({palette.radius.md}, the sans leaf) is not a cycle: the
+      // compiler emits the resolved literal for --atom-radius-md /
+      // --atom-font-sans. The raw var() form is not literalized and
+      // does self-reference, so only the alias form drops the ref.
+      if (typeof value === 'string' && ALIAS_PATTERN.test(value.trim())) {
+        if (vars.includes('--atom-radius-md')) refs.delete('--atom-radius-md');
+        if (vars.includes('--atom-font-sans')) refs.delete('--atom-font-sans');
+      }
+      for (const variable of vars) {
+        if (!blockLocation.has(variable)) blockLocation.set(variable, location);
+        if (!blockEdges.has(variable)) blockEdges.set(variable, new Set());
+        refs.forEach((ref) => {
+          if (emitted.has(ref)) blockEdges.get(variable)!.add(ref);
+        });
+      }
+    }
+    const blockState = new Map<string, 'visiting' | 'done'>();
+    const blockStack: string[] = [];
+    const visitBlock = (variable: string): void => {
+      blockState.set(variable, 'visiting');
+      blockStack.push(variable);
+      for (const next of blockEdges.get(variable) ?? []) {
+        if (blockState.get(next) === 'visiting') {
+          for (const member of blockStack.slice(blockStack.indexOf(next))) {
+            const location = blockLocation.get(member);
+            if (location && !reportedCycleLocations.has(location)) {
+              reportedCycleLocations.add(location);
+              issues.push({ location, alias: member, reason: 'cycle' });
+            }
+          }
+        } else if (!blockState.has(next)) {
+          visitBlock(next);
+        }
+      }
+      blockStack.pop();
+      blockState.set(variable, 'done');
+    };
+    for (const variable of blockEdges.keys()) {
+      if (!blockState.has(variable)) visitBlock(variable);
+    }
+  }
   return issues;
 }
 
@@ -168,4 +498,47 @@ export function findUnknownActiveTheme(ssot: unknown): UnknownActiveTheme | null
 
 export function formatUnknownActiveThemeLine(issue: UnknownActiveTheme): string {
   return `theme.activeThemeId: 존재하지 않는 테마 프리셋 "${issue.activeThemeId}" (theme.presets에 없음 — 활성 테마가 조용히 빠집니다)`;
+}
+
+export interface SsotReferenceIssues {
+  unresolved: UnresolvedTokenReference[];
+  unknownActiveTheme: UnknownActiveTheme | null;
+}
+
+/**
+ * Reference issues in a project's own tokens/tokens.json. A missing or
+ * malformed SSOT reports none here — that state is the malformed-SSOT
+ * gate's diagnosis, and absent SSOT is the legitimate bootstrap state.
+ */
+export function findSsotReferenceIssues(cwd: string): SsotReferenceIssues {
+  try {
+    const parsed: unknown = parseJsonStrict(
+      fs.readFileSync(path.join(cwd, 'tokens', 'tokens.json')),
+    );
+    if (!isUnifiedTokensDocument(parsed)) return { unresolved: [], unknownActiveTheme: null };
+    return {
+      unresolved: findUnresolvedTokenReferences(parsed),
+      unknownActiveTheme: findUnknownActiveTheme(parsed),
+    };
+  } catch {
+    return { unresolved: [], unknownActiveTheme: null };
+  }
+}
+
+export function hasSsotReferenceIssues(issues: SsotReferenceIssues): boolean {
+  return issues.unresolved.length > 0 || issues.unknownActiveTheme !== null;
+}
+
+export function formatSsotReferenceIssueLines(issues: SsotReferenceIssues): string[] {
+  return [
+    ...formatUnresolvedTokenReferenceLines(issues.unresolved),
+    ...(issues.unknownActiveTheme ? [formatUnknownActiveThemeLine(issues.unknownActiveTheme)] : []),
+  ];
+}
+
+/** One-line summary naming the first issue, for error payloads. */
+export function ssotReferenceIssuesMessage(issues: SsotReferenceIssues): string {
+  const lines = formatSsotReferenceIssueLines(issues);
+  const count = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0);
+  return `해결되지 않는 토큰 참조 ${count}건 (tokens/tokens.json): ${lines[0] ?? ''}`;
 }

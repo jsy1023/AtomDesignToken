@@ -11,10 +11,11 @@ Registered components: **52** · bindings: **558**
 
 ## `accordion` Accordion (아코디언 접기)
 
-Source: `components/ui/Accordion.tsx` · tokens: **17** · bindings: **3**
+Source: `components/ui/Accordion.tsx` · tokens: **18** · bindings: **3**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -35,11 +36,12 @@ Source: `components/ui/Accordion.tsx` · tokens: **17** · bindings: **3**
 
 ## `alert` Alert (알림 콜아웃)
 
-Source: `components/ui/Alert.tsx` · tokens: **42** · bindings: **30**
+Source: `components/ui/Alert.tsx` · tokens: **43** · bindings: **30**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | `destructive · iconColor` |
 | `--atom-color-danger-subtle` | `#fff1f2` | — (tokenRefs only, no binding site) |
@@ -84,10 +86,11 @@ Source: `components/ui/Alert.tsx` · tokens: **42** · bindings: **30**
 
 ## `avatar` Avatar (프로필 아바타)
 
-Source: `components/ui/Avatar.tsx` · tokens: **16** · bindings: **6**
+Source: `components/ui/Avatar.tsx` · tokens: **17** · bindings: **6**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | — (tokenRefs only, no binding site) |
@@ -107,11 +110,12 @@ Source: `components/ui/Avatar.tsx` · tokens: **16** · bindings: **6**
 
 ## `badge` Badge (배지)
 
-Source: `components/ui/Badge.tsx` · tokens: **29** · bindings: **42**
+Source: `components/ui/Badge.tsx` · tokens: **30** · bindings: **42**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | `destructive · borderColor`, `destructive · textColor` |
 | `--atom-color-danger-subtle` | `#fff1f2` | `destructive · background` |
@@ -166,7 +170,7 @@ Source: `components/ui/BottomNav.tsx` · tokens: **24** · bindings: **24**
 | `--atom-space-2` | `8px` | `tabs · paddingY` |
 | `--atom-space-3` | `12px` | `default · paddingX`, `pills · paddingX`, `segmented · paddingX` |
 | `--atom-space-4` | `16px` | `tabs · paddingX` |
-| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-on-danger` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
 | `--atom-typography-sm` | `14px` | — (tokenRefs only, no binding site) |
@@ -192,11 +196,12 @@ Source: `components/ui/Breadcrumb.tsx` · tokens: **11** · bindings: **3**
 
 ## `button` Button (버튼)
 
-Source: `components/ui/Button.tsx` · tokens: **46** · bindings: **42**
+Source: `components/ui/Button.tsx` · tokens: **47** · bindings: **42**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
@@ -245,11 +250,12 @@ Source: `components/ui/Button.tsx` · tokens: **46** · bindings: **42**
 
 ## `calendar` Calendar (달력)
 
-Source: `components/ui/Calendar.tsx` · tokens: **26** · bindings: **5**
+Source: `components/ui/Calendar.tsx` · tokens: **27** · bindings: **5**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
@@ -278,10 +284,11 @@ Source: `components/ui/Calendar.tsx` · tokens: **26** · bindings: **5**
 
 ## `card` Card (카드)
 
-Source: `components/ui/Card.tsx` · tokens: **22** · bindings: **12**
+Source: `components/ui/Card.tsx` · tokens: **23** · bindings: **12**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
@@ -371,12 +378,13 @@ Source: `components/ui/Checkbox.tsx` · tokens: **18** · bindings: **8**
 
 ## `combobox` Combobox (콤보박스)
 
-Source: `components/ui/Combobox.tsx` · tokens: **19** · bindings: **1**
+Source: `components/ui/Combobox.tsx` · tokens: **20** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | — (tokenRefs only, no binding site) |
@@ -424,11 +432,12 @@ Source: `components/ui/CommandPalette.tsx` · tokens: **20** · bindings: **1**
 
 ## `container` Container (컨테이너)
 
-Source: `components/ui/Container.tsx` · tokens: **24** · bindings: **18**
+Source: `components/ui/Container.tsx` · tokens: **25** · bindings: **18**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-container-2xl` | `1536px` | — (tokenRefs only, no binding site) |
@@ -480,11 +489,12 @@ Source: `components/ui/DatePicker.tsx` · tokens: **18** · bindings: **1**
 
 ## `dropdown-menu` DropdownMenu (드롭다운 메뉴)
 
-Source: `components/ui/DropdownMenu.tsx` · tokens: **15** · bindings: **1**
+Source: `components/ui/DropdownMenu.tsx` · tokens: **16** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | — (tokenRefs only, no binding site) |
@@ -552,12 +562,13 @@ Source: `components/ui/Footer.tsx` · tokens: **17** · bindings: **2**
 
 ## `grid` Grid (반응형 그리드)
 
-Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
+Source: `components/ui/Layout.tsx` · tokens: **31** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -565,7 +576,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 | `--atom-layout-gap` | `32px` | — (tokenRefs only, no binding site) |
 | `--atom-palette-blue-200` | `#bfdbfe` | — (tokenRefs only, no binding site) |
 | `--atom-palette-blue-50` | `#eff6ff` | — (tokenRefs only, no binding site) |
-| `--atom-palette-gray-200` | `#e2e8f0` | `default · gap` |
+| `--atom-palette-gray-200` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-300` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-50` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-800` | `#1e293b` | — (tokenRefs only, no binding site) |
@@ -578,7 +589,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 | `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
-| `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-space-4` | `16px` | `default · gap` |
 | `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
 | `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
 | `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
@@ -615,12 +626,13 @@ Source: `components/ui/Typography.tsx` · tokens: **19** · bindings: **1**
 
 ## `input` Input (입력 필드)
 
-Source: `components/ui/Input.tsx` · tokens: **29** · bindings: **14**
+Source: `components/ui/Input.tsx` · tokens: **30** · bindings: **14**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
@@ -651,12 +663,13 @@ Source: `components/ui/Input.tsx` · tokens: **29** · bindings: **14**
 
 ## `layout` Layout & Stack (레이아웃 & 스택)
 
-Source: `components/ui/Layout.tsx` · tokens: **31** · bindings: **18**
+Source: `components/ui/Layout.tsx` · tokens: **32** · bindings: **18**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -689,10 +702,11 @@ Source: `components/ui/Layout.tsx` · tokens: **31** · bindings: **18**
 
 ## `media` Media (미디어 프레임)
 
-Source: `components/ui/Media.tsx` · tokens: **7** · bindings: **2**
+Source: `components/ui/Media.tsx` · tokens: **8** · bindings: **2**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-100` | `#f1f5f9` | `default · background` |
 | `--atom-palette-gray-200` | `#e2e8f0` | `default · borderColor` |
@@ -836,10 +850,11 @@ Source: `components/ui/Offcanvas.tsx` · tokens: **31** · bindings: **32**
 
 ## `pagination` Pagination (페이지네이션)
 
-Source: `components/ui/Pagination.tsx` · tokens: **17** · bindings: **8**
+Source: `components/ui/Pagination.tsx` · tokens: **18** · bindings: **8**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `default · activeBackground`, `rounded · activeBackground` |
@@ -860,10 +875,11 @@ Source: `components/ui/Pagination.tsx` · tokens: **17** · bindings: **8**
 
 ## `progress` Progress (진행 상태 바)
 
-Source: `components/ui/Progress.tsx` · tokens: **12** · bindings: **12**
+Source: `components/ui/Progress.tsx` · tokens: **13** · bindings: **12**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `default · fillColor`, `primary · fillColor` |
 | `--atom-color-success` | `#047857` | — (tokenRefs only, no binding site) |
@@ -927,12 +943,13 @@ Source: `components/ui/Rating.tsx` · tokens: **17** · bindings: **1**
 
 ## `section` Section (홈페이지 섹션)
 
-Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **2**
+Source: `components/ui/Layout.tsx` · tokens: **31** · bindings: **2**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -964,12 +981,13 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **2**
 
 ## `select` Select (선택 상자)
 
-Source: `components/ui/Select.tsx` · tokens: **25** · bindings: **5**
+Source: `components/ui/Select.tsx` · tokens: **26** · bindings: **5**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
@@ -1040,15 +1058,17 @@ Source: `components/ui/Sheet.tsx` · tokens: **23** · bindings: **12**
 
 ## `sidebar` Sidebar & SideMenu (사이드바 / 사이드메뉴)
 
-Source: `components/ui/Sidebar.tsx` · tokens: **37** · bindings: **24**
+Source: `components/ui/Sidebar.tsx` · tokens: **38** · bindings: **24**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `bordered · activeText`, `default · activeBackground`, `floating · activeBackground`, `pills · activeBackground` |
 | `--atom-color-primary-hover` | `#1d4ed8` | — (tokenRefs only, no binding site) |
+| `--atom-color-white` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-container-full` | `100%` | — (tokenRefs only, no binding site) |
 | `--atom-container-lg` | `1024px` | — (tokenRefs only, no binding site) |
 | `--atom-ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | — (tokenRefs only, no binding site) |
@@ -1075,7 +1095,6 @@ Source: `components/ui/Sidebar.tsx` · tokens: **37** · bindings: **24**
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
 | `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
 | `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
-| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -1084,10 +1103,11 @@ Source: `components/ui/Sidebar.tsx` · tokens: **37** · bindings: **24**
 
 ## `skeleton` Skeleton (스켈레톤 로더)
 
-Source: `components/ui/Skeleton.tsx` · tokens: **5** · bindings: **4**
+Source: `components/ui/Skeleton.tsx` · tokens: **6** · bindings: **4**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-200` | `#e2e8f0` | `circle · background`, `default · background` |
 | `--atom-radius-full` | `9999px` | `circle · borderRadius` |
@@ -1115,12 +1135,13 @@ Source: `components/ui/Slider.tsx` · tokens: **12** · bindings: **4**
 
 ## `split` Split (비대칭 분할)
 
-Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
+Source: `components/ui/Layout.tsx` · tokens: **31** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -1128,7 +1149,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 | `--atom-layout-gap` | `32px` | — (tokenRefs only, no binding site) |
 | `--atom-palette-blue-200` | `#bfdbfe` | — (tokenRefs only, no binding site) |
 | `--atom-palette-blue-50` | `#eff6ff` | — (tokenRefs only, no binding site) |
-| `--atom-palette-gray-200` | `#e2e8f0` | `default · gap` |
+| `--atom-palette-gray-200` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-300` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-50` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-800` | `#1e293b` | — (tokenRefs only, no binding site) |
@@ -1141,7 +1162,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 | `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
-| `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-space-4` | `16px` | `default · gap` |
 | `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
 | `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
 | `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
@@ -1152,12 +1173,13 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 
 ## `stack` Stack (스택 레이아웃)
 
-Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
+Source: `components/ui/Layout.tsx` · tokens: **31** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -1165,7 +1187,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 | `--atom-layout-gap` | `32px` | — (tokenRefs only, no binding site) |
 | `--atom-palette-blue-200` | `#bfdbfe` | — (tokenRefs only, no binding site) |
 | `--atom-palette-blue-50` | `#eff6ff` | — (tokenRefs only, no binding site) |
-| `--atom-palette-gray-200` | `#e2e8f0` | `default · gap` |
+| `--atom-palette-gray-200` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-300` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-50` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-palette-gray-800` | `#1e293b` | — (tokenRefs only, no binding site) |
@@ -1178,7 +1200,7 @@ Source: `components/ui/Layout.tsx` · tokens: **30** · bindings: **1**
 | `--atom-space-16` | `64px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2` | `8px` | — (tokenRefs only, no binding site) |
 | `--atom-space-3` | `12px` | — (tokenRefs only, no binding site) |
-| `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
+| `--atom-space-4` | `16px` | `default · gap` |
 | `--atom-space-6` | `24px` | — (tokenRefs only, no binding site) |
 | `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
 | `--atom-space-section-lg` | `112px` | — (tokenRefs only, no binding site) |
@@ -1211,14 +1233,16 @@ Source: `components/ui/Stepper.tsx` · tokens: **15** · bindings: **1**
 
 ## `switch` Switch (토글 스위치)
 
-Source: `components/ui/Switch.tsx` · tokens: **19** · bindings: **8**
+Source: `components/ui/Switch.tsx` · tokens: **20** · bindings: **8**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-color-success` | `#047857` | — (tokenRefs only, no binding site) |
+| `--atom-color-white` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-font-weight-medium` | `500` | — (tokenRefs only, no binding site) |
 | `--atom-palette-blue-600` | `#1b64da` | `brand · activeBackground` |
 | `--atom-palette-emerald-700` | `#047857` | `emerald · activeBackground` |
@@ -1229,7 +1253,6 @@ Source: `components/ui/Switch.tsx` · tokens: **19** · bindings: **8**
 | `--atom-space-1` | `4px` | — (tokenRefs only, no binding site) |
 | `--atom-space-2-5` | `10px` | — (tokenRefs only, no binding site) |
 | `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
-| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -1237,11 +1260,12 @@ Source: `components/ui/Switch.tsx` · tokens: **19** · bindings: **8**
 
 ## `table` Table (데이터 테이블)
 
-Source: `components/ui/Table.tsx` · tokens: **19** · bindings: **4**
+Source: `components/ui/Table.tsx` · tokens: **20** · bindings: **4**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -1263,11 +1287,12 @@ Source: `components/ui/Table.tsx` · tokens: **19** · bindings: **4**
 
 ## `tabs` Tabs (탭 네비게이션)
 
-Source: `components/ui/Tabs.tsx` · tokens: **21** · bindings: **8**
+Source: `components/ui/Tabs.tsx` · tokens: **22** · bindings: **8**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -1375,11 +1400,12 @@ Source: `components/ui/ThemeSwitcher.tsx` · tokens: **23** · bindings: **25**
 
 ## `toast` Toast (토스트 알림)
 
-Source: `components/ui/Toast.tsx` · tokens: **39** · bindings: **48**
+Source: `components/ui/Toast.tsx` · tokens: **40** · bindings: **48**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-bg-surface` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | `danger · iconColor` |
@@ -1421,11 +1447,12 @@ Source: `components/ui/Toast.tsx` · tokens: **39** · bindings: **48**
 
 ## `toggle-group` ToggleGroup (토글 그룹)
 
-Source: `components/ui/ToggleGroup.tsx` · tokens: **17** · bindings: **1**
+Source: `components/ui/ToggleGroup.tsx` · tokens: **18** · bindings: **1**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | — (tokenRefs only, no binding site) |
@@ -1445,16 +1472,18 @@ Source: `components/ui/ToggleGroup.tsx` · tokens: **17** · bindings: **1**
 
 ## `token-select` TokenSelect (토큰 검색 드롭다운)
 
-Source: `components/ui/TokenSelect.tsx` · tokens: **38** · bindings: **12**
+Source: `components/ui/TokenSelect.tsx` · tokens: **39** · bindings: **12**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-muted` | `#f1f5f9` | — (tokenRefs only, no binding site) |
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-danger` | `#e11d48` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `primary · focusBorderColor`, `subtle-surface · focusBorderColor` |
+| `--atom-color-white` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-container-full` | `100%` | — (tokenRefs only, no binding site) |
 | `--atom-container-lg` | `1024px` | — (tokenRefs only, no binding site) |
 | `--atom-duration-fast` | `150ms` | — (tokenRefs only, no binding site) |
@@ -1481,7 +1510,6 @@ Source: `components/ui/TokenSelect.tsx` · tokens: **38** · bindings: **12**
 | `--atom-space-3` | `12px` | `subtle-surface · paddingX` |
 | `--atom-space-4` | `16px` | — (tokenRefs only, no binding site) |
 | `--atom-text-danger-accent` | `#e11d48` | — (tokenRefs only, no binding site) |
-| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-muted` | `#64748b` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-text-secondary` | `#334155` | — (tokenRefs only, no binding site) |
@@ -1502,17 +1530,18 @@ Source: `components/ui/Tooltip.tsx` · tokens: **11** · bindings: **6**
 | `--atom-palette-white` | `#ffffff` | `default · textColor`, `light · background` |
 | `--atom-radius-sm` | `4px` | `default · borderRadius`, `light · borderRadius` |
 | `--atom-space-8` | `32px` | — (tokenRefs only, no binding site) |
-| `--atom-text-on-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-text-inverse` | `#ffffff` | — (tokenRefs only, no binding site) |
 | `--atom-text-primary` | `#0f172a` | — (tokenRefs only, no binding site) |
 | `--atom-typography-xs` | `12px` | — (tokenRefs only, no binding site) |
 
 ## `tree` Tree View (트리 뷰)
 
-Source: `components/ui/Tree.tsx` · tokens: **26** · bindings: **14**
+Source: `components/ui/Tree.tsx` · tokens: **27** · bindings: **14**
 
 | Token | Value | Where used (variant · property) |
 |---|---|---|
 | `--atom-bg-primary` | `#ffffff` | — (tokenRefs only, no binding site) |
+| `--atom-bg-secondary` | `#f8fafc` | — (tokenRefs only, no binding site) |
 | `--atom-border-strong` | `#cbd5e1` | — (tokenRefs only, no binding site) |
 | `--atom-border-subtle` | `#e2e8f0` | — (tokenRefs only, no binding site) |
 | `--atom-color-primary` | `#1b64da` | `explorer · activeText` |

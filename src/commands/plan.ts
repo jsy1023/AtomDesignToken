@@ -10,8 +10,10 @@ import { resolveComponentAlias } from '../../packages/figma-plugin/src/component
 import { validateAtomManifest } from '../../packages/figma-plugin/src/manifestSync';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { args, command, isStdoutOut, writeOutTarget } from './context';
-import { malformedSsotForOwnManifest } from './manifestFile';
+import { malformedSsotForOwnManifest, reconcileInstalledFromDisk, unresolvedSsotForOwnManifest } from './manifestFile';
+import { formatSsotReferenceIssueLines, hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../lib/services/tokenReferenceAudit';
 import { malformedSsotMessage } from '../../lib/services/studioRegistryServer';
+import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 
 /**
  * `atomsystem plan --check <file> [--json] [--manifest=<path>]`
@@ -33,11 +35,11 @@ export function handlePlan() {
   const readStdin = (): string => {
     if (stdinText === null) {
       if (process.stdin.isTTY) throw new Error('stdin이 터미널입니다 — plan JSON을 파이프로 전달하세요 (예: cat plan.json | npx atomsystem plan --check -)');
-      stdinText = fs.readFileSync(0, 'utf-8');
+      stdinText = decodeAuthoredText(fs.readFileSync(0));
     }
     return stdinText;
   };
-  const fail = (code: string, message: string, suggestion?: string) => {
+  const fail = (code: string, message: string, suggestion?: string, exitCode = 2) => {
     if (json) {
       console.log(JSON.stringify({ ok: false, errors: [{ path: 'request', code, message, suggestion }] }, null, 2));
     } else {
@@ -45,7 +47,7 @@ export function handlePlan() {
       if (suggestion) console.error(`  ↳ 제안: ${suggestion}`);
       console.error('');
     }
-    process.exitCode = 2;
+    process.exitCode = exitCode;
   };
   if ((!args.includes('--check') && !args.includes('--code') && !args.includes('--figma') && !args.includes('--fix') && !args.includes('--diff')) || !file) {
     fail('usage', '사용법: npx atomsystem plan --check|--code|--figma|--fix <plan.json> | --diff <a.json> <b.json> [--json] [--homepage] [--format=react|html|vue] [--synced=id1,id2] [--out=<path>] [--manifest=<path>]');
@@ -74,7 +76,7 @@ export function handlePlan() {
       return;
     }
     const readPlan = (f: string) => {
-      const parsedPlan = parseCompositionPlanJson(f === '-' ? readStdin() : fs.readFileSync(path.resolve(process.cwd(), f), 'utf-8'));
+      const parsedPlan = parseCompositionPlanJson(f === '-' ? readStdin() : fs.readFileSync(path.resolve(process.cwd(), f)));
       if (parsedPlan.error) throw new Error(parsedPlan.error.message);
       return parsedPlan.request;
     };
@@ -100,16 +102,36 @@ export function handlePlan() {
     fail('malformed-ssot', malformedSsotMessage(malformedFiles), 'tokens/tokens.json을 고친 뒤 npx atomsystem manifest 로 재생성하세요');
     return;
   }
+  // Same own-manifest contract for unresolved references: the stored
+  // manifest still lists --atom-color-primary, so --check passed and
+  // --code/--figma assembled a screen around a token whose SSOT alias
+  // ({palette.color.blue.999}) resolves to nothing, while check/doctor/
+  // contrast refused the same SSOT. --fix rewrites the plan, so it keeps
+  // the write-refusal exit 2; the read-only modes fail validation (1).
+  const referenceIssues = unresolvedSsotForOwnManifest(cwd, manifestPath);
+  if (hasSsotReferenceIssues(referenceIssues)) {
+    const lines = formatSsotReferenceIssueLines(referenceIssues).slice(0, 3).join('; ');
+    fail(
+      'unresolved-token-reference',
+      `${ssotReferenceIssuesMessage(referenceIssues)} — ${lines}. Plan was not checked or assembled against a manifest derived from unresolved token references.`,
+      'tokens/tokens.json의 참조를 고친 뒤 npx atomsystem manifest 로 재생성하세요',
+      args.includes('--fix') ? 2 : 1,
+    );
+    return;
+  }
   let manifest: unknown;
   try {
-    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
-  } catch {
-    fail('manifest-not-found', `manifest를 읽을 수 없습니다: ${manifestPath}`, 'npx atomsystem manifest 로 먼저 생성하세요');
+    manifest = parseJsonStrict(fs.readFileSync(manifestPath));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    fail('manifest-not-found', message.includes('중복된 JSON 키')
+      ? `manifest가 모호합니다: ${message}`
+      : `manifest를 읽을 수 없습니다: ${manifestPath}`, 'npx atomsystem manifest 로 먼저 생성하세요');
     return;
   }
   let text: string;
   try {
-    text = file === '-' ? readStdin() : fs.readFileSync(path.resolve(cwd, file), 'utf-8');
+    text = file === '-' ? readStdin() : decodeAuthoredText(fs.readFileSync(path.resolve(cwd, file)));
   } catch (e) {
     fail('plan-not-found', file === '-' ? `stdin에서 plan을 읽을 수 없습니다: ${e instanceof Error ? e.message : String(e)}` : `plan 파일을 읽을 수 없습니다: ${file}`);
     return;
@@ -204,9 +226,9 @@ export function handlePlan() {
     const existing = synced.map((id) => ({ nodeId: `synced:${id}`, name: id, manifestId: id, isComponentSet: true }));
     const assembly = planCompositionAssembly(plan, manifest as never, existing);
     if (json) {
-      console.log(JSON.stringify({ ok: true, ready: assembly.ready, contentComplete: assembly.contentComplete, unappliedContentProps: assembly.unappliedContentProps, attemptedContentProps: assembly.attemptedContentProps, unappliedLayoutProps: assembly.unappliedLayoutProps, codeOnlyContentProps: assembly.codeOnlyContentProps, missingComponentIds: assembly.missingComponentIds, steps: assembly.steps }, null, 2));
+      console.log(JSON.stringify({ ok: true, ready: assembly.ready, contentComplete: assembly.contentComplete, unappliedContentProps: assembly.unappliedContentProps, attemptedContentProps: assembly.attemptedContentProps, unappliedLayoutProps: assembly.unappliedLayoutProps, unappliedDesignProps: assembly.unappliedDesignProps, codeOnlyContentProps: assembly.codeOnlyContentProps, missingComponentIds: assembly.missingComponentIds, steps: assembly.steps }, null, 2));
     } else {
-      console.log(`\n🧩 Figma 조립 dry-run · 노드 ${assembly.steps.length}개 · ${assembly.ready ? (assembly.contentComplete ? '조립 준비 완료' : `컴포넌트 준비 완료 · 수동 입력 내용 ${assembly.unappliedContentProps.length}건 · 자동 적용 시도 ${assembly.attemptedContentProps.length}건(레이어·variant 일치 시) · 수동 조정 레이아웃 ${assembly.unappliedLayoutProps.length}건`) : '동기화 필요'}`);
+      console.log(`\n🧩 Figma 조립 dry-run · 노드 ${assembly.steps.length}개 · ${assembly.ready ? (assembly.contentComplete ? '조립 준비 완료' : `컴포넌트 준비 완료 · 수동 입력 내용 ${assembly.unappliedContentProps.length}건 · 자동 적용 시도 ${assembly.attemptedContentProps.length}건(레이어·variant 일치 시) · 수동 조정 레이아웃 ${assembly.unappliedLayoutProps.length}건 · 미적용 디자인 축 ${assembly.unappliedDesignProps.length}건`) : '동기화 필요'}`);
       for (const step of assembly.steps) {
         const content = Object.entries(step.contentProps).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(' ');
         console.log(`  ${step.action === 'instantiate' ? '✓' : '✗'} ${step.path} ${step.figmaName}${step.variant ? ` variant=${step.variant}` : ''}${step.type ? ` type=${step.type}` : ''}${content ? ` content: ${content}` : ''}${Object.keys(step.layout).length ? ` layout: ${Object.entries(step.layout).map(([k, v]) => `${k}=${v}`).join(' ')}` : ''}`);
@@ -222,6 +244,9 @@ export function handlePlan() {
       }
       for (const u of assembly.unappliedContentProps) {
         console.log(`⚠️ 수동 입력 필요: ${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)} — Figma 인스턴스에 자동 적용되지 않습니다`);
+      }
+      for (const u of assembly.unappliedDesignProps) {
+        console.log(`⚠️ 디자인 축 미적용: ${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)} — 동기화된 variant 세트에 해당 축이 없어 다른 variant로 조립됩니다`);
       }
       for (const u of assembly.unappliedLayoutProps) {
         console.log(`⚠️ 수동 조정 필요: ${u.path} (${u.componentId}) layout.${u.prop}=${JSON.stringify(u.value)} — 자식 없는 노드의 레이아웃은 Figma 인스턴스에 자동 적용되지 않습니다`);
@@ -248,8 +273,12 @@ export function handlePlan() {
     // --json, so an agent appending --json uniformly still gets one
     // parseable object (warnings stay on stderr either way).
     const warnings: string[] = [];
+    // Installed warnings (stderr + generated header) must reflect the
+    // files on disk, not the manifest's generation-time flag: a deleted
+    // component used to generate an import of a missing file silently.
+    const codeManifest = reconcileInstalledFromDisk(manifest as AtomManifest, cwd, manifestPath);
     if (format === 'react') {
-      warnings.push(...formatMissingComponentWarnings(plan, manifest as AtomManifest, 'ko'));
+      warnings.push(...formatMissingComponentWarnings(plan, codeManifest, 'ko'));
     }
     // Generated imports are '@/components/ui/*', but init creates no
     // tsconfig alias and a src/ layout maps @ elsewhere; warn with the
@@ -257,12 +286,12 @@ export function handlePlan() {
     const configFile = ['tsconfig.json', 'jsconfig.json']
       .map((name) => path.join(process.cwd(), name))
       .find((candidate) => fs.existsSync(candidate));
-    const aliasStatus = atAliasStatus(configFile ? fs.readFileSync(configFile, 'utf-8') : null);
+    const aliasStatus = atAliasStatus(configFile ? decodeAuthoredText(fs.readFileSync(configFile)) : null);
     if (format === 'react' && aliasStatus !== 'ok') {
       warnings.push(`⚠️ 생성 코드의 '@/components/ui/*' import가 이 프로젝트에서 해석되지 않습니다 (${aliasStatus === 'missing' ? 'tsconfig에 @/* 경로 없음' : '@/*가 프로젝트 루트가 아닌 곳을 가리킴'}; 컴포넌트는 components/ui에 설치됩니다). tsconfig.json에 추가하세요: ${AT_ALIAS_FIX}`);
     }
     warnings.forEach((line) => console.error(line));
-    const code = planToCode(plan, manifest as AtomManifest, format, { aliasStatus });
+    const code = planToCode(plan, codeManifest, format, { aliasStatus });
     if (json) console.log(JSON.stringify({ ok: true, format, code, warnings }, null, 2));
     else console.log(code);
     return;

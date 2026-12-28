@@ -175,7 +175,7 @@ describe('compileTokensToCss CSS injection guard', () => {
     doc.theme.presets = { evil: { id: 'evil', mode: 'light', brandColor: '#fff; } body { display: none } /*', tokens: {} } };
     expect(() => compileTokensToCss(doc)).toThrow(/preset|brand/i);
     const doc2: any = base();
-    doc2.palette.typography = { fontFamily: { sans: { $value: "'Inter', sans-serif", variable: '--atom-font-sans', cdnUrl: 'https://x.test/a.css"); } body { display: none' } } };
+    doc2.palette.typography = { fontFamily: { sans: { $value: "'Inter', sans-serif", $type: 'fontFamily', variable: '--atom-font-sans', cdnUrl: 'https://x.test/a.css"); } body { display: none' } } };
     expect(() => compileTokensToCss(doc2)).toThrow(/cdn/i);
   });
 

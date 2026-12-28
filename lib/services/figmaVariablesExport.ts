@@ -17,6 +17,7 @@ import {
   accessibleTextColor,
   accentTextBackgrounds,
   mixHex,
+  parseCssColor,
   pickOnPrimaryColor,
 } from './tokenContrast';
 
@@ -111,10 +112,10 @@ function applyActivePreset(root: Record<string, unknown>, tokens: Record<string,
   const bgSecondary = value('bgSecondary');
   const surfaces = [bgPrimary, bgSecondary].filter(Boolean);
   const onFill = (variable: string, fill: string, sourceKey: string) => {
-    if (fill.startsWith('#')) set(variable, pickOnPrimaryColor(fill), sourceKey);
+    if (parseCssColor(fill)) set(variable, pickOnPrimaryColor(fill), sourceKey);
   };
   const accent = (variable: string, fill: string, sourceKey: string) => {
-    if (fill.startsWith('#') && surfaces.length) {
+    if (parseCssColor(fill) && surfaces.length) {
       set(variable, accessibleAccentText(fill, accentTextBackgrounds(fill, surfaces)), sourceKey);
     }
   };
@@ -129,6 +130,11 @@ function applyActivePreset(root: Record<string, unknown>, tokens: Record<string,
   set('--atom-color-secondary-hover', value('secondaryHover') || value('borderStrong'), 'secondaryHover');
   set('--atom-color-secondary-subtle', value('secondaryLight') || bgSecondary, 'secondaryLight');
   set('--atom-bg-primary', bgPrimary, 'bgPrimary');
+  // Inverse text sits on textPrimary surfaces; compiled CSS emits the
+  // preset background for it, so Figma must not keep the base white
+  // (white-on-white in dark presets).
+  set('--atom-text-inverse', bgPrimary, 'bgPrimary');
+  set('--atom-bg-secondary', bgSecondary, 'bgSecondary');
   set('--atom-bg-surface', bgSecondary, 'bgSecondary');
   set('--atom-bg-muted', bgSecondary, 'bgSecondary');
   // Compiled CSS emits AA-adjusted text roles (preset textMuted is
@@ -136,7 +142,7 @@ function applyActivePreset(root: Record<string, unknown>, tokens: Record<string,
   // must carry the same adjusted values the prototype renders.
   const text = (variable: string, key: string) => {
     const raw = value(key);
-    set(variable, raw.startsWith('#') && surfaces.length
+    set(variable, parseCssColor(raw) && surfaces.length
       ? accessibleTextColor(raw, surfaces)
       : raw, key);
   };
@@ -156,9 +162,13 @@ function applyActivePreset(root: Record<string, unknown>, tokens: Record<string,
     if (!fill) continue;
     set(`--atom-color-${name}`, fill, key);
     if (name === 'danger') set('--atom-color-destructive', fill, key);
-    if (fill.startsWith('#')) {
+    if (parseCssColor(fill)) {
       set(`--atom-color-${name}-hover`, mixHex(fill, '#000000', 0.15), key); // atom-ignore: color-mix endpoint
-      set(`--atom-color-${name}-subtle`, `${fill}1f`, key);
+      // 12% tint: an alpha suffix only works on 6-digit hex (#fff -> the
+      // invalid #fff1f); other forms mix over the preset surface.
+      set(`--atom-color-${name}-subtle`, /^#[0-9a-f]{6}$/i.test(fill)
+        ? `${fill}1f`
+        : mixHex(bgPrimary || '#ffffff', fill, 0.12), key); // atom-ignore: tint fallback surface
     }
     onFill(onVar, fill, key);
     accent(`--atom-text-${name}-accent`, fill, key);
@@ -168,11 +178,26 @@ function applyActivePreset(root: Record<string, unknown>, tokens: Record<string,
   const semantic = isRecord(theme.semantic) ? theme.semantic : {};
   const infoNode = isRecord(semantic.info) ? semantic.info : {};
   const info = resolveTokenValue(infoNode.$value, root);
-  if (typeof info === 'string') accent('--atom-text-info-accent', info, 'info');
+  if (typeof info === 'string') {
+    accent('--atom-text-info-accent', info, 'info');
+    // Compiled CSS emits the info subtle as a 12% tint in preset blocks;
+    // without this overlay Figma kept the base blue-50 under the
+    // dark-adjusted accent text.
+    if (parseCssColor(info)) set('--atom-color-info-subtle', /^#[0-9a-f]{6}$/i.test(info)
+      ? `${info}1f`
+      : mixHex(bgPrimary || '#ffffff', info, 0.12), 'info'); // atom-ignore: tint fallback surface
+  }
   // The preset radius drives --radius (the radius-md alias) in CSS.
   const radius = resolveTokenValue(preset.borderRadius, root);
   if (typeof radius === 'string' && !radius.startsWith('{')) {
     set('--atom-radius-md', radius, 'borderRadius');
+  }
+  // Same overlay for the preset fontFamily the compiled CSS emits as
+  // --atom-font-sans; without it Figma keeps the base sans while the
+  // approved prototype renders the preset font.
+  const fontFamily = resolveTokenValue(preset.fontFamily, root);
+  if (typeof fontFamily === 'string' && fontFamily && !fontFamily.startsWith('{')) {
+    set('--atom-font-sans', fontFamily, 'fontFamily');
   }
 }
 
@@ -180,16 +205,21 @@ export function exportFigmaVariables(ssot: unknown): FigmaVariablesExport {
   const root = isRecord(ssot) ? ssot : {};
   const tokens: Record<string, DtcgToken> = {};
   let skipped = 0;
-  const walk = (node: unknown, trail: string[]) => {
+  // DTCG group $type inheritance: a leaf under a typed group exports
+  // with the group's type instead of being silently skipped.
+  const walk = (node: unknown, trail: string[], inheritedType: string | null) => {
     if (!isRecord(node)) return;
+    const declaredType = typeof node.$type === 'string'
+      ? node.$type
+      : ('$type' in node ? null : inheritedType);
     if ('$value' in node) {
       const variable = typeof node.variable === 'string' ? node.variable : null;
-      if (!variable || typeof node.$type !== 'string') {
+      if (!variable || !declaredType) {
         skipped += 1;
       } else if (!(variable in tokens)) {
         tokens[variable] = {
           $value: resolveTokenValue(node.$value, root),
-          $type: node.$type,
+          $type: declaredType,
           ...(typeof node.$description === 'string' ? { $description: node.$description } : {}),
           $extensions: {
             'com.figma': { variableName: variable.replace(/^--/, '').replace(/-/g, '/') },
@@ -201,10 +231,10 @@ export function exportFigmaVariables(ssot: unknown): FigmaVariablesExport {
     }
     for (const [key, child] of Object.entries(node)) {
       if (key.startsWith('$') || key === 'variable' || key === 'name') continue;
-      walk(child, [...trail, key]);
+      walk(child, [...trail, key], declaredType);
     }
   };
-  walk(root, []);
+  walk(root, [], null);
   applyActivePreset(root, tokens);
   const exported = Object.keys(tokens).sort();
   const sorted = Object.fromEntries(exported.map((k) => [k, tokens[k]]));

@@ -8,7 +8,7 @@ import {
   type PlanTabLabel,
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
-import { escapeJsxAttr, escapeJsxText } from './shared';
+import { escapeJsxAttr, escapeJsxText, planDefaultLabel } from './shared';
 import { nextGeneratedId, splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
@@ -40,7 +40,7 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
       // Token list still fetching: busy signal + loading copy survive
       // into static markup instead of reading as an empty picker.
       ...(id === 'token-select' && props.loading === true
-        ? ['aria-busy="true"', `data-loading-text="${escapeJsxAttr(str('loadingText') ?? '불러오는 중…')}"`]
+        ? ['aria-busy="true"', `data-loading-text="${escapeJsxAttr(str('loadingText') ?? planDefaultLabel(str('locale'), 'loading'))}"`]
         : []),
       ...(str('inputMode') ? [`inputmode="${escapeJsxAttr(str('inputMode')!)}"`] : []),
       ...(str('enterKeyHint') ? [`enterkeyhint="${escapeJsxAttr(str('enterKeyHint')!)}"`] : []),
@@ -111,7 +111,7 @@ export function renderHtmlFormControl(c: HtmlNodeContext): string[] | null {
       // says so (disabled placeholder option), an empty one shows its
       // emptyText instead of a blank dropdown.
       ...(busy
-        ? [`${indent}  <option value="" disabled>${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</option>`]
+        ? [`${indent}  <option value="" disabled>${escapeJsxText(str('loadingText') ?? planDefaultLabel(str('locale'), 'loading'))}</option>`]
         : opts.length === 0 && str('emptyText')
           ? [`${indent}  <option value="" disabled>${escapeJsxText(str('emptyText')!)}</option>`]
           : []),

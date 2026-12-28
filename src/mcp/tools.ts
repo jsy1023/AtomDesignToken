@@ -21,6 +21,7 @@ import { planHandlers } from './handlers/planHandlers';
 import { executionHandlers } from './handlers/executionHandlers';
 import { MCP_RESOURCES, MCP_TOOLS } from './handlers/definitions';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
 export { McpToolError, assertPathInsideProject, loadMcpProject } from './handlers/shared';
 export type { McpProject } from './handlers/shared';
@@ -163,7 +164,7 @@ export function readMcpResource(
       return { uri, mimeType: 'application/json', text: `${JSON.stringify(project.manifest, null, 2)}\n` };
     case 'atomsystem://tokens': {
       const text = fs.existsSync(project.tokensPath)
-        ? fs.readFileSync(project.tokensPath, 'utf-8')
+        ? decodeAuthoredText(fs.readFileSync(project.tokensPath))
         : `${JSON.stringify(project.tokens ?? {}, null, 2)}\n`;
       return { uri, mimeType: 'application/json', text };
     }

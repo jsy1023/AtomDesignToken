@@ -14,11 +14,12 @@ import {
   saveProjectRegistry,
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
-import { blockedDestinations } from '../lib/services/destinationShape';
+import { blockedDestinations, destinationsOutsideProject } from '../lib/services/destinationShape';
 import { mixHex } from '../lib/services/tokenContrast';
 import { BLOCK_MAP } from '../lib/services/componentDeps';
-import { KEBAB_ID_RE, toKebabCase } from '../lib/services/componentScaffold';
-import { TOKEN_REPLACEMENTS } from './refactorEngine';
+import { KEBAB_ID_RE, toKebabCase, toPascalCase } from '../lib/services/componentScaffold';
+import { TOKEN_REPLACEMENTS, maskComments, maskStringLiterals } from './refactorEngine';
+import { decodeAuthoredText } from '../packages/figma-plugin/src/strictJson';
 
 export interface ExtractedColorStat {
   value: string;
@@ -149,6 +150,54 @@ function isInstalledBlockFile(relFile: string): boolean {
 // installed ui/blocks look like user code again (raw-pattern candidates
 // whose empty specs overwrote the registered ones) and hid custom
 // components whose subfolder-relative path lost the components/ segment.
+// Test/story/mock sources are fixtures, not production evidence: a
+// snapshot color repeated in App.test.tsx (or a raw <button> rendered
+// only by a story) outvoted the colors the app actually ships, and
+// --import then activated that fixture color as the theme primary —
+// the same silent-wrong-brand class as comment evidence. Explicit
+// uploads and single-file targets are still analyzed as requested.
+// Vendored/minified third-party code is the same class: a chart library
+// dropped under src/vendor/ (or a *.min.js bundle) carries its own palette
+// repeated far more often than the app's brand color, so counting it made
+// --import activate the library's color as the theme primary.
+// Class audit (2026-12-26) closed the remaining spellings of that class in
+// one pass instead of one cycle each: plain tests/test/e2e/cypress/mocks/
+// fixtures dirs (not only the __-prefixed Jest spellings), Storybook config
+// and its static build, examples/demo showcases, generated code and type
+// declarations (no shipped rendering), and *.e2e/*.cy/*.mock/*.fixture,
+// setupTests/test-utils files. Each was reproduced outvoting the app's
+// real color; production config (e.g. a declared brand in
+// tailwind.config) stays evidence.
+const NON_PRODUCTION_DIRS = new Set([
+  '__tests__',
+  '__mocks__',
+  '__fixtures__',
+  '__snapshots__',
+  '__generated__',
+  'tests',
+  'test',
+  'e2e',
+  'cypress',
+  'mocks',
+  'fixtures',
+  'examples',
+  'example',
+  'demo',
+  '.storybook',
+  'storybook-static',
+  'vendor',
+  'third_party',
+  'third-party',
+]);
+const NON_PRODUCTION_FILE_RE =
+  /^(?:setupTests|test-utils|testUtils)\.[^./]+$|\.(?:test|spec|stories|story|min|e2e|cy|mock|fixture)\.[^./]+$|\.d\.ts$/i;
+
+function isNonProductionSourceFile(classifyPath: string): boolean {
+  const segments = classifyPath.split('/');
+  if (segments.some((segment) => NON_PRODUCTION_DIRS.has(segment))) return true;
+  return NON_PRODUCTION_FILE_RE.test(segments[segments.length - 1] || '');
+}
+
 function isInstalledAssetFile(classifyPath: string): boolean {
   return (
     classifyPath.includes('components/ui/') ||
@@ -257,10 +306,16 @@ function normalizeHex(hex: string): string {
 /**
  * Tokenizes a component source string by replacing hardcoded colors, spacing,
  * radii, and Tailwind palette classes with AtomSystem semantic CSS variable tokens.
+ * Comment text is neither scanned nor rewritten (same maskComments twin the
+ * refactor engine uses): a retired color recorded in a comment is history,
+ * not hardcoding, and rewriting it corrupts that record while inflating
+ * appliedCount. Fixes splice into both the real and masked lines so match
+ * offsets stay aligned and comments survive byte-identical.
  */
 export function tokenizeComponentSource(
   content: string,
-  customReplacements?: Record<string, string>
+  customReplacements?: Record<string, string>,
+  ext = '.tsx'
 ): {
   tokenizedCode: string;
   appliedCount: number;
@@ -281,6 +336,41 @@ export function tokenizeComponentSource(
 
   const mappings: TokenMappingItem[] = [];
   const updatedLines = [...lines];
+  const maskedLines = maskComments(content, ext).split('\n');
+
+  const applyToLine = (
+    lineIndex: number,
+    pattern: RegExp,
+    replacementFor: (matched: string) => string,
+    typeFor: (matched: string) => TokenMappingItem['type']
+  ) => {
+    if (ignoredLineIndices.has(lineIndex)) return;
+    const maskedLine = maskedLines[lineIndex];
+    const found = [...maskedLine.matchAll(pattern)]
+      .map((match) => ({
+        at: match.index ?? 0,
+        original: match[0],
+        replacement: replacementFor(match[0]),
+      }))
+      .filter((fix) => fix.original !== fix.replacement);
+    for (const fix of found) {
+      mappings.push({
+        original: fix.original,
+        replacement: fix.replacement,
+        type: typeFor(fix.original),
+        line: lineIndex + 1,
+      });
+    }
+    // Right-to-left so earlier match offsets stay valid in both lines.
+    for (const fix of [...found].reverse()) {
+      for (const target of [updatedLines, maskedLines]) {
+        target[lineIndex] =
+          target[lineIndex].slice(0, fix.at) +
+          fix.replacement +
+          target[lineIndex].slice(fix.at + fix.original.length);
+      }
+    }
+  };
 
   // Apply user-customized overrides first
   if (customReplacements) {
@@ -289,58 +379,32 @@ export function tokenizeComponentSource(
     );
     for (const [originalLiteral, replacementToken] of customEntries) {
       const escaped = originalLiteral.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = new RegExp(escaped, 'g');
-      updatedLines.forEach((line, lineIndex) => {
-        if (ignoredLineIndices.has(lineIndex)) return;
-        re.lastIndex = 0;
-        if (re.test(line)) {
-          re.lastIndex = 0;
-          const matches = line.match(re) || [];
-          matches.forEach((m) => {
-            mappings.push({
-              original: m,
-              replacement: replacementToken,
-              type: m.startsWith('#') ? 'color' : 'tailwind-color',
-              line: lineIndex + 1,
-            });
-          });
-          re.lastIndex = 0;
-          updatedLines[lineIndex] = line.replace(re, replacementToken);
-        }
+      updatedLines.forEach((_, lineIndex) => {
+        applyToLine(
+          lineIndex,
+          new RegExp(escaped, 'g'),
+          () => replacementToken,
+          (m) => (m.startsWith('#') ? 'color' : 'tailwind-color')
+        );
       });
     }
   }
 
   // Apply standard AtomSystem semantic token rules
   for (const rule of TOKEN_REPLACEMENTS) {
-    updatedLines.forEach((line, lineIndex) => {
-      if (ignoredLineIndices.has(lineIndex)) return;
-      rule.pattern.lastIndex = 0;
-      if (rule.pattern.test(line)) {
-        rule.pattern.lastIndex = 0;
-        const matchResult = line.match(rule.pattern);
-        if (matchResult) {
-          matchResult.forEach((matchedStr) => {
-            // Replace on the matched text itself so capture-group
-            // ($1) and function replacements report the same string
-            // the line rewrite below produces.
-            const replacementStr = matchedStr.replace(
-              new RegExp(rule.pattern.source, rule.pattern.flags.replace('g', '')),
-              rule.replacement as any,
-            );
-            if (matchedStr !== replacementStr) {
-              mappings.push({
-                original: matchedStr,
-                replacement: replacementStr,
-                type: rule.type,
-                line: lineIndex + 1,
-              });
-            }
-          });
-        }
-        rule.pattern.lastIndex = 0;
-        updatedLines[lineIndex] = line.replace(rule.pattern, rule.replacement as any);
-      }
+    const singlePattern = new RegExp(rule.pattern.source, rule.pattern.flags.replace('g', ''));
+    updatedLines.forEach((_, lineIndex) => {
+      applyToLine(
+        lineIndex,
+        new RegExp(
+          rule.pattern.source,
+          rule.pattern.flags.includes('g') ? rule.pattern.flags : `${rule.pattern.flags}g`
+        ),
+        // Replace on the matched text itself so capture-group ($1) and
+        // function replacements report the same string the rewrite produces.
+        (matched) => matched.replace(singlePattern, rule.replacement as any),
+        () => rule.type
+      );
     });
   }
 
@@ -513,7 +577,7 @@ export function analyzeProject(
       // reported relFile stays scan-root-relative for import resolution.
       const classifyPath = path.relative(cwd, absFile).split(path.sep).join('/');
       try {
-        const content = fs.readFileSync(absFile, 'utf-8');
+        const content = decodeAuthoredText(fs.readFileSync(absFile));
         fileEntries.push({ relFile, classifyPath, content, isVirtual: false });
       } catch {
         continue;
@@ -608,9 +672,24 @@ export function analyzeProject(
     if (!isVirtual && !isSingleFileTarget && isInstalledAssetFile(classifyPath)) {
       continue;
     }
+    if (!isVirtual && !isSingleFileTarget && isNonProductionSourceFile(classifyPath)) {
+      continue;
+    }
+
+    // Evidence is the comment-blanked twin (same length): a retired brand
+    // color, a commented-out <button>, or a `--brand:` note in a comment is
+    // history, not project evidence — counting it let comment mentions
+    // outvote the colors in use and --import then activated that retired
+    // color as the theme primary. String contents stay visible (style and
+    // className strings are real usage); codeOnly additionally blanks them
+    // so a raw tag inside a code-sample string is not a candidate, while
+    // its attributes are still read from the evidence twin.
+    const ext = path.extname(relFile).toLowerCase();
+    const evidence = maskComments(content, ext);
+    const codeOnly = maskStringLiterals(evidence);
 
     // 1. Extract HEX colors
-    const hexMatches = content.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    const hexMatches = evidence.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
     for (const rawHex of hexMatches) {
       if (rawHex.length !== 4 && rawHex.length !== 7) continue;
       const norm = normalizeHex(rawHex);
@@ -623,7 +702,7 @@ export function analyzeProject(
     // 1b. Colors declared under a brand/primary/accent name.
     DECLARED_BRAND_RE.lastIndex = 0;
     let declaredMatch: RegExpExecArray | null;
-    while ((declaredMatch = DECLARED_BRAND_RE.exec(content)) !== null) {
+    while ((declaredMatch = DECLARED_BRAND_RE.exec(evidence)) !== null) {
       const rawHex = declaredMatch[1];
       if (rawHex.length !== 4 && rawHex.length !== 7) continue;
       const norm = normalizeHex(rawHex);
@@ -631,7 +710,7 @@ export function analyzeProject(
     }
 
     // 2. Extract Tailwind named colors (e.g. bg-blue-600, text-indigo-500)
-    const twColorMatches = content.match(/\b(?:bg|text|border)-([a-z]+-\d{3})\b/g) || [];
+    const twColorMatches = evidence.match(/\b(?:bg|text|border)-([a-z]+-\d{3})\b/g) || [];
     for (const cls of twColorMatches) {
       const key = cls.replace(/^(?:bg|text|border)-/, '');
       const hex = TAILWIND_COLOR_HEX[key];
@@ -643,12 +722,12 @@ export function analyzeProject(
     }
 
     // 3. Extract radius utilities
-    const radiusMatches = content.match(/\brounded(?:-(?:none|sm|md|lg|xl|2xl|full|\[[^\]]+\]))?\b/g) || [];
+    const radiusMatches = evidence.match(/\brounded(?:-(?:none|sm|md|lg|xl|2xl|full|\[[^\]]+\]))?\b/g) || [];
     for (const r of radiusMatches) {
       radiusMap.set(r, (radiusMap.get(r) || 0) + 1);
     }
 
-    const tokenResult = tokenizeComponentSource(content);
+    const tokenResult = tokenizeComponentSource(content, undefined, ext);
 
     // 4. Detect existing TSX/JSX components (outside components/ui/, or any uploaded/single-target component)
     const isComponentExt = relFile.endsWith('.tsx') || relFile.endsWith('.jsx');
@@ -666,15 +745,15 @@ export function analyzeProject(
         seenCandidateIds.add(kebab);
         const category = inferCategory(kebab);
         const variants = new Set<string>();
-        const variantMatch = content.match(/variant\??:\s*([^;\n]+)/);
+        const variantMatch = evidence.match(/variant\??:\s*([^;\n]+)/);
         if (variantMatch) {
           const literals = variantMatch[1].match(/['"]([a-zA-Z0-9-]+)['"]/g) || [];
           literals.forEach((l) => variants.add(l.replace(/['"]/g, '')));
         }
         const statuses = new Set<string>();
-        if (content.includes('hover:')) statuses.add('hover');
-        if (content.includes('disabled')) statuses.add('disabled');
-        if (content.includes('loading')) statuses.add('loading');
+        if (evidence.includes('hover:')) statuses.add('hover');
+        if (evidence.includes('disabled')) statuses.add('disabled');
+        if (evidence.includes('loading')) statuses.add('loading');
 
         const variantList = Array.from(variants);
         const statusList = Array.from(statuses);
@@ -710,7 +789,10 @@ export function analyzeProject(
       let match: RegExpExecArray | null;
       const stats = patternStats.get(def.id)!;
       let foundInFile = false;
-      while ((match = def.regex.exec(content)) !== null) {
+      while ((match = def.regex.exec(evidence)) !== null) {
+        // Tag text inside a string literal is a displayed sample, not a
+        // rendered raw element (codeOnly blanks it at the same offset).
+        if (codeOnly[match.index] !== '<') continue;
         foundInFile = true;
         stats.count += 1;
         stats.files.add(relFile);
@@ -807,6 +889,7 @@ export interface ImportProjectOptions {
   targetFiles?: string[];
   customReplacements?: Record<string, string>;
   sourceSnippets?: Array<{ name: string; content: string }>;
+  confineToProject?: boolean;
 }
 
 export interface AppliedFileSummary {
@@ -879,7 +962,12 @@ export function importAnalyzedProject(
     (options.registerToStudio !== false && (options.specs?.length ?? 0) > 0) ||
     brandColorInput !== undefined;
   if (willSave) {
-    const blocked = blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS);
+    const blocked = [
+      ...blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS),
+      ...(options.confineToProject
+        ? destinationsOutsideProject(cwd, REGISTRY_SAVE_DESTINATIONS)
+        : []),
+    ];
     if (blocked.length > 0) {
       throw new Error(
         `Cannot import: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`
@@ -887,10 +975,73 @@ export function importAnalyzedProject(
     }
   }
 
+  // Spec refusals before any write: registering sequentially meant a
+  // colliding candidate (analyze --import into an initialized project,
+  // whose button candidate is already registered) reported "Nothing
+  // was written" while the brand theme below still activated and
+  // source files were still rewritten — a partial import behind a
+  // failure. Preflight every spec (dry run) plus batch-internal
+  // duplicates/collisions the sequential registration would only hit
+  // after earlier specs landed, and refuse the whole import up front.
+  if (options.registerToStudio !== false && (options.specs?.length ?? 0) > 0) {
+    const specs = options.specs ?? [];
+    const batchGeneratedVariables = specs.flatMap((spec) =>
+      (spec?.variables ?? []).flatMap((variable) =>
+        Object.keys(variable?.tokenBindings ?? {}).map(
+          (prop) => `--atom-${spec.id}-${variable.id}-${prop}`
+        )
+      )
+    );
+    const preflightErrors: string[] = [];
+    const seenIds = new Map<string, number>();
+    const seenPascal = new Map<string, string>();
+    specs.forEach((spec, index) => {
+      if (spec && typeof spec.id === 'string') {
+        const firstIndex = seenIds.get(spec.id);
+        if (firstIndex !== undefined && !spec.overwriteCode) {
+          preflightErrors.push(
+            `Component id "${spec.id}" appears twice in this import (specs[${firstIndex}] and ` +
+              `specs[${index}]); the second registration would be refused as already registered ` +
+              'after the first was written. Nothing was written. Remove the duplicate spec.'
+          );
+        } else if (firstIndex === undefined) {
+          seenIds.set(spec.id, index);
+        }
+        const pascalKey = toPascalCase(spec.id).toLowerCase();
+        const pascalOwner = seenPascal.get(pascalKey);
+        if (pascalOwner !== undefined && pascalOwner !== spec.id) {
+          preflightErrors.push(
+            `Component ids "${pascalOwner}" and "${spec.id}" in this import share the ` +
+              `components/ui file/export "${toPascalCase(spec.id)}" (differing only by case or ` +
+              'not at all). Nothing was written. Choose distinct ids.'
+          );
+        } else {
+          seenPascal.set(pascalKey, spec.id);
+        }
+      }
+      const dry = submitComponentSpec(cwd, spec, {
+        confineToProject: options.confineToProject,
+        dryRun: true,
+        extraDeclaredVariables: batchGeneratedVariables,
+      });
+      if (!dry.success) {
+        preflightErrors.push(...(dry.errors || [`Failed to import ${spec?.id || 'component'}`]));
+      }
+    });
+    if (preflightErrors.length > 0) {
+      throw new Error(
+        `Cannot import: ${preflightErrors.join(' ')} No components were imported, ` +
+          'the brand theme was not applied, and no source files were changed.'
+      );
+    }
+  }
+
   // 1. Register selected component specs into Studio SSOT
   if (options.registerToStudio !== false) {
     for (const spec of options.specs || []) {
-      const res = submitComponentSpec(cwd, spec);
+      const res = submitComponentSpec(cwd, spec, {
+        confineToProject: options.confineToProject,
+      });
       if (res.success && res.component) {
         importedComponents.push(res.component.id);
         (res.filesWritten || []).forEach((f) => filesWritten.add(f));
@@ -946,9 +1097,26 @@ export function importAnalyzedProject(
         errors.push(`Target file not found: ${relOrAbs}`);
         continue;
       }
+      // The lexical guard above cannot see through a symlink inside the
+      // target tree: src/Banner.tsx -> /elsewhere/Banner.tsx passed it
+      // and the outside file was rewritten while filesWritten named
+      // only the in-tree link. Compare real paths against the tree.
       try {
-        const original = fs.readFileSync(resolvedFile, 'utf-8');
-        const tokenized = tokenizeComponentSource(original, effectiveCustomReplacements);
+        const realBase = fs.realpathSync(normalizedBase);
+        const realFile = fs.realpathSync(resolvedFile);
+        if (realFile !== realBase && !realFile.startsWith(`${realBase}${path.sep}`)) {
+          errors.push(
+            `Blocked out-of-scope file write: ${relOrAbs} (resolves through a symlink to outside the target tree)`,
+          );
+          continue;
+        }
+      } catch {
+        errors.push(`Target file not found: ${relOrAbs}`);
+        continue;
+      }
+      try {
+        const original = decodeAuthoredText(fs.readFileSync(resolvedFile));
+        const tokenized = tokenizeComponentSource(original, effectiveCustomReplacements, path.extname(resolvedFile).toLowerCase());
         if (tokenized.appliedCount > 0 && tokenized.tokenizedCode !== original) {
           fs.writeFileSync(resolvedFile, tokenized.tokenizedCode, 'utf-8');
           const relWritten = path.relative(cwd, resolvedFile).split(path.sep).join('/');
@@ -967,7 +1135,7 @@ export function importAnalyzedProject(
   if (Array.isArray(options.sourceSnippets)) {
     for (const snippet of options.sourceSnippets) {
       if (!snippet || typeof snippet.content !== 'string') continue;
-      const tokenized = tokenizeComponentSource(snippet.content, options.customReplacements);
+      const tokenized = tokenizeComponentSource(snippet.content, options.customReplacements, path.extname(snippet.name || '').toLowerCase() || '.tsx');
       tokenizedSnippets.push({
         name: snippet.name || 'Component.tsx',
         tokenizedCode: tokenized.tokenizedCode,
@@ -1053,7 +1221,9 @@ export function importAnalyzedProject(
       themes: existingThemes,
     };
 
-    const saved = saveProjectRegistry(cwd, registry);
+    const saved = saveProjectRegistry(cwd, registry, {
+      confineToProject: options.confineToProject,
+    });
     saved.filesWritten.forEach((f) => filesWritten.add(f));
     registry = saved.registry;
   }

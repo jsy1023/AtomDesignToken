@@ -13,6 +13,7 @@ import { planToCode, type PlanCodeFormat } from './planCodegen';
 
 export type { PlanCodeFormat };
 import { RECIPES, recipeComponents, recipeTemplatePath, type Recipe } from './recipes';
+import { stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
 export interface RecipeGalleryEntry {
   recipe: Recipe;
@@ -117,7 +118,7 @@ export function runPlanPlayground(
 ): PlanPlaygroundResult {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(planText);
+    parsed = JSON.parse(stripUtf8Bom(planText));
   } catch (error) {
     return {
       ok: false,

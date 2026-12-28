@@ -159,6 +159,35 @@ describe('refactor engine v2: Delta-E semantic suggestions', () => {
     expect(suggestNearestSemanticToken('blue', TOKENS_DOC)).toBeNull();
   });
 
+  it('suggestions judge the active theme preset, not the base semantic colors', () => {
+    // Compiled CSS applies the active preset over the base semantics
+    // (warm-orange primary renders amber #b45309, not base blue
+    // #1b64da). Judging against the base colors made --fix rewrite a
+    // blue #2563eb to var(--accent-primary) — rendering orange — while
+    // reporting Delta-E 10.92 to a blue that never reaches the screen.
+    const warm = JSON.parse(JSON.stringify(TOKENS_DOC));
+    warm.theme.activeThemeId = 'warm-orange';
+    const primary = semanticColorTokens(warm).find(
+      (t) => t.path === 'theme.semantic.primary',
+    );
+    expect(primary?.value).toBe('#b45309');
+    const blue = suggestNearestSemanticToken('#2563eb', warm, 'text');
+    expect(blue === null || blue.deltaE > 15).toBe(true);
+    const nearAmber = suggestNearestSemanticToken('#b5540a', warm, 'text');
+    expect(nearAmber?.path).toBe('theme.semantic.primary');
+    expect(nearAmber!.deltaE).toBeLessThan(2);
+
+    const tmp = makeTempDir();
+    const targetFile = path.join(tmp, 'Brand.tsx');
+    fs.writeFileSync(
+      targetFile,
+      'export const s = { blue: "#2563eb" };\n',
+      'utf-8',
+    );
+    scanAndRefactorDirectory(tmp, { fix: true, suggest: true, tokensDoc: warm });
+    expect(fs.readFileSync(targetFile, 'utf-8')).toContain('"#2563eb"');
+  });
+
   it('--suggest reports arbitrary hex with Delta-E; --fix rewrites only close matches', () => {
     const tmp = makeTempDir();
     const targetFile = path.join(tmp, 'Brand.tsx');

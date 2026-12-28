@@ -1270,6 +1270,7 @@
     "gatewayChangedFiles": "Changed files",
     "gatewayRefreshManifest": "Regenerate manifest & AI instructions",
     "gatewayManifestRefreshed": "Manifest and AI instructions regenerated.",
+    "gatewayThemeApplied": "Default theme saved.",
     "gatewayDownloadDtcg": "Download DTCG / Figma Variables",
     "gatewayFigmaPingNever": "Plugin last contact: never",
     "gatewayFigmaPingJustNow": "Plugin last contact: just now",
