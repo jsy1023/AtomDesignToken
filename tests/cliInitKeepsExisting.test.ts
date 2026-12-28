@@ -42,11 +42,14 @@ describe('CLI init keeps existing project files', () => {
     fs.writeFileSync(tokens, edited);
     fs.appendFileSync(css, '\n/* MY CSS CUSTOMIZATION */\n');
     fs.appendFileSync(spec, '\nMY SPEC NOTE\n');
+    const button = path.join(dir, 'components', 'ui', 'Button.tsx');
+    fs.appendFileSync(button, '\n// MY BUTTON EDIT\n');
 
     const again = init();
     expect(fs.readFileSync(tokens, 'utf-8')).toContain('#ff0000');
     expect(fs.readFileSync(css, 'utf-8')).toContain('MY CSS CUSTOMIZATION');
     expect(fs.readFileSync(spec, 'utf-8')).toContain('MY SPEC NOTE');
+    expect(fs.readFileSync(button, 'utf-8')).toContain('MY BUTTON EDIT');
     expect(again).toContain('kept your file');
     expect(again).toContain('--force');
 
@@ -54,5 +57,8 @@ describe('CLI init keeps existing project files', () => {
     expect(fs.readFileSync(tokens, 'utf-8')).not.toContain('#ff0000');
     expect(fs.readFileSync(css, 'utf-8')).not.toContain('MY CSS CUSTOMIZATION');
     expect(fs.readFileSync(spec, 'utf-8')).not.toContain('MY SPEC NOTE');
+    // --force is the explicit reset opt-in: the report already lists
+    // components as installed/written, so the files must actually reset.
+    expect(fs.readFileSync(button, 'utf-8')).not.toContain('MY BUTTON EDIT');
   }, 120_000);
 });

@@ -1,12 +1,12 @@
 import { ThemeConfig } from '@/lib/data/themeEditorDefaults';
-import { accessibleAccentText, accessibleTextColor, accentTextBackgrounds, pickOnPrimaryColor } from './tokenContrast';
+import { accessibleAccentText, accessibleTextColor, accentTextBackgrounds, parseCssColor, pickOnPrimaryColor } from './tokenContrast';
 
 /** Text roles render normal-size copy, but most presets put textMuted
  *  below AA on their own background (3.75:1 on dark-cyber). Live theme
  *  emission adjusts like preset compile; readable/non-hex values pass
  *  through unchanged. */
 function readableTextColor(hex: string, bgPrimary: string, bgSecondary: string): string {
-  return /^#[0-9a-fA-F]{6}$/.test(hex.trim())
+  return parseCssColor(hex)
     ? accessibleTextColor(hex.trim(), [bgPrimary, bgSecondary])
     : hex;
 }
@@ -66,14 +66,14 @@ export function generateThemeCSS(theme: ThemeConfig): string {
   const safePrimary = hasCustomPrimary ? color.primary : 'var(--accent-primary)';
   const safePrimaryHover = hasCustomPrimaryHover ? color.primaryHover : 'var(--accent-primary-hover)';
   const primaryDecls = hasCustomPrimary
-    ? `--accent-primary: ${color.primary};\n  --atom-color-primary: ${color.primary};${
-        /^#[0-9a-fA-F]{6}$/.test(color.primary.trim())
+    ? `--accent-primary: ${color.primary};\n  --atom-color-primary: ${color.primary};\n  --atom-primary: ${color.primary};${
+        parseCssColor(color.primary)
           ? `\n  --atom-text-on-primary: ${pickOnPrimaryColor(color.primary.trim())};`
           : ''
       }`
     : '';
   const primaryHoverDecls = hasCustomPrimaryHover
-    ? `--accent-hover: ${color.primaryHover};\n  --accent-primary-hover: ${color.primaryHover};\n  --atom-color-primary-hover: ${color.primaryHover};`
+    ? `--accent-hover: ${color.primaryHover};\n  --accent-primary-hover: ${color.primaryHover};\n  --atom-color-primary-hover: ${color.primaryHover};\n  --atom-primary-hover: ${color.primaryHover};`
     : '';
   const isDark = isDarkColor(color.bgPrimary);
   const textPrimary = readableTextColor(color.textPrimary, color.bgPrimary, color.bgSecondary);
@@ -84,7 +84,7 @@ export function generateThemeCSS(theme: ThemeConfig): string {
   // compile, so a light brand color does not vanish as text. Info has no
   // live-theme color; its base fill (#1b64da, palette blue.600) stays.
   const accentDecl = (name: string, hex: string) =>
-    /^#[0-9a-fA-F]{6}$/.test(hex.trim())
+    parseCssColor(hex)
       ? `\n  --atom-text-${name}-accent: ${accessibleAccentText(hex.trim(), accentTextBackgrounds(hex.trim(), [color.bgPrimary, color.bgSecondary]))};`
       : '';
   const accentDecls =
@@ -147,6 +147,7 @@ ${fontImportCSS}/* [AtomDesignToken] Live Injected Theme Variables */
 
   /* Atom System Specific Variables */
   --atom-color-primary-subtle: ${color.primaryLight};
+  --atom-primary-light: ${color.primaryLight};
   --atom-color-secondary: ${color.secondary || secondaryFallback};
   --atom-color-secondary-hover: ${color.secondaryHover || secondaryHoverFallback};
   --atom-color-secondary-subtle: ${color.secondaryLight || secondarySubtleFallback};
@@ -163,8 +164,29 @@ ${fontImportCSS}/* [AtomDesignToken] Live Injected Theme Variables */
   --atom-status-warning: ${color.statusWarning};
   --atom-color-success: ${color.statusSuccess};
   --atom-color-danger: ${color.statusDanger};
-  --atom-color-warning: ${color.statusWarning};${/^#[0-9a-fA-F]{6}$/.test(color.statusSuccess.trim()) ? `\n  --atom-text-on-success: ${pickOnPrimaryColor(color.statusSuccess.trim())};` : ''}${/^#[0-9a-fA-F]{6}$/.test(color.statusDanger.trim()) ? `\n  --atom-text-on-danger: ${pickOnPrimaryColor(color.statusDanger.trim())};` : ''}${/^#[0-9a-fA-F]{6}$/.test(color.statusWarning.trim()) ? `\n  --atom-text-on-warning: ${pickOnPrimaryColor(color.statusWarning.trim())};` : ''}${accentDecls}
+  --atom-color-warning: ${color.statusWarning};
+  --atom-color-success-subtle: color-mix(in srgb, ${color.statusSuccess} 12%, transparent);
+  --atom-color-danger-subtle: color-mix(in srgb, ${color.statusDanger} 12%, transparent);
+  --atom-color-warning-subtle: color-mix(in srgb, ${color.statusWarning} 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-color-info) 12%, transparent);
+  --atom-color-destructive: ${color.statusDanger};
+  --atom-color-success-hover: color-mix(in srgb, ${color.statusSuccess} 85%, black);
+  --atom-color-danger-hover: color-mix(in srgb, ${color.statusDanger} 85%, black);
+  --atom-color-warning-hover: color-mix(in srgb, ${color.statusWarning} 85%, black);
+  --atom-success: var(--atom-color-success);
+  --atom-success-hover: var(--atom-color-success-hover);
+  --atom-success-light: var(--atom-color-success-subtle);
+  --atom-destructive: var(--atom-color-danger);
+  --atom-destructive-hover: var(--atom-color-danger-hover);
+  --atom-destructive-light: var(--atom-color-danger-subtle);
+  --atom-warning: var(--atom-color-warning);
+  --atom-warning-hover: var(--atom-color-warning-hover);
+  --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
+  --atom-text-inverse: ${color.bgPrimary};${parseCssColor(color.statusSuccess) ? `\n  --atom-text-on-success: ${pickOnPrimaryColor(color.statusSuccess.trim())};` : ''}${parseCssColor(color.statusDanger) ? `\n  --atom-text-on-danger: ${pickOnPrimaryColor(color.statusDanger.trim())};` : ''}${parseCssColor(color.statusWarning) ? `\n  --atom-text-on-warning: ${pickOnPrimaryColor(color.statusWarning.trim())};` : ''}${accentDecls}
   --atom-radius: ${borderRadius};
+  --atom-radius-md: ${borderRadius};
+  --radius: ${borderRadius};
 
   /* All Atom UI Component CSS Variable Mappings */
   --atom-btn-radius: ${borderRadius};
@@ -425,8 +447,38 @@ export function applyThemeToDOM(theme: ThemeConfig): void {
     ['--atom-text-muted', readableTextColor(c.textMuted, c.bgPrimary, c.bgSecondary)],
     ['--border-subtle', c.borderSubtle], ['--atom-border-subtle', c.borderSubtle],
     ['--border-strong', c.borderStrong], ['--atom-border-strong', c.borderStrong],
+    // ThemeSwitcher also pins primary/status/radius inline; without
+    // syncing them here a studio/floating-editor edit after picking a
+    // preset kept the preset brand/status/radius (inline beats the
+    // live stylesheet) while reporting the new theme applied.
+    ['--atom-color-primary-subtle', c.primaryLight],
+    ['--atom-primary-light', c.primaryLight],
+    ['--accent-light', c.primaryLight],
+    ['--atom-color-success', c.statusSuccess], ['--atom-status-success', c.statusSuccess],
+    ['--atom-color-danger', c.statusDanger], ['--atom-status-danger', c.statusDanger],
+    ['--atom-color-destructive', c.statusDanger],
+    ['--atom-color-warning', c.statusWarning], ['--atom-status-warning', c.statusWarning],
+    ['--atom-text-inverse', c.bgPrimary],
+    ['--atom-radius', theme.borderRadius], ['--atom-radius-md', theme.borderRadius],
+    ['--radius', theme.borderRadius],
   ];
   for (const [prop, value] of inlineVars) root.style.setProperty(prop, value);
+  // A placeholder primary/hover means "keep the default": drop any
+  // inline pin a preset selection left so the stylesheet value (the
+  // selected preset's brand) applies instead of a stale literal.
+  const syncPrimaryPin = (value: string, placeholders: string[], props: string[]) => {
+    if (value && !placeholders.some((p) => value.includes(p))) {
+      for (const prop of props) root.style.setProperty(prop, value);
+    } else {
+      for (const prop of props) root.style.removeProperty(prop);
+    }
+  };
+  syncPrimaryPin(c.primary, ['var(--accent-primary)', 'var(--atom-color-primary)'], [
+    '--accent-primary', '--atom-color-primary', '--atom-primary',
+  ]);
+  syncPrimaryPin(c.primaryHover, ['var(--accent-hover)', 'var(--accent-primary-hover)'], [
+    '--accent-hover', '--accent-primary-hover', '--atom-color-primary-hover', '--atom-primary-hover',
+  ]);
   root.style.colorScheme = isDark ? 'dark' : 'light';
   if (isDark) {
     document.documentElement.classList.add('dark');

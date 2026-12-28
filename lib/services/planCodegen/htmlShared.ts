@@ -1,6 +1,6 @@
 // Shared HTML/Vue emitter state and class/style helpers.
 import type { CompositionNode, CompositionPlan } from '../../../packages/figma-plugin/src/compositionPlan';
-import type { PlanOption } from '../../../packages/figma-plugin/src/planOptions';
+import { splitPlanSlashLabels, type PlanOption } from '../../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from '../atomManifest';
 import { escapeJsxAttr, nodeLayoutCss, planIdForComment } from './shared';
 
@@ -368,7 +368,7 @@ export function newTabHint(locale: string | null): string {
 }
 
 export function splitLabels(text: string | null): string[] {
-  return (text ?? '').split('/').map((t) => t.trim()).filter(Boolean);
+  return splitPlanSlashLabels(text ?? '');
 }
 
 

@@ -1,12 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { caseVariantFile, ensureUiBarrelExport } from '../../lib/services/componentScaffold';
+import { caseVariantFile, ensureUiBarrelExport, moduleBasenameCollision } from '../../lib/services/componentScaffold';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
 export { caseVariantFile };
 import { readAtomManifest } from '../../lib/services/atomManifest';
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, resolveAddName, supportModuleImports } from '../../lib/services/componentDeps';
 import { missingExternalPackages } from '../../lib/services/externalPackages';
-import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, failOnRegistryErrors, registryErrorWarning, refuseMalformedSsot, refreshManifest, suggestSimilar } from './context';
+import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, copyFileSafe, destinationsOutsideProject, installWriteOutsideProject, failOnRegistryErrors, registryErrorWarning, refuseMalformedSsot, refuseUnresolvedSsot, refreshManifest, suggestSimilar } from './context';
 
 /** The on-disk file name for a component in this project: the user's
  * case-variant name when one exists, else the packaged name. */
@@ -46,6 +47,15 @@ export function installUiComponent(
   const variantName = caseVariantFile(uiDir, fileName);
   const destName = variantName ?? fileName;
   const dest = path.join(uiDir, destName);
+  // Backstop for direct callers (init/recipe/doctor --fix): a
+  // same-basename module (button.ts) shadows the installed .tsx in
+  // extensionless resolution. handleAdd pre-checks the whole install;
+  // here at least this component is not written behind a success log.
+  const basenameCollision = moduleBasenameCollision(uiDir, destName);
+  if (basenameCollision) {
+    console.error(`\n❌ Cannot install ${compKey}: components/ui/${basenameCollision} would shadow components/ui/${destName} in extensionless imports. Rename or move it, then retry.\n`);
+    return false;
+  }
   if (!fs.existsSync(src)) {
     console.error(`\n❌ Source component file not found: ${src}\n`);
     return false;
@@ -59,6 +69,17 @@ export function installUiComponent(
   let code = fs.readFileSync(src, 'utf-8');
   if (path.resolve(cwd) !== path.resolve(PKG_ROOT)) {
     code = code.replace(/from\s+['"]\.\.\/\.\.\/lib\/[^'"]+['"]/g, "from 'atomsystem'");
+  }
+  // Same backstop for the support modules this component copies in:
+  // a custom Overlay.tsx would be shadowed by the overlay.ts modal
+  // installs beside it.
+  for (const supportFile of supportModuleImports(code)) {
+    const supportDestName = caseVariantFile(uiDir, supportFile) ?? supportFile;
+    const supportCollision = moduleBasenameCollision(uiDir, supportDestName);
+    if (supportCollision) {
+      console.error(`\n❌ Cannot install ${compKey}: components/ui/${supportCollision} would be shadowed by the support module components/ui/${supportDestName} in extensionless imports. Rename or move it, then retry.\n`);
+      return false;
+    }
   }
   // The installed copy is the user's to edit. Re-adding a component (or
   // adding another one that depends on it) must not silently discard
@@ -77,9 +98,21 @@ export function installUiComponent(
   // Sibling support modules imported by some components (keyboard navigation).
   for (const supportFile of supportModuleImports(code)) {
     const supportSrc = path.join(PKG_ROOT, 'components', 'ui', supportFile);
-    const supportDest = path.join(uiDir, caseVariantFile(uiDir, supportFile) ?? supportFile);
-    if (fs.existsSync(supportSrc) && (force || !fs.existsSync(supportDest))) {
+    const supportDestName = caseVariantFile(uiDir, supportFile) ?? supportFile;
+    const supportDest = path.join(uiDir, supportDestName);
+    if (!fs.existsSync(supportSrc)) continue;
+    if (force || !fs.existsSync(supportDest)) {
       fs.copyFileSync(supportSrc, supportDest);
+    } else if (
+      decodeAuthoredText(fs.readFileSync(supportDest)) !== fs.readFileSync(supportSrc, 'utf-8') &&
+      !visited.has(`support-kept:${supportFile}`)
+    ) {
+      // A kept-but-different support module (an old labels.ts without
+      // atomLabels) breaks the component just installed, yet the add
+      // reported success with no hint which file was stale. Name it,
+      // once per run, like a kept component file.
+      visited.add(`support-kept:${supportFile}`);
+      console.log(`  ⚠ Support module (components/ui/${supportDestName}) already exists and differs from the packaged ${supportFile}; kept your file — the installed component may import newer exports from it (use --force to overwrite)`);
     }
   }
 
@@ -159,8 +192,44 @@ export function componentDestinations(keys: string[], cwd?: string): string[] {
   return [...dests];
 }
 
-function refuseBlockedAdd(cwd: string, normalized: string, dests: string[]): boolean {
-  const blocked = blockedDestinations(cwd, dests);
+/** Existing same-basename module files that would shadow a destination
+ * of installing `keys` (button.ts beside Button.tsx, a custom
+ * Overlay.tsx beside the overlay.ts support module modal copies in):
+ * extensionless imports resolve one and hide the other, so installing
+ * behind a success banner leaves the barrel/component imports pointing
+ * at the wrong file. Checked before writing, like blocked destinations. */
+export function componentModuleCollisions(keys: string[], cwd: string): string[] {
+  const uiDir = path.join(cwd, 'components', 'ui');
+  const collisions: string[] = [];
+  for (const dest of componentDestinations(keys, cwd)) {
+    const fileName = path.basename(dest);
+    const existing = moduleBasenameCollision(uiDir, fileName);
+    if (existing) collisions.push(`components/ui/${existing} shadows components/ui/${fileName}`);
+  }
+  return collisions;
+}
+
+function refuseCollidingAdd(cwd: string, normalized: string, keys: string[]): boolean {
+  const collisions = componentModuleCollisions(keys, cwd);
+  if (collisions.length === 0) return false;
+  console.error(`\n❌ Cannot add "${normalized}"; same-name module file(s) would shadow the install:`);
+  collisions.forEach((entry) => console.error(`  - ${entry}`));
+  console.error(`   Rename or move the shadowing file(s), then run "npx atomsystem add ${normalized}" again. Nothing was written.\n`);
+  process.exitCode = 2;
+  return true;
+}
+
+function refuseBlockedAdd(cwd: string, normalized: string, installDests: string[], force: boolean): boolean {
+  // Component installs keep existing files, but the writes this run
+  // does make (--force overwrites, missing files created through a
+  // symlinked ancestor, the barrel export append) and the manifest/
+  // guides refreshManifest regenerates must not resolve through a
+  // symlink to outside the project.
+  const blocked = [
+    ...blockedDestinations(cwd, [...installDests, ...REFRESH_MANIFEST_DESTINATIONS]),
+    ...installWriteOutsideProject(cwd, installDests, force, [path.join('components', 'ui', 'index.ts')]),
+    ...destinationsOutsideProject(cwd, REFRESH_MANIFEST_DESTINATIONS),
+  ];
   if (blocked.length === 0) return false;
   console.error(`\n❌ Cannot add "${normalized}"; blocked destination(s):`);
   blocked.forEach((entry) => console.error(`  - ${entry}`));
@@ -249,11 +318,18 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
       refuseMalformedSsot(cwd, `Nothing was installed; "${normalized}" was not added and atom.manifest.json was not regenerated from defaults.`)) {
     return { requested: name, name: normalized, status: 'error', error: 'malformed SSOT; nothing was installed' };
   }
+  if ((COMPONENT_MAP[normalized] || BLOCK_MAP[normalized]) &&
+      refuseUnresolvedSsot(cwd, `Nothing was installed; "${normalized}" was not added and atom.manifest.json was not regenerated around unresolved references.`)) {
+    return { requested: name, name: normalized, status: 'error', error: 'unresolved token references; nothing was installed' };
+  }
 
   // 1. Check if it's a component
   if (COMPONENT_MAP[normalized]) {
-    if (refuseBlockedAdd(cwd, normalized, [...componentDestinations([normalized], cwd), ...REFRESH_MANIFEST_DESTINATIONS])) {
+    if (refuseBlockedAdd(cwd, normalized, componentDestinations([normalized], cwd), force)) {
       return { requested: name, name: normalized, kind: 'component', status: 'error', error: 'blocked destination; nothing was written' };
+    }
+    if (refuseCollidingAdd(cwd, normalized, [normalized])) {
+      return { requested: name, name: normalized, kind: 'component', status: 'error', error: 'same-name module file would shadow the install; nothing was written' };
     }
     const fileName = COMPONENT_MAP[normalized];
     const installedThisRun = visited.has(`file:${fileName}`) && !visited.has(`kept:${fileName}`);
@@ -301,9 +377,11 @@ export function handleAdd(name?: string, force = false, visited = new Set<string
     if (refuseBlockedAdd(cwd, normalized, [
       ...componentDestinations(deps, cwd),
       path.join('components', 'blocks', file),
-      ...REFRESH_MANIFEST_DESTINATIONS,
-    ])) {
+    ], force)) {
       return { requested: name, name: normalized, kind: 'block', status: 'error', error: 'blocked destination; nothing was written' };
+    }
+    if (refuseCollidingAdd(cwd, normalized, deps)) {
+      return { requested: name, name: normalized, kind: 'block', status: 'error', error: 'same-name module file would shadow the install; nothing was written' };
     }
     console.log(`\n📦 Adding block "${normalized}" and its dependent components...\n`);
 

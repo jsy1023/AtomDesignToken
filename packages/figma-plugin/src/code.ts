@@ -25,7 +25,7 @@ import {
   compositionCanAssemble,
   figmaAutoLayoutAlignment,
   figmaLayoutTokenBindings,
-  figmaContentTextAssignments,
+  planFigmaTextWrites,
   figmaStructuredTextSequences,
   matchFigmaTextSequence,
   attemptedFigmaContentProps,
@@ -687,6 +687,12 @@ function collectExistingFigmaComponents(): {
         manifestId: manifestId || null,
         fingerprint: getPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint) || null,
         isComponentSet: node.type === 'COMPONENT_SET',
+        // Real variant names let the dry-run judge every design axis
+        // against what is actually synced, not the capture defaults.
+        variantNames:
+          node.type === 'COMPONENT_SET'
+            ? node.children.filter((c) => c.type === 'COMPONENT').map((c) => c.name)
+            : undefined,
       });
       nodeById[node.id] = node as ComponentSetNode | ComponentNode;
     }
@@ -1595,26 +1601,13 @@ async function setTextNodeCharacters(textNode: TextNode, text: string): Promise<
   }
 }
 
-async function applyInstanceText(
-  instance: InstanceNode,
-  step: AssemblyStep,
-  warnings: string[]
-) {
-  if (!step.text) return;
-  const textNode = instance.findOne((n: SceneNode) => n.type === 'TEXT') as TextNode | null;
-  if (!textNode || !(await setTextNodeCharacters(textNode, step.text))) {
-    warnings.push(
-      `${step.path} (${step.componentId}): text "${step.text}" has no writable text layer in the synced component; set it manually in Figma`
-    );
-  }
-}
-
 /**
- * Write the plan's copy props (label/title/placeholder…) into text nodes
- * named after the prop inside the instance. A single assignment with no
- * children text may use the instance's only text node. Anything that
- * cannot be placed — structured data, state, form wiring, or copy with
- * no matching text layer — is reported as a warning naming the prop and
+ * Write the plan's copy props (label/title/placeholder…) and children
+ * text into the instance's text nodes. planFigmaTextWrites reserves
+ * each named layer for its prop before children text takes a layer, so
+ * title + body copy cannot overwrite each other. Anything that cannot
+ * be placed — structured data, state, form wiring, or copy with no
+ * matching text layer — is reported as a warning naming the prop and
  * its value, so the designer sees exactly what still needs hand-editing
  * instead of receiving a silently emptied shell.
  */
@@ -1623,41 +1616,34 @@ async function applyInstanceContentProps(
   step: AssemblyStep,
   warnings: string[]
 ) {
-  const assignments = figmaContentTextAssignments(step);
   const textNodes = instance.findAll((n: SceneNode) => n.type === 'TEXT') as TextNode[];
-  const used = new Set<string>();
-  for (const { prop, value, layerNames } of assignments) {
-    // Visible defaultValue targets the shown-value layer, which synced
-    // scenes name value/selected/placeholder rather than defaultValue.
-    let named: TextNode | undefined;
-    for (const layerName of layerNames ?? [prop]) {
-      named = textNodes.find(
-        (n) => !used.has(n.id) && n.name.toLowerCase().includes(layerName.toLowerCase())
-      );
-      if (named) break;
-    }
-    const sole =
-      !named && assignments.length === 1 && !step.text && textNodes.length === 1
-        ? textNodes[0]
-        : null;
-    const target = named ?? sole;
-    if (target && (await setTextNodeCharacters(target, value))) {
-      used.add(target.id);
-    } else {
-      warnings.push(
-        `${step.path} (${step.componentId}): content prop "${prop}"="${value}" has no matching text layer in the synced component; set it manually in Figma`
-      );
+  const planned = planFigmaTextWrites(
+    step,
+    textNodes.map((n) => ({ id: n.id, name: n.name }))
+  );
+  // Planned layers stay reserved for structured sequences below even
+  // when a write fails: their characters still hold the synced copy.
+  const used = new Set<string>(planned.writes.map((w) => w.nodeId));
+  const warnUnplaced = (prop: string, value: string) =>
+    warnings.push(
+      prop === 'children'
+        ? `${step.path} (${step.componentId}): text "${value}" has no writable text layer in the synced component; set it manually in Figma`
+        : `${step.path} (${step.componentId}): content prop "${prop}"="${value}" has no matching text layer in the synced component; set it manually in Figma`
+    );
+  for (const { prop, value, nodeId } of planned.writes) {
+    const target = textNodes.find((n) => n.id === nodeId);
+    if (!target || !(await setTextNodeCharacters(target, value))) {
+      warnUnplaced(prop, value);
     }
   }
+  for (const { prop, value } of planned.unwritten) warnUnplaced(prop, value);
   // Structured labels (stepper stages, table cells, nav items…) write
   // into the instance's label layers in document order, but only when
   // they line up exactly; a count mismatch stays a manual warning
   // below instead of shifting content into the wrong layers.
   const appliedStructured = new Set<string>();
   for (const sequence of figmaStructuredTextSequences(step)) {
-    const candidates = textNodes.filter(
-      (n, i) => !used.has(n.id) && !(step.text && i === 0)
-    );
+    const candidates = textNodes.filter((n) => !used.has(n.id));
     const slots = matchFigmaTextSequence(
       sequence.labels,
       candidates.map((n) => n.characters)
@@ -1682,9 +1668,13 @@ async function applyInstanceContentProps(
       (p) => !appliedStructured.has(p) && !figmaStateVariantProps(step).includes(p)
     ),
   ]) {
-    warnings.push(
-      `${step.path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} is not applied to the Figma instance automatically; set it manually in Figma`
-    );
+    if (prop === 'children') {
+      warnUnplaced('children', step.text ?? '');
+    } else {
+      warnings.push(
+        `${step.path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} is not applied to the Figma instance automatically; set it manually in Figma`
+      );
+    }
   }
 }
 
@@ -1816,7 +1806,6 @@ async function assembleCompositionNode(
   }
   const instance = component.createInstance();
   instance.name = step.figmaName;
-  await applyInstanceText(instance, step, warnings);
   await applyInstanceContentProps(instance, step, warnings);
 
   const childEntries: { child: CompositionNode; childPath: string; slot: string }[] = [];

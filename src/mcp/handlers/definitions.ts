@@ -105,7 +105,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'install_components',
-    description: 'Install registered components (+ transitive dependencies) into components/ui and resync manifest + AI instructions. Existing files are kept unless force. dryRun previews without writing. Writes stay inside the project root.',
+    description: 'Install registered components (+ transitive dependencies) into components/ui and resync manifest + AI instructions. Existing files are kept unless force. Result includes missingPackages: packages the copied components import but the project has not declared (install them before building). dryRun previews without writing. Writes stay inside the project root.',
     inputSchema: objectSchema(
       {
         ids: { type: 'array', items: { type: 'string' }, description: 'Registered component ids, e.g. ["button", "input"].' },

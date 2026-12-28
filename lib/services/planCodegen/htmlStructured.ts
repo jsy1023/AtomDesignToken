@@ -8,7 +8,7 @@ import {
   type PlanTabLabel,
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
-import { escapeJsxAttr, escapeJsxText } from './shared';
+import { escapeJsxAttr, escapeJsxText, planDefaultLabel } from './shared';
 import { nextGeneratedId, splitLabels, type HtmlNodeContext } from './htmlShared';
 
 export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
@@ -59,7 +59,7 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
       } else if (busy) {
         lines.push(
           `${indent}    <tr>`,
-          `${indent}      <td colspan="${table.columns?.length ?? 1}" role="status">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</td>`,
+          `${indent}      <td colspan="${table.columns?.length ?? 1}" role="status">${escapeJsxText(str('loadingText') ?? planDefaultLabel(str('locale'), 'loading'))}</td>`,
           `${indent}    </tr>`,
         );
       } else if (emptyText) {
@@ -128,12 +128,12 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
     if (!parsedItems && (busy || str('emptyText'))) {
       return [
         `${indent}<div ${attrs.join(' ')}${busy ? ' aria-busy="true"' : ''}>`,
-        `${indent}  <p role="status">${escapeJsxText(busy ? (str('loadingText') ?? '불러오는 중…') : str('emptyText')!)}</p>`,
+        `${indent}  <p role="status">${escapeJsxText(busy ? (str('loadingText') ?? planDefaultLabel(str('locale'), 'loading')) : str('emptyText')!)}</p>`,
         `${indent}</div>`,
       ];
     }
     const items = parsedItems
-      ?? [{ value: text ?? '항목', label: text ?? '항목' }];
+      ?? [{ value: text ?? planDefaultLabel(str('locale'), 'item'), label: text ?? planDefaultLabel(str('locale'), 'item') }];
     // React Accordion defaults to single mode: opening one item closes
     // the others, and only the first openId starts open. A shared
     // <details name> group is the native equivalent; without it every
@@ -165,11 +165,11 @@ export function renderHtmlStructured(c: HtmlNodeContext): string[] | null {
       `${indent}<details ${attrs.join(' ')}>`,
       // Inner classes mirror React DropdownMenu (trigger/menu/item/
       // loading/empty); bare summary/ul/button rendered unstyled.
-      `${indent}  <summary class="atom-dropdown-trigger">${escapeJsxText(str('trigger') ?? text ?? '메뉴')}</summary>`,
+      `${indent}  <summary class="atom-dropdown-trigger">${escapeJsxText(str('trigger') ?? text ?? planDefaultLabel(str('locale'), 'menu'))}</summary>`,
       `${indent}  <ul class="atom-dropdown-menu" role="menu"${str('aria-label') ? ` aria-label="${escapeJsxAttr(str('aria-label')!)}"` : ''}${busy ? ' aria-busy="true"' : ''}>`,
       // Items still fetching: a loading row, not the empty message.
       ...(busy && items.length === 0
-        ? [`${indent}    <li class="atom-dropdown-loading" role="status" aria-disabled="true">${escapeJsxText(str('loadingText') ?? '불러오는 중…')}</li>`] : []),
+        ? [`${indent}    <li class="atom-dropdown-loading" role="status" aria-disabled="true">${escapeJsxText(str('loadingText') ?? planDefaultLabel(str('locale'), 'loading'))}</li>`] : []),
       // A link item is an anchor; a disabled one drops its href
       // (anchors have no disabled attribute) and carries aria-disabled.
       ...items.map((item) => item.href

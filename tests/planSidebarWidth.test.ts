@@ -33,9 +33,22 @@ describe('plan sidebar width', () => {
   });
 
   it('a token variable width survives, and non-length values are rejected', () => {
-    const ok = validate({ width: 'var(--atom-sidebar-width)' });
+    const ok = validate({ width: 'var(--atom-container-sm)' });
     expect(ok.report.ok, JSON.stringify(ok.report.errors)).toBe(true);
-    expect(planToReactCode(ok.plan!, manifest)).toContain('width="var(--atom-sidebar-width)"');
+    expect(planToReactCode(ok.plan!, manifest)).toContain('width="var(--atom-container-sm)"');
+    expect(ok.report.usedTokens).toContain('--atom-container-sm');
+
+    // An unregistered or color --atom-* variable would be dropped by
+    // the browser, silently reverting to the default width; external
+    // variables stay legal.
+    for (const props of [
+      { width: 'var(--atom-sidebar-width)' },
+      { collapsedWidth: 'var(--atom-color-primary)' },
+    ]) {
+      const bad = validate(props);
+      expect(bad.report.ok, JSON.stringify(props)).toBe(false);
+    }
+    expect(validate({ width: 'var(--brand-sidebar-width)' }).report.ok).toBe(true);
 
     for (const props of [
       { width: 320 },

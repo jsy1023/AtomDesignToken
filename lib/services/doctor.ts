@@ -5,10 +5,27 @@ import { checkManifestDrift, readAtomManifest, writeAtomManifest } from './atomM
 import { BLOCK_MAP, COMPONENT_DEPS, COMPONENT_MAP, blockComponentImports, siblingComponentImports, supportModuleImports } from './componentDeps';
 import { findMalformedSsotFiles, loadProjectRegistry } from './studioRegistryServer';
 import { auditTokenContrast } from './tokenContrast';
+import {
+  findSsotReferenceIssues,
+  hasSsotReferenceIssues,
+  findUnknownActiveTheme,
+  findUnresolvedTokenReferences,
+  formatUnknownActiveThemeLine,
+  formatUnresolvedTokenReferenceLines,
+} from './tokenReferenceAudit';
 import { isUnifiedTokensDocument } from '../tokens';
 import { hasAtomCssImport } from './cssImportLink';
 import { evaluateAtomsystemMcpEntry } from './mcpConfigEntry';
 import { declaredPackages, externalPackageImports, packageResolves } from './externalPackages';
+import { barrelExports, moduleBasenameCollisions } from './componentScaffold';
+import {
+  UNIVERSAL_COMPONENT_MARKER,
+  applyBreakpointMediaValues,
+  readModularBaseCss,
+  stripStudioDelimitedStyles,
+} from './cssBundleWriter';
+import { compileTokensToCss } from '../../src/tokenCompiler';
+import { decodeAuthoredText, parseJsonStrict, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
 /**
  * `atomsystem doctor [--fix] [--json] [--cwd=<path>]` self-diagnosis.
@@ -17,8 +34,9 @@ import { declaredPackages, externalPackageImports, packageResolves } from './ext
  * presence and global-CSS link, tsconfig `@/*` alias, manifest + AI
  * instruction drift, `.mcp.json` wiring, installed component/block
  * dependency completeness, and WCAG AA token contrast. Read-only by default;
- * `--fix` applies only the safe, mechanical repairs (copy missing
- * SSOT/CSS from the package, link global CSS, add the alias, regenerate
+ * `--fix` applies only the safe, mechanical repairs (copy a missing
+ * SSOT from the package, restore a missing CSS bundle by compiling the
+ * local SSOT, link global CSS, add the alias, regenerate
  * manifest/instructions, merge `.mcp.json`, install missing dependency
  * components) and then re-runs every check so the report reflects the
  * post-fix state. Contrast failures are never auto-fixed: fill colors
@@ -111,7 +129,7 @@ function blockedShape(cwd: string, rel: string): string | null {
 }
 
 function readText(cwd: string, rel: string): string | null {
-  return shapeOf(cwd, rel) === 'file' ? fs.readFileSync(path.join(cwd, rel), 'utf-8') : null;
+  return shapeOf(cwd, rel) === 'file' ? decodeAuthoredText(fs.readFileSync(path.join(cwd, rel))) : null;
 }
 
 function parseJsonc(text: string): unknown {
@@ -121,7 +139,7 @@ function parseJsonc(text: string): unknown {
     /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
     (m, str) => str ?? '',
   ).replace(/,\s*([}\]])/g, '$1');
-  return JSON.parse(stripped);
+  return JSON.parse(stripUtf8Bom(stripped));
 }
 
 /**
@@ -227,12 +245,17 @@ function checkTokensCss(cwd: string): DoctorCheck {
   } else if (tokensText === null) problems.push('tokens/tokens.json 없음');
   else {
     try {
-      if (!isUnifiedTokensDocument(JSON.parse(tokensText))) {
+      // Duplicated keys compile last-wins elsewhere refused; doctor must
+      // not pass such an SSOT as healthy.
+      if (!isUnifiedTokensDocument(parseJsonStrict(tokensText))) {
         problems.push('tokens/tokens.json이 토큰 문서 모양이 아님 (덮어쓰지 않음)');
         unfixableCount += 1;
       }
-    } catch {
-      problems.push('tokens/tokens.json JSON 파싱 실패 (덮어쓰지 않음)');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      problems.push(message.includes('중복된 JSON 키')
+        ? `tokens/tokens.json ${message} (덮어쓰지 않음)`
+        : 'tokens/tokens.json JSON 파싱 실패 (덮어쓰지 않음)');
       unfixableCount += 1;
     }
   }
@@ -347,7 +370,7 @@ function loadEffectiveTsconfig(
     }
     let baseParsed: unknown;
     try {
-      baseParsed = parseJsonc(fs.readFileSync(target, 'utf-8'));
+      baseParsed = parseJsonc(decodeAuthoredText(fs.readFileSync(target)));
     } catch {
       return { error: `tsconfig extends 대상 파싱 실패: ${path.relative(cwd, target)}` };
     }
@@ -540,11 +563,14 @@ function checkMcpConfig(cwd: string): DoctorCheck {
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
-  } catch {
+    parsed = parseJsonStrict(text);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
     return {
       id: 'mcp-config', label: '.mcp.json MCP 설정', status: 'fail', fixable: false,
-      detail: '.mcp.json JSON 파싱 실패 (덮어쓰지 않음)',
+      detail: message.includes('중복된 JSON 키')
+        ? `.mcp.json ${message} (덮어쓰지 않음)`
+        : '.mcp.json JSON 파싱 실패 (덮어쓰지 않음)',
       hint: '.mcp.json 문법 확인 후 npx atomsystem mcp --write-config',
     };
   }
@@ -582,18 +608,6 @@ function checkMcpConfig(cwd: string): DoctorCheck {
     detail: `.mcp.json atomsystem 항목이 이 프로젝트 서버를 띄우지 않음: ${verdict.reason}`,
     hint: 'npx atomsystem mcp --write-config (기존 서버 보존 병합)',
   };
-}
-
-/** True when the barrel re-exports `./<PascalName>` (commented lines do not count). */
-function barrelExports(barrel: string, pascalName: string): boolean {
-  const stripped = barrel.replace(
-    /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    (m, str) => str ?? '',
-  );
-  const pattern = new RegExp(
-    `export\\s+(?:\\*|\\{[^}]*\\})\\s+from\\s+['"]\\./${pascalName}(?:\\.tsx?)?['"]`,
-  );
-  return pattern.test(stripped);
 }
 
 /**
@@ -642,7 +656,7 @@ export function missingComponentDeps(cwd: string): {
         continue;
       }
       installed.push(id);
-      const source = fs.readFileSync(path.join(uiDir, file), 'utf-8');
+      const source = decodeAuthoredText(fs.readFileSync(path.join(uiDir, file)));
       notePackages(id, source);
       for (const mod of supportModuleImports(source)) {
         const modSource = readText(cwd, `components/ui/${mod}`);
@@ -672,7 +686,7 @@ export function missingComponentDeps(cwd: string): {
         continue;
       }
       installedBlocks.push(id);
-      const source = fs.readFileSync(path.join(blocksDir, file), 'utf-8');
+      const source = decodeAuthoredText(fs.readFileSync(path.join(blocksDir, file)));
       notePackages(id, source);
       const needed = new Set([...BLOCK_MAP[id].deps, ...blockComponentImports(source)]);
       needed.forEach((dep) => blockDeps.add(dep));
@@ -715,6 +729,18 @@ export function missingComponentDeps(cwd: string): {
 }
 
 function checkComponentDeps(cwd: string): DoctorCheck {
+  // Same-basename module pairs (Overlay.tsx + overlay.ts): extensionless
+  // imports resolve one file and shadow the other, so the barrel can
+  // re-export the support module instead of the component while every
+  // other check passes. Not auto-fixable — renaming is the user's call.
+  const collisions = moduleBasenameCollisions(path.join(cwd, 'components', 'ui'));
+  if (collisions.length > 0) {
+    return {
+      id: 'component-deps', label: '컴포넌트 의존성', status: 'fail', fixable: false,
+      detail: `components/ui에 같은 이름의 모듈 파일이 겹침: ${collisions.join(' · ')} (확장자 없는 import가 한쪽만 해석해 다른 쪽이 가려짐)`,
+      hint: '겹치는 파일 중 하나의 이름을 바꾸거나 옮긴 뒤 다시 점검',
+    };
+  }
   const { missing, installed, installedBlocks, barrelMissing, missingPackages, blocked } = missingComponentDeps(cwd);
   if (blocked.length > 0) {
     return {
@@ -775,7 +801,7 @@ function checkContrast(cwd: string): DoctorCheck {
   }
   let tokens: unknown;
   try {
-    tokens = JSON.parse(text);
+    tokens = parseJsonStrict(text);
   } catch {
     return {
       id: 'contrast', label: 'WCAG AA 대비', status: 'fail', fixable: false,
@@ -788,6 +814,22 @@ function checkContrast(cwd: string): DoctorCheck {
       id: 'contrast', label: 'WCAG AA 대비', status: 'fail', fixable: false,
       detail: 'tokens/tokens.json이 토큰 문서 모양이 아니라 대비를 계산할 수 없음',
       hint: 'tokens/tokens.json을 복원하거나 고친 뒤 다시 점검',
+    };
+  }
+  // A dangling alias is invisible to the pair audit (the active preset
+  // overrides the broken semantic, or the pair silently drops), so doctor
+  // passed while `check` failed on the same SSOT. Judge references first.
+  const unresolved = findUnresolvedTokenReferences(tokens);
+  const unknownTheme = findUnknownActiveTheme(tokens);
+  if (unresolved.length > 0 || unknownTheme) {
+    const lines = [
+      ...formatUnresolvedTokenReferenceLines(unresolved),
+      ...(unknownTheme ? [formatUnknownActiveThemeLine(unknownTheme)] : []),
+    ];
+    return {
+      id: 'contrast', label: 'WCAG AA 대비', status: 'fail', fixable: false,
+      detail: `해결되지 않는 토큰 참조 ${lines.length}건 — ${lines.slice(0, 3).join(' · ')}${lines.length > 3 ? ` · 외 ${lines.length - 3}건` : ''}`,
+      hint: 'tokens/tokens.json의 참조를 고친 뒤 다시 점검',
     };
   }
   const pairs = auditTokenContrast(tokens);
@@ -840,6 +882,60 @@ function copyIfMissing(cwd: string, src: string, rel: string): boolean {
   const dest = path.join(cwd, rel);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.copyFileSync(src, dest);
+  return true;
+}
+
+/**
+ * Restore a missing css/atom-ui.css by compiling the project's own
+ * SSOT. Copying the packaged bundle instead silently reverted a
+ * themed/customized project to the default theme while doctor
+ * reported ok, and `check` then failed on CSS drift. The universal
+ * component classes are not generated from tokens, so they come from
+ * the project's css/base modules or the packaged bundle's section.
+ * Returns null when there is no local SSOT to compile (missing or
+ * malformed), leaving the packaged copy as the fallback; a unified
+ * SSOT that fails to compile is left unrestored rather than masked
+ * with default-theme CSS, so the re-check keeps reporting the failure.
+ */
+function restoreCssBundle(cwd: string, pkgRoot: string): boolean | null {
+  if (blockedShape(cwd, 'css/atom-ui.css') !== null || shapeOf(cwd, 'css/atom-ui.css') !== 'missing') {
+    return false;
+  }
+  const tokensText = readText(cwd, 'tokens/tokens.json');
+  if (tokensText === null) return null;
+  let tokens: unknown;
+  try {
+    tokens = parseJsonStrict(tokensText);
+  } catch {
+    return null;
+  }
+  if (!isUnifiedTokensDocument(tokens)) return null;
+  let compiled: string;
+  try {
+    compiled = stripStudioDelimitedStyles(compileTokensToCss(tokens as Record<string, any>)).trimEnd();
+  } catch {
+    return false;
+  }
+  const packagedCssPath = path.join(pkgRoot, 'css', 'atom-ui.css');
+  const packagedCss = fs.existsSync(packagedCssPath) ? fs.readFileSync(packagedCssPath, 'utf-8') : null;
+  let universalSection = readModularBaseCss(cwd);
+  if (!universalSection && packagedCss) {
+    const splitIdx = packagedCss.indexOf(UNIVERSAL_COMPONENT_MARKER);
+    if (splitIdx !== -1) {
+      universalSection = stripStudioDelimitedStyles(packagedCss.slice(splitIdx)).trimEnd();
+    }
+  }
+  if (universalSection) {
+    universalSection = applyBreakpointMediaValues(universalSection, compiled, packagedCss);
+  }
+  const dest = path.join(cwd, 'css', 'atom-ui.css');
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, universalSection ? `${compiled}\n\n${universalSection}\n` : `${compiled}\n`, 'utf-8');
+  // css/tokens.css is the same generated token section; refresh it
+  // when present so check does not keep failing on the stale copy.
+  if (shapeOf(cwd, 'css/tokens.css') === 'file' && blockedShape(cwd, 'css/tokens.css') === null) {
+    fs.writeFileSync(path.join(cwd, 'css', 'tokens.css'), `${compiled}\n`, 'utf-8');
+  }
   return true;
 }
 
@@ -940,7 +1036,11 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
     if (copyIfMissing(cwd, path.join(fixers.pkgRoot, 'tokens', 'tokens.json'), 'tokens/tokens.json')) {
       fixed.push('tokens/tokens.json 복사');
     }
-    if (copyIfMissing(cwd, path.join(fixers.pkgRoot, 'css', 'atom-ui.css'), 'css/atom-ui.css')) {
+    const restored = restoreCssBundle(cwd, fixers.pkgRoot);
+    if (restored) {
+      fixed.push('css/atom-ui.css 복원 (로컬 SSOT 컴파일)');
+    } else if (restored === null
+      && copyIfMissing(cwd, path.join(fixers.pkgRoot, 'css', 'atom-ui.css'), 'css/atom-ui.css')) {
       fixed.push('css/atom-ui.css 복사');
     }
     const link = fixers.linkCss(cwd);
@@ -1032,8 +1132,9 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
 
   // A malformed SSOT loads as baseline defaults; regenerating here
   // would drop the user's custom tokens from the manifest/guides.
-  // The checks already fail on it — leave both files untouched.
-  if ((needs('manifest-drift') || fixed.length > 0) && blockedShape(cwd, 'atom.manifest.json') === null && findMalformedSsotFiles(cwd).length === 0) {
+  // Unresolved references would register phantom token ids instead.
+  // The checks already fail on both — leave both files untouched.
+  if ((needs('manifest-drift') || fixed.length > 0) && blockedShape(cwd, 'atom.manifest.json') === null && findMalformedSsotFiles(cwd).length === 0 && !hasSsotReferenceIssues(findSsotReferenceIssues(cwd))) {
     // Any repair above (SSOT/CSS copy, component install) changes hashed
     // files, so regenerate the manifest + instruction blocks last. A
     // shape-wrong manifest/instruction path is reported by the check;

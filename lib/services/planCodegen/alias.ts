@@ -2,6 +2,7 @@
 import type { CompositionNode, CompositionPlan } from '../../../packages/figma-plugin/src/compositionPlan';
 import type { AtomManifest } from '../atomManifest';
 import { isAddInstallableComponent } from '../componentDeps';
+import { stripUtf8Bom } from '../../../packages/figma-plugin/src/strictJson';
 
 export function missingInstalledComponents(plan: CompositionPlan, manifest: AtomManifest): string[] {
   const used = new Set<string>();
@@ -73,7 +74,7 @@ export function atAliasStatus(configText: string | null | undefined): AtAliasSta
   let parsed: { compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> } } | null = null;
   try {
     // tsconfig is JSONC: strip comments and trailing commas before parsing.
-    const json = configText
+    const json = stripUtf8Bom(configText)
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/(^|[^:])\/\/.*$/gm, '$1')
       .replace(/,\s*([}\]])/g, '$1');

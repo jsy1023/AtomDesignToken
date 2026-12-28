@@ -6,10 +6,12 @@ import path from 'path';
 import { BLOCK_MAP, COMPONENT_MAP, resolveAddName, transitiveComponentDeps } from '../../../lib/services/componentDeps';
 import { missingComponentDeps, runDoctor, runDoctorChecks } from '../../../lib/services/doctor';
 import { GLOBAL_CSS_CANDIDATES, ensureLocalCssLinked } from '../../cssLinker';
-import { componentDestinations, installUiComponent, installedComponentFileName } from '../../commands/add';
+import { componentDestinations, componentSources, installUiComponent, installedComponentFileName } from '../../commands/add';
+import { missingExternalPackages } from '../../../lib/services/externalPackages';
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, refreshManifest } from '../../commands/context';
 import { applyGatewayTheme } from '../../studioGateway';
 import { findMalformedSsotFiles, malformedSsotMessage } from '../../../lib/services/studioRegistryServer';
+import { findSsotReferenceIssues, formatSsotReferenceIssueLines, hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../../lib/services/tokenReferenceAudit';
 import { JUDGMENT_LOG_RELATIVE_PATH, appendJudgment, formatJudgmentLines, readJudgmentLog, summarizeJudgments } from '../../../lib/services/judgmentFeedback';
 import { McpToolError, requireString, optionalString, optionalStringArray, assertDestinationsInsideProject, assertPathInsideProject, targetRoot, quiet, themePresets , type ToolHandler } from './shared';
 import { writeMcpConfig } from './config';
@@ -124,14 +126,25 @@ export const executionHandlers: Record<string, ToolHandler> = {
         `Cannot install: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`,
       );
     }
+    // Copied components keep their imports: like CLI add and the
+    // studio install route, name packages the project has not
+    // declared (e.g. lucide-react) instead of a clean "installed"
+    // that only fails at the designer's next build.
+    const missingPackages = missingExternalPackages(root, componentSources(requested));
     if (dryRun) {
-      return { dryRun: true, requested, installOrder, plan, wouldWrite: plan.filter((p) => p.action !== 'keep').map((p) => p.file) };
+      return { dryRun: true, requested, installOrder, plan, missingPackages, wouldWrite: plan.filter((p) => p.action !== 'keep').map((p) => p.file) };
     }
     // Installing regenerates the manifest from the SSOT; a malformed
     // SSOT falls back to baseline defaults and would drop custom tokens.
     const malformedFiles = findMalformedSsotFiles(root);
     if (malformedFiles.length > 0) {
       throw new McpToolError(`${malformedSsotMessage(malformedFiles)} Nothing was installed and atom.manifest.json was not regenerated from defaults.`);
+    }
+    // Same regeneration around unresolved references would register
+    // phantom token ids in the manifest/guides behind success.
+    const referenceIssues = findSsotReferenceIssues(root);
+    if (hasSsotReferenceIssues(referenceIssues)) {
+      throw new McpToolError(`${ssotReferenceIssuesMessage(referenceIssues)} — ${formatSsotReferenceIssueLines(referenceIssues).slice(0, 3).join('; ')}. Nothing was installed and atom.manifest.json was not regenerated around unresolved references.`);
     }
     const visited = new Set<string>();
     const { result: refreshed, log } = quiet(() => {
@@ -146,6 +159,7 @@ export const executionHandlers: Record<string, ToolHandler> = {
       kept: plan.filter((p) => p.action === 'keep').map((p) => p.id),
       files: plan.map((p) => p.file),
       manifestRefreshed: true,
+      missingPackages,
       // The regenerated manifest drops malformed templates and invalid
       // *.atom.json specs; name them in the result instead of letting
       // the install read as fully clean (CLI writers exit 1 for this).

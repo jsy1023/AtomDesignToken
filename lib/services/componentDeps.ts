@@ -14,6 +14,7 @@ import {
   normalizeComponentNameInput,
   resolveComponentAlias,
 } from '../../packages/figma-plugin/src/componentAliases';
+import { UI_SUPPORT_MODULE_FILES } from './uiSupportModules';
 
 export const COMPONENT_MAP: Record<string, string> = {
   accordion: 'Accordion.tsx',
@@ -84,8 +85,10 @@ export const COMPONENT_DEPS: Record<string, string[]> = {
   'theme-switcher': ['select', 'button', 'badge', 'card', 'tabs'],
 };
 
-/** Non-component sibling modules copied alongside when imported. */
-export const SUPPORT_MODULES = ['keyboardNav.ts', 'formReset.ts', 'fieldFocus.ts', 'overlay.ts', 'labels.ts', 'dataAttrs.ts', 'linkAttrs.ts'];
+/** Non-component sibling modules copied alongside when imported.
+ * Defined in uiSupportModules (which also reserves their basenames
+ * against component ids) and re-exported here for install callers. */
+export { UI_SUPPORT_MODULE_FILES as SUPPORT_MODULES };
 
 export const BLOCK_MAP: Record<string, { file: string; deps: string[] }> = {
   'realtime-chart': { file: 'RealtimeChartBlock.tsx', deps: ['card', 'button'] },
@@ -192,7 +195,7 @@ export function blockComponentImports(source: string): string[] {
 
 /** Support modules imported by a source (`./keyboardNav`). */
 export function supportModuleImports(source: string): string[] {
-  return SUPPORT_MODULES.filter((file) =>
+  return UI_SUPPORT_MODULE_FILES.filter((file) =>
     source.includes(`from './${file.replace(/\.ts$/, '')}'`),
   );
 }

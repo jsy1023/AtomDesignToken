@@ -41,6 +41,25 @@ describe('studio token search core', () => {
     expect(page.tokens[0].path).not.toBe(first.tokens[0].path);
   });
 
+  it('ranks the semantic token itself first, not component binding paths', () => {
+    // The studio UI searches with limit=30. Alphabetical order buried
+    // --atom-color-primary behind hundreds of components-tier binding
+    // entries (id null, value "{theme.semantic.primary}"), so searching
+    // "primary" in the token studio never showed the primary token.
+    const primary = searchStudioTokens(ssot, manifest, { q: 'primary', limit: 30 });
+    expect(primary.tokens[0].id).toBe('--atom-color-primary');
+    expect(primary.tokens.some((t) => t.id === '--atom-text-primary')).toBe(true);
+
+    const exact = searchStudioTokens(ssot, manifest, { q: '--atom-color-primary', limit: 30 });
+    expect(exact.tokens[0].id).toBe('--atom-color-primary');
+
+    // Paging stays deterministic across the ranked order.
+    const page1 = searchStudioTokens(ssot, manifest, { q: 'primary', limit: 10 });
+    const page2 = searchStudioTokens(ssot, manifest, { q: 'primary', limit: 10, offset: 10 });
+    const overlap = page1.tokens.filter((t) => page2.tokens.some((u) => u.path === t.path));
+    expect(overlap).toEqual([]);
+  });
+
   it('rejects malformed query params instead of silently dropping them', () => {
     // Each of these used to return an unfiltered/default 200 result:
     // the caller's filter never applied and nothing said so.

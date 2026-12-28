@@ -86,6 +86,14 @@ comes from variant/type/status props and token references.
   `componentType`, `type`, `size`, `status`, `children`) and lowercase
   `data-*` hooks (`data-testid`, analytics) on any component —
   `data-atom-component` is reserved for the HTML emitter's marker.
+  Exception: a custom component dropped into `components/ui` (auto-
+  discovered by `sync`, no declared propsSpec) registers the prop
+  signature read from its own source (`exactProps` in the manifest),
+  so the common set is not assumed for it — a plan must use its real
+  props, and omitting a required one (no `?`/default in the source)
+  is rejected as `missing-required-prop` instead of generating a
+  call that does not compile. Components that spread HTML attributes
+  keep the common set.
   A node `id` is the anchor/label target codegen emits verbatim, so ids
   must be unique across the plan (`duplicate-id` otherwise, including
   the derived `<id>-message` field message element and the
@@ -145,7 +153,9 @@ comes from variant/type/status props and token references.
   choices as one `options` string, `"ko:한국어, ja:일본어"` (a bare
   segment uses the label as its value, and a bare clock time such as
   `"10:00,11:00"` stays one choice per time instead of splitting at
-  the colon; a comma inside a label is escaped, so a priced room
+  the colon — a labelled time keeps the whole clock as its value too
+  (`"13:00:오후 1시,disabled:16:00:마감"`, so `defaultValue: "13:00"`
+  names it); a comma inside a label is escaped, so a priced room
   choice is `"standard:스탠다드 ₩120\,000"` — the same `\,` escape
   works in `items`, chart `data`, tree `data`, and footer `columns`);
   malformed or duplicate values
@@ -184,7 +194,10 @@ comes from variant/type/status props and token references.
   a repeated label would open the first match ambiguously. A
   trailing bracket carries a tab href (`"프로필[/settings/profile] /
   보안[/settings/security]"`) so settings/account tabs are real links;
-  an empty bracket is rejected and a disabled link tab drops its href. Calendar
+  an empty bracket is rejected and a disabled link tab drops its href.
+  A slash inside a slash-separated label itself is escaped (`"입실\/퇴실 /
+  예약"` for tabs, and the same in breadcrumb/stepper/bottom-nav
+  children), so the label stays one entry instead of splitting in two. Calendar
   dates are real `YYYY-MM-DD` strings: `selected`, `min` and `max` name
   one day each and `disabledDates` is a comma list of unavailable days
   (`"2026-12-13,2026-12-14"`); an inverted range or a selected day the
@@ -206,11 +219,15 @@ comes from variant/type/status props and token references.
   localStorage persistence); `allowInProduction` is not a plan prop —
   the floating editor stays local-only. Sidebar takes `width` and
   `collapsedWidth` as CSS length strings (`"20rem"`, `"4.5rem"`, or a
-  token variable like `"var(--atom-sidebar-width)"`); a collapsed
+  token variable like `"var(--atom-container-sm)"`); a collapsed
   width wider than the expanded width (same unit) is rejected. Chart
   takes `strokeColor`, `fillColor` and `gridColor` as token variables
   only (`"var(--atom-color-primary)"`); raw hex or named colors are
-  rejected so the theme stays in control.
+  rejected so the theme stays in control. A `var(--atom-*)` value in
+  either place must name a registered token of the right family
+  (color for chart, length for sidebar) — a typo or wrong-family
+  token is rejected instead of silently reverting; external
+  (non-atom) variables stay legal.
   Numeric props must be numbers (`slider`
   `min`/`step`, `textarea` `rows`/`maxLength`, `input` `maxLength`
   included) and coherent together:

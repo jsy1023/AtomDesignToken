@@ -543,15 +543,26 @@
     radiusToken: "length",
     backgroundToken: "color"
   };
-  function layoutTokenTypeMismatch(key, ref) {
-    const slotType = LAYOUT_SLOT_TYPES[key];
-    if (!slotType) return null;
+  function tokenFamilyMismatch(ref, slotType) {
     const family = ref.match(/^--atom-([a-z]+)-/)?.[1];
     if (!family) return null;
     const tokenType = TOKEN_FAMILY_TYPES[family];
     if (!tokenType || tokenType === slotType) return null;
+    return { family, tokenType };
+  }
+  function layoutTokenTypeMismatch(key, ref) {
+    const slotType = LAYOUT_SLOT_TYPES[key];
+    if (!slotType) return null;
+    const mismatch = tokenFamilyMismatch(ref, slotType);
+    if (!mismatch) return null;
     const example = slotType === "length" ? "--atom-space-4" : "--atom-color-primary-subtle";
-    return `${key} needs a ${slotType} token (e.g. "${example}"), but "${ref}" is a ${tokenType === "other" ? family : tokenType} token; the declaration would be dropped and the layout would silently not apply`;
+    return `${key} needs a ${slotType} token (e.g. "${example}"), but "${ref}" is a ${mismatch.tokenType === "other" ? mismatch.family : mismatch.tokenType} token; the declaration would be dropped and the layout would silently not apply`;
+  }
+  function propTokenTypeMismatch(key, ref, slotType) {
+    const mismatch = tokenFamilyMismatch(ref, slotType);
+    if (!mismatch) return null;
+    const example = slotType === "length" ? "--atom-container-sm" : "--atom-color-primary";
+    return `prop "${key}" needs a ${slotType} token (e.g. "var(${example})"), but "${ref}" is a ${mismatch.tokenType === "other" ? mismatch.family : mismatch.tokenType} token; the declaration would be dropped and the value would silently not apply`;
   }
 
   // src/nameSuggestion.ts
@@ -608,9 +619,10 @@
       const disabled = trimmed.startsWith("disabled:");
       const entry = disabled ? trimmed.slice("disabled:".length).trim() : trimmed;
       const isClockTime = /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(entry);
+      const labelledClock = isClockTime ? null : /^((?:[01]?\d|2[0-3]):[0-5]\d):(.+)$/.exec(entry);
       const colon = isClockTime ? -1 : entry.indexOf(":");
-      const optionValue = (colon === -1 ? entry : entry.slice(0, colon)).trim();
-      let label = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
+      const optionValue = labelledClock ? labelledClock[1] : (colon === -1 ? entry : entry.slice(0, colon)).trim();
+      let label = labelledClock ? labelledClock[2].trim() : (colon === -1 ? entry : entry.slice(colon + 1)).trim();
       let href;
       if (opts?.allowHref && colon !== -1) {
         const hrefColon = label.indexOf(":");
@@ -660,6 +672,24 @@
     return { options, error: null };
   }
   var PLAN_TABS_EXAMPLE = "\uC804\uCCB4 / \uC9C4\uD589 \uC911 / disabled:\uC644\uB8CC";
+  function splitPlanSlashLabels(value) {
+    const parts = [];
+    let current = "";
+    for (let i = 0; i < value.length; i += 1) {
+      const ch = value[i];
+      if (ch === "\\" && (value[i + 1] === "/" || value[i + 1] === "\\")) {
+        current += value[i + 1];
+        i += 1;
+      } else if (ch === "/") {
+        parts.push(current);
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    parts.push(current);
+    return parts.map((part) => part.trim()).filter(Boolean);
+  }
   function parsePlanTabLabels(value) {
     if (typeof value !== "string" || !value.trim()) {
       return { tabs: null, error: `tabs children must be tab labels like "${PLAN_TABS_EXAMPLE}"` };
@@ -667,7 +697,13 @@
     const segments = [];
     let depth = 0;
     let current = "";
-    for (const ch of value) {
+    for (let i = 0; i < value.length; i += 1) {
+      const ch = value[i];
+      if (ch === "\\" && (value[i + 1] === "/" || value[i + 1] === "\\")) {
+        current += value[i + 1];
+        i += 1;
+        continue;
+      }
       if (ch === "[") depth += 1;
       if (ch === "]") depth = Math.max(0, depth - 1);
       if (ch === "/" && depth === 0) {
@@ -1312,6 +1348,26 @@
       usedTokens.add(ref);
       return ref;
     };
+    const validateVarTokenProp = (key, value, keyPath, slotType) => {
+      const ref = value.match(/^var\((--[a-z0-9-]+)\)$/i)?.[1];
+      if (!ref || !ref.startsWith("--atom-")) return true;
+      if (!knownTokens.has(ref)) {
+        errors.push({
+          path: keyPath,
+          code: "unknown-token",
+          message: `prop "${key}" references unknown token "${ref}"`,
+          suggestion: didYouMean(ref, knownTokens)
+        });
+        return false;
+      }
+      const mismatch = propTokenTypeMismatch(key, ref, slotType);
+      if (mismatch) {
+        errors.push({ path: keyPath, code: "prop-token-type-mismatch", message: mismatch });
+        return false;
+      }
+      usedTokens.add(ref);
+      return true;
+    };
     const resolveEnum = (value, known, path, label, componentId) => {
       if (typeof value !== "string") {
         errors.push({ path, code: `invalid-${label}`, message: `${label} must be a string` });
@@ -1374,16 +1430,35 @@
       return Object.keys(out).length > 0 ? out : void 0;
     };
     const validateProps = (props, component, path, hasChildNodes = false) => {
-      if (props === void 0) return void 0;
+      const checkRequired = (input) => {
+        for (const required of component.requiredProps ?? []) {
+          const satisfied = input[required] !== void 0 || required === "children" && hasChildNodes;
+          if (!satisfied) {
+            errors.push({
+              path: `${path}.${required}`,
+              code: "missing-required-prop",
+              message: `${component.id} requires prop "${required}" (its source signature declares it without a default); generated code without it does not compile`,
+              suggestion: `"${required}": "..."`
+            });
+          }
+        }
+      };
+      if (props === void 0) {
+        checkRequired({});
+        return void 0;
+      }
       if (!isRecord(props)) {
         errors.push({ path, code: "invalid-props", message: "props must be an object" });
         return void 0;
       }
-      const allowed = /* @__PURE__ */ new Set([...component.props ?? [], ...COMMON_PROPS]);
+      checkRequired(props);
+      const allowed = new Set(
+        component.exactProps || component.partialProps ? component.props ?? [] : [...component.props ?? [], ...COMMON_PROPS]
+      );
       const out = {};
       for (const [key, value] of Object.entries(props)) {
         const keyPath = `${path}.${key}`;
-        if (key.startsWith("data-")) {
+        if (key.startsWith("data-") && !component.exactProps) {
           if (!/^data-[a-z][a-z0-9-]*$/.test(key) || key === "data-atom-component") {
             errors.push({
               path: keyPath,
@@ -1795,7 +1870,7 @@
               message: `prop "${key}" must be a token variable like "var(--atom-color-primary)"`,
               suggestion: `"${key}": "var(--atom-color-primary)"`
             });
-          } else {
+          } else if (validateVarTokenProp(key, value, keyPath, "color")) {
             out[key] = value;
           }
           continue;
@@ -1807,9 +1882,10 @@
             errors.push({
               path: keyPath,
               code: "invalid-prop-value",
-              message: `prop "${key}" must be a CSS length like "20rem" or a token variable like "var(--atom-sidebar-width)"`,
+              message: `prop "${key}" must be a CSS length like "20rem" or a token variable like "var(--atom-container-sm)"`,
               suggestion: `"${key}": "${key === "width" ? "20rem" : "4.5rem"}"`
             });
+          } else if (isVar && !validateVarTokenProp(key, value, keyPath, "length")) {
           } else if (key === "collapsedWidth" && length && typeof props.width === "string") {
             const expanded = props.width.match(/^(\d+(?:\.\d+)?)(px|rem|em|%|vw|ch)$/);
             if (expanded && expanded[2] === length[2] && Number(length[1]) >= Number(expanded[1])) {
@@ -2602,7 +2678,7 @@
       if (component.id === "stepper") {
         const current = num("current");
         const items = typeof out.items === "string" ? parsePlanOptions(out.items, "items", void 0, { allowHref: true }).options : null;
-        const steps = items ? items.length : typeof out.children === "string" ? out.children.split("/").map((s) => s.trim()).filter(Boolean).length : 0;
+        const steps = items ? items.length : typeof out.children === "string" ? splitPlanSlashLabels(out.children).length : 0;
         if (current !== void 0 && steps > 0 && current > steps) {
           errors.push({
             path: `${path}.current`,
@@ -3103,6 +3179,11 @@
         `\u2139\uFE0F \uB77C\uBCA8 \uB808\uC774\uC5B4\xB7\uC0C1\uD0DC variant\uAC00 \uC77C\uCE58\uD558\uBA74 \uC790\uB3D9 \uC801\uC6A9\uC744 \uC2DC\uB3C4\uD558\uB294 \uB0B4\uC6A9 ${assembly.attemptedContentProps.length}\uAC74(\uBD88\uC77C\uCE58 \uC2DC \uC218\uB3D9 \uC785\uB825): ` + assembly.attemptedContentProps.map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`).join(", ")
       );
     }
+    if (assembly && assembly.unappliedDesignProps.length > 0) {
+      lines.push(
+        `\u26A0\uFE0F \uB3D9\uAE30\uD654\uB41C variant \uC138\uD2B8\uC5D0 \uC5C6\uC5B4 \uB2E4\uB978 variant\uB85C \uC870\uB9BD\uB418\uB294 \uB514\uC790\uC778 \uCD95 ${assembly.unappliedDesignProps.length}\uAC74: ` + assembly.unappliedDesignProps.map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`).join(", ")
+      );
+    }
     if (assembly && assembly.unappliedLayoutProps.length > 0) {
       lines.push(
         `\u26A0\uFE0F Figma \uC778\uC2A4\uD134\uC2A4\uC5D0 \uC790\uB3D9 \uC801\uC6A9\uB418\uC9C0 \uC54A\uC544 \uC218\uB3D9 \uC870\uC815\uC774 \uD544\uC694\uD55C \uB808\uC774\uC544\uC6C3 ${assembly.unappliedLayoutProps.length}\uAC74: ` + assembly.unappliedLayoutProps.map((u) => `${u.path} (${u.componentId}) ${u.prop}=${JSON.stringify(u.value)}`).join(", ")
@@ -3117,6 +3198,7 @@
     const byId = new Map(manifest.components.map((c) => [c.id, c]));
     const steps = [];
     const missing = /* @__PURE__ */ new Set();
+    const variantNamesByPath = /* @__PURE__ */ new Map();
     const matchNode = (component) => {
       const byManifestId = existing.find((node) => node.manifestId === component.id);
       if (byManifestId) return byManifestId;
@@ -3129,6 +3211,7 @@
       const component = byId.get(node.component);
       const match = component ? matchNode(component) : null;
       if (!match) missing.add(node.component);
+      variantNamesByPath.set(path, match?.variantNames);
       const childPaths = [];
       const slotPlacements = [];
       const step = {
@@ -3137,7 +3220,10 @@
         figmaName: component ? figmaComponentSetName(component) : node.component,
         existingNodeId: match?.nodeId ?? null,
         action: match ? "instantiate" : "missing-report",
-        variant: typeof node.props?.variant === "string" ? node.props.variant : null,
+        // Components whose real prop is `variable` spell the same design
+        // axis that way in a plan; assembly must carry it or the synced
+        // set's first variant is instantiated whatever was requested.
+        variant: typeof node.props?.variant === "string" ? node.props.variant : typeof node.props?.variable === "string" ? node.props.variable : null,
         type: typeof node.props?.componentType === "string" ? node.props.componentType : typeof node.props?.type === "string" ? node.props.type : null,
         status: typeof node.props?.status === "string" ? node.props.status : null,
         size: typeof node.props?.size === "string" ? node.props.size : null,
@@ -3178,7 +3264,7 @@
         path: step.path,
         componentId: step.componentId,
         prop,
-        value: step.contentProps[prop]
+        value: prop === "children" ? step.text ?? "" : step.contentProps[prop]
       }))
     );
     const unappliedContentProps = collect(unappliedFigmaContentProps);
@@ -3191,6 +3277,26 @@
         value
       }))
     );
+    const CAPTURED_STATUSES = ["default", "hover", "disabled"];
+    const unappliedDesignProps = steps.filter((step) => step.action === "instantiate").flatMap((step) => {
+      const names = variantNamesByPath.get(step.path);
+      const axisApplied = (axis, value) => names && names.length > 0 ? pickVariantByAxes(names, { [axis]: value }).matched : null;
+      const out = [];
+      const push = (prop, value) => out.push({ path: step.path, componentId: step.componentId, prop, value });
+      if (step.variant && axisApplied("variant", step.variant) === false) {
+        push("variant", step.variant);
+      }
+      if (step.type && axisApplied("type", step.type) === false) {
+        push("type", step.type);
+      }
+      if (step.status && !CAPTURED_STATUSES.includes(step.status) && axisApplied("status", step.status) !== true) {
+        push("status", step.status);
+      }
+      if (step.size && step.size !== "md" && axisApplied("size", step.size) !== true) {
+        push("size", step.size);
+      }
+      return out;
+    });
     return {
       steps,
       missingComponentIds: [...missing].sort(),
@@ -3199,7 +3305,8 @@
       attemptedContentProps,
       codeOnlyContentProps: collect(codeOnlyFigmaContentProps),
       unappliedLayoutProps,
-      contentComplete: unappliedContentProps.length === 0 && attemptedContentProps.length === 0 && unappliedLayoutProps.length === 0
+      unappliedDesignProps,
+      contentComplete: unappliedContentProps.length === 0 && attemptedContentProps.length === 0 && unappliedLayoutProps.length === 0 && unappliedDesignProps.length === 0
     };
   }
   var FIGMA_TEXT_CONTENT_PROPS = /* @__PURE__ */ new Set([
@@ -3217,8 +3324,6 @@
     "helperText",
     "error",
     "loadingText",
-    "removeLabel",
-    "regionLabel",
     "separator"
   ]);
   var FIGMA_RAW_VALUE_COMPONENTS = /* @__PURE__ */ new Set(["input", "textarea", "date-picker"]);
@@ -3226,7 +3331,12 @@
   function figmaVisibleDefaultValue(step) {
     const value = step.contentProps.defaultValue;
     if (typeof value !== "string" || value === "") return null;
-    if (FIGMA_RAW_VALUE_COMPONENTS.has(step.componentId)) return value;
+    if (FIGMA_RAW_VALUE_COMPONENTS.has(step.componentId)) {
+      if (step.componentId === "input" && step.contentProps.inputType === "password") {
+        return "\u2022".repeat([...value].length);
+      }
+      return value;
+    }
     if (FIGMA_OPTION_VALUE_COMPONENTS.has(step.componentId)) {
       const options = step.contentProps.options;
       if (typeof options !== "string") return null;
@@ -3235,12 +3345,59 @@
     }
     return null;
   }
+  var FIGMA_EMPTY_COLLECTION_PROP = {
+    accordion: "items",
+    "dropdown-menu": "items",
+    "command-palette": "items",
+    select: "options",
+    combobox: "options",
+    "token-select": "options",
+    tree: "data",
+    chart: "data",
+    table: "rows"
+  };
+  var FIGMA_LOADING_NEEDS_EMPTY = /* @__PURE__ */ new Set([
+    "accordion",
+    "dropdown-menu",
+    "tree",
+    "token-select"
+  ]);
+  function figmaCollectionIsEmpty(step) {
+    const prop = FIGMA_EMPTY_COLLECTION_PROP[step.componentId];
+    if (!prop) return false;
+    const value = step.contentProps[prop];
+    return value === void 0 || typeof value === "string" && value.trim() === "";
+  }
+  function isFigmaHiddenConditionalCopyProp(step, prop) {
+    if (prop === "separator" && step.componentId === "breadcrumb") {
+      const items = step.contentProps.items;
+      const count = typeof items === "string" && items.trim() !== "" ? parsePlanOptions(items, "items", void 0, { allowHref: true }).options?.length ?? 0 : step.text ? step.text.split("/").filter((part) => part.trim() !== "").length : 0;
+      return count < 2;
+    }
+    if (prop === "fallback" && step.componentId === "avatar") {
+      const src = step.contentProps.src;
+      return typeof src === "string" && src !== "";
+    }
+    if (prop === "helperText") {
+      const error = step.contentProps.error;
+      return typeof error === "string" && error !== "";
+    }
+    if (prop === "loadingText") {
+      if (step.contentProps.loading !== true) return true;
+      return FIGMA_LOADING_NEEDS_EMPTY.has(step.componentId) && !figmaCollectionIsEmpty(step);
+    }
+    if (prop === "emptyText") {
+      if (!(step.componentId in FIGMA_EMPTY_COLLECTION_PROP)) return false;
+      return step.contentProps.loading === true || !figmaCollectionIsEmpty(step);
+    }
+    return false;
+  }
   function figmaContentTextAssignments(step) {
     const visibleDefault = figmaVisibleDefaultValue(step);
     const assignments = Object.entries(step.contentProps).filter(
       ([prop, value]) => FIGMA_TEXT_CONTENT_PROPS.has(prop) && typeof value === "string" && value !== "" && // A shown value replaces the placeholder on screen; writing
       // both would put copy the prototype never displays into Figma.
-      !(prop === "placeholder" && visibleDefault !== null)
+      !(prop === "placeholder" && visibleDefault !== null) && !isFigmaHiddenConditionalCopyProp(step, prop)
     ).map(([prop, value]) => ({
       prop,
       // required renders as "label *" in every labelled component, so
@@ -3259,6 +3416,52 @@
     }
     return assignments;
   }
+  function planFigmaTextWrites(step, textNodes) {
+    const assignments = figmaContentTextAssignments(step);
+    const used = /* @__PURE__ */ new Set();
+    const writes = [];
+    const unwritten = [];
+    for (const { prop, value, layerNames } of assignments) {
+      if (prop === "separator" && step.componentId === "breadcrumb") {
+        const targets = textNodes.filter(
+          (n) => !used.has(n.id) && n.name.toLowerCase().includes("separator")
+        );
+        if (targets.length === 0) {
+          unwritten.push({ prop, value });
+        } else {
+          for (const target2 of targets) {
+            used.add(target2.id);
+            writes.push({ prop, value, nodeId: target2.id });
+          }
+        }
+        continue;
+      }
+      let named;
+      for (const layerName of layerNames ?? [prop]) {
+        named = textNodes.find(
+          (n) => !used.has(n.id) && n.name.toLowerCase().includes(layerName.toLowerCase())
+        );
+        if (named) break;
+      }
+      const target = named ?? (assignments.length === 1 && (!step.text || isFigmaNonVisibleChildrenText(step)) && textNodes.length === 1 ? textNodes[0] : void 0);
+      if (target) {
+        used.add(target.id);
+        writes.push({ prop, value, nodeId: target.id });
+      } else {
+        unwritten.push({ prop, value });
+      }
+    }
+    if (step.text && !figmaChildrenLabelSequence(step) && !isFigmaNonVisibleChildrenText(step)) {
+      const target = textNodes.find((n) => !used.has(n.id));
+      if (target) {
+        used.add(target.id);
+        writes.push({ prop: "children", value: step.text, nodeId: target.id });
+      } else {
+        unwritten.push({ prop: "children", value: step.text });
+      }
+    }
+    return { writes, unwritten };
+  }
   var FIGMA_ITEMS_TEXT_COMPONENTS = /* @__PURE__ */ new Set([
     "stepper",
     "bottom-nav",
@@ -3267,8 +3470,66 @@
     "command-palette"
   ]);
   var FIGMA_OPTIONS_TEXT_COMPONENTS = /* @__PURE__ */ new Set(["radio", "toggle-group"]);
+  function figmaChildrenLabelSequence(step) {
+    if (!step.text) return null;
+    if (step.componentId === "tabs") {
+      const tabs = parsePlanTabLabels(step.text).tabs;
+      return tabs && tabs.length > 0 ? tabs.map((t) => t.label) : null;
+    }
+    if (["breadcrumb", "stepper", "bottom-nav"].includes(step.componentId)) {
+      const items = step.contentProps.items;
+      if (typeof items === "string" && items.trim() !== "") return null;
+      const labels = splitPlanSlashLabels(step.text);
+      return labels.length > 0 ? labels : null;
+    }
+    return null;
+  }
+  var FIGMA_CHILDREN_NEVER_VISIBLE = /* @__PURE__ */ new Set([
+    "progress",
+    "table",
+    "pagination",
+    "calendar",
+    "chart",
+    "command-palette",
+    "separator",
+    "skeleton",
+    "theme-switcher",
+    "tree",
+    "media",
+    "footer"
+  ]);
+  var FIGMA_CHILDREN_LABEL_COMPONENTS = /* @__PURE__ */ new Set([
+    "input",
+    "textarea",
+    "select",
+    "combobox",
+    "date-picker",
+    "token-select",
+    "rating",
+    "checkbox",
+    "switch",
+    "slider",
+    "radio",
+    "toggle-group"
+  ]);
+  function isFigmaNonVisibleChildrenText(step) {
+    if (!step.text) return false;
+    if (FIGMA_CHILDREN_NEVER_VISIBLE.has(step.componentId)) return true;
+    const props = step.contentProps;
+    const has = (prop) => typeof props[prop] === "string" && props[prop].trim() !== "";
+    if (FIGMA_CHILDREN_LABEL_COMPONENTS.has(step.componentId)) return has("label");
+    if (step.componentId === "avatar") return has("fallback") || has("src");
+    if (step.componentId === "accordion") return has("items");
+    if (step.componentId === "dropdown-menu") return has("trigger");
+    if (["breadcrumb", "stepper", "bottom-nav"].includes(step.componentId)) {
+      return has("items");
+    }
+    return false;
+  }
   function figmaStructuredTextSequences(step) {
     const sequences = [];
+    const childrenLabels = figmaChildrenLabelSequence(step);
+    if (childrenLabels) sequences.push({ props: ["children"], labels: childrenLabels });
     if (step.componentId === "table") {
       const parsed = parsePlanTable(step.contentProps.columns, step.contentProps.rows);
       if (parsed.table) {
@@ -3299,7 +3560,7 @@
   }
   function matchFigmaTextSequence(labels, existingTexts) {
     if (labels.length === 0) return null;
-    const slots = existingTexts.map((text, index) => ({ text: text.trim(), index })).filter(({ text }) => text !== "" && !/^\d+$/.test(text) && !/^[✓✔›»/·•|—–-]+$/.test(text)).map(({ index }) => index);
+    const slots = existingTexts.map((text, index) => ({ text: text.trim(), index })).filter(({ text }) => text !== "" && !/^\d+$/.test(text) && !/^[✓✔›»>→/·•|—–-]+$/.test(text)).map(({ index }) => index);
     return slots.length === labels.length ? slots : null;
   }
   var FIGMA_CODE_ONLY_PROPS = /* @__PURE__ */ new Set([
@@ -3337,7 +3598,11 @@
     "live",
     "duration",
     "pageHrefTemplate",
-    "persistKey"
+    "persistKey",
+    // Aria-only names: they label a control/region for assistive tech and
+    // have no visible text layer in Figma (like aria-* above).
+    "removeLabel",
+    "regionLabel"
   ]);
   function isFigmaCodeOnlyProp(prop) {
     return FIGMA_CODE_ONLY_PROPS.has(prop) || prop.startsWith("aria-");
@@ -3539,9 +3804,12 @@
     return prop === "placeholder" && figmaVisibleDefaultValue(step) !== null;
   }
   function codeOnlyFigmaContentProps(step) {
-    return Object.keys(step.contentProps).filter(
-      (prop) => isFigmaCodeOnlyProp(prop) || isFigmaFalseDefaultProp(step, prop) || isFigmaEmptyDefaultProp(step, prop) || isFigmaHiddenPlaceholderProp(step, prop) || isFigmaDefaultIndexProp(step, prop) || isFigmaDefaultSelectionProp(step, prop) || isFigmaDefaultNumericProp(step, prop) || isFigmaDefaultNumericConfigProp(step, prop) || isFigmaCodeOnlyNumericConfigProp(step, prop) || isFigmaCodeOnlyConstraintProp(step, prop) || isFigmaDefaultBooleanConfigProp(step, prop)
-    );
+    return [
+      ...isFigmaNonVisibleChildrenText(step) ? ["children"] : [],
+      ...Object.keys(step.contentProps).filter(
+        (prop) => isFigmaCodeOnlyProp(prop) || isFigmaFalseDefaultProp(step, prop) || isFigmaEmptyDefaultProp(step, prop) || isFigmaHiddenPlaceholderProp(step, prop) || isFigmaHiddenConditionalCopyProp(step, prop) || isFigmaDefaultIndexProp(step, prop) || isFigmaDefaultSelectionProp(step, prop) || isFigmaDefaultNumericProp(step, prop) || isFigmaDefaultNumericConfigProp(step, prop) || isFigmaCodeOnlyNumericConfigProp(step, prop) || isFigmaCodeOnlyConstraintProp(step, prop) || isFigmaDefaultBooleanConfigProp(step, prop)
+      )
+    ];
   }
   function attemptedFigmaContentProps(step) {
     return [
@@ -3554,7 +3822,7 @@
     if (applied.has("label") && step.contentProps.required === true) applied.add("required");
     const attempted = new Set(attemptedFigmaContentProps(step));
     return Object.keys(step.contentProps).filter(
-      (prop) => !applied.has(prop) && !attempted.has(prop) && !isFigmaCodeOnlyProp(prop) && !isFigmaFalseDefaultProp(step, prop) && !isFigmaEmptyDefaultProp(step, prop) && !isFigmaHiddenPlaceholderProp(step, prop) && !isFigmaDefaultIndexProp(step, prop) && !isFigmaDefaultSelectionProp(step, prop) && !isFigmaDefaultNumericProp(step, prop) && !isFigmaDefaultNumericConfigProp(step, prop) && !isFigmaCodeOnlyNumericConfigProp(step, prop) && !isFigmaCodeOnlyConstraintProp(step, prop) && !isFigmaDefaultBooleanConfigProp(step, prop) && !isFigmaAppliedVisibilityProp(step, prop)
+      (prop) => !applied.has(prop) && !attempted.has(prop) && !isFigmaCodeOnlyProp(prop) && !isFigmaFalseDefaultProp(step, prop) && !isFigmaEmptyDefaultProp(step, prop) && !isFigmaHiddenPlaceholderProp(step, prop) && !isFigmaHiddenConditionalCopyProp(step, prop) && !isFigmaDefaultIndexProp(step, prop) && !isFigmaDefaultSelectionProp(step, prop) && !isFigmaDefaultNumericProp(step, prop) && !isFigmaDefaultNumericConfigProp(step, prop) && !isFigmaCodeOnlyNumericConfigProp(step, prop) && !isFigmaCodeOnlyConstraintProp(step, prop) && !isFigmaDefaultBooleanConfigProp(step, prop) && !isFigmaAppliedVisibilityProp(step, prop)
     );
   }
   function pickVariantByAxes(names, wanted) {
@@ -3575,7 +3843,8 @@
       let score = 0;
       for (const [axis, value] of axes) {
         const v = value.toLowerCase();
-        if (parsed.get(axis.toLowerCase()) === v || segments.includes(v)) score += 1;
+        const axisKeys = axis === "variant" ? ["variant", "variable"] : [axis.toLowerCase()];
+        if (axisKeys.some((key) => parsed.get(key) === v) || segments.includes(v)) score += 1;
       }
       const parsedValues = [...parsed.values()];
       for (const group of state) {
@@ -4408,7 +4677,10 @@
           name: node.name,
           manifestId: manifestId || null,
           fingerprint: getPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint) || null,
-          isComponentSet: node.type === "COMPONENT_SET"
+          isComponentSet: node.type === "COMPONENT_SET",
+          // Real variant names let the dry-run judge every design axis
+          // against what is actually synced, not the capture defaults.
+          variantNames: node.type === "COMPONENT_SET" ? node.children.filter((c) => c.type === "COMPONENT").map((c) => c.name) : void 0
         });
         nodeById[node.id] = node;
       }
@@ -5149,42 +5421,26 @@
       return false;
     }
   }
-  async function applyInstanceText(instance, step, warnings) {
-    if (!step.text) return;
-    const textNode = instance.findOne((n) => n.type === "TEXT");
-    if (!textNode || !await setTextNodeCharacters(textNode, step.text)) {
-      warnings.push(
-        `${step.path} (${step.componentId}): text "${step.text}" has no writable text layer in the synced component; set it manually in Figma`
-      );
-    }
-  }
   async function applyInstanceContentProps(instance, step, warnings) {
-    const assignments = figmaContentTextAssignments(step);
     const textNodes = instance.findAll((n) => n.type === "TEXT");
-    const used = /* @__PURE__ */ new Set();
-    for (const { prop, value, layerNames } of assignments) {
-      let named;
-      for (const layerName of layerNames ?? [prop]) {
-        named = textNodes.find(
-          (n) => !used.has(n.id) && n.name.toLowerCase().includes(layerName.toLowerCase())
-        );
-        if (named) break;
-      }
-      const sole = !named && assignments.length === 1 && !step.text && textNodes.length === 1 ? textNodes[0] : null;
-      const target = named ?? sole;
-      if (target && await setTextNodeCharacters(target, value)) {
-        used.add(target.id);
-      } else {
-        warnings.push(
-          `${step.path} (${step.componentId}): content prop "${prop}"="${value}" has no matching text layer in the synced component; set it manually in Figma`
-        );
+    const planned = planFigmaTextWrites(
+      step,
+      textNodes.map((n) => ({ id: n.id, name: n.name }))
+    );
+    const used = new Set(planned.writes.map((w) => w.nodeId));
+    const warnUnplaced = (prop, value) => warnings.push(
+      prop === "children" ? `${step.path} (${step.componentId}): text "${value}" has no writable text layer in the synced component; set it manually in Figma` : `${step.path} (${step.componentId}): content prop "${prop}"="${value}" has no matching text layer in the synced component; set it manually in Figma`
+    );
+    for (const { prop, value, nodeId } of planned.writes) {
+      const target = textNodes.find((n) => n.id === nodeId);
+      if (!target || !await setTextNodeCharacters(target, value)) {
+        warnUnplaced(prop, value);
       }
     }
+    for (const { prop, value } of planned.unwritten) warnUnplaced(prop, value);
     const appliedStructured = /* @__PURE__ */ new Set();
     for (const sequence of figmaStructuredTextSequences(step)) {
-      const candidates = textNodes.filter(
-        (n, i) => !used.has(n.id) && !(step.text && i === 0)
-      );
+      const candidates = textNodes.filter((n) => !used.has(n.id));
       const slots = matchFigmaTextSequence(
         sequence.labels,
         candidates.map((n) => n.characters)
@@ -5209,9 +5465,13 @@
         (p) => !appliedStructured.has(p) && !figmaStateVariantProps(step).includes(p)
       )
     ]) {
-      warnings.push(
-        `${step.path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} is not applied to the Figma instance automatically; set it manually in Figma`
-      );
+      if (prop === "children") {
+        warnUnplaced("children", step.text ?? "");
+      } else {
+        warnings.push(
+          `${step.path} (${step.componentId}): content prop "${prop}"=${JSON.stringify(step.contentProps[prop])} is not applied to the Figma instance automatically; set it manually in Figma`
+        );
+      }
     }
   }
   function backgroundPaints(tokenId, warn) {
@@ -5295,7 +5555,6 @@
     }
     const instance = component.createInstance();
     instance.name = step.figmaName;
-    await applyInstanceText(instance, step, warnings);
     await applyInstanceContentProps(instance, step, warnings);
     const childEntries = [];
     (node.children ?? []).forEach(

@@ -137,7 +137,7 @@ AI 어시스턴트는 화면을 구축할 때 **임의의 원시 HTML 인터랙�
 
 ## AtomSystem registry (generated from atom.manifest.json)
 
-- Manifest contentHash: `5454d311494501566fff90c6fb8bbd7768f4db4f2d1df052ff879ddd8b1042db` · schema v1 · studio port 4000
+- Manifest contentHash: `5df143828f7b394b0f6d0258bea91143d13b6d3f65e6c0d191308db257cd8aec` · schema v1 · studio port 4000
 - SSOT tokens: `tokens/tokens.json` · components: `components/ui` · templates: `templates`
 - Only use the registered components, props, variants, types, statuses, slots and token ids below. Do not invent components or hardcode raw colors/spacing/sizes.
 - Design requests are composition plans: validate with `npx atomsystem plan --check <plan.json>` before assembling (Figma or code). Raw values (hex, px, arbitrary classes, `style`) are rejected; use `*Token` fields with token ids.
@@ -214,12 +214,12 @@ AI 어시스턴트는 화면을 구축할 때 **임의의 원시 HTML 인터랙�
 | `tooltip` | Tooltip (툴팁 말풍선) | yes | content, position | default, light | default-type, outlined-type | — | — |
 | `tree` | Tree View (트리 뷰) | yes | data, selectedId, defaultExpandedIds, emptyText, loading, loadingText, aria-label, locale | explorer, dark-sidebar | directory | — | — |
 
-### Registered tokens (178)
+### Registered tokens (180)
 
-- **bg** (3): `--atom-bg-muted`, `--atom-bg-primary`, `--atom-bg-surface`
+- **bg** (4): `--atom-bg-muted`, `--atom-bg-primary`, `--atom-bg-secondary`, `--atom-bg-surface`
 - **border** (2): `--atom-border-strong`, `--atom-border-subtle`
 - **breakpoint** (5): `--atom-breakpoint-2xl`, `--atom-breakpoint-lg`, `--atom-breakpoint-md`, `--atom-breakpoint-sm`, `--atom-breakpoint-xl`
-- **color** (18): `--atom-color-danger`, `--atom-color-danger-hover`, `--atom-color-danger-subtle`, `--atom-color-info`, `--atom-color-info-hover`, `--atom-color-info-subtle`, `--atom-color-primary`, `--atom-color-primary-hover`, `--atom-color-primary-subtle`, `--atom-color-secondary`, `--atom-color-secondary-hover`, `--atom-color-secondary-subtle`, `--atom-color-success`, `--atom-color-success-hover`, `--atom-color-success-subtle`, `--atom-color-warning`, `--atom-color-warning-hover`, `--atom-color-warning-subtle`
+- **color** (19): `--atom-color-danger`, `--atom-color-danger-hover`, `--atom-color-danger-subtle`, `--atom-color-info`, `--atom-color-info-hover`, `--atom-color-info-subtle`, `--atom-color-primary`, `--atom-color-primary-hover`, `--atom-color-primary-subtle`, `--atom-color-secondary`, `--atom-color-secondary-hover`, `--atom-color-secondary-subtle`, `--atom-color-success`, `--atom-color-success-hover`, `--atom-color-success-subtle`, `--atom-color-warning`, `--atom-color-warning-hover`, `--atom-color-warning-subtle`, `--atom-color-white`
 - **container** (6): `--atom-container-2xl`, `--atom-container-full`, `--atom-container-lg`, `--atom-container-md`, `--atom-container-sm`, `--atom-container-xl`
 - **duration** (5): `--atom-duration-fast`, `--atom-duration-instant`, `--atom-duration-moderate`, `--atom-duration-normal`, `--atom-duration-slow`
 - **ease** (4): `--atom-ease-bounce`, `--atom-ease-enter`, `--atom-ease-exit`, `--atom-ease-standard`

@@ -1,6 +1,7 @@
 import { ATOM_VERSION } from '../version';
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import {
   AtomComponentSubmissionSpec,
   ComponentPropertySpec,
@@ -23,9 +24,11 @@ import {
 import { compileTokensToCss } from '../../src/tokenCompiler';
 import {
   caseVariantFile,
+  componentCodeExportsName,
   ensureUiBarrelExport,
   generateComponentTsx,
   KEBAB_ID_RE,
+  moduleBasenameCollision,
   toKebabCase,
   toPascalCase,
   validateSubmissionSpec,
@@ -46,8 +49,12 @@ const LEGACY_REGISTRY_REL_PATH = path.join('tokens', 'studio.registry.json');
 import { writeBundledCssAssets } from './cssBundleWriter';
 import { writeAtomManifest } from './atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from './aiInstructions';
-import { blockedDestinations } from './destinationShape';
+import { blockedDestinations, destinationsOutsideProject } from './destinationShape';
 import { COMPONENT_MAP } from './componentDeps';
+import { collectDeclaredCssVariables } from './tokenReferenceAudit';
+import { findPropertyCategoryMismatch } from './tokenValueAudit';
+import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { decodeAuthoredText, parseJsonStrict, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
 /** Every file saveProjectRegistry writes, relative to cwd. Checked
  * before the first write: a directory at css/atom-ui.css used to let
@@ -71,7 +78,7 @@ function readProjectVersion(cwd: string): string {
   try {
     const pkgPath = path.join(cwd, 'package.json');
     if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+      const pkg = JSON.parse(decodeAuthoredText(fs.readFileSync(pkgPath)));
       if (pkg?.version) return String(pkg.version);
     }
   } catch {
@@ -161,9 +168,9 @@ function readExistingBaseDocument(cwd: string): UnifiedTokensDocument {
   const ssotPath = path.join(cwd, TOKENS_SSOT_REL_PATH);
   if (fs.existsSync(ssotPath)) {
     try {
-      const raw = fs.readFileSync(ssotPath, 'utf-8');
+      const raw = decodeAuthoredText(fs.readFileSync(ssotPath));
       if (raw && raw.trim()) {
-        const parsed = JSON.parse(raw);
+        const parsed = parseJsonStrict(raw);
         if (isUnifiedTokensDocument(parsed)) {
           return parsed;
         }
@@ -189,7 +196,7 @@ function readExistingBaseDocument(cwd: string): UnifiedTokensDocument {
 export function findMalformedSsotFiles(cwd: string): string[] {
   const readNonEmpty = (relPath: string): string | null => {
     try {
-      const raw = fs.readFileSync(path.join(cwd, relPath), 'utf-8');
+      const raw = decodeAuthoredText(fs.readFileSync(path.join(cwd, relPath)));
       return raw.trim() ? raw : null;
     } catch {
       return null;
@@ -199,7 +206,7 @@ export function findMalformedSsotFiles(cwd: string): string[] {
   const ssotRaw = readNonEmpty(TOKENS_SSOT_REL_PATH);
   if (ssotRaw !== null) {
     try {
-      if (isUnifiedTokensDocument(JSON.parse(ssotRaw))) return [];
+      if (isUnifiedTokensDocument(parseJsonStrict(ssotRaw))) return [];
     } catch {
       // fall through to malformed
     }
@@ -214,7 +221,7 @@ export function findMalformedSsotFiles(cwd: string): string[] {
     // legacy components/theme. Partial registries (missing fields) still
     // bootstrap; only wrong-typed fields count as malformed.
     try {
-      const parsed: unknown = JSON.parse(legacyRaw);
+      const parsed: unknown = parseJsonStrict(legacyRaw);
       const isRecord = (v: unknown): v is Record<string, unknown> =>
         typeof v === 'object' && v !== null && !Array.isArray(v);
       if (!isRecord(parsed)) return ['tokens/studio.registry.json'];
@@ -549,6 +556,145 @@ function componentRegistrationErrors(comp: StudioComponentDefinition): string[] 
   return errors;
 }
 
+/**
+ * Export name plan codegen imports for a registered component. Mirrors
+ * planCodegen's EXPORT_NAME / EXPORT_NAME_BY_ID: Radio.tsx exports
+ * RadioGroup, and Heading/Text/Eyebrow (Typography.tsx) plus
+ * Section/Split/Grid/Stack (Layout.tsx) are named by component id.
+ */
+function registeredExportName(comp: StudioComponentDefinition): string {
+  if (comp.id === 'radio') return 'RadioGroup';
+  return toPascalCase(comp.id);
+}
+
+/**
+ * True when a components/ui file provides `name` as a named value
+ * export, following plain `export * from './Sibling'` re-exports
+ * (SideMenu.tsx re-exports Sidebar) a bounded number of hops. A
+ * re-export whose target is missing or does not export the name does
+ * not count.
+ */
+function uiFileExportsName(
+  uiDir: string,
+  fileName: string,
+  name: string,
+  visited: Set<string> = new Set()
+): boolean {
+  if (visited.has(fileName) || visited.size > 4) return false;
+  visited.add(fileName);
+  let code: string;
+  try {
+    code = decodeAuthoredText(fs.readFileSync(path.join(uiDir, fileName)));
+  } catch {
+    return false;
+  }
+  if (componentCodeExportsName(code, name)) return true;
+  for (const match of code.matchAll(
+    /export\s*\*\s*from\s*['"](\.\/[^'"]+)['"]/g
+  )) {
+    const target = match[1].replace(/^\.\//, '');
+    for (const candidate of [
+      target,
+      `${target}.tsx`,
+      `${target}.ts`,
+      `${target}/index.tsx`,
+      `${target}/index.ts`,
+    ]) {
+      if (
+        fs.existsSync(path.join(uiDir, candidate)) &&
+        uiFileExportsName(uiDir, candidate, name, visited)
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+let cachedEsbuild: typeof import('esbuild') | null | undefined;
+
+/**
+ * First syntax error in a components/ui file, or null when it parses.
+ * The named-export check above is textual: `export function Broken( {`
+ * matches it, so a syntactically invalid file auto-registered behind
+ * sync/check success and plan codegen emitted an import that cannot
+ * build. esbuild is a runtime dependency (external in the bundle, the
+ * same dynamic load the component preview uses); when it is somehow
+ * unavailable the textual checks still run and this returns null.
+ */
+function codeSyntaxError(code: string, loader: 'tsx' | 'css'): string | null {
+  if (cachedEsbuild === undefined) {
+    try {
+      cachedEsbuild = createRequire(import.meta.url)('esbuild');
+    } catch {
+      cachedEsbuild = null;
+    }
+  }
+  if (!cachedEsbuild) return null;
+  try {
+    cachedEsbuild.transformSync(code, { loader });
+    return null;
+  } catch (err) {
+    const first = (err as { errors?: Array<{ text?: string; location?: { line?: number; column?: number } }> })
+      .errors?.[0];
+    if (first?.text) {
+      const at = first.location?.line
+        ? ` at line ${first.location.line}, column ${(first.location.column ?? 0) + 1}`
+        : '';
+      return `${first.text}${at}`;
+    }
+    return err instanceof Error ? err.message.split('\n')[0] : String(err);
+  }
+}
+
+/**
+ * Unbalanced-brace error in customCss, or null. esbuild's CSS parser
+ * recovers like a browser (an unclosed block parses clean), but
+ * customCss blocks are concatenated into css/atom-ui.css, so one
+ * unclosed block silently swallows every following component's rules.
+ * Braces inside strings and comments do not count.
+ */
+function cssBraceSyntaxError(css: string): string | null {
+  let depth = 0;
+  let line = 1;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (ch === '\n') line++;
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      if (end === -1) return `unterminated comment at line ${line}`;
+      line += css.slice(i, end).split('\n').length - 1;
+      i = end + 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      i++;
+      while (i < css.length && css[i] !== ch) {
+        if (css[i] === '\\') i++;
+        else if (css[i] === '\n') line++;
+        i++;
+      }
+      continue;
+    }
+    if (ch === '{') depth++;
+    if (ch === '}') {
+      depth--;
+      if (depth < 0) return `unexpected "}" at line ${line}`;
+    }
+  }
+  return depth > 0 ? `unclosed "{" block (${depth} still open at end of customCss)` : null;
+}
+
+function uiFileSyntaxError(uiDir: string, fileName: string): string | null {
+  let code: string;
+  try {
+    code = decodeAuthoredText(fs.readFileSync(path.join(uiDir, fileName)));
+  } catch {
+    return null;
+  }
+  return codeSyntaxError(code, 'tsx');
+}
+
 export function loadProjectRegistry(cwd: string): {
   registry: StudioRegistry;
   discoveredFiles: string[];
@@ -562,9 +708,9 @@ export function loadProjectRegistry(cwd: string): {
 
   if (fs.existsSync(ssotPath)) {
     try {
-      const raw = fs.readFileSync(ssotPath, 'utf-8');
+      const raw = decodeAuthoredText(fs.readFileSync(ssotPath));
       if (raw && raw.trim()) {
-        const parsed = JSON.parse(raw);
+        const parsed = parseJsonStrict(raw);
         if (isUnifiedTokensDocument(parsed)) {
           existsOnDisk = true;
           registry = AtomTokenSystem.fromDocument(parsed).toRegistry();
@@ -577,9 +723,9 @@ export function loadProjectRegistry(cwd: string): {
 
   if (!existsOnDisk && fs.existsSync(legacyPath)) {
     try {
-      const raw = fs.readFileSync(legacyPath, 'utf-8');
+      const raw = decodeAuthoredText(fs.readFileSync(legacyPath));
       if (raw && raw.trim()) {
-        const parsed = JSON.parse(raw) as Partial<StudioRegistry>;
+        const parsed = parseJsonStrict(raw) as Partial<StudioRegistry>;
         existsOnDisk = true;
         registry = {
           $schema:
@@ -622,7 +768,7 @@ export function loadProjectRegistry(cwd: string): {
       if (!isFileEntry(uiDir, entry) || !entry.name.endsWith('.atom.json')) continue;
       const specPath = path.join(uiDir, entry.name);
       try {
-        const rawSpec = JSON.parse(fs.readFileSync(specPath, 'utf-8'));
+        const rawSpec = parseJsonStrict(fs.readFileSync(specPath));
         const validation = validateSubmissionSpec(rawSpec);
         if (validation.valid) {
           const pascal = toPascalCase(validation.spec.id);
@@ -685,6 +831,51 @@ export function loadProjectRegistry(cwd: string): {
       const existingIdx = registry.components.findIndex(
         (c) => c.id === resolvedId || c.id === rawId
       );
+
+      // Every scanned file is registered (or already registered) under a
+      // name plan codegen imports: `import { Ghost } from
+      // '@/components/ui/Ghost'`. A file that exports a different name,
+      // only a default, or only a type registered behind a sync/check
+      // success while the generated import could not build — the same
+      // silent failure submit rejects for componentCode. Shared files
+      // (Typography/Layout) must export each registered name they host;
+      // alias files (SideMenu) must re-export the resolved component.
+      const hostedHere = registry.components.filter(
+        (c) => c.sourceFile === relSource
+      );
+      const expectedNames =
+        hostedHere.length > 0
+          ? hostedHere.map(registeredExportName)
+          : existingIdx >= 0
+            ? [registeredExportName(registry.components[existingIdx])]
+            : [toPascalCase(resolvedId)];
+      // A file that does not parse cannot provide the export either;
+      // report the syntax error once instead of a misleading
+      // missing-export error on top of it.
+      const syntaxError = uiFileSyntaxError(uiDir, entry.name);
+      if (syntaxError) {
+        specErrors.push({
+          file: relSource,
+          errors: [
+            `${relSource} has a syntax error (${syntaxError}); ` +
+              'plan codegen imports the registered component from this file, so the ' +
+              'generated screen would fail to build — fix the syntax or remove the file',
+          ],
+        });
+      }
+      for (const expectedName of syntaxError ? [] : expectedNames) {
+        if (!uiFileExportsName(uiDir, entry.name, expectedName)) {
+          specErrors.push({
+            file: relSource,
+            errors: [
+              `${relSource} does not export "${expectedName}" as a named value export; ` +
+                `plan codegen imports { ${expectedName} } from this file, so the registered ` +
+                'component would fail to build — export it by that name ' +
+                `(e.g. "export function ${expectedName}() { ... }") or rename the file`,
+            ],
+          });
+        }
+      }
       // A file already registered as another component's source
       // (Heading/Text/Eyebrow share Typography.tsx) is not a new
       // auto-discovered component named after the file.
@@ -776,7 +967,40 @@ export function loadProjectRegistry(cwd: string): {
         specErrors.push({ file: registryFile, errors: axisErrors });
       }
       const canonicalFile = COMPONENT_MAP[comp.id];
-      if (!canonicalFile) continue;
+      if (!canonicalFile) {
+        // An auto-discovered registration exists only because its file
+        // was scanned in components/ui. Deleting or renaming that file
+        // left the registration in the SSOT forever: sync/check passed,
+        // the manifest and AI instructions kept offering the ghost, and
+        // plan validation accepted it while generated imports pointed
+        // at a file that is gone. Report it instead of silently
+        // pruning, so customized bindings are never dropped without a
+        // decision. Built-ins (not installed yet) and spec-registered
+        // components (submit/studio, which may precede the code file in
+        // the Figma-first flow) are not flagged.
+        if (comp.autoDiscovered) {
+          const source = (comp.sourceFile ?? '').replace(/\\/g, '/');
+          let sourceIsFile = false;
+          if (source) {
+            try {
+              sourceIsFile = fs.statSync(path.join(cwd, source)).isFile();
+            } catch {
+              sourceIsFile = false;
+            }
+          }
+          if (!sourceIsFile) {
+            specErrors.push({
+              file: registryFile,
+              errors: [
+                `component "${comp.id}" was auto-discovered from "${source || '(missing sourceFile)'}" but that file no longer exists; ` +
+                  'the registry, manifest and AI instructions keep offering a component whose generated import cannot build — ' +
+                  `restore the file, or remove the "${comp.id}" entry from ${registryFile} if the component was deleted or renamed`,
+              ],
+            });
+          }
+        }
+        continue;
+      }
       const expected = `components/ui/${canonicalFile}`;
       const actual = (comp.sourceFile ?? '').replace(/\\/g, '/');
       if (actual.toLowerCase() !== expected.toLowerCase()) {
@@ -814,7 +1038,7 @@ function stripDelimitedCustomStyles(cssText: string): string {
 export function saveProjectRegistry(
   cwd: string,
   registry: StudioRegistry,
-  options?: { tokensJson?: string; cssString?: string }
+  options?: { tokensJson?: string; cssString?: string; confineToProject?: boolean }
 ): { filesWritten: string[]; registry: StudioRegistry; templateErrors: string[] } {
   // Malformed on-disk SSOT first: a registry loaded from a shape-wrong
   // legacy file carries its wrong-typed entries, and the shape guard
@@ -848,7 +1072,7 @@ export function saveProjectRegistry(
   if (options?.tokensJson && options.tokensJson.trim()) {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(options.tokensJson);
+      parsed = parseJsonStrict(options.tokensJson);
     } catch {
       throw new Error('Invalid tokensJson: not valid JSON. tokens/tokens.json was not changed.');
     }
@@ -861,10 +1085,23 @@ export function saveProjectRegistry(
   if (blocked.length > 0) {
     throw new Error(blockedSaveMessage(blocked));
   }
+  // Server write paths (studio save/sync/install/submit/import) confine
+  // writes to the project root, like the gateway and MCP paths: a
+  // destination symlinked outside (AGENTS.md -> ~/notes/AGENTS.md,
+  // tokens/tokens.json linked out) used to be overwritten behind a
+  // success response naming only the project-relative path. The CLI
+  // keeps the shared-symlink policy, so this is opt-in per caller.
+  if (options?.confineToProject) {
+    const outside = destinationsOutsideProject(cwd, REGISTRY_SAVE_DESTINATIONS);
+    if (outside.length > 0) {
+      throw new Error(blockedSaveMessage(outside));
+    }
+  }
   const baseDocument = readExistingBaseDocument(cwd);
-  // A caller-supplied tokensJson is written verbatim below, so the same
-  // emptied-section wipe applies to it: shape-valid `{}` sections would
-  // erase the palette/presets/components the registry guards protect.
+  // A caller-supplied tokensJson is validated but never written (the
+  // document is rendered from the registry + base SSOT below); an
+  // emptied-section copy still signals a stale/partial studio payload,
+  // so refuse it like the registry guards below.
   if (parsedTokensJson) {
     const emptied = findEmptiedTokenSections(baseDocument, parsedTokensJson);
     if (emptied.length > 0) {
@@ -910,6 +1147,32 @@ export function saveProjectRegistry(
         );
       }
       seen.add(id);
+    }
+  }
+  // Two ids whose PascalCase names differ only by case (my-button ->
+  // MyButton.tsx, mybutton -> Mybutton.tsx) are one file on
+  // macOS/Windows, and ids colliding with a registered export name
+  // (radio-group vs radio's RadioGroup export) make the barrel's
+  // export * ambiguous. Either registration saved behind success and
+  // only failed the next check. Refuse before any write.
+  const pascalOwners = new Map<string, string>();
+  for (const comp of registry.components) {
+    const id = (comp as { id?: unknown }).id;
+    if (typeof id !== 'string' || !id) continue;
+    for (const key of new Set([
+      toPascalCase(id).toLowerCase(),
+      registeredExportName(comp as StudioComponentDefinition).toLowerCase(),
+    ])) {
+      const owner = pascalOwners.get(key);
+      if (owner && owner !== id) {
+        throw new Error(
+          `Invalid registry: component ids "${owner}" and "${id}" collide as ` +
+            `"${toPascalCase(id)}" (PascalCase names differing only by case are the same ` +
+            'file on macOS/Windows, and a shared export name makes the barrel ambiguous); ' +
+            'choose a distinct id. tokens/tokens.json was not changed.'
+        );
+      }
+      pascalOwners.set(key, id);
     }
   }
   // Same axis defects as the SSOT load gate: a studio save payload must
@@ -967,26 +1230,30 @@ export function saveProjectRegistry(
         updatedAt,
       }
     );
-  let formattedTokensJson =
-    options?.tokensJson && options.tokensJson.trim()
-      ? options.tokensJson
-      : renderTokensJson(normalizedRegistry.updatedAt);
+  // Always render from the registry + the project's existing SSOT, never
+  // write a caller-supplied tokensJson verbatim: the studio UI renders
+  // its copy from the packaged defaults, so writing it reset every
+  // section the registry cannot represent (brand, name, and the
+  // shadow/layout/breakpoint/motion palette groups) to defaults behind
+  // a success response. The registry carries every studio edit; the
+  // caller copy is still shape/emptied-section validated above.
+  let formattedTokensJson = renderTokensJson(normalizedRegistry.updatedAt);
 
   // Bump updatedAt only on a real content change (ignoring the stamp
   // itself), so repeated saves/builds are byte-identical when nothing
   // changed and the manifest hash stays stable.
-  if (!(options?.tokensJson && options.tokensJson.trim())) {
+  {
     const existingPath = path.join(cwd, TOKENS_SSOT_REL_PATH);
     let existingRaw = '';
     try {
-      existingRaw = fs.readFileSync(existingPath, 'utf-8');
+      existingRaw = decodeAuthoredText(fs.readFileSync(existingPath));
     } catch {
       existingRaw = '';
     }
     if (existingRaw.trim()) {
       const stripStamp = (raw: string) => {
         try {
-          const doc = JSON.parse(raw);
+          const doc = JSON.parse(stripUtf8Bom(raw));
           delete doc.updatedAt;
           return JSON.stringify(doc);
         } catch {
@@ -1046,7 +1313,7 @@ export function saveProjectRegistry(
     manifestResult.manifest,
     (file) => {
       try {
-        return fs.readFileSync(path.join(cwd, file), 'utf-8');
+        return decodeAuthoredText(fs.readFileSync(path.join(cwd, file)));
       } catch {
         return null;
       }
@@ -1073,7 +1340,19 @@ export function saveProjectRegistry(
  */
 export function submitComponentSpec(
   cwd: string,
-  rawSpec: unknown
+  rawSpec: unknown,
+  options?: {
+    confineToProject?: boolean;
+    /**
+     * Run every refusal check and return before scaffolding or saving.
+     * Batch importers preflight all specs this way so a later spec's
+     * refusal cannot land after earlier specs (or the brand theme and
+     * source rewrites around them) were already written.
+     */
+    dryRun?: boolean;
+    /** Variables sibling specs in the same batch will generate. */
+    extraDeclaredVariables?: Iterable<string>;
+  }
 ): {
   success: boolean;
   errors?: string[];
@@ -1094,6 +1373,38 @@ export function submitComponentSpec(
   }
 
   const spec = validation.spec;
+
+  // The componentCode named-export check is textual, so syntactically
+  // broken code (`export function RatingChip( {`) registered into the
+  // SSOT, barrel and manifest behind a success result, and only the
+  // next `atomsystem check` reported the syntax error submit itself
+  // had created. Broken customCss was appended verbatim to
+  // css/atom-ui.css and check still passed. Parse both before writing
+  // anything (dryRun preflight included).
+  const syntaxErrors: string[] = [];
+  if (spec.componentCode?.trim()) {
+    const syntaxError = codeSyntaxError(spec.componentCode, 'tsx');
+    if (syntaxError) {
+      syntaxErrors.push(
+        `Field "componentCode" has a syntax error (${syntaxError}); ` +
+          'the scaffolded component file would not build. Nothing was written. ' +
+          'Fix the code and submit again.'
+      );
+    }
+  }
+  if (spec.customCss?.trim()) {
+    const syntaxError = cssBraceSyntaxError(spec.customCss) ?? codeSyntaxError(spec.customCss, 'css');
+    if (syntaxError) {
+      syntaxErrors.push(
+        `Field "customCss" has a syntax error (${syntaxError}); ` +
+          'it is appended verbatim to css/atom-ui.css. Nothing was written. ' +
+          'Fix the CSS and submit again.'
+      );
+    }
+  }
+  if (syntaxErrors.length > 0) {
+    return { success: false, errors: syntaxErrors };
+  }
 
   // An id that is already registered is a collision, not an update:
   // upserting it silently replaced the existing registration (e.g. an
@@ -1122,6 +1433,141 @@ export function submitComponentSpec(
     };
   }
 
+  // A distinct id whose PascalCase name differs only by case from a
+  // registered component (mybutton after my-button) scaffolds onto the
+  // same file on macOS/Windows: without componentCode the existing
+  // file was kept and the new registration pointed at an export that
+  // does not exist (check failed on the SSOT submit just created);
+  // with componentCode it overwrote the first component. Colliding
+  // with a registered export name (radio-group vs radio's RadioGroup)
+  // is the same false success through the barrel. Refuse before
+  // scaffolding anything; overwriteCode only replaces the same id.
+  const pascalNameForCollision = toPascalCase(spec.id);
+  const pascalCollision = currentRegistry.components.find(
+    (c) =>
+      c.id !== spec.id &&
+      (toPascalCase(c.id).toLowerCase() === pascalNameForCollision.toLowerCase() ||
+        registeredExportName(c).toLowerCase() === pascalNameForCollision.toLowerCase()) &&
+      // Adoption exception: an auto-discovered entry exists only
+      // because the designer's case-variant file (metricbadge.tsx)
+      // was scanned; submitting its proper id (metric-badge) replaces
+      // that entry below instead of colliding with it.
+      !(
+        c.autoDiscovered &&
+        (c.sourceFile ?? '').split('/').pop()?.toLowerCase() ===
+          `${pascalNameForCollision}.tsx`.toLowerCase()
+      )
+  );
+  if (pascalCollision) {
+    return {
+      success: false,
+      errors: [
+        `Component id "${spec.id}" collides with registered component "${pascalCollision.id}": ` +
+          `"${pascalNameForCollision}" differs from "${registeredExportName(pascalCollision)}" ` +
+          'only by case or not at all, so both would share one components/ui file on ' +
+          'macOS/Windows and one export name in the barrel. Nothing was written. ' +
+          'Choose a distinct id.',
+      ],
+    };
+  }
+
+  // A binding to a nonexistent --atom- variable used to register
+  // successfully, compile to var(--atom-color-does-not-exist), and only
+  // fail the next `atomsystem check` — submit itself created the broken
+  // SSOT behind a success result. Resolve every --atom- reference in
+  // the spec against the variables the current SSOT declares (plus the
+  // component-token variables this registration itself generates)
+  // before scaffolding anything. Consumer-owned variables outside the
+  // --atom- namespace stay allowed, matching the check audit.
+  const baseDocument = readExistingBaseDocument(cwd);
+  const declaredVariables = collectDeclaredCssVariables(baseDocument);
+  for (const variable of options?.extraDeclaredVariables ?? []) {
+    declaredVariables.add(variable);
+  }
+  for (const variable of spec.variables) {
+    for (const prop of Object.keys(variable.tokenBindings)) {
+      declaredVariables.add(`--atom-${spec.id}-${variable.id}-${prop}`);
+    }
+  }
+  const unknownRefs: string[] = [];
+  const checkSpecRef = (field: string, ref: string) => {
+    if (!ref.startsWith('--atom-') || declaredVariables.has(ref)) return;
+    const near = nearestName(ref, [...declaredVariables]);
+    unknownRefs.push(
+      `${field} "${ref}" is not a registered token variable.${near ? ` Did you mean "${near}"?` : ''}`
+    );
+  };
+  spec.variables.forEach((variable, idx) => {
+    for (const [prop, ref] of Object.entries(variable.tokenBindings)) {
+      checkSpecRef(`variables[${idx}].tokenBindings.${prop}`, ref);
+    }
+    // Type-scoped bindings compile to the same var(...) declarations,
+    // so an unregistered or category-mismatched reference there breaks
+    // the surface exactly like one in tokenBindings.
+    for (const [typeId, bindings] of Object.entries(variable.typeBindings ?? {})) {
+      for (const [prop, ref] of Object.entries(bindings)) {
+        checkSpecRef(`variables[${idx}].typeBindings.${typeId}.${prop}`, ref);
+      }
+    }
+  });
+  (spec.properties ?? []).forEach((property, idx) => {
+    checkSpecRef(`properties[${idx}].defaultPaletteId`, property.defaultPaletteId);
+  });
+  // Existence is not enough: a spacing property defaulting to a color
+  // token (split/grid/stack gap -> --atom-palette-gray-200) registered
+  // clean and compiled to a gap declaration the browser drops. Judge
+  // each property default, and each variable binding, against the
+  // pointed-at token's $type. Bindings whose key has no property still
+  // carry the default property set's category for that key
+  // (background/textColor/borderColor=color, borderRadius=radius,
+  // paddingX/paddingY=spacing): the shipped schema template omits
+  // properties, so registration derives those defaults from the first
+  // variable's bindings, and judging only spec.properties let a
+  // background bound to a spacing token scaffold the component file +
+  // barrel export before the registry compile failed — an orphan
+  // exported component behind a "nothing was changed" error, which a
+  // later unrelated submit then absorbed into the SSOT.
+  const categoryByKey = new Map((spec.properties ?? []).map((p) => [p.key, p.category]));
+  const defaultCategoryByKey = new Map(
+    buildDefaultPropertiesForSpec(spec).map((p) => [p.key, p.category])
+  );
+  const checkCategory = (field: string, category: unknown, ref: string) => {
+    const mismatch = findPropertyCategoryMismatch(baseDocument, category, ref);
+    if (!mismatch) return;
+    unknownRefs.push(
+      `${field} "${ref}" is a ${mismatch.actualType} token, but category ` +
+        `"${mismatch.category}" requires a ${mismatch.expectedType} token; ` +
+        'the compiled declaration would be dropped by the browser.'
+    );
+  };
+  (spec.properties ?? []).forEach((property, idx) => {
+    checkCategory(`properties[${idx}].defaultPaletteId`, property.category, property.defaultPaletteId);
+  });
+  spec.variables.forEach((variable, idx) => {
+    for (const [prop, ref] of Object.entries(variable.tokenBindings)) {
+      checkCategory(
+        `variables[${idx}].tokenBindings.${prop}`,
+        categoryByKey.get(prop) ?? defaultCategoryByKey.get(prop),
+        ref
+      );
+    }
+    for (const [typeId, bindings] of Object.entries(variable.typeBindings ?? {})) {
+      for (const [prop, ref] of Object.entries(bindings)) {
+        checkCategory(
+          `variables[${idx}].typeBindings.${typeId}.${prop}`,
+          categoryByKey.get(prop) ?? defaultCategoryByKey.get(prop),
+          ref
+        );
+      }
+    }
+  });
+  if (unknownRefs.length > 0) {
+    return {
+      success: false,
+      errors: [...unknownRefs, 'Nothing was written. Bind only registered token variables of the matching category.'],
+    };
+  }
+
   const pascalName = toPascalCase(spec.id);
   const uiDir = path.join(cwd, 'components', 'ui');
   // An existing case-variant file (metricbadge.tsx beside the scaffolded
@@ -1130,16 +1576,44 @@ export function submitComponentSpec(
   // macOS/Windows, so resolve the destination to the variant and keep
   // it, exactly like CLI `add` and studio install-components.
   const destName = caseVariantFile(uiDir, `${pascalName}.tsx`) ?? `${pascalName}.tsx`;
+  // A same-basename module already in components/ui (rating-chip.ts)
+  // shadows the scaffolded .tsx in extensionless resolution, so the
+  // barrel would re-export that file instead of the component behind a
+  // success result. Refuse before writing anything.
+  const basenameCollision = moduleBasenameCollision(uiDir, destName);
+  if (basenameCollision) {
+    return {
+      success: false,
+      errors: [
+        `components/ui/${basenameCollision} already exists and would shadow components/ui/${destName} ` +
+          `in extensionless imports (the barrel's './${pascalName}' resolves ${basenameCollision} first), ` +
+          `so the component would never be exported. Nothing was written. ` +
+          `Rename or move ${basenameCollision}, or choose a distinct component id.`,
+      ],
+    };
+  }
   // Destination shape before scaffolding: a blocked component/barrel
   // or save destination used to surface as a raw EISDIR/ENOTDIR stack
   // after earlier files were already written.
-  const blocked = blockedDestinations(cwd, [
-    `components/ui/${destName}`,
-    'components/ui/index.ts',
-    ...REGISTRY_SAVE_DESTINATIONS,
-  ]);
+  const blocked = [
+    ...blockedDestinations(cwd, [
+      `components/ui/${destName}`,
+      'components/ui/index.ts',
+      ...REGISTRY_SAVE_DESTINATIONS,
+    ]),
+    ...(options?.confineToProject
+      ? destinationsOutsideProject(cwd, [
+          `components/ui/${destName}`,
+          'components/ui/index.ts',
+          ...REGISTRY_SAVE_DESTINATIONS,
+        ])
+      : []),
+  ];
   if (blocked.length > 0) {
     return { success: false, errors: [blockedSaveMessage(blocked)] };
+  }
+  if (options?.dryRun) {
+    return { success: true, component: specToStudioDefinition(spec, `components/ui/${destName}`) };
   }
   if (!fs.existsSync(uiDir)) {
     fs.mkdirSync(uiDir, { recursive: true });
@@ -1166,6 +1640,19 @@ export function submitComponentSpec(
   const { registry } = loadProjectRegistry(cwd);
   const newDef = specToStudioDefinition(spec, componentRelPath);
 
+  // Adoption: drop the auto-discovered entry for the same file
+  // (metricbadge from metricbadge.tsx) that this registration
+  // replaces; keeping both wrote two ids sharing one file/export
+  // into the SSOT, which the next check then failed.
+  registry.components = registry.components.filter(
+    (c) =>
+      !(
+        c.autoDiscovered &&
+        c.id !== newDef.id &&
+        c.sourceFile === componentRelPath &&
+        toPascalCase(c.id).toLowerCase() === pascalName.toLowerCase()
+      )
+  );
   const existingIdx = registry.components.findIndex((c) => c.id === newDef.id);
   if (existingIdx >= 0) {
     registry.components[existingIdx] = newDef;
@@ -1173,7 +1660,9 @@ export function submitComponentSpec(
     registry.components.push(newDef);
   }
 
-  const saveResult = saveProjectRegistry(cwd, registry);
+  const saveResult = saveProjectRegistry(cwd, registry, {
+    confineToProject: options?.confineToProject,
+  });
   return {
     success: true,
     component: newDef,

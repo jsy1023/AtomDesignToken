@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
 export const UNIVERSAL_COMPONENT_MARKER = '/* === Universal Component Classes === */';
 const STUDIO_CUSTOM_STYLES_START = '/* === Studio Registered Component Styles Start === */';
@@ -38,7 +39,7 @@ export function readModularBaseCss(cwd: string): string | null {
   for (const file of BASE_CSS_MODULES) {
     const filePath = path.join(baseDir, file);
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-      const content = fs.readFileSync(filePath, 'utf-8').trim();
+      const content = decodeAuthoredText(fs.readFileSync(filePath)).trim();
       if (content) parts.push(content);
     }
   }
@@ -129,7 +130,7 @@ export function writeBundledCssAssets(
   fs.writeFileSync(tokensCssPath, `${cleanTokens}\n`, 'utf-8');
 
   const previousBundleCss = fs.existsSync(cssPath)
-    ? fs.readFileSync(cssPath, 'utf-8')
+    ? decodeAuthoredText(fs.readFileSync(cssPath))
     : null;
   let universalSection: string | null = readModularBaseCss(cwd);
   if (!universalSection && !cleanTokens.includes(UNIVERSAL_COMPONENT_MARKER) && previousBundleCss) {
@@ -153,7 +154,7 @@ export function writeBundledCssAssets(
   // sync can still replace or clear it.
   const preservedBlock =
     options?.customStylesBlock === undefined && fs.existsSync(cssPath)
-      ? extractStudioDelimitedStyles(fs.readFileSync(cssPath, 'utf-8'))
+      ? extractStudioDelimitedStyles(decodeAuthoredText(fs.readFileSync(cssPath)))
       : null;
   const customBlock = (options?.customStylesBlock ?? preservedBlock ?? '').trim();
   if (customBlock) {

@@ -157,7 +157,9 @@ AtomSystem은 단일 모델의 환각을 방지하기 위해 4대 전문 역할�
 | brand | `--atom-color-secondary-subtle` | `#f8fafc` | Secondary (보조 액션 및 서피스) subtle surface |
 | surface | `--atom-bg-primary` | `#ffffff` | 웹 전체 페이지의 기본 캔버스 배경 (다크모드: #090a0f) |
 | surface | `--atom-bg-surface` | `#f8fafc` | 카드, 모달 다이얼로그, 패널, 드롭다운 메뉴의 바탕색 |
+| surface | `--atom-bg-secondary` | `#f8fafc` | 보조 영역 배경 (프리셋 bgSecondary가 덮어씀) |
 | surface | `--atom-bg-muted` | `#f1f5f9` | 비활성화된 폼 필드, 태그 칩, 보조 영역 배경 |
+| surface | `--atom-color-white` | `#ffffff` | 테마와 무관하게 항상 흰색인 역할 (스위치 썸, text-white 유틸리티). 프리셋이 덮지 않는다 |
 | text | `--atom-text-primary` | `#0f172a` | 가장 높은 명도 대비를 갖는 핵심 본문 및 헤드라인 텍스트 |
 | text | `--atom-text-secondary` | `#334155` | 설명문, 부가 라벨, 플레이스홀더, 서브 텍스트 |
 | text | `--atom-text-muted` | `#64748b` | 타임스탬프, 비활성화된 라벨, 장식성 힌트 텍스트 |

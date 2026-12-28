@@ -7,12 +7,18 @@ import { buildTokenCleanupReport, collectTokenCleanupSources, formatTokenCleanup
 import { formatTokenRenameLines, planTokenRename } from '../../lib/services/tokenRename';
 import { auditTokenContrast, formatContrastLines, primaryContrastOptions, formatPrimaryContrastOptions } from '../../lib/services/tokenContrast';
 import { exportFigmaVariables } from '../../lib/services/figmaVariablesExport';
-import { findUnknownActiveTheme, findUnresolvedTokenReferences, formatUnknownActiveThemeLine, formatUnresolvedTokenReferenceLines } from '../../lib/services/tokenReferenceAudit';
-import { findInvalidTokenValues, formatInvalidTokenValueLines } from '../../lib/services/tokenValueAudit';
-import { findDuplicateTokenVariables, findInvalidTokenVariables, formatDuplicateTokenVariableLines, formatInvalidTokenVariableLines } from '../../lib/services/tokenVariableAudit';
+import { findFigmaExportBlocker } from '../../lib/services/figmaExportGate';
+import {
+  findUnknownActiveTheme,
+  findUnresolvedTokenReferences,
+  formatUnknownActiveThemeLine,
+  formatUnresolvedTokenReferenceLines,
+} from '../../lib/services/tokenReferenceAudit';
 import { isUnifiedTokensDocument, type UnifiedTokensDocument } from '../../lib/tokens';
-import { REFRESH_MANIFEST_DESTINATIONS, args, blockedDestinations, emitJsonCliError, failOnRegistryErrors, registryErrorWarning, isStdoutOut, refreshManifest, writeOutTarget } from './context';
-import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure } from './manifestFile';
+import { REFRESH_MANIFEST_DESTINATIONS, args, emitJsonCliError, failOnRegistryErrors, registryErrorWarning, isStdoutOut, refreshManifest, writeBlockedDestinations, writeOutTarget } from './context';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportUnresolvedSsotGate, unresolvedSsotForOwnManifest } from './manifestFile';
+import { hasSsotReferenceIssues } from '../../lib/services/tokenReferenceAudit';
+import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 
 /**
  * Read the project SSOT for the tokens commands. These readers used to
@@ -26,7 +32,7 @@ function readSsotTokens(): UnifiedTokensDocument {
   const tokenJsonPath = path.join(process.cwd(), 'tokens', 'tokens.json');
   let parsed: unknown;
   try {
-    parsed = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+    parsed = parseJsonStrict(fs.readFileSync(tokenJsonPath));
   } catch (err: any) {
     throw new Error(`tokens/tokens.json을 읽을 수 없습니다: ${err.message}`);
   }
@@ -83,7 +89,7 @@ function runBuildTokens(): BuildTokensResult {
   // manifest/guides refreshManifest rewrites afterwards. A directory
   // at any of them used to surface as a raw EISDIR message only after
   // earlier files were already written.
-  const blocked = blockedDestinations(cwd, [
+  const blocked = writeBlockedDestinations(cwd, [
     path.join('css', 'tokens.css'),
     path.join('css', 'atom-ui.css'),
     ...REFRESH_MANIFEST_DESTINATIONS,
@@ -130,61 +136,18 @@ export function handleTokens() {
   if (args.includes('--export-figma')) {
     try {
       const ssot = readSsotTokens();
-      // Same refusal for a value of the wrong kind (color = "12px"):
-      // the export would carry it as a Figma color variable verbatim.
-      const invalidValues = findInvalidTokenValues(ssot);
-      if (invalidValues.length > 0) {
-        const lines = formatInvalidTokenValueLines(invalidValues);
-        emitJsonCliError(`토큰 타입과 맞지 않는 값 ${invalidValues.length}건 — Figma variables를 내보내지 않았습니다`, { invalidValues });
-        console.error(`\n❌ 토큰 타입과 맞지 않는 값 ${invalidValues.length}건 — Figma variables를 내보내지 않았습니다.`);
-        lines.forEach((line) => console.error(`  - ${line}`));
-        process.exitCode = 1;
-        return;
-      }
-      // A missing/malformed `variable` would silently drop the token
-      // from the export (or carry an unusable cssVariable into Figma).
-      const invalidVariables = findInvalidTokenVariables(ssot);
-      if (invalidVariables.length > 0) {
-        const lines = formatInvalidTokenVariableLines(invalidVariables);
-        emitJsonCliError(`CSS 변수가 없거나 잘못된 토큰 ${invalidVariables.length}건 — Figma variables를 내보내지 않았습니다`, { invalidVariables });
-        console.error(`\n❌ CSS 변수가 없거나 잘못된 토큰 ${invalidVariables.length}건 — Figma variables를 내보내지 않았습니다.`);
-        lines.forEach((line) => console.error(`  - ${line}`));
-        process.exitCode = 1;
-        return;
-      }
-      // Duplicate CSS variables would export as colliding Figma
-      // variables while the later :root declaration silently wins.
-      const duplicateVariables = findDuplicateTokenVariables(ssot);
-      if (duplicateVariables.length > 0) {
-        const lines = formatDuplicateTokenVariableLines(duplicateVariables);
-        emitJsonCliError(`중복 선언된 CSS 변수 ${duplicateVariables.length}건 — Figma variables를 내보내지 않았습니다`, { duplicateVariables });
-        console.error(`\n❌ 중복 선언된 CSS 변수 ${duplicateVariables.length}건 — Figma variables를 내보내지 않았습니다.`);
-        lines.forEach((line) => console.error(`  - ${line}`));
-        process.exitCode = 1;
-        return;
-      }
-      // A dangling alias (or raw --atom-* variable typo) would be emitted
-      // as the literal value; refuse before writing anything the designer
-      // would import. Declaration audits above run first: a broken
-      // `variable` declaration makes its references dangle secondarily,
-      // and the declaration is the diagnosis the user needs.
-      const unresolved = findUnresolvedTokenReferences(ssot);
-      if (unresolved.length > 0) {
-        const lines = formatUnresolvedTokenReferenceLines(unresolved);
-        emitJsonCliError(`해결되지 않는 토큰 참조 ${unresolved.length}건 — Figma variables를 내보내지 않았습니다`, { unresolved });
-        console.error(`\n❌ 해결되지 않는 토큰 참조 ${unresolved.length}건 — Figma variables를 내보내지 않았습니다.`);
-        lines.forEach((line) => console.error(`  - ${line}`));
-        console.error('  ↳ tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요\n');
-        process.exitCode = 1;
-        return;
-      }
-      // An unknown activeThemeId would export the semantic base
-      // instead of the active preset the designer thinks is applied.
-      const unknownActiveTheme = findUnknownActiveTheme(ssot);
-      if (unknownActiveTheme) {
-        emitJsonCliError('활성 테마를 찾을 수 없습니다 — Figma variables를 내보내지 않았습니다', { unknownActiveTheme });
-        console.error('\n❌ 활성 테마를 찾을 수 없습니다 — Figma variables를 내보내지 않았습니다.');
-        console.error(`  - ${formatUnknownActiveThemeLine(unknownActiveTheme)}`);
+      // Shared with the studio Gateway download (figmaExportGate):
+      // wrong-kind values, missing/duplicate CSS variables, dangling
+      // aliases and an unknown active theme all refuse the export
+      // instead of reaching Figma as silent corruption.
+      const blocker = findFigmaExportBlocker(ssot);
+      if (blocker) {
+        emitJsonCliError(blocker.summary, { [blocker.key]: blocker.details });
+        console.error(`\n❌ ${blocker.summary}.`);
+        blocker.lines.forEach((line) => console.error(`  - ${line}`));
+        if (blocker.key === 'unresolved') {
+          console.error('  ↳ tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요\n');
+        }
         process.exitCode = 1;
         return;
       }
@@ -230,7 +193,7 @@ export function handleTokens() {
       } else {
         console.log(payload);
       }
-    } catch { emitJsonCliError('tokens/tokens.json을 읽을 수 없습니다. 제안: npx atomsystem init 으로 프로젝트를 초기화하세요'); console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
+    } catch (err: any) { emitJsonCliError(err?.message ?? 'tokens/tokens.json을 읽을 수 없습니다.'); console.error(`\n❌ ${err?.message ?? 'tokens/tokens.json을 읽을 수 없습니다.'}\n`); process.exitCode = 2; }
     return;
   }
   if (args.includes('--contrast-options')) {
@@ -239,17 +202,32 @@ export function handleTokens() {
       const opts = primaryContrastOptions(tokens);
       if (json) console.log(JSON.stringify(opts, null, 2));
       else { console.log(''); formatPrimaryContrastOptions(opts).forEach((l) => console.log(l)); console.log(''); }
-    } catch { emitJsonCliError('tokens/tokens.json을 읽을 수 없습니다.'); console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); process.exitCode = 2; }
+    } catch (err: any) { emitJsonCliError(err?.message ?? 'tokens/tokens.json을 읽을 수 없습니다.'); console.error(`\n❌ ${err?.message ?? 'tokens/tokens.json을 읽을 수 없습니다.'}\n`); process.exitCode = 2; }
     return;
   }
   if (args.includes('--contrast')) {
     try {
       const tokens = readSsotTokens();
+      // CI gate: a dangling alias must not pass because the active preset
+      // overrides the broken semantic (or its pair silently drops).
+      const unresolved = findUnresolvedTokenReferences(tokens);
+      const unknownTheme = findUnknownActiveTheme(tokens);
+      if (unresolved.length > 0 || unknownTheme) {
+        const lines = [
+          ...formatUnresolvedTokenReferenceLines(unresolved),
+          ...(unknownTheme ? [formatUnknownActiveThemeLine(unknownTheme)] : []),
+        ];
+        const message = `해결되지 않는 토큰 참조 ${lines.length}건 — 대비를 판정하지 않았습니다:\n${lines.map((l) => `  - ${l}`).join('\n')}`;
+        emitJsonCliError(message);
+        console.error(`\n❌ ${message}\n  ↳ tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요\n`);
+        process.exitCode = 1;
+        return;
+      }
       const pairs = auditTokenContrast(tokens);
       if (json) console.log(JSON.stringify(pairs, null, 2));
       else { console.log(''); formatContrastLines(pairs).forEach((l) => console.log(l)); console.log(''); }
       if (pairs.some((p) => !p.aa)) process.exitCode = 1;
-    } catch { emitJsonCliError('tokens/tokens.json을 읽을 수 없습니다. 제안: npx atomsystem init 으로 프로젝트를 초기화하세요'); console.error('\n❌ tokens/tokens.json을 읽을 수 없습니다.'); console.error('  ↳ 제안: npx atomsystem init 으로 프로젝트를 초기화하세요\n'); process.exitCode = 2; }
+    } catch (err: any) { emitJsonCliError(err?.message ?? 'tokens/tokens.json을 읽을 수 없습니다.'); console.error(`\n❌ ${err?.message ?? 'tokens/tokens.json을 읽을 수 없습니다.'}\n`); process.exitCode = 2; }
     return;
   }
   const renameArg = args.find((a) => a.startsWith('--rename='));
@@ -298,6 +276,11 @@ export function handleTokens() {
     const malformedFiles = malformedSsotForOwnManifest(process.cwd(), manifestPath);
     if (malformedFiles.length > 0) {
       reportMalformedSsotGate(malformedFiles, 'Token cleanup was not reported from a stale atom.manifest.json; nothing was written.');
+      return;
+    }
+    const referenceIssues = unresolvedSsotForOwnManifest(process.cwd(), manifestPath);
+    if (hasSsotReferenceIssues(referenceIssues)) {
+      reportUnresolvedSsotGate(referenceIssues, 'Token cleanup was not reported from a manifest derived from unresolved token references; nothing was written.');
       return;
     }
     const { manifest, errors } = loadAtomManifest(manifestPath);
@@ -355,6 +338,11 @@ export function handleTokens() {
   const malformedFiles = malformedSsotForOwnManifest(process.cwd(), manifestPath);
   if (malformedFiles.length > 0) {
     reportMalformedSsotGate(malformedFiles, 'Token audit was not reported from a stale atom.manifest.json.');
+    return;
+  }
+  const referenceIssues = unresolvedSsotForOwnManifest(process.cwd(), manifestPath);
+  if (hasSsotReferenceIssues(referenceIssues)) {
+    reportUnresolvedSsotGate(referenceIssues, 'Token audit was not reported from a manifest derived from unresolved token references.');
     return;
   }
   const { manifest, errors } = loadAtomManifest(manifestPath);

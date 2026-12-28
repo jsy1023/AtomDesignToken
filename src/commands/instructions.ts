@@ -1,8 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { AI_INSTRUCTION_TARGETS, aiInstructionMarkersMalformed, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
-import { args, blockedDestinations } from './context';
-import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure } from './manifestFile';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
+import { args, blockedDestinations, destinationsOutsideProject } from './context';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportUnresolvedSsotGate, unresolvedSsotForOwnManifest } from './manifestFile';
+import { hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../lib/services/tokenReferenceAudit';
 import { malformedSsotMessage } from '../../lib/services/studioRegistryServer';
 
 export interface InstructionsCommandResult {
@@ -89,6 +91,25 @@ export function handleInstructions(collect = false): InstructionsCommandResult {
     reportMalformedSsotGate(malformedFiles, 'Nothing was written; AI instructions were not generated from a stale atom.manifest.json.', false);
     return { data: { ok: false, error: malformedSsotMessage(malformedFiles), malformedFiles }, exitCode: 2 };
   }
+  // A manifest regenerated around a typo'd alias registers the phantom
+  // token id; rendering the guide from it told AI agents to use a token
+  // that does not exist. Same own-manifest contract as malformed SSOT.
+  // --check is a read-only gate (exit 1 like a stale guide); refusing
+  // to render/write keeps exit 2.
+  const referenceIssues = unresolvedSsotForOwnManifest(cwd, manifestPath);
+  if (hasSsotReferenceIssues(referenceIssues)) {
+    const data = {
+      ok: false,
+      error: ssotReferenceIssuesMessage(referenceIssues),
+      unresolved: referenceIssues.unresolved,
+      unknownActiveTheme: referenceIssues.unknownActiveTheme,
+    };
+    const exitCode = args.includes('--check') ? 1 : 2;
+    if (collect) return { data, exitCode };
+    if (json) console.log(JSON.stringify(data, null, 2));
+    reportUnresolvedSsotGate(referenceIssues, 'Nothing was written; AI instructions were not generated from a manifest derived from unresolved token references.', false, exitCode);
+    return { data, exitCode };
+  }
   const { manifest, errors } = loadAtomManifest(manifestPath);
   if (!manifest) {
     const data = { ok: false, error: `cannot read manifest: ${manifestPath}`, errors };
@@ -105,7 +126,14 @@ export function handleInstructions(collect = false): InstructionsCommandResult {
   // A directory at a guide path crashed --check/--write with a raw
   // EISDIR stack, and --target=all wrote earlier guides before dying
   // on a later one. Check every target's shape before touching any.
-  const blocked = blockedDestinations(cwd, targets.map((t) => AI_INSTRUCTION_TARGETS[t]));
+  const blocked = [
+    ...blockedDestinations(cwd, targets.map((t) => AI_INSTRUCTION_TARGETS[t])),
+    // --check only reads the guides; --write regenerates the block
+    // and must not follow a symlink out of the project.
+    ...(args.includes('--write')
+      ? destinationsOutsideProject(cwd, targets.map((t) => AI_INSTRUCTION_TARGETS[t]))
+      : []),
+  ];
   if (blocked.length > 0) {
     return finish({ ok: false, error: 'blocked destination', blocked }, 2, () => {
       console.error('\n❌ Cannot update AI instructions; blocked destination(s):');
@@ -116,7 +144,7 @@ export function handleInstructions(collect = false): InstructionsCommandResult {
   if (args.includes('--check')) {
     const results = targets.map((t) => {
       const file = path.join(cwd, AI_INSTRUCTION_TARGETS[t]);
-      const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+      const existing = fs.existsSync(file) ? decodeAuthoredText(fs.readFileSync(file)) : '';
       const ok = aiInstructionsInSync(existing, manifest);
       return {
         target: t,
@@ -145,7 +173,7 @@ export function handleInstructions(collect = false): InstructionsCommandResult {
   const results = targets.map((t) => {
     const file = path.join(cwd, AI_INSTRUCTION_TARGETS[t]);
     const existed = fs.existsSync(file);
-    const existing = existed ? fs.readFileSync(file, 'utf-8') : '';
+    const existing = existed ? decodeAuthoredText(fs.readFileSync(file)) : '';
     const repaired = aiInstructionMarkersMalformed(existing);
     const next = upsertAiInstructions(existing, block);
     const status = !existed
