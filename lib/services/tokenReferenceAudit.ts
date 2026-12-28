@@ -147,7 +147,7 @@ export function findUnresolvedTokenReferences(ssot: unknown): UnresolvedTokenRef
     if (typeof candidate !== 'string') return;
     const seen = new Set<string>();
     for (const match of candidate.matchAll(VARIABLE_REF_PATTERN)) {
-      const ref = match[0].replace(/-+$/, '');
+      const ref = match[0];
       if (seen.has(ref) || declaredVariables.has(ref)) continue;
       seen.add(ref);
       issues.push({ location, alias: ref, reason: 'missing' });
@@ -243,7 +243,7 @@ export function findUnresolvedTokenReferences(ssot: unknown): UnresolvedTokenRef
         if (target) out.add(target);
       }
       for (const match of value.matchAll(VARIABLE_REF_PATTERN)) {
-        out.add(match[0].replace(/-+$/, ''));
+        out.add(match[0]);
       }
     } else if (Array.isArray(value)) {
       value.forEach((item) => refsInValue(item, out));
@@ -355,7 +355,7 @@ export function findUnresolvedTokenReferences(ssot: unknown): UnresolvedTokenRef
       }
     }
     for (const match of value.matchAll(ANY_VARIABLE_REF_PATTERN)) {
-      out.add(match[0].replace(/-+$/, ''));
+      out.add(match[0]);
     }
   };
 

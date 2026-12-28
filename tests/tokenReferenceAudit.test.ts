@@ -210,4 +210,18 @@ describe('SSOT token reference audit', () => {
     expect(`${r.stdout}\n${r.stderr}`).toContain('theme.semantic.info.$value');
     expect(`${r.stdout}\n${r.stderr}`).toContain('{palette.color.blue.999}');
   });
+  it('does not normalize away a trailing hyphen in a variable reference', () => {
+    // var(--atom-color-primary-) is a different (unset) custom property
+    // than --atom-color-primary; stripping the trailing hyphen let the
+    // typo pass the broken-reference gate (Codex PR #26 P2).
+    const broken = JSON.parse(JSON.stringify(ssot));
+    broken.theme.semantic.info.$value = 'var(--atom-color-primary-)';
+    const issues = findUnresolvedTokenReferences(broken);
+    expect(issues).toContainEqual({
+      location: 'theme.semantic.info.$value',
+      alias: '--atom-color-primary-',
+      reason: 'missing',
+    });
+  });
+
 });
