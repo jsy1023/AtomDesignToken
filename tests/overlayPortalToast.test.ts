@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { lockBodyScroll } from '../components/ui/keyboardNav';
 import { toast, dismissToast, getToastSnapshot, subscribeToasts } from '../components/ui/Toast';
+import { SUPPORT_MODULES } from '../lib/services/componentDeps';
 
 const read = (f: string) =>
   fs.readFileSync(path.join(process.cwd(), 'components/ui', f), 'utf-8');
@@ -41,11 +42,9 @@ describe('overlay portal + scroll lock + imperative toast', () => {
     const s = read('overlay.ts');
     expect(s).toContain('createPortal');
     expect(s).toContain('document.body');
-    const deps = fs.readFileSync(
-      path.join(process.cwd(), 'lib/services/componentDeps.ts'),
-      'utf-8',
-    );
-    expect(deps).toContain("'overlay.ts'");
+    // Support-module list lives in uiSupportModules (shared with the
+    // reserved-id guard) and is re-exported as SUPPORT_MODULES.
+    expect(SUPPORT_MODULES).toContain('overlay.ts');
   });
 
   it('scroll lock is reference-counted across nested dialogs', () => {

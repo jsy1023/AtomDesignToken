@@ -1,5 +1,14 @@
 import fs from 'fs';
 import path from 'path';
+import {
+  ON_PRIMARY_DARK,
+  accessibleTextColor,
+  contrastRatio,
+  parseCssColor,
+  pickOnPrimaryColor,
+} from '../lib/services/tokenContrast';
+import { isNonProductionScanPath } from '../lib/services/nonProductionSource';
+import { decodeAuthoredText, parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
 
 export interface RefactorMatch {
   file: string;
@@ -370,16 +379,57 @@ function resolveTokenValue(doc: unknown, value: unknown, depth = 0): string | nu
   return isRecord(node) ? resolveTokenValue(doc, node.$value, depth + 1) : null;
 }
 
+// Semantic path -> active preset token key. The compiled CSS applies the
+// active preset over the base semantics in :root (buildPresetCssVars), so
+// suggestions must judge the preset value the consumer actually sees:
+// judging the base blue primary in a warm-orange project made --fix
+// rewrite #2563eb to var(--accent-primary) — rendering amber — while
+// reporting a close Delta-E to a blue that never reaches the screen.
+// Mirrors the preset mapping in tokenContrast's audit.
+const PRESET_TOKEN_KEYS: Record<string, string> = {
+  primary: 'primary',
+  success: 'statusSuccess',
+  danger: 'statusDanger',
+  warning: 'statusWarning',
+  'text.primary': 'textPrimary',
+  'text.secondary': 'textSecondary',
+  'text.muted': 'textMuted',
+  'surface.primary': 'bgPrimary',
+  'surface.card': 'bgSecondary',
+  'surface.muted': 'bgSecondary',
+  'border.subtle': 'borderSubtle',
+  'border.strong': 'borderStrong',
+  // Preset compile emits the preset background as inverse text.
+  'text.inverse': 'bgPrimary',
+};
+
 /**
  * Semantic color tokens from a parsed tokens.json, values resolved through
- * the palette. Unknown/custom semantic paths are skipped: only variables
- * the compiled CSS actually emits may be recommended.
+ * the palette and the active theme preset. Unknown/custom semantic paths
+ * are skipped: only variables the compiled CSS actually emits may be
+ * recommended.
  */
 export function semanticColorTokens(tokensDoc: unknown): SemanticColorToken[] {
   if (!isRecord(tokensDoc) || !isRecord(tokensDoc.theme) || !isRecord(tokensDoc.theme.semantic)) {
     return [];
   }
   const semantic = tokensDoc.theme.semantic;
+  const presets = isRecord(tokensDoc.theme.presets) ? tokensDoc.theme.presets : {};
+  const activeId = tokensDoc.theme.activeThemeId;
+  const preset = typeof activeId === 'string' && isRecord(presets[activeId])
+    ? presets[activeId]
+    : null;
+  const presetTokens = preset && isRecord(preset.tokens) ? preset.tokens : {};
+  const presetValue = (key: string): string | null => {
+    const node = presetTokens[key];
+    return isRecord(node) ? resolveTokenValue(tokensDoc, node.$value) : null;
+  };
+  // Preset compile AA-adjusts text roles against the preset surfaces and
+  // derives on-primary from the primary fill; judge those rendered values.
+  const surfaces = [presetValue('bgPrimary'), presetValue('bgSecondary')]
+    .filter((v): v is string => !!v && !!parseCssColor(v));
+  const presetPrimary = presetValue('primary')
+    ?? (preset ? resolveTokenValue(tokensDoc, preset.brandColor) : null);
   const tokens: SemanticColorToken[] = [];
   for (const [relPath, cssVar] of SEMANTIC_CSS_VARS) {
     let node: unknown = semantic;
@@ -387,8 +437,28 @@ export function semanticColorTokens(tokensDoc: unknown): SemanticColorToken[] {
       node = isRecord(node) ? node[part] : undefined;
     }
     if (!isRecord(node)) continue;
-    const value = resolveTokenValue(tokensDoc, node.$value);
-    if (value && parseHexColor(value)) {
+    let value = resolveTokenValue(tokensDoc, node.$value);
+    if (preset) {
+      if (relPath === 'primary' && presetPrimary) {
+        value = presetPrimary;
+      } else if (relPath === 'secondary') {
+        value = presetValue('secondary') ?? presetValue('bgSecondary') ?? value;
+      } else if (relPath === 'text.onPrimary' && presetPrimary && parseCssColor(presetPrimary)) {
+        value = pickOnPrimaryColor(presetPrimary) === ON_PRIMARY_DARK
+          ? resolveTokenValue(tokensDoc, '{palette.color.gray.900}') ?? ON_PRIMARY_DARK
+          : resolveTokenValue(tokensDoc, '{palette.color.neutral.white}') ?? '#ffffff';
+      } else if (PRESET_TOKEN_KEYS[relPath]) {
+        const override = presetValue(PRESET_TOKEN_KEYS[relPath]);
+        if (override) {
+          value = relPath.startsWith('text.') && surfaces.length
+            && parseCssColor(override)
+            && Math.min(...surfaces.map((bg) => contrastRatio(override, bg))) < 4.5
+            ? accessibleTextColor(override, surfaces)
+            : override;
+        }
+      }
+    }
+    if (value && parseCssColor(value)) {
       tokens.push({ path: `theme.semantic.${relPath}`, cssVar, value: value.toLowerCase() });
     }
   }
@@ -841,6 +911,15 @@ export interface RefactorScanOptions {
   tokensPath?: string;
   /** Report raw <button>/<input>/<select>/<textarea>/<table> with migration hints. Never auto-fixed. */
   rawHtmlHints?: boolean;
+  /**
+   * Boundary fix writes must stay inside (realpath). Scanning discovers
+   * files the user never named, so a symlinked file or directory that
+   * resolves outside this root is reported, not rewritten — the report
+   * would otherwise name only the in-project link while an outside
+   * file changed. Defaults to rootDir; the CLI passes the project cwd
+   * so links between project directories (app/ -> shared/) still fix.
+   */
+  writeRoot?: string;
 }
 
 export function scanAndRefactorDirectory(
@@ -851,7 +930,7 @@ export function scanAndRefactorDirectory(
   if (options.suggest && suggestionTokens === undefined) {
     try {
       const tokensPath = options.tokensPath ?? path.join(process.cwd(), 'tokens', 'tokens.json');
-      suggestionTokens = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+      suggestionTokens = parseJsonStrict(fs.readFileSync(tokensPath));
     } catch {
       suggestionTokens = null;
     }
@@ -877,6 +956,10 @@ export function scanAndRefactorDirectory(
   // (src/loop -> project root) recursed until statSync blew up, and a
   // directory linked from two places was scanned/fixed twice.
   const visitedDirs = new Set<string>();
+  let realWriteRoot: string | null = null;
+  try {
+    realWriteRoot = fs.realpathSync(options.writeRoot ?? rootDir);
+  } catch { /* missing root: walk() reports it */ }
   const scanError = (at: string, err: unknown) => {
     const rel = path.relative(process.cwd(), at) || at;
     report.errors.push(`${rel}: ${err instanceof Error ? err.message : String(err)}`);
@@ -922,13 +1005,18 @@ export function scanAndRefactorDirectory(
     } else if (stats.isFile()) {
       const fileName = path.basename(currentPath);
       if (IGNORE_FILES.has(fileName)) return;
+      // Tests/fixtures/vendor/minified files are not screens: --fix
+      // rewriting them corrupts assertion strings and third-party
+      // code. Relative to the named root, so an explicit `tests`
+      // target (or single file) is still scanned as requested.
+      if (isNonProductionScanPath(path.relative(rootDir, currentPath))) return;
 
       const ext = path.extname(currentPath);
       if (!SCAN_EXTENSIONS.has(ext)) return;
 
       let content: string;
       try {
-        content = fs.readFileSync(currentPath, 'utf-8');
+        content = decodeAuthoredText(fs.readFileSync(currentPath));
       } catch (err) {
         scanError(currentPath, err);
         return;
@@ -1122,11 +1210,26 @@ export function scanAndRefactorDirectory(
       modifiedContent = updatedLines.join('\n');
 
       if (options.fix && hasFileChanges && modifiedContent !== content) {
+        let realFile: string | null = null;
         try {
-          fs.writeFileSync(currentPath, modifiedContent, 'utf-8');
-          report.fixedFiles++;
-        } catch (err) {
-          scanError(currentPath, err);
+          realFile = fs.realpathSync(currentPath);
+        } catch { /* write below surfaces the error */ }
+        if (
+          realFile !== null &&
+          realWriteRoot !== null &&
+          realFile !== realWriteRoot &&
+          !realFile.startsWith(`${realWriteRoot}${path.sep}`)
+        ) {
+          report.errors.push(
+            `${path.relative(process.cwd(), currentPath) || currentPath}: resolves through a symlink to outside the project; not rewritten`,
+          );
+        } else {
+          try {
+            fs.writeFileSync(currentPath, modifiedContent, 'utf-8');
+            report.fixedFiles++;
+          } catch (err) {
+            scanError(currentPath, err);
+          }
         }
       }
     }

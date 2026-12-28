@@ -351,10 +351,10 @@
    actually turns the on-state emerald in a consumer project. */
 .atom-switch--brand.atom-switch-checked { background: var(--atom-switch-brand-activeBackground, var(--atom-color-primary)); }
 .atom-switch--emerald.atom-switch-checked { background: var(--atom-switch-emerald-activeBackground, var(--atom-color-success)); }
-.atom-switch--brand .atom-switch-thumb { background: var(--atom-switch-brand-thumbColor, var(--atom-text-inverse)); }
-.atom-switch--emerald .atom-switch-thumb { background: var(--atom-switch-emerald-thumbColor, var(--atom-text-inverse)); }
+.atom-switch--brand .atom-switch-thumb { background: var(--atom-switch-brand-thumbColor, var(--atom-color-white)); }
+.atom-switch--emerald .atom-switch-thumb { background: var(--atom-switch-emerald-thumbColor, var(--atom-color-white)); }
 .atom-switch-unchecked { border-color: var(--atom-border-subtle); }
-.atom-switch-thumb { pointer-events: none; display: inline-block; height: 1rem; width: 1rem; border-radius: var(--atom-radius-full); background: var(--atom-text-inverse); box-shadow: var(--atom-shadow-sm); transition: transform 0.2s ease-in-out; }
+.atom-switch-thumb { pointer-events: none; display: inline-block; height: 1rem; width: 1rem; border-radius: var(--atom-radius-full); background: var(--atom-color-white); box-shadow: var(--atom-shadow-sm); transition: transform 0.2s ease-in-out; }
 .atom-switch-thumb-checked { transform: translateX(1rem); }
 .atom-switch-thumb-unchecked { transform: translateX(0); }
 /* RTL: the thumb rests at the inline start (right), so checked slides left. */

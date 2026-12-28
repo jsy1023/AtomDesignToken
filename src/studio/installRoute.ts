@@ -8,14 +8,17 @@ import {
   REGISTRY_SAVE_DESTINATIONS,
   saveProjectRegistry,
 } from '../../lib/services/studioRegistryServer';
-import { blockedDestinations } from '../../lib/services/destinationShape';
+import { blockedDestinations, destinationsOutsideProject } from '../../lib/services/destinationShape';
 import { writeAtomManifest } from '../../lib/services/atomManifest';
 import { COMPONENT_MAP, supportModuleImports } from '../../lib/services/componentDeps';
+import { missingExternalPackages } from '../../lib/services/externalPackages';
 import { previewSelection } from '../../lib/services/initComponentSelection';
-import { caseVariantFile, ensureUiBarrelExport } from '../../lib/services/componentScaffold';
+import { caseVariantFile, ensureUiBarrelExport, moduleBasenameCollision } from '../../lib/services/componentScaffold';
 import { readRequestBody, sendJson } from './security';
 import { refreshInstructionsFor } from './serverUtils';
+import { findSsotReferenceIssues, hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../lib/services/tokenReferenceAudit';
 import { getPkgRoot } from '../commands/context';
+import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 
 // Onboarding install-components write endpoint for the local studio.
 // Extracted from studioServer.ts so the server module stays under the
@@ -31,7 +34,7 @@ export async function handleStudioInstallRoute(
 if (url.pathname === '/api/studio/install-components' && req.method === 'POST') {
   try {
     const raw = await readRequestBody(req);
-    const body = JSON.parse(raw || '{}') as { ids?: unknown };
+    const body = parseJsonStrict(raw || '{}') as { ids?: unknown };
     const ids = (Array.isArray(body.ids) ? body.ids : []) as string[];
     const unknown = ids.filter((x) => typeof x !== 'string' || !COMPONENT_MAP[x]);
     if (ids.length === 0 || unknown.length > 0) { sendJson(res, 400, { success: false, error: `Invalid ids: ${unknown.length ? unknown.join(', ') : '(empty)'} — ids must be a non-empty array of registered component ids.` }); return true; }
@@ -40,6 +43,10 @@ if (url.pathname === '/api/studio/install-components' && req.method === 'POST') 
     // had written files — a partial install behind a failure response.
     const malformedSsotFiles = findMalformedSsotFiles(cwd);
     if (malformedSsotFiles.length > 0) { sendJson(res, 400, { success: false, error: `${malformedSsotMessage(malformedSsotFiles)} Nothing was written; no components were installed.`, malformedSsotFiles }); return true; }
+    // Installing regenerates the manifest/guides; around unresolved
+    // references that registers phantom token ids behind success.
+    const referenceIssues = findSsotReferenceIssues(cwd);
+    if (hasSsotReferenceIssues(referenceIssues)) { sendJson(res, 400, { success: false, error: `${ssotReferenceIssuesMessage(referenceIssues)} Nothing was written; no components were installed.`, unresolved: referenceIssues.unresolved, unknownActiveTheme: referenceIssues.unknownActiveTheme }); return true; }
     const preview = previewSelection(ids);
     // src/studio/ via tsx, bundled into dist/cli.js when published:
     // resolve the package root by walking up to package.json.
@@ -72,18 +79,30 @@ if (url.pathname === '/api/studio/install-components' && req.method === 'POST') 
       // and keep it, exactly like CLI `add`.
       plan.push({ id, fileName, destName: caseVariantFile(uiDir, fileName) ?? fileName, code, supportFiles });
     }
-    const blocked = blockedDestinations(cwd, [
+    const installDestinations = [
       ...plan.flatMap(({ destName, supportFiles }) => [
         `components/ui/${destName}`,
         ...supportFiles.map((supportFile) => `components/ui/${supportFile.destName}`),
       ]),
       'components/ui/index.ts',
       ...REGISTRY_SAVE_DESTINATIONS,
-    ]);
+    ];
+    const blocked = [
+      ...blockedDestinations(cwd, installDestinations),
+      ...destinationsOutsideProject(cwd, installDestinations),
+      // Same-name module files (button.ts, a custom Overlay.tsx beside
+      // the overlay.ts support copy) shadow the install in
+      // extensionless imports; refuse before writing.
+      ...installDestinations.flatMap((dest) => {
+        const existing = moduleBasenameCollision(uiDir, path.basename(dest));
+        return existing ? [`components/ui/${existing} shadows ${dest}`] : [];
+      }),
+    ];
     if (blocked.length > 0) { sendJson(res, 400, { success: false, error: `Cannot install: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.` }); return true; }
     fs.mkdirSync(uiDir, { recursive: true });
     const installed: string[] = [];
     const keptExisting: string[] = [];
+    const keptSupportFiles: string[] = [];
     for (const { id, destName, code, supportFiles } of plan) {
       // Mirror CLI `add`: an existing components/ui file may carry the
       // designer's own edits, so reinstalling must not silently replace
@@ -95,17 +114,32 @@ if (url.pathname === '/api/studio/install-components' && req.method === 'POST') 
         installed.push(id);
       }
       for (const supportFile of supportFiles) {
-        if (!fs.existsSync(path.join(uiDir, supportFile.destName))) {
-          fs.copyFileSync(path.join(pkgRoot, 'components', 'ui', supportFile.srcName), path.join(uiDir, supportFile.destName));
+        const supportDest = path.join(uiDir, supportFile.destName);
+        if (!fs.existsSync(supportDest)) {
+          fs.copyFileSync(path.join(pkgRoot, 'components', 'ui', supportFile.srcName), supportDest);
+        } else if (
+          decodeAuthoredText(fs.readFileSync(supportDest)) !==
+            fs.readFileSync(path.join(pkgRoot, 'components', 'ui', supportFile.srcName), 'utf-8') &&
+          !keptSupportFiles.includes(`components/ui/${supportFile.destName}`)
+        ) {
+          // Same silent-stale-support trap as CLI add: a kept old
+          // labels.ts can lack exports the installed component imports,
+          // so name it in the response instead of reporting clean success.
+          keptSupportFiles.push(`components/ui/${supportFile.destName}`);
         }
       }
       ensureUiBarrelExport(uiDir, destName.replace(/\.tsx$/i, ''));
     }
     const loaded = loadProjectRegistry(cwd);
-    saveProjectRegistry(cwd, loaded.registry);
+    saveProjectRegistry(cwd, loaded.registry, { confineToProject: true });
     writeAtomManifest(cwd, loaded.registry);
     refreshInstructionsFor(cwd);
-    sendJson(res, 200, { success: true, installed, keptExisting, addedDeps: preview.addedDeps });
+    // Installed copies keep their external imports (Alert -> lucide-react).
+    // CLI add/init/recipe warn when the project never declared them;
+    // without the same report here the studio said "설치 완료" and the
+    // designer's next build died on "Cannot find module".
+    const missingPackages = missingExternalPackages(cwd, plan.map(({ code }) => code));
+    sendJson(res, 200, { success: true, installed, keptExisting, keptSupportFiles, missingPackages, addedDeps: preview.addedDeps });
   } catch (err: unknown) {
     sendJson(res, 400, { success: false, error: err instanceof Error ? err.message : 'Install failed' });
   }

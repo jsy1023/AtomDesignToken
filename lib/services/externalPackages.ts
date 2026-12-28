@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { decodeAuthoredText, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
 /**
  * Bare package specifiers a copied source file imports (e.g.
@@ -49,7 +50,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 export function declaredPackages(cwd: string): Set<string> {
   const declared = new Set<string>();
   try {
-    const pkg: unknown = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf-8'));
+    const pkg: unknown = JSON.parse(decodeAuthoredText(fs.readFileSync(path.join(cwd, 'package.json'))));
     if (!isPlainObject(pkg)) return declared;
     for (const field of ['dependencies', 'devDependencies']) {
       if (isPlainObject(pkg[field])) {

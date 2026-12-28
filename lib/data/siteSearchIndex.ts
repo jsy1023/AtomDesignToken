@@ -217,6 +217,7 @@ export const SEARCH_COMPONENTS: { id: string; name: string }[] = [
 export const SEARCH_TOKENS: string[] = [
   "--atom-bg-muted",
   "--atom-bg-primary",
+  "--atom-bg-secondary",
   "--atom-bg-surface",
   "--atom-border-strong",
   "--atom-border-subtle",
@@ -243,6 +244,7 @@ export const SEARCH_TOKENS: string[] = [
   "--atom-color-warning",
   "--atom-color-warning-hover",
   "--atom-color-warning-subtle",
+  "--atom-color-white",
   "--atom-container-2xl",
   "--atom-container-full",
   "--atom-container-lg",

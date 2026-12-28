@@ -3,6 +3,7 @@ import path from 'path';
 import inquirer from 'inquirer';
 import { applyThemeById, readThemePresets, startFloatingThemeServer } from '../themeFloatingServer';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 import { args, isPromptCancellation, reportPromptCancelled } from './context';
 
 export async function handleTheme(targetArg?: string) {
@@ -25,7 +26,7 @@ export async function handleTheme(targetArg?: string) {
 
   let doc: Record<string, any>;
   try {
-    doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+    doc = parseJsonStrict(fs.readFileSync(tokenJsonPath)) as Record<string, any>;
   } catch (err: any) {
     console.error(`\n❌ Failed to parse tokens/tokens.json: ${err.message}\n`);
     failJson(`Failed to parse tokens/tokens.json: ${err.message}`);

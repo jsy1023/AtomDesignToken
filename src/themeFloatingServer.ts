@@ -6,8 +6,9 @@ import { compileTokensToCss } from './tokenCompiler';
 import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../lib/services/aiInstructions';
-import { blockedDestinations } from '../lib/services/destinationShape';
+import { writeBlockedDestinations } from '../lib/services/destinationShape';
 import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../lib/services/studioRegistryServer';
+import { decodeAuthoredText, parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
 
 export interface FloatingThemeServerOptions {
   port?: number;
@@ -126,7 +127,7 @@ function readThemesFromTokens(tokenJsonPath: string): {
   activeThemeId: string;
   themes: ThemeSummary[];
 } {
-  const doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+  const doc = parseJsonStrict(fs.readFileSync(tokenJsonPath)) as any;
   const presets = readThemePresets(doc);
   const activeThemeId: string = doc?.theme?.activeThemeId || Object.keys(presets)[0] || 'ocean-blue';
 
@@ -162,7 +163,7 @@ export function applyThemeById(
   if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
     destinations.push(ATOM_MANIFEST_REL_PATH, ...Object.values(AI_INSTRUCTION_TARGETS));
   }
-  const blocked = blockedDestinations(cwd, destinations);
+  const blocked = writeBlockedDestinations(cwd, destinations);
   if (blocked.length > 0) {
     throw new Error(
       `Cannot apply theme; blocked destination(s): ${blocked.join('; ')}. Nothing was written.`,
@@ -182,7 +183,7 @@ export function applyThemeById(
       );
     }
   }
-  const doc = JSON.parse(fs.readFileSync(tokenJsonPath, 'utf-8'));
+  const doc = parseJsonStrict(fs.readFileSync(tokenJsonPath)) as any;
   const presets = readThemePresets(doc);
   // Theme ids resolve like MCP apply_theme and CLI add/recipe ids:
   // trim + case-fold to the registered preset id, which is what gets
@@ -218,7 +219,7 @@ export function applyThemeById(
       manifest,
       (file) => {
         const abs = path.join(cwd, file);
-        return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : null;
+        return fs.existsSync(abs) ? decodeAuthoredText(fs.readFileSync(abs)) : null;
       },
       (file, content) => fs.writeFileSync(path.join(cwd, file), content)
     );
@@ -253,12 +254,20 @@ function getFloatingInjectScript(port: number): string {
     if (th.bgPrimary) { r.style.setProperty('--bg-primary', th.bgPrimary); r.style.setProperty('--atom-bg-primary', th.bgPrimary); }
     if (th.textPrimary) { r.style.setProperty('--text-primary', th.textPrimary); r.style.setProperty('--atom-text-primary', th.textPrimary); }
   }
+  var status = document.createElement('div');
+  status.style.cssText = 'display:none;padding:7px 9px;margin:2px 0;border-radius:8px;font-size:12px;';
+  function showStatus(text, ok){
+    status.textContent = text;
+    status.style.display = 'block';
+    status.style.background = ok ? 'rgba(34,197,94,.15)' : 'rgba(239,68,68,.15)';
+  }
   fetch(BASE + '/api/themes').then(function(r){ return r.json(); }).then(function(data){
     var activeId = data.activeThemeId;
     var themes = data.themes || [];
     var cur = themes.find(function(t){ return t.id === activeId; });
     if (cur) btn.textContent = '🎨 ' + cur.name;
     panel.innerHTML = '';
+    panel.appendChild(status);
     themes.forEach(function(th){
       var item = document.createElement('button');
       item.type = 'button';
@@ -271,12 +280,32 @@ function getFloatingInjectScript(port: number): string {
       item.appendChild(nameSpan);
       item.appendChild(modeSpan);
       item.onclick = function(){
+        var prev = cur;
+        var prevLabel = btn.textContent;
         applyCss(th);
         btn.textContent = '🎨 ' + th.name;
-        fetch(BASE + '/api/theme', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ themeId: th.id }) });
+        fetch(BASE + '/api/theme', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ themeId: th.id }) })
+          .then(function(r){ return r.json(); })
+          .then(function(out){
+            if (!out.success) throw new Error(out.error || 'failed');
+            cur = th;
+            showStatus('✓ ' + th.name + ' 저장 완료', true);
+          })
+          .catch(function(err){
+            // The repaint above was optimistic: if the save was rejected
+            // (broken SSOT, blocked write, server down) roll it back so the
+            // page never shows a theme that was not saved.
+            if (prev) applyCss(prev);
+            btn.textContent = prevLabel;
+            showStatus('저장 실패: ' + (err && err.message ? err.message : err), false);
+          });
       };
       panel.appendChild(item);
     });
+  }).catch(function(){
+    panel.innerHTML = '';
+    panel.appendChild(status);
+    showStatus('테마 목록을 불러오지 못했습니다. 플로팅 테마 서버가 실행 중인지 확인하세요.', false);
   });
 })();`;
 }
@@ -398,9 +427,14 @@ function getFloatingWidgetHtml(): string {
   </div>
   <script>
     async function loadThemes() {
-      const res = await fetch('/api/themes');
-      const data = await res.json();
-      render(data.themes, data.activeThemeId);
+      try {
+        const res = await fetch('/api/themes');
+        const data = await res.json();
+        render(data.themes, data.activeThemeId);
+      } catch (err) {
+        document.getElementById('active-badge').textContent = '오류';
+        document.getElementById('status-text').textContent = '테마 목록을 불러오지 못했습니다: ' + (err && err.message ? err.message : err);
+      }
     }
     function render(themes, activeId) {
       document.getElementById('active-badge').textContent = activeId;
@@ -438,18 +472,22 @@ function getFloatingWidgetHtml(): string {
           const status = document.getElementById('status-text');
           status.textContent = '적용 중...';
           status.className = '';
-          const r = await fetch('/api/theme', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ themeId: th.id }),
-          });
-          const out = await r.json();
-          if (out.success) {
-            status.textContent = '✓ ' + th.name + ' 적용 완료 (css/atom-ui.css 재컴파일됨)';
-            status.className = 'status-ok';
-            render(themes, th.id);
-          } else {
-            status.textContent = '오류: ' + (out.error || 'failed');
+          try {
+            const r = await fetch('/api/theme', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ themeId: th.id }),
+            });
+            const out = await r.json();
+            if (out.success) {
+              status.textContent = '✓ ' + th.name + ' 적용 완료 (css/atom-ui.css 재컴파일됨)';
+              status.className = 'status-ok';
+              render(themes, th.id);
+            } else {
+              status.textContent = '오류: ' + (out.error || 'failed');
+            }
+          } catch (err) {
+            status.textContent = '오류: ' + (err && err.message ? err.message : err);
           }
         };
         list.appendChild(btn);
@@ -525,7 +563,7 @@ export function startFloatingThemeServer(options: FloatingThemeServerOptions = {
       });
       req.on('end', () => {
         try {
-          const parsed = JSON.parse(body || '{}');
+          const parsed = parseJsonStrict(body || '{}') as any;
           const result = applyThemeById(cwd, parsed.themeId);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ success: true, ...result }));

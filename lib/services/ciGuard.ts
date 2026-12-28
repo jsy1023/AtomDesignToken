@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
 /**
  * `atomsystem ci init` — GitHub Actions guard workflow for a project that
@@ -84,7 +85,7 @@ export function writeCiGuardWorkflow(
   const content = renderCiGuardWorkflow(options);
   const absPath = path.join(cwd, ...CI_GUARD_REL_PATH.split('/'));
   if (fs.existsSync(absPath)) {
-    const existing = fs.readFileSync(absPath, 'utf-8');
+    const existing = decodeAuthoredText(fs.readFileSync(absPath));
     if (existing === content) {
       return { status: 'unchanged', relPath: CI_GUARD_REL_PATH, absPath, content };
     }

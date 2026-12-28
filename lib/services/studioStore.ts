@@ -502,13 +502,24 @@ export class StudioPersistenceClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      throw new Error(`HTTP error! status: ${res.status}`);
-    }
-    return (await res.json()) as {
+    const data = (await res.json().catch(() => null)) as {
       success: boolean;
       registry?: StudioRegistry;
       filesWritten?: string[];
-    };
+      error?: string;
+      errors?: string[];
+    } | null;
+    if (!res.ok || !data || data.success === false) {
+      // Surface the server's reason (blocked path, emptied token
+      // sections, malformed SSOT) so the designer knows what to fix;
+      // a bare status code reads as a dead end.
+      const reason =
+        data?.error ||
+        (Array.isArray(data?.errors) && data.errors.length > 0
+          ? data.errors.join(' | ')
+          : '');
+      throw new Error(reason || `HTTP error! status: ${res.status}`);
+    }
+    return data;
   }
 }

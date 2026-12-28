@@ -10,6 +10,14 @@ import {
   malformedSsotMessage,
 } from '../../../lib/services/studioRegistryServer';
 import { aiInstructionsStatus } from '../../../lib/services/aiInstructions';
+import {
+  findSsotReferenceIssues,
+  formatSsotReferenceIssueLines,
+  hasSsotReferenceIssues,
+  ssotReferenceIssuesMessage,
+  type SsotReferenceIssues,
+} from '../../../lib/services/tokenReferenceAudit';
+import { decodeAuthoredText, parseJsonStrict } from '../../../packages/figma-plugin/src/strictJson';
 
 export interface McpProject {
   cwd: string;
@@ -26,6 +34,13 @@ export interface McpProject {
    * tokens would silently vanish). Status/audit report the files instead.
    */
   malformedSsotFiles: string[];
+  /**
+   * Unresolved token references / unknown active theme in the SSOT.
+   * The freshly built manifest registers phantom ids around them
+   * (a typo'd alias counted as a 181st token), so registry-derived
+   * reads refuse and status/audit report the issues instead.
+   */
+  ssotReferenceIssues: SsotReferenceIssues;
 }
 
 /** Re-read the whole project; called on every tool/resource request. */
@@ -36,7 +51,7 @@ export function loadMcpProject(cwd: string): McpProject {
   const tokensPath = path.join(root, manifest.ssot.tokens);
   let tokens: unknown = null;
   try {
-    tokens = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+    tokens = parseJsonStrict(fs.readFileSync(tokensPath));
   } catch {
     tokens = null;
   }
@@ -47,16 +62,28 @@ export function loadMcpProject(cwd: string): McpProject {
     tokens,
     tokensPath,
     malformedSsotFiles: findMalformedSsotFiles(root),
+    ssotReferenceIssues: findSsotReferenceIssues(root),
   };
 }
 
-/** Refuse a registry-derived read while the SSOT cannot be read back. */
+/** Refuse a registry-derived read while the SSOT cannot be read back,
+ *  or while its token references do not resolve (the manifest built
+ *  around them registers phantom token ids as if they existed). */
 export function assertReadableSsot(project: McpProject, label: string): void {
-  if (project.malformedSsotFiles.length === 0) return;
-  throw new McpToolError(
-    `${malformedSsotMessage(project.malformedSsotFiles)} ` +
-      `"${label}" was not served from the baseline registry, which would hide the project's custom tokens/components.`,
-  );
+  if (project.malformedSsotFiles.length > 0) {
+    throw new McpToolError(
+      `${malformedSsotMessage(project.malformedSsotFiles)} ` +
+        `"${label}" was not served from the baseline registry, which would hide the project's custom tokens/components.`,
+    );
+  }
+  if (hasSsotReferenceIssues(project.ssotReferenceIssues)) {
+    const lines = formatSsotReferenceIssueLines(project.ssotReferenceIssues).slice(0, 3).join('; ');
+    throw new McpToolError(
+      `${ssotReferenceIssuesMessage(project.ssotReferenceIssues)} — ${lines}. ` +
+        `"${label}" was not served from a manifest derived from unresolved token references. ` +
+        'Fix tokens/tokens.json (get_project_status lists every issue), then retry.',
+    );
+  }
 }
 
 export function manifestDrift(project: McpProject) {
@@ -67,7 +94,7 @@ export function manifestDrift(project: McpProject) {
 export function aiSync(project: McpProject) {
   const statuses = aiInstructionsStatus(project.manifest, (file) => {
     const abs = path.join(project.cwd, file);
-    return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : null;
+    return fs.existsSync(abs) ? decodeAuthoredText(fs.readFileSync(abs)) : null;
   });
   return {
     inSync: statuses.every((s) => !s.present || s.inSync),
@@ -229,7 +256,7 @@ export function themePresets(
   let source: unknown = project.tokens;
   if (path.resolve(root) !== path.resolve(project.cwd)) {
     try {
-      source = JSON.parse(fs.readFileSync(path.join(root, 'tokens', 'tokens.json'), 'utf-8'));
+      source = parseJsonStrict(fs.readFileSync(path.join(root, 'tokens', 'tokens.json')));
     } catch {
       source = null;
     }

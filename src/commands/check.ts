@@ -17,6 +17,7 @@ import { handleManifest } from './manifest';
 import { handleAnalyze, handleRefactor, handleSchema, handleSkillInstall, handleSubmit, handleSync } from './project';
 import { handleFeedback, handleRelease } from './release';
 import { handleTheme } from './theme';
+import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 import { handleBuildTokens, handleTokens } from './tokens';
 
 /**
@@ -95,7 +96,7 @@ export function handleCheckSlop() {
  */
 function auditTokenReferences(): UnresolvedTokenReference[] {
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json')));
     return isUnifiedTokensDocument(parsed) ? findUnresolvedTokenReferences(parsed) : [];
   } catch {
     return [];
@@ -109,7 +110,7 @@ function auditTokenReferences(): UnresolvedTokenReference[] {
  */
 function auditActiveTheme(): UnknownActiveTheme | null {
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json')));
     return isUnifiedTokensDocument(parsed) ? findUnknownActiveTheme(parsed) : null;
   } catch {
     return null;
@@ -124,7 +125,7 @@ function auditActiveTheme(): UnknownActiveTheme | null {
  */
 function auditTokenValues(): InvalidTokenValue[] {
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json')));
     return isUnifiedTokensDocument(parsed) ? findInvalidTokenValues(parsed) : [];
   } catch {
     return [];
@@ -138,7 +139,7 @@ function auditTokenValues(): InvalidTokenValue[] {
  */
 function auditTokenVariables(): { duplicates: DuplicateTokenVariable[]; invalid: InvalidTokenVariable[] } {
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json'), 'utf-8'));
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json')));
     return isUnifiedTokensDocument(parsed)
       ? { duplicates: findDuplicateTokenVariables(parsed), invalid: findInvalidTokenVariables(parsed) }
       : { duplicates: [], invalid: [] };
@@ -156,11 +157,11 @@ function auditTokenVariables(): { duplicates: DuplicateTokenVariable[]; invalid:
 function auditCssDrift(): StaleGeneratedCss[] {
   try {
     const cwd = process.cwd();
-    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(cwd, 'tokens', 'tokens.json'), 'utf-8'));
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(path.join(cwd, 'tokens', 'tokens.json')));
     if (!isUnifiedTokensDocument(parsed)) return [];
     const readIfFile = (rel: string) => {
       const file = path.join(cwd, rel);
-      return fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, 'utf-8') : null;
+      return fs.existsSync(file) && fs.statSync(file).isFile() ? decodeAuthoredText(fs.readFileSync(file)) : null;
     };
     return findStaleGeneratedCss(compileTokensToCss(parsed as Record<string, any>), {
       atomUiCss: readIfFile('css/atom-ui.css'),

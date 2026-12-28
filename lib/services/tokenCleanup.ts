@@ -24,6 +24,7 @@ import fs from 'fs';
 import path from 'path';
 import type { AtomManifest } from './atomManifest';
 import { auditTokenUsage } from './tokenAudit';
+import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
 export type TokenCleanupClass = 'bound' | 'source-used' | 'palette-foundation' | 'truly-unused';
 
@@ -99,7 +100,7 @@ export function collectTokenCleanupSources(root: string): Array<{ path: string; 
       if (stat.isDirectory()) walk(full);
       else if (stat.isFile() && /\.(css|ts|tsx|js|jsx|mjs|vue|html)$/.test(entry.name)) {
         try {
-          sources.push({ path: path.relative(root, full), text: fs.readFileSync(full, 'utf-8') });
+          sources.push({ path: path.relative(root, full), text: decodeAuthoredText(fs.readFileSync(full)) });
         } catch { /* unreadable entry: skip, never crash the report */ }
       }
     }

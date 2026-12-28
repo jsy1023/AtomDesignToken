@@ -29,6 +29,7 @@ export const readHandlers: Record<string, ToolHandler> = {
       registeredTokensCount: project.manifest.tokens.ids.length,
       templates: project.manifest.templates.map((t) => t.id),
       malformedSsotFiles: project.malformedSsotFiles,
+      ssotReferenceIssues: project.ssotReferenceIssues,
       manifestDrift: drift,
       aiInstructionsInSync: ai.inSync,
       aiInstructions: ai.files,

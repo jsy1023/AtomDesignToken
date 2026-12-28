@@ -5,6 +5,12 @@
 
 import type { McpPromptDefinition } from './protocol';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
+import {
+  formatSsotReferenceIssueLines,
+  hasSsotReferenceIssues,
+  ssotReferenceIssuesMessage,
+  type SsotReferenceIssues,
+} from '../../lib/services/tokenReferenceAudit';
 
 export interface McpPromptContext {
   componentCount: number;
@@ -14,6 +20,8 @@ export interface McpPromptContext {
   recipeIds: string[];
   /** SSOT files present but unreadable; counts above are baseline-only. */
   malformedSsotFiles?: string[];
+  /** Unresolved token references; tokenCount above counts phantom ids. */
+  ssotReferenceIssues?: SsotReferenceIssues;
 }
 
 export interface McpPromptMessage {
@@ -90,6 +98,13 @@ export function getMcpPrompt(
     throw new McpPromptError(
       `SSOT file is malformed: ${ctx.malformedSsotFiles.join(', ')}. ` +
         'Fix the JSON (or move the file aside to start over), then retry.',
+    );
+  }
+  if (ctx.ssotReferenceIssues && hasSsotReferenceIssues(ctx.ssotReferenceIssues)) {
+    const lines = formatSsotReferenceIssueLines(ctx.ssotReferenceIssues).slice(0, 3).join('; ');
+    throw new McpPromptError(
+      `${ssotReferenceIssuesMessage(ctx.ssotReferenceIssues)} — ${lines}. ` +
+        'Fix the token references in tokens/tokens.json, then retry.',
     );
   }
   // Same contract as tool arguments: an unknown/mistyped argument used to

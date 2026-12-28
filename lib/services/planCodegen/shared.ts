@@ -149,3 +149,27 @@ export function componentExportName(id: string, fileName: string): string {
 
 // Real TS prop surfaces differ per component; plan props (variant/type/
 // children) are mapped onto props each component actually accepts so the
+
+/**
+ * Visible labels codegen invents when a plan omits them (dialog trigger,
+ * dropdown trigger, accordion item, dialog body, loading rows). They
+ * follow the node's locale like the components' internal strings
+ * (components/ui/labels.ts); hardcoding Korean here generated Korean
+ * trigger text into EN/JA screens whose plans validated clean.
+ */
+const PLAN_DEFAULT_LABELS = {
+  open: { ko: '열기', en: 'Open', ja: '開く' },
+  menu: { ko: '메뉴', en: 'Menu', ja: 'メニュー' },
+  item: { ko: '항목', en: 'Item', ja: '項目' },
+  content: { ko: '내용', en: 'Content', ja: '内容' },
+  loading: { ko: '불러오는 중…', en: 'Loading…', ja: '読み込み中…' },
+  chartLoading: { ko: '차트 불러오는 중…', en: 'Loading chart…', ja: 'チャートを読み込み中…' },
+  commandLoading: { ko: '명령 불러오는 중…', en: 'Loading commands…', ja: 'コマンドを読み込み中…' },
+} as const;
+
+export type PlanDefaultLabel = keyof typeof PLAN_DEFAULT_LABELS;
+
+export function planDefaultLabel(locale: unknown, key: PlanDefaultLabel): string {
+  const labels = PLAN_DEFAULT_LABELS[key];
+  return locale === 'en' || locale === 'ja' ? labels[locale] : labels.ko;
+}

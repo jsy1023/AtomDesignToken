@@ -9,10 +9,10 @@ import {
   assertSafeCdnUrl,
   assertSafeCssValue,
 } from '../lib/services/cssValueSafety';
-import { ON_PRIMARY_DARK, accessibleAccentText, accessibleTextColor, accentTextBackgrounds, contrastRatio, pickOnPrimaryColor } from '../lib/services/tokenContrast';
+import { ON_PRIMARY_DARK, accessibleAccentText, accessibleTextColor, accentTextBackgrounds, contrastRatio, parseCssColor, pickOnPrimaryColor } from '../lib/services/tokenContrast';
 import { findInvalidTokenValues, formatInvalidTokenValueLines } from '../lib/services/tokenValueAudit';
 import { findDuplicateTokenVariables, findInvalidTokenVariables, formatDuplicateTokenVariableLines, formatInvalidTokenVariableLines } from '../lib/services/tokenVariableAudit';
-import { findUnknownActiveTheme, formatUnknownActiveThemeLine } from '../lib/services/tokenReferenceAudit';
+import { findUnknownActiveTheme, findUnresolvedTokenReferences, formatUnknownActiveThemeLine, formatUnresolvedTokenReferenceLines } from '../lib/services/tokenReferenceAudit';
 
 // Every interpolated string is validated by the shared CSS safety
 // helpers (also used by the studio CSS export) before emission.
@@ -75,6 +75,20 @@ export function compileTokensToCss(tokenJson: Record<string, any>): string {
       throw new Error(
         `활성 테마를 찾을 수 없습니다 — 컴파일하지 않았습니다:\n  - ${formatUnknownActiveThemeLine(unknownActiveTheme)}\n` +
         '  tokens/tokens.json에서 theme.activeThemeId를 고친 뒤 다시 실행하세요.'
+      );
+    }
+    // A dangling or cyclic reference compiles to a declaration that is
+    // invalid at computed-value time (var(--atom-color-primary) on
+    // --atom-color-primary itself, a typo'd --atom-* name): the build
+    // reported success and the color silently dropped at render.
+    // `check` already fails these; refuse here too so build:tokens,
+    // studio save, and theme apply stop before writing broken CSS.
+    const unresolved = findUnresolvedTokenReferences(tokenJson);
+    if (unresolved.length > 0) {
+      throw new Error(
+        `해결되지 않는 토큰 참조 ${unresolved.length}건 — 컴파일하지 않았습니다:\n` +
+        formatUnresolvedTokenReferenceLines(unresolved).map((line) => `  - ${line}`).join('\n') +
+        '\n  tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요.'
       );
     }
     return compileUnifiedTokensToCss(tokenJson);
@@ -218,10 +232,10 @@ function buildPresetCssVars(
     // On-primary text must follow the preset's primary fill: light brand
     // primaries (yellow/white/blue.400) with the base white on-primary
     // rendered unreadable filled-button labels.
-    const primaryHex = primary.startsWith('#')
+    const primaryHex = parseCssColor(primary)
       ? primary
       : resolver.getNode(primary.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '')?.$value;
-    if (primaryHex?.startsWith('#')) {
+    if (primaryHex && parseCssColor(primaryHex)) {
       const onPrimary = pickOnPrimaryColor(primaryHex) === ON_PRIMARY_DARK
         ? 'var(--atom-palette-gray-900)'
         : 'var(--atom-palette-white)';
@@ -234,10 +248,10 @@ function buildPresetCssVars(
   // in dark-brand presets — 142 of 246 preset/status pairs below AA.
   const emitOnFill = (varName: string, fill: string) => {
     if (!fill) return;
-    const hex = fill.startsWith('#')
+    const hex = parseCssColor(fill)
       ? fill
       : resolver.getNode(fill.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '')?.$value;
-    if (!hex?.startsWith('#')) return;
+    if (!hex || !parseCssColor(hex)) return;
     const onFill = pickOnPrimaryColor(hex) === ON_PRIMARY_DARK
       ? 'var(--atom-palette-gray-900)'
       : 'var(--atom-palette-white)';
@@ -253,9 +267,9 @@ function buildPresetCssVars(
   // Emit an AA-adjusted variant per accent; fills keep the brand color.
   const hexOf = (css: string) => {
     if (!css) return '';
-    if (css.startsWith('#')) return css;
+    if (parseCssColor(css)) return css;
     const node = resolver.getNode(css.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '');
-    return node?.$value?.startsWith('#') ? node.$value : '';
+    return node?.$value && parseCssColor(node.$value) ? node.$value : '';
   };
   const surfaces = [hexOf(bgPrimary), hexOf(bgSecondary)].filter(Boolean);
   const emitAccentText = (varName: string, fillCss: string) => {
@@ -281,6 +295,13 @@ function buildPresetCssVars(
   if (bgPrimary) {
     vars.push(cssDeclaration('--atom-bg-primary', bgPrimary));
     vars.push(cssDeclaration('--bg-primary', bgPrimary));
+    // Inverse surfaces paint background var(--atom-text-primary) with
+    // color var(--atom-text-inverse) (landing CTA heading/text
+    // tone="inverse"). The base inverse is white and presets never
+    // overrode it, so dark presets (near-white textPrimary) rendered
+    // the CTA white-on-white. Inverse is the preset background: the
+    // color opposite textPrimary in every preset.
+    vars.push(cssDeclaration('--atom-text-inverse', bgPrimary));
   }
   if (bgSecondary) {
     vars.push(cssDeclaration('--atom-bg-secondary', bgSecondary));
@@ -342,7 +363,42 @@ function buildPresetCssVars(
     vars.push(cssDeclaration('--atom-color-danger-hover', `color-mix(in srgb, ${statusDanger} 85%, black)`));
     vars.push(cssDeclaration('--atom-color-danger-subtle', `color-mix(in srgb, ${statusDanger} 12%, transparent)`));
   }
-  if (radius) vars.push(cssDeclaration('--radius', radius));
+  // Info is the one status color presets do not carry, so its subtle
+  // was never emitted and the base blue-50 stayed under the accent text
+  // adjusted for a 12% tint: dark presets rendered Alert info at
+  // 2.33–3.70:1. Emit the same tint from the base info fill.
+  if (baseInfoCss) {
+    vars.push(cssDeclaration('--atom-color-info-subtle', `color-mix(in srgb, ${baseInfoCss} 12%, transparent)`));
+  }
+  if (radius) {
+    vars.push(cssDeclaration('--radius', radius));
+    // Installed components read var(--atom-radius-md), not the bare
+    // --radius alias: overriding only --radius left the prototype at
+    // the base 8px while the Figma variables export reported the
+    // preset radius for --atom-radius-md. A borderRadius aliasing
+    // palette.radius.md resolves to var(--atom-radius-md) itself, so
+    // emit the resolved literal instead of a self-reference (invalid
+    // at computed-value time; it would unset every component radius).
+    const radiusMd = radius === 'var(--atom-radius-md)'
+      ? resolver.resolveValue(preset.borderRadius)
+      : radius;
+    if (radiusMd) vars.push(cssDeclaration('--atom-radius-md', radiusMd, 'preset borderRadius'));
+  }
+  // Preset fontFamily (74 of 82 presets) never reached the compiled
+  // CSS: theme --set reported success while the prototype stayed on
+  // the base sans. Emit both names — --font-sans is declared once in
+  // :root as var(--atom-font-sans), so a scoped preset block must
+  // redeclare it for the subtree to see the preset font.
+  const fontFamily = resolve(preset.fontFamily);
+  if (fontFamily) {
+    const font = fontFamily === 'var(--atom-font-sans)'
+      ? resolver.resolveValue(preset.fontFamily as string)
+      : fontFamily;
+    if (font) {
+      vars.push(cssDeclaration('--atom-font-sans', font, 'preset fontFamily'));
+      vars.push(cssDeclaration('--font-sans', font));
+    }
+  }
   appendSemanticAliases(vars);
   if (preset.mode) vars.push(cssDeclaration('color-scheme', preset.mode, 'preset mode'));
 
@@ -408,7 +464,11 @@ function compileUnifiedTokensToCss(doc: UnifiedTokensDocument): string {
     const field = (raw: unknown): string => {
       if (typeof raw !== 'string' || !raw.trim()) return '';
       const resolved = resolver.resolveCssReference(raw.trim());
-      return resolved.startsWith('var(') ? resolved : resolved.split(/\s+/)[0];
+      // Drop only a trailing parenthesized human label ("28px
+      // (1.75rem)", "800 (ExtraBold)"); a literal family stack or a
+      // calc() size contains spaces and must survive whole.
+      const label = resolved.match(/^([^\s(]+)\s+\([^)]*\)$/);
+      return label ? label[1] : resolved;
     };
     const size = field(value.fontSize);
     if (!size) return null;

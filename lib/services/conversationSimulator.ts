@@ -40,7 +40,7 @@ export interface ConversationTurnResult {
   /** Generated React code, null when the turn failed. */
   code: string | null;
   /** Figma assembly readiness against the synced component ids. */
-  figma: { ready: boolean; contentComplete: boolean; unappliedContentProps: { path: string; componentId: string; prop: string; value: string | number | boolean }[]; attemptedContentProps: { path: string; componentId: string; prop: string; value: string | number | boolean }[]; unappliedLayoutProps: { path: string; componentId: string; prop: string; value: string }[]; missingComponentIds: string[]; nodeCount: number } | null;
+  figma: { ready: boolean; contentComplete: boolean; unappliedContentProps: { path: string; componentId: string; prop: string; value: string | number | boolean }[]; attemptedContentProps: { path: string; componentId: string; prop: string; value: string | number | boolean }[]; unappliedLayoutProps: { path: string; componentId: string; prop: string; value: string }[]; unappliedDesignProps: { path: string; componentId: string; prop: string; value: string }[]; missingComponentIds: string[]; nodeCount: number } | null;
 }
 
 export interface ConversationResult {
@@ -107,6 +107,7 @@ export function simulateConversation(
         unappliedContentProps: assembly.unappliedContentProps,
         attemptedContentProps: assembly.attemptedContentProps,
         unappliedLayoutProps: assembly.unappliedLayoutProps,
+        unappliedDesignProps: assembly.unappliedDesignProps,
         missingComponentIds: assembly.missingComponentIds,
         nodeCount: assembly.steps.length,
       },
@@ -125,7 +126,7 @@ export function formatConversationLines(result: ConversationResult): string[] {
     }
     if (turn.ok) {
       lines.push(
-        `    ✅ 코드 생성 완료 · Figma ${turn.figma?.ready ? (turn.figma.contentComplete ? '조립 준비 완료' : `컴포넌트 준비 완료 · 수동 입력 내용 ${turn.figma.unappliedContentProps.length}건 · 자동 적용 시도 ${turn.figma.attemptedContentProps.length}건(레이어·variant 일치 시) · 수동 조정 레이아웃 ${turn.figma.unappliedLayoutProps.length}건`) : `동기화 필요: ${turn.figma?.missingComponentIds.join(', ')}`}`
+        `    ✅ 코드 생성 완료 · Figma ${turn.figma?.ready ? (turn.figma.contentComplete ? '조립 준비 완료' : `컴포넌트 준비 완료 · 수동 입력 내용 ${turn.figma.unappliedContentProps.length}건 · 자동 적용 시도 ${turn.figma.attemptedContentProps.length}건(레이어·variant 일치 시) · 수동 조정 레이아웃 ${turn.figma.unappliedLayoutProps.length}건 · 미적용 디자인 축 ${turn.figma.unappliedDesignProps.length}건`) : `동기화 필요: ${turn.figma?.missingComponentIds.join(', ')}`}`
       );
     } else {
       lines.push(`    ❌ 중단 · 남은 오류 ${turn.remainingErrors.length}건 (AI 재제출 필요)`);

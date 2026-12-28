@@ -166,7 +166,9 @@
   --atom-color-info-subtle: var(--atom-palette-blue-50);
   --atom-bg-primary: var(--atom-palette-white);
   --atom-bg-surface: var(--atom-palette-gray-50);
+  --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-100);
+  --atom-color-white: var(--atom-palette-white);
   --atom-text-primary: var(--atom-palette-gray-900);
   --atom-text-secondary: var(--atom-palette-gray-700);
   --atom-text-muted: var(--atom-palette-gray-500);
@@ -206,6 +208,7 @@
   --atom-status-warning: var(--atom-color-warning);
   --atom-status-info: var(--atom-color-info);
   --bg-primary: var(--atom-bg-primary);
+  --bg-secondary: var(--atom-bg-secondary);
   --bg-tertiary: var(--atom-bg-muted);
   --bg-card: var(--atom-bg-surface);
   --text-primary: var(--atom-text-primary);
@@ -265,6 +268,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
   --atom-bg-primary: var(--atom-palette-white);
   --bg-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-50);
@@ -289,7 +293,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
+  --atom-radius-md: var(--atom-radius-sm);
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -304,6 +310,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -334,6 +341,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
   --atom-bg-primary: var(--atom-palette-white);
   --bg-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-50);
@@ -358,7 +366,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
+  --atom-radius-md: var(--atom-radius-sm);
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -373,6 +383,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -402,6 +413,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
   --atom-bg-primary: var(--atom-palette-white);
   --bg-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-50);
@@ -426,7 +438,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -441,6 +455,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -470,6 +485,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-800);
   --atom-bg-primary: var(--atom-palette-gray-900);
   --bg-primary: var(--atom-palette-gray-900);
+  --atom-text-inverse: var(--atom-palette-gray-900);
   --atom-bg-secondary: var(--atom-palette-gray-800);
   --atom-bg-surface: var(--atom-palette-gray-800);
   --atom-bg-muted: var(--atom-palette-gray-800);
@@ -494,7 +510,9 @@
   --atom-color-danger: var(--atom-palette-rose-400);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-400) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-400) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 10px;
+  --atom-radius-md: 10px;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -509,6 +527,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -538,6 +557,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-900);
   --atom-bg-primary: var(--atom-palette-black);
   --bg-primary: var(--atom-palette-black);
+  --atom-text-inverse: var(--atom-palette-black);
   --atom-bg-secondary: var(--atom-palette-gray-900);
   --atom-bg-surface: var(--atom-palette-gray-900);
   --atom-bg-muted: var(--atom-palette-gray-900);
@@ -562,7 +582,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -577,6 +599,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -606,6 +629,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
   --atom-bg-primary: var(--atom-palette-white);
   --bg-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-50);
@@ -630,7 +654,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -645,6 +671,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -674,6 +701,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
   --atom-bg-primary: var(--atom-palette-white);
   --bg-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-50);
@@ -698,7 +726,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 14px;
+  --atom-radius-md: 14px;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -713,6 +743,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -742,6 +773,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
   --atom-bg-primary: var(--atom-palette-white);
   --bg-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-50);
@@ -766,7 +798,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-xl);
+  --atom-radius-md: var(--atom-radius-xl);
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -781,6 +815,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -810,6 +845,7 @@
   --atom-color-secondary-subtle: var(--atom-palette-gray-50);
   --atom-bg-primary: var(--atom-palette-white);
   --bg-primary: var(--atom-palette-white);
+  --atom-text-inverse: var(--atom-palette-white);
   --atom-bg-secondary: var(--atom-palette-gray-50);
   --atom-bg-surface: var(--atom-palette-gray-50);
   --atom-bg-muted: var(--atom-palette-gray-50);
@@ -834,7 +870,9 @@
   --atom-color-danger: var(--atom-palette-rose-600);
   --atom-color-danger-hover: color-mix(in srgb, var(--atom-palette-rose-600) 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, var(--atom-palette-rose-600) 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
+  --atom-radius-md: var(--atom-radius-sm);
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -849,6 +887,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -878,6 +917,7 @@
   --atom-color-secondary-subtle: #2e3035;
   --atom-bg-primary: #141415;
   --bg-primary: #141415;
+  --atom-text-inverse: #141415;
   --atom-bg-secondary: #2e3035;
   --atom-bg-surface: #2e3035;
   --atom-bg-muted: #2e3035;
@@ -902,7 +942,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Inter;
+  --font-sans: Inter;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -917,6 +961,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -946,6 +991,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -970,7 +1016,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 14px;
+  --atom-radius-md: 14px;
+  --atom-font-sans: 'Airbnb Cereal VF', Circular, -apple-system, system-ui, Roboto, 'Helvetica Neue', sans-serif;
+  --font-sans: 'Airbnb Cereal VF', Circular, -apple-system, system-ui, Roboto, 'Helvetica Neue', sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -985,6 +1035,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1014,6 +1065,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -1038,7 +1090,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 10px;
+  --atom-radius-md: 10px;
+  --atom-font-sans: Haas Groot Disp, Haas, sans-serif;
+  --font-sans: Haas Groot Disp, Haas, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1053,6 +1109,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1082,6 +1139,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -1106,7 +1164,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 10px;
+  --atom-radius-md: 10px;
+  --atom-font-sans: Roboto;
+  --font-sans: Roboto;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1121,6 +1183,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1150,6 +1213,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -1174,7 +1238,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 11px;
+  --atom-radius-md: 11px;
+  --atom-font-sans: SF Pro Display, system-ui, -apple-system, sans-serif;
+  --font-sans: SF Pro Display, system-ui, -apple-system, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1189,6 +1257,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1218,6 +1287,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -1242,7 +1312,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: BinanceNova, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: BinanceNova, -apple-system, BlinkMacSystemFont, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1257,6 +1331,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1286,6 +1361,7 @@
   --atom-color-secondary-subtle: #fafafa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #fafafa;
   --atom-bg-surface: #fafafa;
   --atom-bg-muted: #fafafa;
@@ -1310,7 +1386,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: 'BMW Type Next Latin', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'BMW Type Next Latin', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1325,6 +1405,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1354,6 +1435,7 @@
   --atom-color-secondary-subtle: #1a1a1a;
   --atom-bg-primary: #000000;
   --bg-primary: #000000;
+  --atom-text-inverse: #000000;
   --atom-bg-secondary: #1a1a1a;
   --atom-bg-surface: #1a1a1a;
   --atom-bg-muted: #1a1a1a;
@@ -1378,7 +1460,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: BMWTypeNextLatin, sans-serif;
+  --font-sans: BMWTypeNextLatin, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1393,6 +1479,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1422,6 +1509,7 @@
   --atom-color-secondary-subtle: #141414;
   --atom-bg-primary: #000000;
   --bg-primary: #000000;
+  --atom-text-inverse: #000000;
   --atom-bg-secondary: #141414;
   --atom-bg-surface: #141414;
   --atom-bg-muted: #141414;
@@ -1446,7 +1534,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: Bugatti Display, sans-serif;
+  --font-sans: Bugatti Display, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1461,6 +1553,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1490,6 +1583,7 @@
   --atom-color-secondary-subtle: #f5f5f5;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f5f5f5;
   --atom-bg-surface: #f5f5f5;
   --atom-bg-muted: #f5f5f5;
@@ -1514,7 +1608,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Cal Sans, Inter, sans-serif;
+  --font-sans: Cal Sans, Inter, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1529,6 +1627,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1558,6 +1657,7 @@
   --atom-color-secondary-subtle: #efe9de;
   --atom-bg-primary: #faf9f5;
   --bg-primary: #faf9f5;
+  --atom-text-inverse: #faf9f5;
   --atom-bg-secondary: #efe9de;
   --atom-bg-surface: #efe9de;
   --atom-bg-muted: #efe9de;
@@ -1582,7 +1682,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Copernicus, Tiempos Headline, serif;
+  --font-sans: Copernicus, Tiempos Headline, serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1597,6 +1701,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1626,6 +1731,7 @@
   --atom-color-secondary-subtle: #f5f0e0;
   --atom-bg-primary: #fffaf0;
   --bg-primary: #fffaf0;
+  --atom-text-inverse: #fffaf0;
   --atom-bg-secondary: #f5f0e0;
   --atom-bg-surface: #f5f0e0;
   --atom-bg-muted: #f5f0e0;
@@ -1650,7 +1756,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: Plain Black, Inter, sans-serif;
+  --font-sans: Plain Black, Inter, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1665,6 +1775,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1694,6 +1805,7 @@
   --atom-color-secondary-subtle: #1a1a1a;
   --atom-bg-primary: #0a0a0a;
   --bg-primary: #0a0a0a;
+  --atom-text-inverse: #0a0a0a;
   --atom-bg-secondary: #1a1a1a;
   --atom-bg-surface: #1a1a1a;
   --atom-bg-muted: #1a1a1a;
@@ -1718,7 +1830,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Inter, sans-serif;
+  --font-sans: Inter, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1733,6 +1849,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1762,6 +1879,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -1786,7 +1904,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-xl);
+  --atom-radius-md: var(--atom-radius-xl);
+  --atom-font-sans: CohereText;
+  --font-sans: CohereText;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1801,6 +1923,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1830,6 +1953,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -1854,7 +1978,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: 'Coinbase Display', sans-serif;
+  --font-sans: 'Coinbase Display', sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1869,6 +1997,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1898,6 +2027,7 @@
   --atom-color-secondary-subtle: #181818;
   --atom-bg-primary: #0f0f0f;
   --bg-primary: #0f0f0f;
+  --atom-text-inverse: #0f0f0f;
   --atom-bg-secondary: #181818;
   --atom-bg-surface: #181818;
   --atom-bg-muted: #181818;
@@ -1922,7 +2052,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: 'abcDiatype', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'abcDiatype', ui-sans-serif, system-ui, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -1937,6 +2071,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -1966,6 +2101,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #f7f7f4;
   --bg-primary: #f7f7f4;
+  --atom-text-inverse: #f7f7f4;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -1990,7 +2126,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: 'CursorGothic', sans-serif;
+  --font-sans: 'CursorGothic', sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2005,6 +2145,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2034,6 +2175,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -2058,7 +2200,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: Times New Roman;
+  --font-sans: Times New Roman;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2073,6 +2219,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2102,6 +2249,7 @@
   --atom-color-secondary-subtle: #f7f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f7f9fa;
   --atom-bg-surface: #f7f9fa;
   --atom-bg-muted: #f7f9fa;
@@ -2126,7 +2274,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Open Sans;
+  --font-sans: Open Sans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2141,6 +2293,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2170,6 +2323,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #f5f5f5;
   --bg-primary: #f5f5f5;
+  --atom-text-inverse: #f5f5f5;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -2194,7 +2348,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: 'Waldenburg', serif;
+  --font-sans: 'Waldenburg', serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2209,6 +2367,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2238,6 +2397,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -2262,7 +2422,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: 'Inter', sans-serif;
+  --font-sans: 'Inter', sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2277,6 +2441,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2306,6 +2471,7 @@
   --atom-color-secondary-subtle: #303030;
   --atom-bg-primary: #181818;
   --bg-primary: #181818;
+  --atom-text-inverse: #181818;
   --atom-bg-secondary: #303030;
   --atom-bg-surface: #303030;
   --atom-bg-muted: #303030;
@@ -2330,7 +2496,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: 'FerrariSans', sans-serif;
+  --font-sans: 'FerrariSans', sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2345,6 +2515,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2374,6 +2545,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -2398,7 +2570,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: figmaSans;
+  --font-sans: figmaSans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2413,6 +2589,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2442,6 +2619,7 @@
   --atom-color-secondary-subtle: #141414;
   --atom-bg-primary: #090909;
   --bg-primary: #090909;
+  --atom-text-inverse: #090909;
   --atom-bg-secondary: #141414;
   --atom-bg-surface: #141414;
   --atom-bg-muted: #141414;
@@ -2466,7 +2644,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 10px;
+  --atom-radius-md: 10px;
+  --atom-font-sans: GT Walsheim Medium;
+  --font-sans: GT Walsheim Medium;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2481,6 +2663,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2510,6 +2693,7 @@
   --atom-color-secondary-subtle: #15181e;
   --atom-bg-primary: #000000;
   --bg-primary: #000000;
+  --atom-text-inverse: #000000;
   --atom-bg-secondary: #15181e;
   --atom-bg-surface: #15181e;
   --atom-bg-muted: #15181e;
@@ -2534,7 +2718,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: hashicorpSans;
+  --font-sans: hashicorpSans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2549,6 +2737,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2578,6 +2767,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -2602,7 +2792,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
+  --atom-radius-md: var(--atom-radius-sm);
+  --atom-font-sans: Forma DJR Micro;
+  --font-sans: Forma DJR Micro;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2617,6 +2811,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2646,6 +2841,7 @@
   --atom-color-secondary-subtle: #f4f4f4;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f4f4f4;
   --atom-bg-surface: #f4f4f4;
   --atom-bg-muted: #f4f4f4;
@@ -2670,7 +2866,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: IBM Plex Sans;
+  --font-sans: IBM Plex Sans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2685,6 +2885,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2714,6 +2915,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #f5f1ec;
   --bg-primary: #f5f1ec;
+  --atom-text-inverse: #f5f1ec;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -2738,7 +2940,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Saans;
+  --font-sans: Saans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2753,6 +2959,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2782,6 +2989,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -2806,7 +3014,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-xl);
+  --atom-radius-md: var(--atom-radius-xl);
+  --atom-font-sans: Inter;
+  --font-sans: Inter;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2821,6 +3033,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2850,6 +3063,7 @@
   --atom-color-secondary-subtle: #0f1011;
   --atom-bg-primary: #010102;
   --bg-primary: #010102;
+  --atom-text-inverse: #010102;
   --atom-bg-secondary: #0f1011;
   --atom-bg-surface: #0f1011;
   --atom-bg-muted: #0f1011;
@@ -2874,7 +3088,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Linear Display;
+  --font-sans: Linear Display;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2889,6 +3107,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2918,6 +3137,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #fbfcfd;
   --bg-primary: #fbfcfd;
+  --atom-text-inverse: #fbfcfd;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -2942,7 +3162,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: arcadia;
+  --font-sans: arcadia;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -2957,6 +3181,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -2986,6 +3211,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -3010,7 +3236,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: Optimistic VF;
+  --font-sans: Optimistic VF;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3025,6 +3255,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3054,6 +3285,7 @@
   --atom-color-secondary-subtle: #f7f8fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f7f8fa;
   --atom-bg-surface: #f7f8fa;
   --atom-bg-muted: #f7f8fa;
@@ -3078,7 +3310,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: DM Sans;
+  --font-sans: DM Sans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3093,6 +3329,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3122,6 +3359,7 @@
   --atom-color-secondary-subtle: #f7f7f7;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f7f7f7;
   --atom-bg-surface: #f7f7f7;
   --atom-bg-muted: #f7f7f7;
@@ -3146,7 +3384,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Inter;
+  --font-sans: Inter;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3161,6 +3403,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3190,6 +3433,7 @@
   --atom-color-secondary-subtle: #f7f8fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f7f8fa;
   --atom-bg-surface: #f7f8fa;
   --atom-bg-muted: #f7f8fa;
@@ -3214,7 +3458,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Roobert PRO;
+  --font-sans: Roobert PRO;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3229,6 +3477,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3258,6 +3507,7 @@
   --atom-color-secondary-subtle: #fafafa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #fafafa;
   --atom-bg-surface: #fafafa;
   --atom-bg-muted: #fafafa;
@@ -3282,7 +3532,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: PP Editorial Old;
+  --font-sans: PP Editorial Old;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3297,6 +3551,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3326,6 +3581,7 @@
   --atom-color-secondary-subtle: #f9fbfa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f9fbfa;
   --atom-bg-surface: #f9fbfa;
   --atom-bg-muted: #f9fbfa;
@@ -3350,7 +3606,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Euclid Circular A;
+  --font-sans: Euclid Circular A;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3365,6 +3625,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3394,6 +3655,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #f3f5f7;
   --bg-primary: #f3f5f7;
+  --atom-text-inverse: #f3f5f7;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -3418,7 +3680,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Averta CY;
+  --font-sans: Averta CY;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3433,6 +3699,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3462,6 +3729,7 @@
   --atom-color-secondary-subtle: #f7f7f7;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f7f7f7;
   --atom-bg-surface: #f7f7f7;
   --atom-bg-muted: #f7f7f7;
@@ -3486,7 +3754,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: Gotham;
+  --font-sans: Gotham;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3501,6 +3773,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3530,6 +3803,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -3554,7 +3828,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-2xl);
+  --atom-radius-md: var(--atom-radius-2xl);
+  --atom-font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3569,6 +3847,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3598,6 +3877,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #7a8aba;
   --bg-primary: #7a8aba;
+  --atom-text-inverse: #7a8aba;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -3622,7 +3902,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: Arial;
+  --font-sans: Arial;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3637,6 +3921,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3666,6 +3951,7 @@
   --atom-color-secondary-subtle: #f6f5f4;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f6f5f4;
   --atom-bg-surface: #f6f5f4;
   --atom-bg-muted: #f6f5f4;
@@ -3690,7 +3976,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Notion Sans;
+  --font-sans: Notion Sans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3705,6 +3995,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3734,6 +4025,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -3758,7 +4050,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-xs);
+  --atom-radius-md: var(--atom-radius-xs);
+  --atom-font-sans: NVIDIA-EMEA;
+  --font-sans: NVIDIA-EMEA;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3773,6 +4069,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3802,6 +4099,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -3826,7 +4124,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: SF Pro Rounded;
+  --font-sans: SF Pro Rounded;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3841,6 +4143,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3870,6 +4173,7 @@
   --atom-color-secondary-subtle: #f1eeee;
   --atom-bg-primary: #fdfcfc;
   --bg-primary: #fdfcfc;
+  --atom-text-inverse: #fdfcfc;
   --atom-bg-secondary: #f1eeee;
   --atom-bg-surface: #f1eeee;
   --atom-bg-muted: #f1eeee;
@@ -3894,7 +4198,11 @@
   --atom-color-danger: #ff3b30;
   --atom-color-danger-hover: color-mix(in srgb, #ff3b30 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #ff3b30 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
+  --atom-radius-md: var(--atom-radius-sm);
+  --atom-font-sans: Berkeley Mono;
+  --font-sans: Berkeley Mono;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3909,6 +4217,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -3938,6 +4247,7 @@
   --atom-color-secondary-subtle: #fbf9f8;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #fbf9f8;
   --atom-bg-surface: #fbf9f8;
   --atom-bg-muted: #fbf9f8;
@@ -3962,7 +4272,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Oracle Sans;
+  --font-sans: Oracle Sans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -3977,6 +4291,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4006,6 +4321,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #f7f1e8;
   --bg-primary: #f7f1e8;
+  --atom-text-inverse: #f7f1e8;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -4030,7 +4346,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: AkkuratLL;
+  --font-sans: AkkuratLL;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4045,6 +4365,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4074,6 +4395,7 @@
   --atom-color-secondary-subtle: #f6f6f3;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f6f6f3;
   --atom-bg-surface: #f6f6f3;
   --atom-bg-muted: #f6f6f3;
@@ -4098,7 +4420,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-xl);
+  --atom-radius-md: var(--atom-radius-xl);
+  --atom-font-sans: Pin Sans;
+  --font-sans: Pin Sans;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4113,6 +4439,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4142,6 +4469,7 @@
   --atom-color-secondary-subtle: #f5f7fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f5f7fa;
   --atom-bg-surface: #f5f7fa;
   --atom-bg-muted: #f5f7fa;
@@ -4166,7 +4494,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: PlayStation SST;
+  --font-sans: PlayStation SST;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4181,6 +4513,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4210,6 +4543,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #eeefe9;
   --bg-primary: #eeefe9;
+  --atom-text-inverse: #eeefe9;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -4234,7 +4568,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: IBM Plex Sans Variable;
+  --font-sans: IBM Plex Sans Variable;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4249,6 +4587,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4278,6 +4617,7 @@
   --atom-color-secondary-subtle: #0d0d0d;
   --atom-bg-primary: #07080a;
   --bg-primary: #07080a;
+  --atom-text-inverse: #07080a;
   --atom-bg-secondary: #0d0d0d;
   --atom-bg-surface: #0d0d0d;
   --atom-bg-muted: #0d0d0d;
@@ -4302,7 +4642,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Inter;
+  --font-sans: Inter;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4317,6 +4661,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4346,6 +4691,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -4370,7 +4716,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
+  --atom-radius-md: var(--atom-radius-sm);
+  --atom-font-sans: NouvelR;
+  --font-sans: NouvelR;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4385,6 +4735,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4414,6 +4765,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #f9f7f3;
   --bg-primary: #f9f7f3;
+  --atom-text-inverse: #f9f7f3;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -4438,7 +4790,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 10px;
+  --atom-radius-md: 10px;
+  --atom-font-sans: rb-freigeist-neue;
+  --font-sans: rb-freigeist-neue;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4453,6 +4809,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4482,6 +4839,7 @@
   --atom-color-secondary-subtle: #0a0a0c;
   --atom-bg-primary: #000000;
   --bg-primary: #000000;
+  --atom-text-inverse: #000000;
   --atom-bg-secondary: #0a0a0c;
   --atom-bg-surface: #0a0a0c;
   --atom-bg-muted: #0a0a0c;
@@ -4506,7 +4864,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Domaine Display;
+  --font-sans: Domaine Display;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4521,6 +4883,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4550,6 +4913,7 @@
   --atom-color-secondary-subtle: #ffffff;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #ffffff;
   --atom-bg-surface: #ffffff;
   --atom-bg-muted: #ffffff;
@@ -4574,7 +4938,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: Aeonik Pro;
+  --font-sans: Aeonik Pro;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4589,6 +4957,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4618,6 +4987,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -4642,7 +5012,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: '72 Brand Variable', sans-serif;
+  --font-sans: '72 Brand Variable', sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4657,6 +5031,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4686,6 +5061,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -4710,7 +5086,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Rubik, -apple-system, system-ui, sans-serif;
+  --font-sans: Rubik, -apple-system, system-ui, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4725,6 +5105,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4754,6 +5135,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -4778,7 +5160,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: NeueHaasGrotesk Display, Helvetica, Arial, sans-serif;
+  --font-sans: NeueHaasGrotesk Display, Helvetica, Arial, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4793,6 +5179,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4822,6 +5209,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -4846,7 +5234,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Salesforce-Avant-Garde, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: Salesforce-Avant-Garde, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4861,6 +5253,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4890,6 +5283,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -4914,7 +5308,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-xl);
+  --atom-radius-md: var(--atom-radius-xl);
+  --atom-font-sans: D-DIN-Bold, Arial Narrow, Arial, Verdana, sans-serif;
+  --font-sans: D-DIN-Bold, Arial Narrow, Arial, Verdana, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4929,6 +5327,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -4958,6 +5357,7 @@
   --atom-color-secondary-subtle: #f6f9fc;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f6f9fc;
   --atom-bg-surface: #f6f9fc;
   --atom-bg-muted: #f6f9fc;
@@ -4982,7 +5382,11 @@
   --atom-color-danger: #e3215e;
   --atom-color-danger-hover: color-mix(in srgb, #e3215e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #e3215e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: sohne-var, 'SF Pro Display', system-ui, -apple-system, sans-serif;
+  --font-sans: sohne-var, 'SF Pro Display', system-ui, -apple-system, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -4997,6 +5401,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5026,6 +5431,7 @@
   --atom-color-secondary-subtle: #fafafa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #fafafa;
   --atom-bg-surface: #fafafa;
   --atom-bg-muted: #fafafa;
@@ -5050,7 +5456,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Circular, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-sans: Circular, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5065,6 +5475,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5094,6 +5505,7 @@
   --atom-color-secondary-subtle: #fafaf8;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #fafaf8;
   --atom-bg-surface: #fafaf8;
   --atom-bg-muted: #fafaf8;
@@ -5118,7 +5530,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: 'Super Sans VF', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Super Sans VF', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5133,6 +5549,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5162,6 +5579,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -5186,7 +5604,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: The Future, Inter, Helvetica Neue, Arial, sans-serif;
+  --font-sans: The Future, Inter, Helvetica Neue, Arial, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5201,6 +5623,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5230,6 +5653,7 @@
   --atom-color-secondary-subtle: #efefef;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #efefef;
   --atom-bg-surface: #efefef;
   --atom-bg-muted: #efefef;
@@ -5254,7 +5678,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: UberMove, UberMoveText, system-ui, Helvetica Neue, Arial, sans-serif;
+  --font-sans: UberMove, UberMoveText, system-ui, Helvetica Neue, Arial, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5269,6 +5697,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5298,6 +5727,7 @@
   --atom-color-secondary-subtle: #fafafa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #fafafa;
   --atom-bg-surface: #fafafa;
   --atom-bg-muted: #fafafa;
@@ -5322,7 +5752,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Geist, Inter, system-ui, -apple-system, sans-serif;
+  --font-sans: Geist, Inter, system-ui, -apple-system, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5337,6 +5771,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5366,6 +5801,7 @@
   --atom-color-secondary-subtle: #f2f2f2;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f2f2f2;
   --atom-bg-surface: #f2f2f2;
   --atom-bg-muted: #f2f2f2;
@@ -5390,7 +5826,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: 6px;
+  --atom-radius-md: 6px;
+  --atom-font-sans: Vodafone, Vodafone Rg, Helvetica Neue, Arial, sans-serif;
+  --font-sans: Vodafone, Vodafone Rg, Helvetica Neue, Arial, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5405,6 +5845,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5434,6 +5875,7 @@
   --atom-color-secondary-subtle: #1a1a1a;
   --atom-bg-primary: #101010;
   --bg-primary: #101010;
+  --atom-text-inverse: #101010;
   --atom-bg-secondary: #1a1a1a;
   --atom-bg-surface: #1a1a1a;
   --atom-bg-muted: #1a1a1a;
@@ -5458,7 +5900,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5473,6 +5919,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5502,6 +5949,7 @@
   --atom-color-secondary-subtle: #383330;
   --atom-bg-primary: #2b2622;
   --bg-primary: #2b2622;
+  --atom-text-inverse: #2b2622;
   --atom-bg-secondary: #383330;
   --atom-bg-surface: #383330;
   --atom-bg-muted: #383330;
@@ -5526,7 +5974,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-sm);
+  --atom-radius-md: var(--atom-radius-sm);
+  --atom-font-sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5541,6 +5993,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5570,6 +6023,7 @@
   --atom-color-secondary-subtle: #f8f9fa;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f8f9fa;
   --atom-bg-surface: #f8f9fa;
   --atom-bg-muted: #f8f9fa;
@@ -5594,7 +6048,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: WF Visual Sans Variable, Inter, system-ui, sans-serif;
+  --font-sans: WF Visual Sans Variable, Inter, system-ui, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5609,6 +6067,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5638,6 +6097,7 @@
   --atom-color-secondary-subtle: #f5f5f5;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #f5f5f5;
   --atom-bg-surface: #f5f5f5;
   --atom-bg-muted: #f5f5f5;
@@ -5662,7 +6122,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: WiredDisplay, "Times New Roman", Georgia, serif;
+  --font-sans: WiredDisplay, "Times New Roman", Georgia, serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5677,6 +6141,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5706,6 +6171,7 @@
   --atom-color-secondary-subtle: #e8ebe6;
   --atom-bg-primary: #ffffff;
   --bg-primary: #ffffff;
+  --atom-text-inverse: #ffffff;
   --atom-bg-secondary: #e8ebe6;
   --atom-bg-surface: #e8ebe6;
   --atom-bg-muted: #e8ebe6;
@@ -5730,7 +6196,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: Wise Sans, Inter, system-ui, sans-serif;
+  --font-sans: Wise Sans, Inter, system-ui, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5745,6 +6215,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5774,6 +6245,7 @@
   --atom-color-secondary-subtle: #1a1c20;
   --atom-bg-primary: #0a0a0a;
   --bg-primary: #0a0a0a;
+  --atom-text-inverse: #0a0a0a;
   --atom-bg-secondary: #1a1c20;
   --atom-bg-surface: #1a1c20;
   --atom-bg-muted: #1a1c20;
@@ -5798,7 +6270,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-md);
+  --atom-radius-md: 8px;
+  --atom-font-sans: universalSans, Inter, system-ui, -apple-system, sans-serif;
+  --font-sans: universalSans, Inter, system-ui, -apple-system, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5813,6 +6289,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -5842,6 +6319,7 @@
   --atom-color-secondary-subtle: #f8f4f0;
   --atom-bg-primary: #fffefb;
   --bg-primary: #fffefb;
+  --atom-text-inverse: #fffefb;
   --atom-bg-secondary: #f8f4f0;
   --atom-bg-surface: #f8f4f0;
   --atom-bg-muted: #f8f4f0;
@@ -5866,7 +6344,11 @@
   --atom-color-danger: #f43f5e;
   --atom-color-danger-hover: color-mix(in srgb, #f43f5e 85%, black);
   --atom-color-danger-subtle: color-mix(in srgb, #f43f5e 12%, transparent);
+  --atom-color-info-subtle: color-mix(in srgb, var(--atom-palette-blue-600) 12%, transparent);
   --radius: var(--atom-radius-lg);
+  --atom-radius-md: var(--atom-radius-lg);
+  --atom-font-sans: Degular Display, Inter, system-ui, -apple-system, sans-serif;
+  --font-sans: Degular Display, Inter, system-ui, -apple-system, sans-serif;
   --atom-primary-hover: var(--atom-color-primary-hover);
   --atom-primary-light: var(--atom-color-primary-subtle);
   --atom-secondary: var(--atom-color-secondary);
@@ -5881,6 +6363,7 @@
   --atom-warning: var(--atom-color-warning);
   --atom-warning-hover: var(--atom-color-warning-hover);
   --atom-warning-light: var(--atom-color-warning-subtle);
+  --atom-info-light: var(--atom-color-info-subtle);
   --atom-status-success: var(--atom-color-success);
   --atom-status-danger: var(--atom-color-danger);
   --atom-status-warning: var(--atom-color-warning);
@@ -6895,17 +7378,17 @@
 
 [data-component="split"][data-variable="default"],
 .atom-split--default {
-  --atom-split-default-gap: var(--atom-palette-gray-200);
+  --atom-split-default-gap: var(--atom-space-4);
 }
 
 [data-component="grid"][data-variable="default"],
 .atom-grid--default {
-  --atom-grid-default-gap: var(--atom-palette-gray-200);
+  --atom-grid-default-gap: var(--atom-space-4);
 }
 
 [data-component="stack"][data-variable="default"],
 .atom-stack--default {
-  --atom-stack-default-gap: var(--atom-palette-gray-200);
+  --atom-stack-default-gap: var(--atom-space-4);
 }
 
 /* === Universal Component Classes === */
@@ -7956,10 +8439,10 @@
    actually turns the on-state emerald in a consumer project. */
 .atom-switch--brand.atom-switch-checked { background: var(--atom-switch-brand-activeBackground, var(--atom-color-primary)); }
 .atom-switch--emerald.atom-switch-checked { background: var(--atom-switch-emerald-activeBackground, var(--atom-color-success)); }
-.atom-switch--brand .atom-switch-thumb { background: var(--atom-switch-brand-thumbColor, var(--atom-text-inverse)); }
-.atom-switch--emerald .atom-switch-thumb { background: var(--atom-switch-emerald-thumbColor, var(--atom-text-inverse)); }
+.atom-switch--brand .atom-switch-thumb { background: var(--atom-switch-brand-thumbColor, var(--atom-color-white)); }
+.atom-switch--emerald .atom-switch-thumb { background: var(--atom-switch-emerald-thumbColor, var(--atom-color-white)); }
 .atom-switch-unchecked { border-color: var(--atom-border-subtle); }
-.atom-switch-thumb { pointer-events: none; display: inline-block; height: 1rem; width: 1rem; border-radius: var(--atom-radius-full); background: var(--atom-text-inverse); box-shadow: var(--atom-shadow-sm); transition: transform 0.2s ease-in-out; }
+.atom-switch-thumb { pointer-events: none; display: inline-block; height: 1rem; width: 1rem; border-radius: var(--atom-radius-full); background: var(--atom-color-white); box-shadow: var(--atom-shadow-sm); transition: transform 0.2s ease-in-out; }
 .atom-switch-thumb-checked { transform: translateX(1rem); }
 .atom-switch-thumb-unchecked { transform: translateX(0); }
 /* RTL: the thumb rests at the inline start (right), so checked slides left. */
@@ -8524,7 +9007,7 @@ a.atom-badge[aria-disabled="true"] {
 }
 .atom-tooltip--default .atom-tooltip-bubble {
   background-color: var(--atom-tooltip-default-background, var(--atom-text-primary));
-  color: var(--atom-tooltip-default-textColor, var(--atom-text-on-primary));
+  color: var(--atom-tooltip-default-textColor, var(--atom-text-inverse));
   border-radius: var(--atom-tooltip-default-borderRadius, var(--atom-radius-sm));
 }
 .atom-tooltip-top {
@@ -9059,7 +9542,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-bottom-nav-item[aria-disabled="true"] { opacity: 0.48; cursor: not-allowed; }
 .atom-bottom-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .atom-bottom-nav-label-row { display: inline-flex; align-items: center; gap: var(--atom-space-1); max-width: 100%; min-width: 0; }
-.atom-bottom-nav-badge { flex-shrink: 0; min-width: var(--atom-space-4); padding: 0 var(--atom-space-1); border-radius: var(--atom-radius-full); background: var(--atom-color-danger); color: var(--atom-text-inverse); font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); line-height: 1.5; text-align: center; }
+.atom-bottom-nav-badge { flex-shrink: 0; min-width: var(--atom-space-4); padding: 0 var(--atom-space-1); border-radius: var(--atom-radius-full); background: var(--atom-color-danger); color: var(--atom-text-on-danger); font-size: var(--atom-typography-xs); font-weight: var(--atom-font-weight-semibold); line-height: 1.5; text-align: center; }
 .atom-sheet-overlay { position: fixed; inset: 0; z-index: 50; display: flex; background: var(--atom-overlay-backdrop, rgb(0 0 0 / 0.5)); }
 .atom-sheet-overlay-side { justify-content: flex-end; }
 .atom-sheet-overlay-bottom { align-items: flex-end; justify-content: center; }
@@ -9525,7 +10008,7 @@ a.atom-tabs-trigger[aria-disabled="true"] { color: var(--atom-text-muted); curso
 .atom-u-text-10px { font-size:10px; }
 .atom-u-text-9px { font-size:9px; }
 .atom-u-text-center { text-align:center; }
-.atom-u-text-white { color:var(--atom-text-inverse); }
+.atom-u-text-white { color:var(--atom-color-white); }
 .atom-u-top-1-2 { top:50%; }
 .atom-u-translate-y-1-2 { transform:translateY(-50%); }
 .atom-date-picker { display: flex; flex-direction: column; gap: var(--atom-space-1); }
