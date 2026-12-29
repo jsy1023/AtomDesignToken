@@ -577,7 +577,18 @@ export function findSemanticPresetDivergence(ssot: unknown): SemanticPresetDiver
       const alias = value.match(ALIAS_PATTERN);
       const variable = value.match(/^var\(\s*(--[\w-]+)\s*\)$/);
       const ref = alias ? alias[1].trim() : variable ? variable[1] : null;
-      if (!ref) return value.toLowerCase();
+      if (!ref) {
+        const lowered = value.toLowerCase();
+        // Equivalent hex spellings (#fff vs #ffffff, #ffff vs
+        // #ffffffff) render the same color; canonicalize before
+        // comparing so matching values are not reported as divergence.
+        const hex = lowered.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
+        if (!hex) return lowered;
+        let digits = hex[1];
+        if (digits.length <= 4) digits = [...digits].map((d) => d + d).join('');
+        if (digits.length === 8 && digits.endsWith('ff')) digits = digits.slice(0, 6);
+        return `#${digits}`;
+      }
       if (seen.has(ref)) return null;
       seen.add(ref);
       const next = alias ? byPath.get(ref) : byVariable.get(ref);

@@ -61,6 +61,22 @@ describe('visualTraits borderRadius/shadow CSS values', () => {
     if (!shadow.valid) expect(shadow.errors.join(' ')).toContain('visualTraits.shadow');
   });
 
+  it('rejects malformed raw shadows that merely contain a digit', () => {
+    for (const shadow of ['1px 2px banana', '1px', '1px 2px 3px 4px 5px', 'inset inset 1px 2px', '1px 2px,', '0 1px 2px rgba(0, 0, 0, 0.1), elevated']) {
+      const result = validateSubmissionSpec(specWithTraits({ shadow }));
+      expect(result.valid, shadow).toBe(false);
+      if (!result.valid) expect(result.errors.join(' ')).toContain('visualTraits.shadow');
+    }
+    for (const shadow of [
+      'inset 0 1px 2px #00000033',
+      '0 0 0 2px var(--atom-bg-primary), 0 0 0 4px var(--atom-primary)',
+      'red 1px 2px',
+      'calc(1px) calc(2px) color-mix(in srgb, var(--atom-primary) 30%, transparent)',
+    ]) {
+      expect(validateSubmissionSpec(specWithTraits({ shadow })).valid, shadow).toBe(true);
+    }
+  });
+
   it('normalizes scale and variable names to var() in generated CSS', () => {
     const css = exportStudioCustomComponentStyles([
       componentWithTraits({ hasBorder: true, borderRadius: 'full', shadow: 'sm' }),

@@ -51,6 +51,21 @@ describe('semantic vs active preset divergence', () => {
     expect(findSemanticPresetDivergence(none)).toEqual([]);
   });
 
+  it('equivalent hex spellings are not divergence', () => {
+    const doc = {
+      theme: {
+        activeThemeId: 'ocean-blue',
+        presets: { 'ocean-blue': { tokens: { primary: { $value: '#ffffff' } } } },
+        semantic: { primary: { $value: '#FFF' } },
+      },
+    };
+    expect(findSemanticPresetDivergence(doc)).toEqual([]);
+    doc.theme.semantic.primary.$value = '#ffffffff';
+    expect(findSemanticPresetDivergence(doc)).toEqual([]);
+    doc.theme.semantic.primary.$value = '#ffffff80';
+    expect(findSemanticPresetDivergence(doc)).toHaveLength(1);
+  });
+
   it('names a semantic edit the active preset would silently override', () => {
     expect(findSemanticPresetDivergence(diverged())).toEqual([
       expect.objectContaining({
