@@ -18,15 +18,18 @@ import {
   formatInvalidTokenVariableLines,
 } from './tokenVariableAudit';
 import {
+  findSemanticPresetDivergence,
   findUnknownActiveTheme,
   findUnresolvedTokenReferences,
+  formatSemanticPresetDivergenceLines,
   formatUnknownActiveThemeLine,
   formatUnresolvedTokenReferenceLines,
+  semanticPresetDivergenceRemedy,
 } from './tokenReferenceAudit';
 
 export interface FigmaExportBlocker {
   /** Machine-readable detail key, matching the CLI --json payload. */
-  key: 'invalidValues' | 'invalidVariables' | 'duplicateVariables' | 'unresolved' | 'unknownActiveTheme';
+  key: 'invalidValues' | 'invalidVariables' | 'duplicateVariables' | 'unresolved' | 'unknownActiveTheme' | 'semanticPresetDivergence';
   summary: string;
   lines: string[];
   details: unknown;
@@ -77,6 +80,21 @@ export function findFigmaExportBlocker(ssot: unknown): FigmaExportBlocker | null
       summary: '활성 테마를 찾을 수 없습니다 — Figma variables를 내보내지 않았습니다',
       lines: [formatUnknownActiveThemeLine(unknownActiveTheme)],
       details: unknownActiveTheme,
+    };
+  }
+  // The export applies the active preset over the semantic values, so
+  // a diverged semantic edit would reach Figma as the preset value
+  // behind a successful export.
+  const divergence = findSemanticPresetDivergence(ssot);
+  if (divergence.length > 0) {
+    return {
+      key: 'semanticPresetDivergence',
+      summary: `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${divergence.length}건 — Figma variables를 내보내지 않았습니다`,
+      lines: [
+        ...formatSemanticPresetDivergenceLines(divergence),
+        `↳ ${semanticPresetDivergenceRemedy(divergence[0].activeThemeId)}`,
+      ],
+      details: divergence,
     };
   }
   return null;

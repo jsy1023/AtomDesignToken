@@ -85,7 +85,27 @@ export function handleStudioReadRoutes(
     // record it so the Gateway Hub can honestly show last plugin contact.
     if (req.headers.origin === 'null') recordFigmaManifestPing(cwd);
     try {
-      const { registry } = loadProjectRegistry(cwd);
+      const loaded = loadProjectRegistry(cwd);
+      // The Figma plugin pulls this manifest as component identity for
+      // sync; an invalid spec is still registered by name, so a 200
+      // here blessed syncing a component that cannot build while the
+      // plan gates refuse it. Same refusal as plan validate.
+      if (loaded.specErrors.length > 0) {
+        const lines = loaded.specErrors
+          .flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`))
+          .slice(0, 3)
+          .join('; ');
+        sendJson(res, 409, {
+          success: false,
+          error:
+            `무효한 컴포넌트 스펙 ${loaded.specErrors.length}건 — ${lines}. ` +
+            'Manifest was not served from a registry check/doctor refuse. ' +
+            'Fix or remove the file above, run `npx atomsystem sync`, then retry.',
+          specErrors: loaded.specErrors,
+        });
+        return true;
+      }
+      const { registry } = loaded;
       const drift = checkManifestDrift(cwd, registry);
       const { manifest } = buildAtomManifest(cwd, registry);
       sendJson(res, 200, { success: true, manifest, drift });

@@ -10,7 +10,7 @@ import { resolveComponentAlias } from '../../packages/figma-plugin/src/component
 import { validateAtomManifest } from '../../packages/figma-plugin/src/manifestSync';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { args, command, isStdoutOut, writeOutTarget } from './context';
-import { malformedSsotForOwnManifest, reconcileInstalledFromDisk, unresolvedSsotForOwnManifest } from './manifestFile';
+import { malformedSsotForOwnManifest, reconcileInstalledFromDisk, specErrorsForOwnManifest, unresolvedSsotForOwnManifest } from './manifestFile';
 import { formatSsotReferenceIssueLines, hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../lib/services/tokenReferenceAudit';
 import { malformedSsotMessage } from '../../lib/services/studioRegistryServer';
 import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
@@ -113,8 +113,25 @@ export function handlePlan() {
     const lines = formatSsotReferenceIssueLines(referenceIssues).slice(0, 3).join('; ');
     fail(
       'unresolved-token-reference',
-      `${ssotReferenceIssuesMessage(referenceIssues)} — ${lines}. Plan was not checked or assembled against a manifest derived from unresolved token references.`,
-      'tokens/tokens.json의 참조를 고친 뒤 npx atomsystem manifest 로 재생성하세요',
+      `${ssotReferenceIssuesMessage(referenceIssues)} — ${lines}. Plan was not checked or assembled against a manifest derived from a refused SSOT.`,
+      referenceIssues.divergence.length > 0 && referenceIssues.unresolved.length === 0 && !referenceIssues.unknownActiveTheme
+        ? '위 안내대로 프리셋 바인딩을 맞추거나 theme --set으로 되돌린 뒤 다시 실행하세요'
+        : 'tokens/tokens.json의 참조를 고친 뒤 npx atomsystem manifest 로 재생성하세요',
+      args.includes('--fix') ? 2 : 1,
+    );
+    return;
+  }
+  // Same own-manifest contract for invalid component specs: sync
+  // registers a broken custom component file and check/doctor fail on
+  // it, but plan read the stored manifest alone, passed, and generated
+  // an import that cannot build. --fix keeps the write-refusal exit 2.
+  const specErrors = specErrorsForOwnManifest(cwd, manifestPath);
+  if (specErrors.length > 0) {
+    const lines = specErrors.flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`)).slice(0, 3).join('; ');
+    fail(
+      'invalid-component-spec',
+      `무효한 컴포넌트 스펙 ${specErrors.length}건 — ${lines}. Plan was not checked or assembled against a registry check/doctor refuse.`,
+      '위 파일을 고치거나 제거한 뒤 npx atomsystem sync 로 재생성하세요',
       args.includes('--fix') ? 2 : 1,
     );
     return;

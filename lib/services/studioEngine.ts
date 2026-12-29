@@ -17,6 +17,7 @@ import {
   assertSafeCdnUrl,
   assertSafeCssCommentText,
   assertSafeCssValue,
+  visualTraitCssValue,
   type CssSafetyContext,
 } from './cssValueSafety';
 
@@ -49,11 +50,18 @@ function validateComponentCssInputs(components: StudioComponentDefinition[]): vo
     });
     (comp.types || []).forEach((tp) => {
       assertCssIdent(tp.id, 'component type id', undefined, EXPORT_CTX);
-      if (tp.visualTraits?.borderRadius) {
-        assertSafeCssValue(tp.visualTraits.borderRadius, `${comp.id} type ${tp.id} borderRadius`, EXPORT_CTX);
-      }
-      if (tp.visualTraits?.shadow) {
-        assertSafeCssValue(tp.visualTraits.shadow, `${comp.id} type ${tp.id} shadow`, EXPORT_CTX);
+      for (const kind of ['borderRadius', 'shadow'] as const) {
+        const trait = tp.visualTraits?.[kind];
+        if (!trait) continue;
+        assertSafeCssValue(trait, `${comp.id} type ${tp.id} ${kind}`, EXPORT_CTX);
+        if (visualTraitCssValue(kind, trait) === null) {
+          throw new Error(
+            `Invalid visualTraits ${kind} ${JSON.stringify(trait)} for ${comp.id} type ${tp.id}: ` +
+              `expected a token scale name, a --variable name, var()/calc(), or a raw CSS value; ` +
+              `emitting it verbatim would produce an invalid declaration browsers silently drop. ` +
+              `Fix the value in the studio registry; nothing was exported.`
+          );
+        }
       }
     });
   });
@@ -512,8 +520,8 @@ export function exportStudioCustomComponentStyles(
       if (tp.visualTraits.hasBackground === false) traitLines.push(`  background-color: transparent;`);
       if (tp.visualTraits.hasBorder === false) traitLines.push(`  border-color: transparent;`);
       else if (tp.visualTraits.hasBorder === true) traitLines.push(`  border-style: solid; border-width: 1px;`);
-      if (tp.visualTraits.borderRadius) traitLines.push(`  border-radius: ${tp.visualTraits.borderRadius};`);
-      if (tp.visualTraits.shadow) traitLines.push(`  box-shadow: ${tp.visualTraits.shadow};`);
+      if (tp.visualTraits.borderRadius) traitLines.push(`  border-radius: ${visualTraitCssValue('borderRadius', tp.visualTraits.borderRadius)};`);
+      if (tp.visualTraits.shadow) traitLines.push(`  box-shadow: ${visualTraitCssValue('shadow', tp.visualTraits.shadow)};`);
       if (traitLines.length > 0) {
         blocks.push(
           `[data-component="${comp.id}"][data-type="${tp.id}"],\n.atom-${comp.id}--type-${tp.id} {\n${traitLines.join('\n')}\n}`
@@ -565,8 +573,8 @@ export function exportStudioCustomComponentStyles(
         if (matchedType.visualTraits.hasBackground === false) defaultLines.push(`  background-color: transparent;`);
         if (matchedType.visualTraits.hasBorder === false) defaultLines.push(`  border-color: transparent;`);
         else if (matchedType.visualTraits.hasBorder === true) defaultLines.push(`  border-style: solid; border-width: 1px;`);
-        if (matchedType.visualTraits.borderRadius) defaultLines.push(`  border-radius: ${matchedType.visualTraits.borderRadius};`);
-        if (matchedType.visualTraits.shadow) defaultLines.push(`  box-shadow: ${matchedType.visualTraits.shadow};`);
+        if (matchedType.visualTraits.borderRadius) defaultLines.push(`  border-radius: ${visualTraitCssValue('borderRadius', matchedType.visualTraits.borderRadius)};`);
+        if (matchedType.visualTraits.shadow) defaultLines.push(`  box-shadow: ${visualTraitCssValue('shadow', matchedType.visualTraits.shadow)};`);
       }
       if (defaultBindings) {
         if (defaultBindings.background) {

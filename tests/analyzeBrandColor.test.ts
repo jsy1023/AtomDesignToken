@@ -78,4 +78,68 @@ describe('analyze brand color detection', () => {
     expect(report.brandColorDetected).toBe(true);
     expect(report.suggestedBrandColor).toBe('#0d9488');
   });
+
+  it('a later duplicate --brand declaration wins, as in the CSS cascade', () => {
+    const tmp = makeProject({
+      'src/theme.css': ':root{--brand:#dc2626;--brand:#7c3aed}.btn{background:var(--brand)}',
+    });
+    expect(analyzeProject(tmp).suggestedBrandColor).toBe('#7c3aed');
+  });
+
+  it('resolves a --brand var() alias to the palette color it points at', () => {
+    const tmp = makeProject({
+      'src/theme.css': [
+        ':root{--violet-600:#7c3aed;--brand:var(--violet-600);--success:#16a34a}',
+        '.btn{background:var(--brand)}',
+        '.ok{color:#16a34a;border-color:#16a34a;background:#16a34a}',
+      ].join('\n'),
+    });
+    expect(analyzeProject(tmp).suggestedBrandColor).toBe('#7c3aed');
+  });
+
+  it('uses the var() fallback when the referenced property is undefined', () => {
+    const tmp = makeProject({
+      'src/theme.css': [
+        ':root{--brand:var(--violet-600,#7c3aed)}',
+        '.ok{color:#16a34a;border-color:#16a34a;background:#16a34a}',
+      ].join('\n'),
+    });
+    expect(analyzeProject(tmp).suggestedBrandColor).toBe('#7c3aed');
+  });
+
+  it('a cyclic or undefined --brand reference is not a declared brand color', () => {
+    const cyclic = makeProject({
+      'src/theme.css': [
+        ':root{--brand:var(--accent);--accent:var(--brand)}',
+        '.ok{color:#16a34a;border-color:#16a34a}',
+      ].join('\n'),
+    });
+    expect(analyzeProject(cyclic).suggestedBrandColor).toBe('#16a34a');
+
+    const undefinedRef = makeProject({
+      'src/theme.css': [
+        ':root{--brand:var(--violet-600)}',
+        '.ok{color:#16a34a;border-color:#16a34a}',
+      ].join('\n'),
+    });
+    expect(analyzeProject(undefinedRef).suggestedBrandColor).toBe('#16a34a');
+  });
+
+  it('a dark-scoped --brand override does not replace the default brand', () => {
+    const tmp = makeProject({
+      'src/theme.css': ':root{--brand:#7c3aed}.dark{--brand:#f59e0b}.btn{background:var(--brand)}',
+    });
+    expect(analyzeProject(tmp).suggestedBrandColor).toBe('#7c3aed');
+  });
+
+  it('resolves an SCSS $brand alias to the variable it points at', () => {
+    const tmp = makeProject({
+      'src/theme.scss': [
+        '$violet-600: #7c3aed;',
+        '$brand: $violet-600;',
+        '.ok{color:#16a34a;border-color:#16a34a;background:#16a34a}',
+      ].join('\n'),
+    });
+    expect(analyzeProject(tmp).suggestedBrandColor).toBe('#7c3aed');
+  });
 });

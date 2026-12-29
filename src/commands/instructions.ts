@@ -3,7 +3,7 @@ import path from 'path';
 import { AI_INSTRUCTION_TARGETS, aiInstructionMarkersMalformed, aiInstructionsInSync, renderAiInstructions, upsertAiInstructions, type AiInstructionTarget } from '../../lib/services/aiInstructions';
 import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 import { args, blockedDestinations, destinationsOutsideProject } from './context';
-import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportUnresolvedSsotGate, unresolvedSsotForOwnManifest } from './manifestFile';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportSpecErrorGate, reportUnresolvedSsotGate, specErrorsForOwnManifest, specErrorsMessage, unresolvedSsotForOwnManifest } from './manifestFile';
 import { hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../lib/services/tokenReferenceAudit';
 import { malformedSsotMessage } from '../../lib/services/studioRegistryServer';
 
@@ -103,11 +103,26 @@ export function handleInstructions(collect = false): InstructionsCommandResult {
       error: ssotReferenceIssuesMessage(referenceIssues),
       unresolved: referenceIssues.unresolved,
       unknownActiveTheme: referenceIssues.unknownActiveTheme,
+      divergence: referenceIssues.divergence,
     };
     const exitCode = args.includes('--check') ? 1 : 2;
     if (collect) return { data, exitCode };
     if (json) console.log(JSON.stringify(data, null, 2));
     reportUnresolvedSsotGate(referenceIssues, 'Nothing was written; AI instructions were not generated from a manifest derived from unresolved token references.', false, exitCode);
+    return { data, exitCode };
+  }
+  // Same own-manifest contract for invalid component specs: sync
+  // registers a broken custom component file and check/doctor fail on
+  // it, but instructions rendered/wrote/checked the stored manifest
+  // alone, blessing the broken component for AI agents. --check is a
+  // read-only gate (exit 1); refusing to render/write keeps exit 2.
+  const specErrors = specErrorsForOwnManifest(cwd, manifestPath);
+  if (specErrors.length > 0) {
+    const data = { ok: false, error: specErrorsMessage(specErrors), specErrors };
+    const exitCode = args.includes('--check') ? 1 : 2;
+    if (collect) return { data, exitCode };
+    if (json) console.log(JSON.stringify(data, null, 2));
+    reportSpecErrorGate(specErrors, 'Nothing was written; AI instructions were not generated from a registry check/doctor refuse.', false, exitCode);
     return { data, exitCode };
   }
   const { manifest, errors } = loadAtomManifest(manifestPath);

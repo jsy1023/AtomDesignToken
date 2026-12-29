@@ -86,6 +86,12 @@ export async function handleTheme(targetArg?: string) {
       log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
       log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
       if (applied.manifestRefreshed) log('   ✓ Resynced atom.manifest.json + AI instructions');
+      for (const overwritten of applied.overwrittenSemantic) {
+        log(`   ⚠ ${overwritten.semanticPath} (${overwritten.semanticValue}) 편집은 활성 테마에 덮여 반영되지 않았고, 이번 적용으로 프리셋 값으로 되돌아갔습니다`);
+      }
+      for (const specError of applied.specErrors) {
+        log(`   ⚠ 무효한 컴포넌트 스펙 ${specError.file}: ${specError.errors.join('; ')} — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있습니다`);
+      }
       log('');
       if (json) {
         console.log(JSON.stringify({
@@ -98,6 +104,8 @@ export async function handleTheme(targetArg?: string) {
             ...(applied.manifestRefreshed ? ['atom.manifest.json'] : []),
           ],
           manifestRefreshed: applied.manifestRefreshed,
+          overwrittenSemantic: applied.overwrittenSemantic,
+          specErrors: applied.specErrors,
         }, null, 2));
       }
     } catch (err: any) {
@@ -173,6 +181,12 @@ export async function handleTheme(targetArg?: string) {
     log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
     log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
     if (applied.manifestRefreshed) log('   ✓ Resynced atom.manifest.json + AI instructions');
+    for (const overwritten of applied.overwrittenSemantic) {
+      log(`   ⚠ ${overwritten.semanticPath} (${overwritten.semanticValue}) 편집은 활성 테마에 덮여 반영되지 않았고, 이번 적용으로 프리셋 값으로 되돌아갔습니다`);
+    }
+    for (const specError of applied.specErrors) {
+      log(`   ⚠ 무효한 컴포넌트 스펙 ${specError.file}: ${specError.errors.join('; ')} — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있습니다`);
+    }
     log('');
     if (json) {
       console.log(JSON.stringify({
@@ -185,6 +199,8 @@ export async function handleTheme(targetArg?: string) {
           ...(applied.manifestRefreshed ? ['atom.manifest.json'] : []),
         ],
         manifestRefreshed: applied.manifestRefreshed,
+        overwrittenSemantic: applied.overwrittenSemantic,
+        specErrors: applied.specErrors,
       }, null, 2));
     }
   } catch (err: any) {

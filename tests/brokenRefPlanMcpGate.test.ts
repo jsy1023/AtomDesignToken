@@ -158,7 +158,7 @@ describe('unresolved token references refuse plan/MCP/bundle/audit surfaces', ()
         path.join(dir, 'tokens', 'tokens.json'),
       );
       const status = callMcpTool(dir, 'get_project_status').payload as any;
-      expect(status.ssotReferenceIssues).toEqual({ unresolved: [], unknownActiveTheme: null });
+      expect(status.ssotReferenceIssues).toEqual({ unresolved: [], unknownActiveTheme: null, divergence: [] });
       const search = callMcpTool(dir, 'search_tokens', { query: 'primary', limit: 3 }).payload as any;
       expect(search.tokens.length).toBeGreaterThan(0);
     } finally {

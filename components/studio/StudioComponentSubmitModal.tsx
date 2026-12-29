@@ -19,6 +19,8 @@ export interface StudioComponentSubmitModalProps {
     component: StudioComponentDefinition;
     registry: StudioRegistry;
     filesWritten: string[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
+    templateErrors?: string[];
   }) => void;
 }
 
@@ -192,6 +194,8 @@ export function StudioComponentSubmitModal({
         component: data.component,
         registry: data.registry,
         filesWritten: data.filesWritten || [],
+        specErrors: data.specErrors || [],
+        templateErrors: data.templateErrors || [],
       });
       onClose();
     } catch (err: unknown) {

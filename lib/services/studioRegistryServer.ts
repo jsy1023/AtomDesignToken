@@ -51,7 +51,12 @@ import { writeAtomManifest } from './atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from './aiInstructions';
 import { blockedDestinations, destinationsOutsideProject } from './destinationShape';
 import { COMPONENT_MAP } from './componentDeps';
-import { collectDeclaredCssVariables } from './tokenReferenceAudit';
+import {
+  collectDeclaredCssVariables,
+  findSemanticPresetDivergence,
+  reconcileSemanticPresetDivergence,
+  semanticPresetDivergenceMessage,
+} from './tokenReferenceAudit';
 import { findPropertyCategoryMismatch } from './tokenValueAudit';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { decodeAuthoredText, parseJsonStrict, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
@@ -1039,7 +1044,7 @@ export function saveProjectRegistry(
   cwd: string,
   registry: StudioRegistry,
   options?: { tokensJson?: string; cssString?: string; confineToProject?: boolean }
-): { filesWritten: string[]; registry: StudioRegistry; templateErrors: string[] } {
+): { filesWritten: string[]; registry: StudioRegistry; templateErrors: string[]; specErrors: AtomSpecError[] } {
   // Malformed on-disk SSOT first: a registry loaded from a shape-wrong
   // legacy file carries its wrong-typed entries, and the shape guard
   // below would blame the payload instead of naming the file to fix.
@@ -1216,8 +1221,8 @@ export function saveProjectRegistry(
   }
 
   // 1. Write unified SSOT tokens/tokens.json (palette -> theme -> components)
-  const renderTokensJson = (updatedAt: string) =>
-    exportStudioToTokensJson(
+  const renderTokensJson = (updatedAt: string) => {
+    const rendered = exportStudioToTokensJson(
       normalizedRegistry.paletteVariables,
       normalizedRegistry.components,
       normalizedRegistry.statusTokens,
@@ -1230,6 +1235,16 @@ export function saveProjectRegistry(
         updatedAt,
       }
     );
+    // A theme switch / brand import changes the active preset while
+    // the rendered semantic layer still describes the previous
+    // theme; materialize that stale state instead of refusing the
+    // save. A changed semantic leaf stays diverged and is refused
+    // below, so a real semantic edit is never discarded silently.
+    const doc = JSON.parse(rendered);
+    return reconcileSemanticPresetDivergence(doc, baseDocument).length > 0
+      ? `${JSON.stringify(doc, null, 2)}\n`
+      : rendered;
+  };
   // Always render from the registry + the project's existing SSOT, never
   // write a caller-supplied tokensJson verbatim: the studio UI renders
   // its copy from the packaged defaults, so writing it reset every
@@ -1276,6 +1291,13 @@ export function saveProjectRegistry(
   let generatedBase: string;
   let customStylesBlock: string;
   try {
+    // A semantic edit the active preset overrides would re-emit the
+    // preset value behind a successful save; refuse before writing,
+    // like POST /api/tokens and build:tokens already do.
+    const divergence = findSemanticPresetDivergence(JSON.parse(formattedTokensJson));
+    if (divergence.length > 0) {
+      throw new Error(semanticPresetDivergenceMessage(divergence));
+    }
     generatedBase = compileTokensToCss(JSON.parse(formattedTokensJson));
     // Custom styles validate component/type ids and bindings the token
     // compiler does not see; compute them before writing so a refusal
@@ -1324,10 +1346,16 @@ export function saveProjectRegistry(
     if (status.updated) filesWritten.push(status.file);
   }
 
+  // The manifest/AI guides just regenerated list every registered
+  // component as usable; if a component file on disk cannot build,
+  // the save must say so instead of plain success (same contract as
+  // /api/studio/sync, which already returns specErrors).
+  const { specErrors } = loadProjectRegistry(cwd);
   return {
     filesWritten,
     registry: normalizedRegistry,
     templateErrors: manifestResult.templateErrors,
+    specErrors,
   };
 }
 
@@ -1359,6 +1387,10 @@ export function submitComponentSpec(
   component?: StudioComponentDefinition;
   registry?: StudioRegistry;
   filesWritten?: string[];
+  /** Invalid component files / dropped templates the save regenerated
+   *  the manifest + AI guides around; reported, not hidden. */
+  specErrors?: AtomSpecError[];
+  templateErrors?: string[];
 } {
   const validation = validateSubmissionSpec(rawSpec);
   if (!validation.valid) {
@@ -1668,5 +1700,7 @@ export function submitComponentSpec(
     component: newDef,
     registry: saveResult.registry,
     filesWritten: [...filesWritten, ...saveResult.filesWritten],
+    specErrors: saveResult.specErrors,
+    templateErrors: saveResult.templateErrors,
   };
 }

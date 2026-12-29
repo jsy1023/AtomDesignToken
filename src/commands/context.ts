@@ -240,7 +240,7 @@ export function refuseUnresolvedSsot(cwd: string, detail: string): boolean {
   if (!hasSsotReferenceIssues(issues)) return false;
   console.error(`\n❌ ${ssotReferenceIssuesMessage(issues)}`);
   formatSsotReferenceIssueLines(issues).slice(0, 10).forEach((line) => console.error(`  - ${line}`));
-  const total = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0);
+  const total = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0) + issues.divergence.length;
   if (total > 10) console.error(`  - … 외 ${total - 10}건`);
   console.error(`   ${detail}\n`);
   process.exitCode = 2;

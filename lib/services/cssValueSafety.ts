@@ -106,3 +106,42 @@ export function assertSafeCssCommentText(
     );
   }
 }
+
+const RADIUS_SCALE = new Set(['none', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', 'full']);
+const SHADOW_SCALE = new Set(['sm', 'md', 'lg', 'xl']);
+const CSS_WIDE_KEYWORDS = new Set(['initial', 'inherit', 'unset', 'revert', 'revert-layer']);
+const CSS_LENGTH = /^(?:0|-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|%|vh|vw|vmin|vmax|ch|ex|cm|mm|in|pt|pc|q))$/i;
+
+/**
+ * visualTraits borderRadius/shadow are authored as token scale names
+ * ("full", "sm"), variable names ("--atom-radius-full"), var()/calc()
+ * references, or raw CSS lengths/shadows. Emitting the first two forms
+ * verbatim produced invalid declarations (`border-radius: full;`) that
+ * browsers silently drop, so submit/sync reported success while the
+ * declared radius/shadow never applied. Normalize the token forms to
+ * var() references and return null for values that cannot be a valid
+ * declaration value (a bare word that is not a scale name).
+ */
+export function visualTraitCssValue(
+  kind: 'borderRadius' | 'shadow',
+  value: string
+): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/[;{}<>\\]/.test(trimmed) || trimmed.includes('/*') || trimmed.includes('*/')) return null;
+  if (CSS_VARIABLE_NAME.test(trimmed)) return `var(${trimmed})`;
+  if (CSS_WIDE_KEYWORDS.has(trimmed.toLowerCase())) return trimmed;
+  if (kind === 'borderRadius') {
+    if (RADIUS_SCALE.has(trimmed)) return `var(--atom-radius-${trimmed})`;
+    if (/^(?:var|calc|min|max|clamp)\([\s\S]+\)$/.test(trimmed)) return trimmed;
+    const parts = trimmed.split(/[\s/]+/).filter(Boolean);
+    if (parts.length > 0 && parts.every((part) => CSS_LENGTH.test(part))) return trimmed;
+    return null;
+  }
+  if (trimmed === 'none') return trimmed;
+  if (SHADOW_SCALE.has(trimmed)) return `var(--atom-shadow-${trimmed})`;
+  // A raw shadow list always carries a length or a var()/calc() reference;
+  // a lone word ("elevated") is not a shadow.
+  if (/\d/.test(trimmed) || /(?:var|calc)\(/.test(trimmed)) return trimmed;
+  return null;
+}

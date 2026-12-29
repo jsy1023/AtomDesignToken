@@ -6,9 +6,11 @@
 import type { McpPromptDefinition } from './protocol';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import {
+  formatSemanticPresetDivergenceLines,
   formatSsotReferenceIssueLines,
-  hasSsotReferenceIssues,
+  semanticPresetDivergenceRemedy,
   ssotReferenceIssuesMessage,
+  type SemanticPresetDivergence,
   type SsotReferenceIssues,
 } from '../../lib/services/tokenReferenceAudit';
 
@@ -22,6 +24,10 @@ export interface McpPromptContext {
   malformedSsotFiles?: string[];
   /** Unresolved token references; tokenCount above counts phantom ids. */
   ssotReferenceIssues?: SsotReferenceIssues;
+  /** Semantic edits the active preset overrides; token values would mislead. */
+  semanticPresetDivergence?: SemanticPresetDivergence[];
+  /** Invalid component specs; build workflows would seed a broken registry. */
+  specErrors?: Array<{ file: string; errors: string[] }>;
 }
 
 export interface McpPromptMessage {
@@ -100,11 +106,38 @@ export function getMcpPrompt(
         'Fix the JSON (or move the file aside to start over), then retry.',
     );
   }
-  if (ctx.ssotReferenceIssues && hasSsotReferenceIssues(ctx.ssotReferenceIssues)) {
+  if (ctx.ssotReferenceIssues && (ctx.ssotReferenceIssues.unresolved.length > 0 || ctx.ssotReferenceIssues.unknownActiveTheme)) {
     const lines = formatSsotReferenceIssueLines(ctx.ssotReferenceIssues).slice(0, 3).join('; ');
     throw new McpPromptError(
       `${ssotReferenceIssuesMessage(ctx.ssotReferenceIssues)} — ${lines}. ` +
         'Fix the token references in tokens/tokens.json, then retry.',
+    );
+  }
+  if (ctx.semanticPresetDivergence && ctx.semanticPresetDivergence.length > 0) {
+    const divergence = ctx.semanticPresetDivergence;
+    const lines = formatSemanticPresetDivergenceLines(divergence).slice(0, 3).join('; ');
+    throw new McpPromptError(
+      `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${divergence.length}건 — ${lines}. ` +
+        `${semanticPresetDivergenceRemedy(divergence[0].activeThemeId)}, then retry.`,
+    );
+  }
+  // Build workflows seed assembly from the registry counts/ids, but every
+  // registry-derived tool they call refuses an invalid component spec —
+  // refuse up front with the file instead of seeding a broken registry.
+  // Audit/theme workflows stay available: audit/doctor report the spec
+  // error, so they are part of the remedy path.
+  if (
+    (name === 'build_screen_from_recipe' || name === 'build_homepage') &&
+    ctx.specErrors &&
+    ctx.specErrors.length > 0
+  ) {
+    const lines = ctx.specErrors
+      .flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`))
+      .slice(0, 3)
+      .join('; ');
+    throw new McpPromptError(
+      `무효한 컴포넌트 스펙 ${ctx.specErrors.length}건 — ${lines}. ` +
+        'Fix or remove the file above, run `npx atomsystem sync`, then retry.',
     );
   }
   // Same contract as tool arguments: an unknown/mistyped argument used to

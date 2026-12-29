@@ -80,6 +80,56 @@ describe('studio fallback write error feedback', () => {
     }
   );
 
+  // Residual of the specError regeneration-report audit: POST
+  // /api/studio/sync returns specErrors/templateErrors and
+  // /api/studio/save returns templateErrors, but the fallback shell
+  // toasted plain success, so a designer syncing a broken component
+  // was told the scan/CSS recompile completed cleanly while the
+  // regenerated manifest/AI guides list it as usable.
+  it('syncRegistry warns instead of plain success when specErrors exist', async () => {
+    const toasts: string[] = [];
+    const context: Record<string, any> = {
+      registryState: { components: [] },
+      tokenUsageState: {},
+      renderComponentList: () => {},
+      renderComponentDetail: () => {},
+      showToast: (msg: string) => toasts.push(msg),
+      document: { getElementById: () => ({ textContent: '' }) },
+      fetch: async () => ({
+        json: async () => ({
+          success: true,
+          componentCount: 1,
+          registry: { components: [{}] },
+          specErrors: [{ file: 'components/ui/Broken.tsx', errors: ['syntax error'] }],
+          templateErrors: [],
+        }),
+      }),
+    };
+    await run('syncRegistry', context);
+    expect(toasts.join(' ')).toContain('Broken.tsx');
+    expect(toasts.join(' ')).not.toContain('✓');
+  });
+
+  it('saveRegistry warns instead of plain success when templateErrors exist', async () => {
+    const toasts: string[] = [];
+    const context: Record<string, any> = {
+      registryState: { components: [] },
+      tokenUsageState: {},
+      renderComponentDetail: () => {},
+      showToast: (msg: string) => toasts.push(msg),
+      document: { getElementById: () => ({ textContent: '' }) },
+      fetch: async () => ({
+        json: async () => ({
+          success: true,
+          templateErrors: ['mobile-list: unknown component broken'],
+        }),
+      }),
+    };
+    await run('saveRegistry', context);
+    expect(toasts.join(' ')).toContain('mobile-list');
+    expect(toasts.join(' ')).not.toContain('✓');
+  });
+
   it('validatePlan surfaces a network failure in its status line', async () => {
     const els: Record<string, any> = {
       'plan-json': { value: '{}' },

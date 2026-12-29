@@ -52,25 +52,37 @@ export interface GeneratedPaletteResult {
 }
 
 /**
- * HEX to RGB conversion
+ * Normalize a palette base color to lowercase `#rrggbb`, or null when the
+ * input is not a usable opaque hex color. Accepts `#rgb`, `#rrggbb` (the
+ * `#` is optional) and the opaque alpha forms `#rgbf` / `#rrggbbff` that
+ * design tools copy out; a translucent alpha is rejected instead of being
+ * silently dropped, because every generated step is an opaque color.
+ */
+export function parsePaletteBaseHex(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = value.trim().match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
+  if (!match) return null;
+  let body = match[1].toLowerCase();
+  if (body.length === 4 || body.length === 8) {
+    const alpha = body.length === 4 ? body[3] : body.slice(6);
+    if (alpha !== 'f' && alpha !== 'ff') return null;
+    body = body.slice(0, body.length === 4 ? 3 : 6);
+  }
+  return body.length === 3 ? `#${body.split('').map((c) => c + c).join('')}` : `#${body}`;
+}
+
+/**
+ * HEX to RGB conversion. Returns null for anything that is not an opaque
+ * hex color (see parsePaletteBaseHex) — never NaN channels.
  */
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-  const clean = hex.replace('#', '').trim();
-  if (clean.length === 3) {
-    return {
-      r: parseInt(clean[0] + clean[0], 16),
-      g: parseInt(clean[1] + clean[1], 16),
-      b: parseInt(clean[2] + clean[2], 16),
-    };
-  }
-  if (clean.length === 6) {
-    return {
-      r: parseInt(clean.substring(0, 2), 16),
-      g: parseInt(clean.substring(2, 4), 16),
-      b: parseInt(clean.substring(4, 6), 16),
-    };
-  }
-  return null;
+  const normalized = parsePaletteBaseHex(hex);
+  if (!normalized) return null;
+  return {
+    r: parseInt(normalized.substring(1, 3), 16),
+    g: parseInt(normalized.substring(3, 5), 16),
+    b: parseInt(normalized.substring(5, 7), 16),
+  };
 }
 
 /**
@@ -210,8 +222,13 @@ export function detectBestAnchorStep(hex: string): {
   luminance: number;
   contrastWithWhite: number;
 } {
-  const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
-  const rgb = hexToRgb(cleanHex) || { r: 99, g: 102, b: 241 };
+  const cleanHex = parsePaletteBaseHex(hex);
+  if (!cleanHex) {
+    throw new Error(
+      `Invalid base color "${hex}": expected an opaque hex color (#rgb, #rrggbb, or #rrggbbff).`
+    );
+  }
+  const rgb = hexToRgb(cleanHex)!;
   const { l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
   const luminance = getRelativeLuminance(rgb.r, rgb.g, rgb.b);
   const contrastWithWhite = getContrastRatio(cleanHex, '#ffffff'); // atom-ignore: white contrast endpoint
@@ -249,12 +266,17 @@ export function generateColorPalette50to900(
   familyName: string = 'custom',
   customAnchorStep?: PaletteScaleStepNumber
 ): GeneratedPaletteResult {
-  const cleanHex = baseHex.startsWith('#') ? baseHex : `#${baseHex}`;
-  const rgb = hexToRgb(cleanHex);
-
-  // Fallback if invalid hex
-  const validHex = rgb ? cleanHex : 'var(--accent-primary)';
-  const validRgb = rgb || { r: 49, g: 130, b: 246 };
+  // Never substitute another color for an invalid base: a designer who
+  // pasted #ff6f0fff or mistyped a digit must see the rejection, not a
+  // blue scale that applies cleanly. Callers validate with
+  // parsePaletteBaseHex before generating (the studio modal does).
+  const validHex = parsePaletteBaseHex(baseHex);
+  if (!validHex) {
+    throw new Error(
+      `Invalid base color "${baseHex}": expected an opaque hex color (#rgb, #rrggbb, or #rrggbbff).`
+    );
+  }
+  const validRgb = hexToRgb(validHex)!;
 
   const { h, s, l: baseL } = rgbToHsl(validRgb.r, validRgb.g, validRgb.b);
   const cleanFamily = familyName.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'custom';

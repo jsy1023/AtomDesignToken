@@ -132,8 +132,71 @@ const BRAND_CHROMA_MIN = 0.05;
  * hover shade can out-count the brand color. Suffixed variants such
  * as `--brand-hover` or `--primary-600` deliberately do not match.
  */
+// Bare names only (`brand: '#…'`, `brandColor: …` in JS/config objects).
+// `--brand:` / `$brand:` declarations go through the custom-property
+// resolution below, which honors CSS semantics the flat regex cannot:
+// a later duplicate declaration overrides the earlier one, `--brand:
+// var(--violet-600)` aliases a palette color, an undefined reference
+// uses its var() fallback, and a cyclic reference declares nothing.
+// Counting every hex the regex saw made --import activate the overridden
+// first `--brand` value, and a palette-aliased brand lost to whichever
+// status color happened to repeat most.
 const DECLARED_BRAND_RE =
-  /(?:--|\$)?\b(?:brand|primary|accent)(?:-color|Color)?\s*[:=]\s*['"]?(#[0-9a-fA-F]{3,6})\b/g;
+  /(?<![-\w$])(?:brand|primary|accent)(?:-color|Color)?\s*[:=]\s*['"]?(#[0-9a-fA-F]{3,6})\b/g;
+
+const CUSTOM_PROPERTY_DEF_RE = /(--[\w-]+|\$[\w-]+)\s*:\s*([^;{}\n]+)/g;
+const BRAND_PROPERTY_NAME_RE = /^(?:--|\$)(?:brand|primary|accent)(?:-color|Color)?$/;
+const DARK_SCOPE_RE = /\.dark\b|data-theme\s*=\s*['"]?dark|prefers-color-scheme\s*:\s*dark/;
+
+interface CustomPropertyDef {
+  value: string;
+  darkScoped: boolean;
+}
+
+function resolveCustomPropertyValue(
+  value: string,
+  defs: Map<string, CustomPropertyDef[]>,
+  seen: Set<string>
+): string | null {
+  const cleaned = value
+    .trim()
+    .replace(/!(?:important|default)\s*$/, '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(cleaned)) {
+    return normalizeHex(cleaned);
+  }
+  const varMatch = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/);
+  if (varMatch) {
+    const resolved = resolveCustomProperty(varMatch[1], defs, seen);
+    if (resolved) return resolved;
+    // Undefined or cyclic reference: the fallback, when present, is the
+    // value the browser would use.
+    return varMatch[2] ? resolveCustomPropertyValue(varMatch[2], defs, seen) : null;
+  }
+  if (/^\$[\w-]+$/.test(cleaned)) {
+    return resolveCustomProperty(cleaned, defs, seen);
+  }
+  return null;
+}
+
+function resolveCustomProperty(
+  name: string,
+  defs: Map<string, CustomPropertyDef[]>,
+  seen: Set<string>
+): string | null {
+  if (seen.has(name)) return null;
+  const declarations = defs.get(name);
+  if (!declarations || declarations.length === 0) return null;
+  // Default-scope declarations describe the brand; a `.dark` override is
+  // the same brand in another mode, not a replacement. Within a scope
+  // the last declaration wins, as in the cascade.
+  const effective =
+    [...declarations].reverse().find((def) => !def.darkScoped) ??
+    declarations[declarations.length - 1];
+  return resolveCustomPropertyValue(effective.value, defs, new Set([...seen, name]));
+}
 
 const INSTALLED_BLOCK_FILES = new Set(Object.values(BLOCK_MAP).map((block) => block.file));
 
@@ -588,6 +651,7 @@ export function analyzeProject(
   const colorMap = new Map<string, { count: number; sources: Set<string> }>();
   const radiusMap = new Map<string, number>();
   const declaredBrandColors: string[] = [];
+  const customPropertyDefs = new Map<string, CustomPropertyDef[]>();
 
   const rawPatternDefs: Array<{
     id: string;
@@ -707,6 +771,34 @@ export function analyzeProject(
       if (rawHex.length !== 4 && rawHex.length !== 7) continue;
       const norm = normalizeHex(rawHex);
       if (!declaredBrandColors.includes(norm)) declaredBrandColors.push(norm);
+    }
+
+    // 1c. Custom property / SCSS variable declarations, with the
+    // enclosing selector stack so dark-scoped overrides can be told
+    // apart from default-scope declarations.
+    CUSTOM_PROPERTY_DEF_RE.lastIndex = 0;
+    let defMatch: RegExpExecArray | null;
+    let scanPos = 0;
+    let segmentStart = 0;
+    const selectorStack: string[] = [];
+    while ((defMatch = CUSTOM_PROPERTY_DEF_RE.exec(evidence)) !== null) {
+      while (scanPos < defMatch.index) {
+        const ch = evidence[scanPos];
+        if (ch === '{') {
+          selectorStack.push(evidence.slice(segmentStart, scanPos));
+          segmentStart = scanPos + 1;
+        } else if (ch === '}') {
+          selectorStack.pop();
+          segmentStart = scanPos + 1;
+        }
+        scanPos += 1;
+      }
+      const declarations = customPropertyDefs.get(defMatch[1]) || [];
+      declarations.push({
+        value: defMatch[2],
+        darkScoped: selectorStack.some((selector) => DARK_SCOPE_RE.test(selector)),
+      });
+      customPropertyDefs.set(defMatch[1], declarations);
     }
 
     // 2. Extract Tailwind named colors (e.g. bg-blue-600, text-indigo-500)
@@ -853,6 +945,13 @@ export function analyzeProject(
   // only near-neutral ink/surface colors exist there is no brand color
   // to import, and brandColorDetected stays false instead of silently
   // turning the text color into the primary palette.
+  for (const name of customPropertyDefs.keys()) {
+    if (!BRAND_PROPERTY_NAME_RE.test(name)) continue;
+    const resolved = resolveCustomProperty(name, customPropertyDefs, new Set());
+    if (resolved && !declaredBrandColors.includes(resolved)) {
+      declaredBrandColors.unshift(resolved);
+    }
+  }
   const declaredCandidate = declaredBrandColors
     .map((value) => ({ value, count: colorMap.get(value)?.count ?? 0 }))
     .sort((a, b) => b.count - a.count)[0];
@@ -919,12 +1018,33 @@ export function importAnalyzedProject(
   errors: string[];
   filesWritten: string[];
   registry: StudioRegistry;
+  /** Active theme before this import (null when no registry existed). */
+  previousThemeId: string | null;
+  /** Active theme after this import. */
+  activeThemeId: string | null;
+  /** Normalized brand color applied as the imported theme, if any. */
+  brandColor: string | null;
+  /** Invalid component files / dropped templates the import's saves
+   *  regenerated the manifest + AI guides around; reported, not hidden. */
+  specErrors: Array<{ file: string; errors: string[] }>;
+  templateErrors: string[];
 } {
   const importedComponents: string[] = [];
   const appliedFiles: AppliedFileSummary[] = [];
   const tokenizedSnippets: TokenizedSnippetResult[] = [];
   const errors: string[] = [];
   const filesWritten = new Set<string>();
+  const specErrorByKey = new Map<string, { file: string; errors: string[] }>();
+  const templateErrorSet = new Set<string>();
+  const collectSaveErrors = (result: {
+    specErrors?: Array<{ file: string; errors: string[] }>;
+    templateErrors?: string[];
+  }) => {
+    for (const entry of result.specErrors || []) {
+      specErrorByKey.set(`${entry.file}\0${entry.errors.join('\0')}`, entry);
+    }
+    for (const err of result.templateErrors || []) templateErrorSet.add(err);
+  };
 
   // The studio import modal's brand color is a free-text HEX field, so a
   // typo must refuse before any write: a value the old {3,8} pattern did
@@ -1042,6 +1162,7 @@ export function importAnalyzedProject(
       const res = submitComponentSpec(cwd, spec, {
         confineToProject: options.confineToProject,
       });
+      collectSaveErrors(res);
       if (res.success && res.component) {
         importedComponents.push(res.component.id);
         (res.filesWritten || []).forEach((f) => filesWritten.add(f));
@@ -1147,9 +1268,17 @@ export function importAnalyzedProject(
   // 4. Optionally create & activate an imported brand theme
   const loaded = loadProjectRegistry(cwd);
   let registry = loaded.registry;
+  // Applying a brand color also switches the active theme. Capture the
+  // previous one so callers can report the switch (theme --set already
+  // reports previousThemeId): re-importing into a project whose designer
+  // had picked another theme used to flip it behind ok:true with no
+  // mention of what changed or how to restore it.
+  const previousThemeId = registry.activeThemeId ?? null;
+  let appliedBrandColor: string | null = null;
 
   if (brandColorInput !== undefined) {
     const brandHex = normalizeHex(brandColorInput);
+    appliedBrandColor = brandHex;
     const themeId = 'imported-project-theme';
     const existingThemes: StudioTheme[] = registry.themes ? [...registry.themes] : [];
 
@@ -1224,6 +1353,7 @@ export function importAnalyzedProject(
     const saved = saveProjectRegistry(cwd, registry, {
       confineToProject: options.confineToProject,
     });
+    collectSaveErrors(saved);
     saved.filesWritten.forEach((f) => filesWritten.add(f));
     registry = saved.registry;
   }
@@ -1236,5 +1366,10 @@ export function importAnalyzedProject(
     errors,
     filesWritten: Array.from(filesWritten),
     registry,
+    previousThemeId,
+    activeThemeId: registry.activeThemeId ?? null,
+    brandColor: appliedBrandColor,
+    specErrors: Array.from(specErrorByKey.values()),
+    templateErrors: Array.from(templateErrorSet),
   };
 }

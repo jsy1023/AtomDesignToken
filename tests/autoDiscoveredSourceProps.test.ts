@@ -262,6 +262,202 @@ function createProject(): string {
       'export function InlineIntersectTag({ label }: { label: string } & BaseProps) {\n' +
       '  return <span>{label}</span>;\n}\n'
   );
+  // The submit scaffold's own shape: HTMLAttributes with the native
+  // string `title` omitted so the component can redeclare it as
+  // rich content. The Omit wrapper must not make the whole
+  // signature unreadable.
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'OmitChip.tsx'),
+    "import type * as React from 'react';\n" +
+      "export interface OmitChipProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {\n" +
+      '  title?: React.ReactNode;\n' +
+      '  score?: number;\n' +
+      '}\n' +
+      'export function OmitChip({ title, score, ...rest }: OmitChipProps) {\n' +
+      '  return <div {...rest}>{title}{score}</div>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'OmitWrap.tsx'),
+    "import type * as React from 'react';\n" +
+      "export type OmitWrapProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'onChange'> & {\n" +
+      '  title?: string;\n' +
+      '  label: string;\n' +
+      '};\n' +
+      'export function OmitWrap({ title, label, ...rest }: OmitWrapProps) {\n' +
+      '  return <div {...rest} title={title}>{label}</div>;\n}\n'
+  );
+  // ComponentProps<'button'> is the same native passthrough spelled
+  // through the tag name; Aria/DOMAttributes likewise. All three
+  // used to read as unreadable, dropping the real label prop.
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'NativeChip.tsx'),
+    "import type * as React from 'react';\n" +
+      "export type NativeChipProps = React.ComponentProps<'button'> & {\n" +
+      '  label: string;\n  score?: number;\n};\n' +
+      'export function NativeChip({ label, score, ...rest }: NativeChipProps) {\n' +
+      '  return <button {...rest}>{label}{score}</button>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'RefChip.tsx'),
+    "import type * as React from 'react';\n" +
+      "export interface RefChipProps extends Omit<React.ComponentPropsWithoutRef<'div'>, 'title'> {\n" +
+      '  label: string;\n}\n' +
+      'export function RefChip({ label, ...rest }: RefChipProps) {\n' +
+      '  return <div {...rest}>{label}</div>;\n}\n'
+  );
+  // DetailedHTMLProps / HTMLProps / SVGProps are the same native
+  // passthrough under other React names; PropsWithRef wraps the
+  // member block; Pick<attrs, ...> accepts only the picked keys.
+  // All read as unreadable and dropped the real label prop.
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'DetailedChip.tsx'),
+    "import type * as React from 'react';\n" +
+      'export interface DetailedChipProps extends React.DetailedHTMLProps<React.ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement> {\n' +
+      '  label: string;\n}\n' +
+      'export function DetailedChip({ label, ...rest }: DetailedChipProps) {\n' +
+      '  return <button {...rest}>{label}</button>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'SvgIcon.tsx'),
+    "import type * as React from 'react';\n" +
+      'export interface SvgIconProps extends React.SVGProps<SVGSVGElement> {\n' +
+      '  label: string;\n}\n' +
+      'export function SvgIcon({ label, ...rest }: SvgIconProps) {\n' +
+      '  return <svg {...rest} aria-label={label} />;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'PickChip.tsx'),
+    "import type * as React from 'react';\n" +
+      "export interface PickChipProps extends Pick<React.HTMLAttributes<HTMLDivElement>, 'id' | 'className'> {\n" +
+      '  label: string;\n}\n' +
+      'export function PickChip({ label, id, className }: PickChipProps) {\n' +
+      '  return <div id={id} className={className}>{label}</div>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'RefWrap.tsx'),
+    "import type * as React from 'react';\n" +
+      'export type RefWrapProps = React.PropsWithRef<{\n' +
+      '  label: string;\n}>;\n' +
+      'export function RefWrap({ label }: RefWrapProps) {\n' +
+      '  return <span>{label}</span>;\n}\n'
+  );
+  // A named base composed into the props declaration — declared in
+  // the same file, imported from a sibling types file, or trailing
+  // an intersection — is fully readable, yet the whole signature
+  // used to bail to the invented common axes and drop label/tone.
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'LocalBaseChip.tsx'),
+    'interface ChipBase {\n  tone?: string;\n}\n' +
+      'export interface LocalBaseChipProps extends ChipBase {\n' +
+      '  label: string;\n}\n' +
+      'export function LocalBaseChip({ label, tone }: LocalBaseChipProps) {\n' +
+      '  return <span data-tone={tone}>{label}</span>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'shared-base.ts'),
+    'export interface SharedBase {\n  tone?: string;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'SharedBaseChip.tsx'),
+    "import type { SharedBase } from './shared-base';\n" +
+      'export interface SharedBaseChipProps extends SharedBase {\n' +
+      '  label: string;\n}\n' +
+      'export function SharedBaseChip({ label, tone }: SharedBaseChipProps) {\n' +
+      '  return <span data-tone={tone}>{label}</span>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'TrailingBaseChip.tsx'),
+    'type ChipBase = {\n  tone?: string;\n};\n' +
+      'export type TrailingBaseChipProps = {\n' +
+      '  label: string;\n} & ChipBase;\n' +
+      'export function TrailingBaseChip({ label, tone }: TrailingBaseChipProps) {\n' +
+      '  return <span data-tone={tone}>{label}</span>;\n}\n'
+  );
+  // Utility/alias derivations of a readable named base
+  // (Omit/Pick/Partial/plain alias, intersected with inline
+  // members) are the common way a custom component reuses a
+  // shared base; the brace-less declaration used to bail to the
+  // invented common axes and drop label/tone (or admit internal).
+  for (const [file, decl] of [
+    ['OmitBaseChip', "export type OmitBaseChipProps = Omit<ChipBase, 'internal'>;"],
+    ['PickBaseChip', "export type PickBaseChipProps = Pick<ChipBase, 'label' | 'tone'>;"],
+    ['PartialBaseChip', 'export type PartialBaseChipProps = Partial<ChipBase>;'],
+    [
+      'OmitIntersectChip',
+      "export type OmitIntersectChipProps = Omit<ChipBase, 'internal'> & { count?: number };",
+    ],
+    ['AliasBaseChip', 'export type AliasBaseChipProps = ChipBase;'],
+  ] as const) {
+    fs.writeFileSync(
+      path.join(dir, 'components', 'ui', `${file}.tsx`),
+      'interface ChipBase {\n  label: string;\n  tone?: string;\n  internal?: boolean;\n}\n' +
+        `${decl}\n` +
+        `export function ${file}({ label, tone }: ${file}Props) {\n` +
+        '  return <span data-tone={tone}>{label}</span>;\n}\n'
+    );
+  }
+  // VariantProps<typeof cva(...)> is the standard shadcn-style
+  // signature: the axes live in the cva config, so the whole
+  // signature used to bail to the invented common axes and the
+  // real label/tone/size were rejected. Union aliases, literal
+  // Record keys, and ComponentProps<typeof Sibling> bailed the
+  // same way.
+  const cvaDef =
+    "const chipVariants = cva('chip', {\n" +
+    '  variants: {\n' +
+    "    tone: { primary: 'a', danger: 'b' },\n" +
+    "    size: { sm: 's', lg: 'l' },\n" +
+    '  },\n' +
+    "  defaultVariants: { tone: 'primary' },\n" +
+    '});\n';
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'CvaChip.tsx'),
+    cvaDef +
+      'export interface CvaChipProps extends VariantProps<typeof chipVariants> {\n' +
+      '  label: string;\n}\n' +
+      'export function CvaChip({ label, tone, size }: CvaChipProps) {\n' +
+      '  return <span data-tone={tone} data-size={size}>{label}</span>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'CvaAliasChip.tsx'),
+    cvaDef +
+      'export type CvaAliasChipProps = VariantProps<typeof chipVariants> & {\n' +
+      '  label: string;\n};\n' +
+      'export function CvaAliasChip({ label, tone }: CvaAliasChipProps) {\n' +
+      '  return <span data-tone={tone}>{label}</span>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'UnionChip.tsx'),
+    'export type UnionChipProps =\n' +
+      "  | { label: string; tone?: 'a' }\n" +
+      "  | { text: string; tone?: 'b' };\n" +
+      'export function UnionChip(props: UnionChipProps) {\n' +
+      "  return <span>{'label' in props ? props.label : props.text}</span>;\n}\n"
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'RecordChip.tsx'),
+    "export type RecordChipProps = Record<'label' | 'tone', string>;\n" +
+      'export function RecordChip({ label, tone }: RecordChipProps) {\n' +
+      '  return <span data-tone={tone}>{label}</span>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'WrappedChip.tsx'),
+    'interface BaseChipProps {\n  label: string;\n  tone?: string;\n}\n' +
+      'function BaseChip({ label, tone }: BaseChipProps) {\n' +
+      '  return <span data-tone={tone}>{label}</span>;\n}\n' +
+      'export type WrappedChipProps = ComponentProps<typeof BaseChip> & {\n' +
+      '  count?: number;\n};\n' +
+      'export function WrappedChip({ label, tone, count }: WrappedChipProps) {\n' +
+      '  return <span data-tone={tone}>{label}{count}</span>;\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(dir, 'components', 'ui', 'AriaChip.tsx'),
+    "import type * as React from 'react';\n" +
+      'export interface AriaChipProps extends React.AriaAttributes, React.DOMAttributes<HTMLDivElement> {\n' +
+      '  label: string;\n}\n' +
+      'export function AriaChip({ label, ...rest }: AriaChipProps) {\n' +
+      '  return <div {...rest}>{label}</div>;\n}\n'
+  );
   return dir;
 }
 
@@ -482,6 +678,126 @@ describe('auto-discovered component source props', () => {
     expect(intersect?.requiredProps).toEqual(['label']);
     expect(intersect?.exactProps).toBeUndefined();
     expect(intersect?.partialProps).toBe(true);
+
+    // Omit<HTMLAttributes<...>, 'title'> (the submit scaffold's
+    // shape) is still HTML-attribute passthrough: the redeclared
+    // title and the component's own score register instead of the
+    // invented common axes alone.
+    const omitChip = manifest.components.find((c) => c.id === 'omit-chip');
+    expect(omitChip?.props).toContain('title');
+    expect(omitChip?.props).toContain('score');
+    expect(omitChip?.props).toContain('children');
+    expect(omitChip?.exactProps).toBeUndefined();
+
+    const omitWrap = manifest.components.find((c) => c.id === 'omit-wrap');
+    expect(omitWrap?.props).toContain('title');
+    expect(omitWrap?.props).toContain('label');
+    expect(omitWrap?.props).toContain('children');
+    expect(omitWrap?.requiredProps).toEqual(['label']);
+    expect(omitWrap?.exactProps).toBeUndefined();
+
+    for (const id of ['native-chip', 'ref-chip', 'aria-chip']) {
+      const chip = manifest.components.find((c) => c.id === id);
+      expect(chip?.props, id).toContain('label');
+      expect(chip?.props, id).toContain('children');
+      expect(chip?.requiredProps, id).toEqual(['label']);
+      expect(chip?.exactProps, id).toBeUndefined();
+    }
+    const nativeChip = manifest.components.find((c) => c.id === 'native-chip');
+    expect(nativeChip?.props).toContain('score');
+
+    for (const id of ['detailed-chip', 'svg-icon']) {
+      const chip = manifest.components.find((c) => c.id === id);
+      expect(chip?.props, id).toContain('label');
+      expect(chip?.props, id).toContain('children');
+      expect(chip?.requiredProps, id).toEqual(['label']);
+      expect(chip?.exactProps, id).toBeUndefined();
+    }
+    // Pick registers only the picked keys, not full passthrough.
+    const pickChip = manifest.components.find((c) => c.id === 'pick-chip');
+    expect(pickChip?.props).toContain('label');
+    expect(pickChip?.props).toContain('id');
+    expect(pickChip?.props).toContain('className');
+    expect(pickChip?.props).not.toContain('children');
+    expect(pickChip?.requiredProps).toEqual(['label']);
+    expect(pickChip?.exactProps).toBe(true);
+
+    const refWrap = manifest.components.find((c) => c.id === 'ref-wrap');
+    expect(refWrap?.props).toContain('label');
+    expect(refWrap?.props).not.toContain('children');
+    expect(refWrap?.requiredProps).toEqual(['label']);
+    expect(refWrap?.exactProps).toBe(true);
+
+    // Named bases (same file, sibling import, trailing
+    // intersection) register their members alongside the own ones.
+    for (const id of ['local-base-chip', 'shared-base-chip', 'trailing-base-chip']) {
+      const chip = manifest.components.find((c) => c.id === id);
+      expect(chip?.props, id).toContain('label');
+      expect(chip?.props, id).toContain('tone');
+      expect(chip?.props, id).not.toContain('children');
+      expect(chip?.requiredProps, id).toEqual(['label']);
+      expect(chip?.exactProps, id).toBe(true);
+    }
+
+    // Utility/alias derivations register the transformed base:
+    // Omit drops internal, Pick keeps only the picked keys,
+    // Partial makes label optional, the intersection adds count.
+    for (const id of ['omit-base-chip', 'pick-base-chip', 'alias-base-chip']) {
+      const chip = manifest.components.find((c) => c.id === id);
+      expect(chip?.props, id).toContain('label');
+      expect(chip?.props, id).toContain('tone');
+      expect(chip?.requiredProps, id).toEqual(['label']);
+      expect(chip?.exactProps, id).toBe(true);
+    }
+    for (const id of ['omit-base-chip', 'pick-base-chip']) {
+      const chip = manifest.components.find((c) => c.id === id);
+      expect(chip?.props, id).not.toContain('internal');
+    }
+    const partialChip = manifest.components.find((c) => c.id === 'partial-base-chip');
+    expect(partialChip?.props).toContain('label');
+    expect(partialChip?.requiredProps ?? []).toEqual([]);
+    expect(partialChip?.exactProps).toBe(true);
+    // VariantProps axes register alongside the own members; the
+    // invented variant/status axes do not.
+    for (const id of ['cva-chip', 'cva-alias-chip']) {
+      const chip = manifest.components.find((c) => c.id === id);
+      expect(chip?.props, id).toContain('label');
+      expect(chip?.props, id).toContain('tone');
+      expect(chip?.props, id).toContain('size');
+      expect(chip?.props, id).not.toContain('variant');
+      expect(chip?.props, id).not.toContain('status');
+      expect(chip?.requiredProps, id).toEqual(['label']);
+      expect(chip?.exactProps, id).toBe(true);
+    }
+    // Union alias: both branches known, none required, partial.
+    const unionChip = manifest.components.find((c) => c.id === 'union-chip');
+    expect(unionChip?.props).toContain('label');
+    expect(unionChip?.props).toContain('text');
+    expect(unionChip?.props).toContain('tone');
+    expect(unionChip?.props).not.toContain('variant');
+    expect(unionChip?.requiredProps ?? []).toEqual([]);
+    expect(unionChip?.exactProps).toBeUndefined();
+    expect(unionChip?.partialProps).toBe(true);
+    // Literal Record keys are required members.
+    const recordChip = manifest.components.find((c) => c.id === 'record-chip');
+    expect(recordChip?.props).toContain('label');
+    expect(recordChip?.props).toContain('tone');
+    expect(recordChip?.requiredProps).toEqual(['label', 'tone']);
+    expect(recordChip?.exactProps).toBe(true);
+    // ComponentProps<typeof Sibling> reuses the sibling API.
+    const wrappedChip = manifest.components.find((c) => c.id === 'wrapped-chip');
+    expect(wrappedChip?.props).toContain('label');
+    expect(wrappedChip?.props).toContain('tone');
+    expect(wrappedChip?.props).toContain('count');
+    expect(wrappedChip?.requiredProps).toEqual(['label']);
+    expect(wrappedChip?.exactProps).toBe(true);
+
+    const omitIntersect = manifest.components.find((c) => c.id === 'omit-intersect-chip');
+    expect(omitIntersect?.props).toContain('label');
+    expect(omitIntersect?.props).toContain('count');
+    expect(omitIntersect?.props).not.toContain('internal');
+    expect(omitIntersect?.requiredProps).toEqual(['label']);
+    expect(omitIntersect?.exactProps).toBe(true);
   });
 
   it('plan validation accepts the real API and rejects invented props / missing required', () => {
@@ -576,5 +892,30 @@ describe('auto-discovered component source props', () => {
       manifest
     );
     expect(externalInvented.report.ok).toBe(false);
+
+    // VariantProps component: real axes validate, the invented
+    // variant axis and a missing label do not.
+    const cvaOk = validateCompositionRequest(
+      {
+        name: '칩',
+        root: { component: 'cva-chip', props: { label: 'x', tone: 'danger', size: 'lg' } },
+      },
+      manifest
+    );
+    expect(cvaOk.report.errors).toEqual([]);
+    const cvaInvented = validateCompositionRequest(
+      { name: '칩', root: { component: 'cva-chip', props: { label: 'x', variant: 'default' } } },
+      manifest
+    );
+    expect(cvaInvented.report.ok).toBe(false);
+    expect(cvaInvented.report.errors.map((e) => e.code)).toContain('unknown-prop');
+    const cvaMissing = validateCompositionRequest(
+      { name: '칩', root: { component: 'cva-chip', props: { tone: 'danger' } } },
+      manifest
+    );
+    expect(cvaMissing.report.ok).toBe(false);
+    expect(cvaMissing.report.errors.map((e) => e.code)).toContain(
+      'missing-required-prop'
+    );
   });
 });

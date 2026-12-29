@@ -7,7 +7,12 @@ import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '../lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '../lib/services/aiInstructions';
 import { writeBlockedDestinations } from '../lib/services/destinationShape';
-import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../lib/services/studioRegistryServer';
+import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage, type AtomSpecError } from '../lib/services/studioRegistryServer';
+import {
+  PRESET_SEMANTIC_BINDINGS,
+  findSemanticPresetDivergence,
+  type SemanticPresetDivergence,
+} from '../lib/services/tokenReferenceAudit';
 import { decodeAuthoredText, parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
 
 export interface FloatingThemeServerOptions {
@@ -150,7 +155,14 @@ function readThemesFromTokens(tokenJsonPath: string): {
 export function applyThemeById(
   cwd: string,
   themeId: string
-): { id: string; name: string; mode: string; manifestRefreshed: boolean } {
+): {
+  id: string;
+  name: string;
+  mode: string;
+  manifestRefreshed: boolean;
+  overwrittenSemantic: SemanticPresetDivergence[];
+  specErrors: AtomSpecError[];
+} {
   const tokenJsonPath = path.join(cwd, 'tokens', 'tokens.json');
   const cssPath = path.join(cwd, 'css', 'atom-ui.css');
   // Refuse before writing anything when a destination has the wrong
@@ -198,7 +210,33 @@ export function applyThemeById(
   }
 
   doc.theme = doc.theme || {};
+  // Semantic edits that disagree with the outgoing active preset never
+  // rendered (the preset block wins in :root and in the Figma export);
+  // applying a theme discards them, so name them in the result instead
+  // of dropping them behind a success report.
+  const overwrittenSemantic = findSemanticPresetDivergence(doc);
   doc.theme.activeThemeId = canonicalId;
+  // Materialize the applied preset into the semantic layer: the SSOT
+  // semantic values are what the manifest, instructions, and studio
+  // read back, so leaving the previous theme's values there made the
+  // semantic layer describe a theme that was no longer active (and a
+  // later semantic edit indistinguishable from stale state).
+  const presetTokens = selectedPreset.tokens || {};
+  for (const [presetKey, semanticTrail] of PRESET_SEMANTIC_BINDINGS) {
+    const presetNode = presetTokens[presetKey];
+    const raw =
+      presetNode && typeof presetNode.$value === 'string'
+        ? presetNode.$value
+        : presetKey === 'primary' && typeof selectedPreset.brandColor === 'string'
+          ? selectedPreset.brandColor
+          : undefined;
+    if (!raw) continue;
+    let leaf: any = doc.theme.semantic;
+    for (const key of semanticTrail) leaf = leaf && typeof leaf === 'object' ? leaf[key] : undefined;
+    if (leaf && typeof leaf === 'object' && typeof leaf.$value === 'string') {
+      leaf.$value = raw;
+    }
+  }
   doc.updatedAt = new Date().toISOString();
   // Compile before writing so a compile failure leaves tokens.json and
   // the CSS bundle in their previous, consistent state.
@@ -212,8 +250,14 @@ export function applyThemeById(
   // not fail on drift this command created. A bare tokens-only project has
   // no manifest yet; do not invent one here.
   let manifestRefreshed = false;
+  let specErrors: AtomSpecError[] = [];
   if (fs.existsSync(path.join(cwd, ATOM_MANIFEST_REL_PATH))) {
-    const { registry } = loadProjectRegistry(cwd);
+    const loaded = loadProjectRegistry(cwd);
+    const { registry } = loaded;
+    // Regenerating the manifest/guides around an invalid component spec
+    // lists a component that cannot build as usable; name it in the
+    // result like CLI add / MCP install do instead of plain success.
+    specErrors = loaded.specErrors;
     const { manifest } = writeAtomManifest(cwd, registry);
     refreshAiInstructions(
       manifest,
@@ -226,7 +270,7 @@ export function applyThemeById(
     manifestRefreshed = true;
   }
 
-  return { id: canonicalId, name: selectedPreset.name || canonicalId, mode: selectedPreset.mode || 'light', manifestRefreshed };
+  return { id: canonicalId, name: selectedPreset.name || canonicalId, mode: selectedPreset.mode || 'light', manifestRefreshed, overwrittenSemantic, specErrors };
 }
 
 function getFloatingInjectScript(port: number): string {
@@ -289,7 +333,13 @@ function getFloatingInjectScript(port: number): string {
           .then(function(out){
             if (!out.success) throw new Error(out.error || 'failed');
             cur = th;
-            showStatus('✓ ' + th.name + ' 저장 완료', true);
+            var overwritten = Array.isArray(out.overwrittenSemantic) ? out.overwrittenSemantic : [];
+            var specErrors = Array.isArray(out.specErrors) ? out.specErrors : [];
+            showStatus('✓ ' + th.name + ' 저장 완료' + overwritten.map(function(entry){
+              return ' ⚠ ' + entry.semanticPath + ' (' + entry.semanticValue + ') 편집은 활성 테마에 덮여 반영되지 않았고, 이번 적용으로 프리셋 값으로 되돌아갔습니다';
+            }).join('') + specErrors.map(function(entry){
+              return ' ⚠ 무효한 컴포넌트 스펙 ' + entry.file + ': ' + (entry.errors || []).join('; ');
+            }).join(''), true);
           })
           .catch(function(err){
             // The repaint above was optimistic: if the save was rejected
@@ -480,7 +530,13 @@ function getFloatingWidgetHtml(): string {
             });
             const out = await r.json();
             if (out.success) {
-              status.textContent = '✓ ' + th.name + ' 적용 완료 (css/atom-ui.css 재컴파일됨)';
+              const overwritten = Array.isArray(out.overwrittenSemantic) ? out.overwrittenSemantic : [];
+              const specErrors = Array.isArray(out.specErrors) ? out.specErrors : [];
+              status.textContent = '✓ ' + th.name + ' 적용 완료 (css/atom-ui.css 재컴파일됨)' + overwritten.map((entry) =>
+                ' ⚠ ' + entry.semanticPath + ' (' + entry.semanticValue + ') 편집은 활성 테마에 덮여 반영되지 않았고, 이번 적용으로 프리셋 값으로 되돌아갔습니다'
+              ).join('') + specErrors.map((entry) =>
+                ' ⚠ 무효한 컴포넌트 스펙 ' + entry.file + ': ' + (entry.errors || []).join('; ')
+              ).join('');
               status.className = 'status-ok';
               render(themes, th.id);
             } else {

@@ -500,9 +500,216 @@ export function formatUnknownActiveThemeLine(issue: UnknownActiveTheme): string 
   return `theme.activeThemeId: 존재하지 않는 테마 프리셋 "${issue.activeThemeId}" (theme.presets에 없음 — 활성 테마가 조용히 빠집니다)`;
 }
 
+/**
+ * Preset token key -> theme.semantic leaf path, for the bindings the
+ * compiler and the Figma export apply directly from the active preset
+ * (src/tokenCompiler.ts buildPresetCssVars, figmaVariablesExport
+ * applyActivePreset). Derived preset vars (on-primary, accent-as-text,
+ * secondary fallbacks) are computed from these, so they are not
+ * compared: the shipped semantic layer legitimately differs there.
+ */
+export const PRESET_SEMANTIC_BINDINGS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['primary', ['primary']],
+  ['primaryHover', ['primary', 'hover']],
+  ['primaryLight', ['primary', 'subtle']],
+  ['bgPrimary', ['surface', 'primary']],
+  ['bgSecondary', ['surface', 'secondary']],
+  ['textPrimary', ['text', 'primary']],
+  ['textSecondary', ['text', 'secondary']],
+  ['textMuted', ['text', 'muted']],
+  ['borderSubtle', ['border', 'subtle']],
+  ['borderStrong', ['border', 'strong']],
+  ['statusSuccess', ['success']],
+  ['statusDanger', ['danger']],
+  ['statusWarning', ['warning']],
+];
+
+export interface SemanticPresetDivergence {
+  /** Dotted semantic leaf, e.g. theme.semantic.primary */
+  semanticPath: string;
+  /** Dotted preset binding that overrides it, e.g. theme.presets.ocean-blue.tokens.primary */
+  presetPath: string;
+  semanticValue: string;
+  presetValue: string;
+  activeThemeId: string;
+}
+
+/**
+ * The active preset block is emitted after the semantic block in
+ * :root (and applied over the semantic values in the Figma export),
+ * so editing theme.semantic.primary in the SSOT — or saving it from
+ * the studio, whose own CSS shows the edit — compiled and checked
+ * clean while the preset value kept painting. A semantic leaf that
+ * disagrees with its active-preset binding is an edit that will
+ * never render; name it instead of reporting success. An absent
+ * activeThemeId, a missing leaf, or an unresolvable alias (the
+ * unresolved-reference gate's diagnosis) is not divergence.
+ */
+export function findSemanticPresetDivergence(ssot: unknown): SemanticPresetDivergence[] {
+  if (!isRecord(ssot) || !isRecord(ssot.theme)) return [];
+  const activeThemeId = ssot.theme.activeThemeId;
+  if (typeof activeThemeId !== 'string' || !activeThemeId.trim()) return [];
+  const presets = isRecord(ssot.theme.presets) ? ssot.theme.presets : {};
+  const preset = presets[activeThemeId];
+  if (!isRecord(preset)) return [];
+  const semantic = isRecord(ssot.theme.semantic) ? ssot.theme.semantic : {};
+  const presetTokens = isRecord(preset.tokens) ? preset.tokens : {};
+
+  const byPath = new Map<string, unknown>();
+  const byVariable = new Map<string, unknown>();
+  const index = (node: unknown, trail: string[]): void => {
+    if (!isRecord(node)) return;
+    if ('$value' in node) {
+      byPath.set(trail.join('.'), node.$value);
+      if (typeof node.variable === 'string') byVariable.set(node.variable, node.$value);
+    }
+    for (const [key, child] of Object.entries(node)) index(child, [...trail, key]);
+  };
+  index(ssot, []);
+  // Terminal value of an alias / var() chain, normalized for
+  // comparison; null when the chain dangles or cycles (those are the
+  // unresolved-reference gate's diagnosis, not divergence).
+  const resolve = (candidate: unknown): string | null => {
+    if (typeof candidate !== 'string') return null;
+    let value = candidate.trim();
+    const seen = new Set<string>();
+    for (;;) {
+      const alias = value.match(ALIAS_PATTERN);
+      const variable = value.match(/^var\(\s*(--[\w-]+)\s*\)$/);
+      const ref = alias ? alias[1].trim() : variable ? variable[1] : null;
+      if (!ref) return value.toLowerCase();
+      if (seen.has(ref)) return null;
+      seen.add(ref);
+      const next = alias ? byPath.get(ref) : byVariable.get(ref);
+      if (typeof next !== 'string') return null;
+      value = next.trim();
+    }
+  };
+
+  const issues: SemanticPresetDivergence[] = [];
+  for (const [presetKey, semanticTrail] of PRESET_SEMANTIC_BINDINGS) {
+    const presetNode = presetTokens[presetKey];
+    const presetRaw = isRecord(presetNode)
+      ? presetNode.$value
+      : presetKey === 'primary'
+        ? preset.brandColor
+        : undefined;
+    if (typeof presetRaw !== 'string' || !presetRaw.trim()) continue;
+    let leaf: unknown = semantic;
+    for (const key of semanticTrail) leaf = isRecord(leaf) ? leaf[key] : undefined;
+    if (!isRecord(leaf) || typeof leaf.$value !== 'string') continue;
+    const semanticResolved = resolve(leaf.$value);
+    const presetResolved = resolve(presetRaw);
+    if (semanticResolved === null || presetResolved === null) continue;
+    if (semanticResolved === presetResolved) continue;
+    issues.push({
+      semanticPath: `theme.semantic.${semanticTrail.join('.')}`,
+      presetPath: isRecord(presetNode)
+        ? `theme.presets.${activeThemeId}.tokens.${presetKey}`
+        : `theme.presets.${activeThemeId}.brandColor`,
+      semanticValue: leaf.$value,
+      presetValue: presetRaw,
+      activeThemeId,
+    });
+  }
+  return issues;
+}
+
+/**
+ * Registry saves render the semantic layer from status tokens and the
+ * preset layer from themes, so a theme switch (or a brand-color
+ * import that registers a new active preset) renders a document
+ * whose semantic leaves still describe the previous theme. That
+ * divergence is stale state, not a semantic edit: when the semantic
+ * leaf is unchanged from the base document and the active preset
+ * (or its binding) is what changed, materialize the preset value
+ * into the leaf, like applyThemeById does. A semantic leaf that
+ * itself changed, or a base document that already diverged, stays
+ * diverged so the save refusal can name the edit instead of
+ * discarding it behind success. Mutates `doc`; returns the paths
+ * materialized.
+ */
+export function reconcileSemanticPresetDivergence(
+  doc: unknown,
+  baseDoc: unknown,
+): string[] {
+  if (!isRecord(doc) || !isRecord(doc.theme)) return [];
+  if (findSemanticPresetDivergence(baseDoc).length > 0) return [];
+  const baseTheme = isRecord(baseDoc) && isRecord(baseDoc.theme) ? baseDoc.theme : {};
+  const baseSemantic = isRecord(baseTheme.semantic) ? baseTheme.semantic : {};
+  const basePresets = isRecord(baseTheme.presets) ? baseTheme.presets : {};
+  const semantic = isRecord(doc.theme.semantic) ? doc.theme.semantic : {};
+  const leafValue = (root: Record<string, unknown>, trail: readonly string[]): unknown => {
+    let node: unknown = root;
+    for (const key of trail) node = isRecord(node) ? node[key] : undefined;
+    return isRecord(node) ? node.$value : undefined;
+  };
+  const materialized: string[] = [];
+  for (const issue of findSemanticPresetDivergence(doc)) {
+    const binding = PRESET_SEMANTIC_BINDINGS.find(
+      ([, trail]) => `theme.semantic.${trail.join('.')}` === issue.semanticPath,
+    );
+    if (!binding) continue;
+    const [presetKey, trail] = binding;
+    if (leafValue(semantic, trail) !== leafValue(baseSemantic, trail)) continue;
+    const basePreset = basePresets[issue.activeThemeId];
+    const baseTokens = isRecord(basePreset) && isRecord(basePreset.tokens) ? basePreset.tokens : {};
+    const baseNode = baseTokens[presetKey];
+    const basePresetValue = isRecord(baseNode)
+      ? baseNode.$value
+      : presetKey === 'primary' && isRecord(basePreset)
+        ? basePreset.brandColor
+        : undefined;
+    const themeChanged = baseTheme.activeThemeId !== issue.activeThemeId;
+    if (!themeChanged && basePresetValue === issue.presetValue) continue;
+    let leaf: unknown = semantic;
+    for (const key of trail) leaf = isRecord(leaf) ? leaf[key] : undefined;
+    if (isRecord(leaf) && typeof leaf.$value === 'string') {
+      leaf.$value = issue.presetValue;
+      materialized.push(issue.semanticPath);
+    }
+  }
+  return materialized;
+}
+
+export function formatSemanticPresetDivergenceLines(
+  issues: SemanticPresetDivergence[],
+): string[] {
+  return issues.map(
+    (issue) =>
+      `${issue.semanticPath} (${issue.semanticValue})가 활성 테마 바인딩 ${issue.presetPath} (${issue.presetValue})와 달라 화면·Figma에는 프리셋 값이 나갑니다`,
+  );
+}
+
+export function semanticPresetDivergenceRemedy(activeThemeId: string): string {
+  return `커스텀 값을 유지하려면 프리셋 바인딩을 같은 값으로 바꾸고, 프리셋 값으로 되돌리려면 npx atomsystem theme --set=${activeThemeId} 를 다시 적용하세요`;
+}
+
+/** Refusal text shared by every write surface that compiles the SSOT. */
+export function semanticPresetDivergenceMessage(
+  issues: SemanticPresetDivergence[],
+): string {
+  return (
+    `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${issues.length}건 — 저장하지 않았습니다:\n` +
+    formatSemanticPresetDivergenceLines(issues)
+      .map((line) => `  - ${line}`)
+      .join('\n') +
+    `\n  ↳ ${semanticPresetDivergenceRemedy(issues[0].activeThemeId)}`
+  );
+}
+
 export interface SsotReferenceIssues {
   unresolved: UnresolvedTokenReference[];
   unknownActiveTheme: UnknownActiveTheme | null;
+  /**
+   * Semantic edits the active preset overrides. Same gate family:
+   * check/build:tokens/doctor/contrast/MCP already refused, but the
+   * shared own-manifest/writer gates did not, so plan --check/--code
+   * passed, `manifest` registered the overridden #7c3aed as a token,
+   * and `instructions --write` baked it into the AI guides while the
+   * rendered CSS kept painting the preset value.
+   */
+  divergence: SemanticPresetDivergence[];
 }
 
 /**
@@ -515,30 +722,38 @@ export function findSsotReferenceIssues(cwd: string): SsotReferenceIssues {
     const parsed: unknown = parseJsonStrict(
       fs.readFileSync(path.join(cwd, 'tokens', 'tokens.json')),
     );
-    if (!isUnifiedTokensDocument(parsed)) return { unresolved: [], unknownActiveTheme: null };
+    if (!isUnifiedTokensDocument(parsed)) return { unresolved: [], unknownActiveTheme: null, divergence: [] };
     return {
       unresolved: findUnresolvedTokenReferences(parsed),
       unknownActiveTheme: findUnknownActiveTheme(parsed),
+      divergence: findSemanticPresetDivergence(parsed),
     };
   } catch {
-    return { unresolved: [], unknownActiveTheme: null };
+    return { unresolved: [], unknownActiveTheme: null, divergence: [] };
   }
 }
 
 export function hasSsotReferenceIssues(issues: SsotReferenceIssues): boolean {
-  return issues.unresolved.length > 0 || issues.unknownActiveTheme !== null;
+  return issues.unresolved.length > 0 || issues.unknownActiveTheme !== null || issues.divergence.length > 0;
 }
 
 export function formatSsotReferenceIssueLines(issues: SsotReferenceIssues): string[] {
   return [
     ...formatUnresolvedTokenReferenceLines(issues.unresolved),
     ...(issues.unknownActiveTheme ? [formatUnknownActiveThemeLine(issues.unknownActiveTheme)] : []),
+    ...formatSemanticPresetDivergenceLines(issues.divergence),
   ];
 }
 
 /** One-line summary naming the first issue, for error payloads. */
 export function ssotReferenceIssuesMessage(issues: SsotReferenceIssues): string {
   const lines = formatSsotReferenceIssueLines(issues);
-  const count = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0);
+  if (issues.unresolved.length === 0 && !issues.unknownActiveTheme && issues.divergence.length > 0) {
+    return (
+      `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${issues.divergence.length}건 (tokens/tokens.json): ${lines[0] ?? ''} ` +
+      `↳ ${semanticPresetDivergenceRemedy(issues.divergence[0].activeThemeId)}`
+    );
+  }
+  const count = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0) + issues.divergence.length;
   return `해결되지 않는 토큰 참조 ${count}건 (tokens/tokens.json): ${lines[0] ?? ''}`;
 }

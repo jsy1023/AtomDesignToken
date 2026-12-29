@@ -8,16 +8,22 @@ import {
   findMalformedSsotFiles,
   loadProjectRegistry,
   malformedSsotMessage,
+  type AtomSpecError,
 } from '../../../lib/services/studioRegistryServer';
 import { aiInstructionsStatus } from '../../../lib/services/aiInstructions';
 import {
+  findSemanticPresetDivergence,
   findSsotReferenceIssues,
+  formatSemanticPresetDivergenceLines,
   formatSsotReferenceIssueLines,
-  hasSsotReferenceIssues,
+  semanticPresetDivergenceRemedy,
   ssotReferenceIssuesMessage,
+  type SemanticPresetDivergence,
   type SsotReferenceIssues,
 } from '../../../lib/services/tokenReferenceAudit';
+import { isUnifiedTokensDocument } from '../../../lib/tokens';
 import { decodeAuthoredText, parseJsonStrict } from '../../../packages/figma-plugin/src/strictJson';
+import { AT_ALIAS_FIX, atAliasStatus, type AtAliasStatus } from '../../../lib/services/planCodegen';
 
 export interface McpProject {
   cwd: string;
@@ -41,12 +47,26 @@ export interface McpProject {
    * reads refuse and status/audit report the issues instead.
    */
   ssotReferenceIssues: SsotReferenceIssues;
+  /**
+   * Semantic edits the active preset overrides in the compiled CSS.
+   * Token reads would return the overridden semantic value as the
+   * resolved value, so registry-derived reads refuse and
+   * status/audit report the divergence instead.
+   */
+  semanticPresetDivergence: SemanticPresetDivergence[];
+  /**
+   * Invalid component specs (broken custom component file, duplicate
+   * id, stale registration). The manifest still registers the component,
+   * so registry-derived reads refuse and status/audit report instead of
+   * presenting a component whose generated import cannot build.
+   */
+  specErrors: AtomSpecError[];
 }
 
 /** Re-read the whole project; called on every tool/resource request. */
 export function loadMcpProject(cwd: string): McpProject {
   const root = path.resolve(cwd);
-  const { registry } = loadProjectRegistry(root);
+  const { registry, specErrors } = loadProjectRegistry(root);
   const { manifest } = buildAtomManifest(root, registry);
   const tokensPath = path.join(root, manifest.ssot.tokens);
   let tokens: unknown = null;
@@ -63,6 +83,10 @@ export function loadMcpProject(cwd: string): McpProject {
     tokensPath,
     malformedSsotFiles: findMalformedSsotFiles(root),
     ssotReferenceIssues: findSsotReferenceIssues(root),
+    semanticPresetDivergence: isUnifiedTokensDocument(tokens)
+      ? findSemanticPresetDivergence(tokens)
+      : [],
+    specErrors,
   };
 }
 
@@ -76,12 +100,33 @@ export function assertReadableSsot(project: McpProject, label: string): void {
         `"${label}" was not served from the baseline registry, which would hide the project's custom tokens/components.`,
     );
   }
-  if (hasSsotReferenceIssues(project.ssotReferenceIssues)) {
+  if (project.ssotReferenceIssues.unresolved.length > 0 || project.ssotReferenceIssues.unknownActiveTheme) {
     const lines = formatSsotReferenceIssueLines(project.ssotReferenceIssues).slice(0, 3).join('; ');
     throw new McpToolError(
       `${ssotReferenceIssuesMessage(project.ssotReferenceIssues)} — ${lines}. ` +
         `"${label}" was not served from a manifest derived from unresolved token references. ` +
         'Fix tokens/tokens.json (get_project_status lists every issue), then retry.',
+    );
+  }
+  if (project.semanticPresetDivergence.length > 0) {
+    const divergence = project.semanticPresetDivergence;
+    const lines = formatSemanticPresetDivergenceLines(divergence).slice(0, 3).join('; ');
+    throw new McpToolError(
+      `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${divergence.length}건 — ${lines}. ` +
+        `"${label}" was not served with semantic values the active preset overrides in the rendered CSS. ` +
+        `${semanticPresetDivergenceRemedy(divergence[0].activeThemeId)} ` +
+        '(get_project_status lists every divergence), then retry.',
+    );
+  }
+  if (project.specErrors.length > 0) {
+    const lines = project.specErrors
+      .flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`))
+      .slice(0, 3)
+      .join('; ');
+    throw new McpToolError(
+      `무효한 컴포넌트 스펙 ${project.specErrors.length}건 — ${lines}. ` +
+        `"${label}" was not served from a registry check/doctor refuse. ` +
+        'Fix or remove the file above, run `npx atomsystem sync` (get_project_status lists every spec error), then retry.',
     );
   }
 }
@@ -272,6 +317,27 @@ export function themePresets(
   return {
     activeThemeId: typeof tokens?.theme?.activeThemeId === 'string' ? tokens.theme.activeThemeId : null,
     presets,
+  };
+}
+
+/**
+ * Generated React code imports '@/components/ui/*', but init creates no
+ * tsconfig alias, so every project-aware surface that hands out such code
+ * (generate_code_from_plan, get_recipe, get_component_spec) must warn the
+ * same way the CLI plan --code does, or an agent installs the missing
+ * components, writes the code, and only learns from a bare TS2307 that
+ * every import is broken.
+ */
+export function projectCodeAlias(cwd: string): { aliasStatus: AtAliasStatus; warnings: string[] } {
+  const configFile = ['tsconfig.json', 'jsconfig.json']
+    .map((name) => path.join(cwd, name))
+    .find((candidate) => fs.existsSync(candidate));
+  const aliasStatus = atAliasStatus(configFile ? decodeAuthoredText(fs.readFileSync(configFile)) : null);
+  return {
+    aliasStatus,
+    warnings: aliasStatus === 'ok'
+      ? []
+      : [`⚠️ The generated '@/components/ui/*' imports will not resolve in this project (${aliasStatus === 'missing' ? 'no @/* path in tsconfig' : '@/* does not point at the project root'}; components install at components/ui). Add to tsconfig.json: ${AT_ALIAS_FIX}`],
   };
 }
 

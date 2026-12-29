@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { JUDGMENT_LOG_RELATIVE_PATH, summarizeJudgments } from '../../lib/services/judgmentFeedback';
 import { formatSlopFindings } from '../../lib/services/slopAudit';
-import { findUnknownActiveTheme, findUnresolvedTokenReferences, formatUnknownActiveThemeLine, formatUnresolvedTokenReferenceLines, type UnknownActiveTheme, type UnresolvedTokenReference } from '../../lib/services/tokenReferenceAudit';
+import { findSemanticPresetDivergence, findUnknownActiveTheme, findUnresolvedTokenReferences, formatSemanticPresetDivergenceLines, formatUnknownActiveThemeLine, formatUnresolvedTokenReferenceLines, semanticPresetDivergenceRemedy, type SemanticPresetDivergence, type UnknownActiveTheme, type UnresolvedTokenReference } from '../../lib/services/tokenReferenceAudit';
 import { findInvalidTokenValues, formatInvalidTokenValueLines, type InvalidTokenValue } from '../../lib/services/tokenValueAudit';
 import { findDuplicateTokenVariables, findInvalidTokenVariables, formatDuplicateTokenVariableLines, formatInvalidTokenVariableLines, type DuplicateTokenVariable, type InvalidTokenVariable } from '../../lib/services/tokenVariableAudit';
 import { isUnifiedTokensDocument } from '../../lib/tokens';
@@ -114,6 +114,21 @@ function auditActiveTheme(): UnknownActiveTheme | null {
     return isUnifiedTokensDocument(parsed) ? findUnknownActiveTheme(parsed) : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Semantic edits the active preset silently overrides in :root and in
+ * the Figma export: drift checks pass because the generated files
+ * match the SSOT, while the edited value never renders. Same
+ * SSOT-read contract as auditTokenReferences.
+ */
+function auditSemanticPresetDivergence(): SemanticPresetDivergence[] {
+  try {
+    const parsed: unknown = parseJsonStrict(fs.readFileSync(path.join(process.cwd(), 'tokens', 'tokens.json')));
+    return isUnifiedTokensDocument(parsed) ? findSemanticPresetDivergence(parsed) : [];
+  } catch {
+    return [];
   }
 }
 
@@ -236,8 +251,9 @@ export function handleCheck() {
     const invalidValues = auditTokenValues();
     const { duplicates: duplicateVariables, invalid: invalidVariables } = auditTokenVariables();
     const unknownActiveTheme = auditActiveTheme();
+    const divergence = auditSemanticPresetDivergence();
     const staleCss = auditCssDrift();
-    const ok = manifest.exitCode === 0 && instructions.exitCode === 0 && unresolved.length === 0 && invalidValues.length === 0 && duplicateVariables.length === 0 && invalidVariables.length === 0 && !unknownActiveTheme && staleCss.length === 0;
+    const ok = manifest.exitCode === 0 && instructions.exitCode === 0 && unresolved.length === 0 && invalidValues.length === 0 && duplicateVariables.length === 0 && invalidVariables.length === 0 && !unknownActiveTheme && divergence.length === 0 && staleCss.length === 0;
     console.log(JSON.stringify({
       ok,
       manifest: manifest.data,
@@ -245,10 +261,10 @@ export function handleCheck() {
       tokenReferences: { ok: unresolved.length === 0, unresolved },
       tokenValues: { ok: invalidValues.length === 0, invalid: invalidValues },
       tokenVariables: { ok: duplicateVariables.length === 0 && invalidVariables.length === 0, duplicates: duplicateVariables, invalid: invalidVariables },
-      activeTheme: { ok: !unknownActiveTheme, unknown: unknownActiveTheme },
+      activeTheme: { ok: !unknownActiveTheme && divergence.length === 0, unknown: unknownActiveTheme, divergence },
       cssDrift: { ok: staleCss.length === 0, stale: staleCss },
     }, null, 2));
-    const exitCode = manifest.exitCode || instructions.exitCode || (unresolved.length > 0 || invalidValues.length > 0 || duplicateVariables.length > 0 || invalidVariables.length > 0 || unknownActiveTheme || staleCss.length > 0 ? 1 : 0);
+    const exitCode = manifest.exitCode || instructions.exitCode || (unresolved.length > 0 || invalidValues.length > 0 || duplicateVariables.length > 0 || invalidVariables.length > 0 || unknownActiveTheme || divergence.length > 0 || staleCss.length > 0 ? 1 : 0);
     if (exitCode) process.exitCode = exitCode;
     return;
   }
@@ -287,6 +303,14 @@ export function handleCheck() {
     if (unknownActiveTheme) {
       console.error('❌ 활성 테마를 찾을 수 없습니다 (tokens/tokens.json):');
       console.error(`  - ${formatUnknownActiveThemeLine(unknownActiveTheme)}`);
+      process.exitCode = 1;
+      return;
+    }
+    const divergence = auditSemanticPresetDivergence();
+    if (divergence.length > 0) {
+      console.error(`❌ 시맨틱 토큰 편집이 활성 테마에 덮입니다 ${divergence.length}건 (tokens/tokens.json):`);
+      formatSemanticPresetDivergenceLines(divergence).forEach((line) => console.error(`  - ${line}`));
+      console.error(`  ↳ ${semanticPresetDivergenceRemedy(divergence[0].activeThemeId)}\n`);
       process.exitCode = 1;
       return;
     }

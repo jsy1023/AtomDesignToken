@@ -9,14 +9,18 @@ import { auditTokenContrast, formatContrastLines, primaryContrastOptions, format
 import { exportFigmaVariables } from '../../lib/services/figmaVariablesExport';
 import { findFigmaExportBlocker } from '../../lib/services/figmaExportGate';
 import {
+  findSemanticPresetDivergence,
   findUnknownActiveTheme,
   findUnresolvedTokenReferences,
+  formatSemanticPresetDivergenceLines,
   formatUnknownActiveThemeLine,
   formatUnresolvedTokenReferenceLines,
+  semanticPresetDivergenceRemedy,
+  type SemanticPresetDivergence,
 } from '../../lib/services/tokenReferenceAudit';
 import { isUnifiedTokensDocument, type UnifiedTokensDocument } from '../../lib/tokens';
 import { REFRESH_MANIFEST_DESTINATIONS, args, emitJsonCliError, failOnRegistryErrors, registryErrorWarning, isStdoutOut, refreshManifest, writeBlockedDestinations, writeOutTarget } from './context';
-import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportUnresolvedSsotGate, unresolvedSsotForOwnManifest } from './manifestFile';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportSpecErrorGate, reportUnresolvedSsotGate, specErrorsForOwnManifest, unresolvedSsotForOwnManifest } from './manifestFile';
 import { hasSsotReferenceIssues } from '../../lib/services/tokenReferenceAudit';
 import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 
@@ -54,6 +58,7 @@ export interface BuildTokensResult {
   templateErrors?: string[];
   specErrors?: Array<{ file: string; errors: string[] }>;
   blocked?: string[];
+  divergence?: SemanticPresetDivergence[];
   error?: string;
 }
 
@@ -104,6 +109,20 @@ function runBuildTokens(): BuildTokensResult {
 
   try {
     const tokens = readSsotTokens();
+    // A semantic edit the active preset overrides would compile to CSS
+    // that silently paints the preset value; refuse before writing,
+    // with the remedy, instead of reporting a successful compile.
+    const divergence = findSemanticPresetDivergence(tokens);
+    if (divergence.length > 0) {
+      const lines = formatSemanticPresetDivergenceLines(divergence);
+      const message =
+        `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${divergence.length}건 — 컴파일하지 않았습니다:\n` +
+        lines.map((line) => `  - ${line}`).join('\n') +
+        `\n  ↳ ${semanticPresetDivergenceRemedy(divergence[0].activeThemeId)}`;
+      console.error(`\n❌ ${message}\n`);
+      process.exitCode = 2;
+      return { ok: false, divergence, error: message };
+    }
     const css = compileTokensToCss(tokens);
     writeBundledCssAssets(cwd, css);
     const refreshed = refreshManifest(cwd);
@@ -212,6 +231,17 @@ export function handleTokens() {
       // overrides the broken semantic (or its pair silently drops).
       const unresolved = findUnresolvedTokenReferences(tokens);
       const unknownTheme = findUnknownActiveTheme(tokens);
+      // Same CI gate: a semantic edit the active preset overrides must
+      // not pass contrast on the preset colors while check/build refuse
+      // the SSOT — the designer's edit never reaches the screen.
+      const divergence = findSemanticPresetDivergence(tokens);
+      if (divergence.length > 0) {
+        const message = `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${divergence.length}건 — 대비를 판정하지 않았습니다:\n${formatSemanticPresetDivergenceLines(divergence).map((l) => `  - ${l}`).join('\n')}`;
+        emitJsonCliError(message);
+        console.error(`\n❌ ${message}\n  ↳ ${semanticPresetDivergenceRemedy(divergence[0].activeThemeId)}\n`);
+        process.exitCode = 1;
+        return;
+      }
       if (unresolved.length > 0 || unknownTheme) {
         const lines = [
           ...formatUnresolvedTokenReferenceLines(unresolved),
@@ -283,6 +313,11 @@ export function handleTokens() {
       reportUnresolvedSsotGate(referenceIssues, 'Token cleanup was not reported from a manifest derived from unresolved token references; nothing was written.');
       return;
     }
+    const specErrors = specErrorsForOwnManifest(process.cwd(), manifestPath);
+    if (specErrors.length > 0) {
+      reportSpecErrorGate(specErrors, 'Token cleanup was not reported from a registry check/doctor refuse; nothing was written.');
+      return;
+    }
     const { manifest, errors } = loadAtomManifest(manifestPath);
     if (!manifest) {
       reportManifestLoadFailure(manifestPath, errors);
@@ -343,6 +378,11 @@ export function handleTokens() {
   const referenceIssues = unresolvedSsotForOwnManifest(process.cwd(), manifestPath);
   if (hasSsotReferenceIssues(referenceIssues)) {
     reportUnresolvedSsotGate(referenceIssues, 'Token audit was not reported from a manifest derived from unresolved token references.');
+    return;
+  }
+  const specErrors = specErrorsForOwnManifest(process.cwd(), manifestPath);
+  if (specErrors.length > 0) {
+    reportSpecErrorGate(specErrors, 'Token audit was not reported from a registry check/doctor refuse.');
     return;
   }
   const { manifest, errors } = loadAtomManifest(manifestPath);

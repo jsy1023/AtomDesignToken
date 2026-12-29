@@ -83,6 +83,7 @@ export function handleManifest(collect = false): ManifestCommandResult {
         error: ssotReferenceIssuesMessage(referenceIssues),
         unresolved: referenceIssues.unresolved,
         unknownActiveTheme: referenceIssues.unknownActiveTheme,
+        divergence: referenceIssues.divergence,
       },
       args.includes('--check') ? 1 : 2,
       () => {

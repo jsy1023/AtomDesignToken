@@ -173,7 +173,35 @@ export function GatewayHubWorkspace() {
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'theme apply failed');
       setGateway(data.status as StudioGatewayStatus);
-      setActionStatus(t('gatewayThemeApplied'));
+      // Semantic edits the active preset was covering are reverted to the
+      // preset value by the apply; report them like the CLI/MCP do instead
+      // of a plain success.
+      const overwritten = Array.isArray(data.overwrittenSemantic)
+        ? (data.overwrittenSemantic as Array<{
+            semanticPath?: unknown;
+            semanticValue?: unknown;
+          }>)
+        : [];
+      const specErrors = Array.isArray(data.specErrors)
+        ? (data.specErrors as Array<{ file?: unknown; errors?: unknown }>)
+        : [];
+      setActionStatus(
+        [
+          t('gatewayThemeApplied'),
+          ...overwritten.map((entry) =>
+            t('gatewayThemeOverwritten', {
+              path: String(entry.semanticPath ?? ''),
+              value: String(entry.semanticValue ?? ''),
+            })
+          ),
+          ...specErrors.map((entry) =>
+            t('gatewayThemeSpecError', {
+              file: String(entry.file ?? ''),
+              errors: Array.isArray(entry.errors) ? entry.errors.join('; ') : '',
+            })
+          ),
+        ].join(' ')
+      );
     } catch (err) {
       setActionStatus(err instanceof Error ? err.message : 'theme apply failed');
     } finally {

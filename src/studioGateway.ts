@@ -18,12 +18,13 @@ import { runDoctorChecks, type DoctorCheck } from '../lib/services/doctor';
 import { exportFigmaVariables, type FigmaVariablesExport } from '../lib/services/figmaVariablesExport';
 import { findFigmaExportBlocker } from '../lib/services/figmaExportGate';
 import { evaluateAtomsystemMcpEntry } from '../lib/services/mcpConfigEntry';
-import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage } from '../lib/services/studioRegistryServer';
+import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage, type AtomSpecError } from '../lib/services/studioRegistryServer';
 import {
   findSsotReferenceIssues,
   formatSsotReferenceIssueLines,
   hasSsotReferenceIssues,
   ssotReferenceIssuesMessage,
+  type SemanticPresetDivergence,
 } from '../lib/services/tokenReferenceAudit';
 import { mcpConfigSnippet, writeMcpConfig } from './mcp/tools';
 import { applyThemeById } from './themeFloatingServer';
@@ -286,7 +287,14 @@ export function buildStudioGatewayStatus(
 export function applyGatewayTheme(
   cwd: string,
   themeId: string
-): { themeId: string; name: string; mode: string; status: StudioGatewayStatus } {
+): {
+  themeId: string;
+  name: string;
+  mode: string;
+  overwrittenSemantic: SemanticPresetDivergence[];
+  specErrors: AtomSpecError[];
+  status: StudioGatewayStatus;
+} {
   // Unlike applyThemeById (which only resyncs an existing manifest),
   // the gateway always regenerates atom.manifest.json + AI guides, so
   // a malformed SSOT must refuse here even without a manifest yet.
@@ -310,7 +318,8 @@ export function applyGatewayTheme(
     );
   }
   const applied = applyThemeById(cwd, themeId);
-  const { registry } = loadProjectRegistry(cwd);
+  const loaded = loadProjectRegistry(cwd);
+  const { registry } = loaded;
   writeAtomManifest(cwd, registry);
   const { manifest } = buildAtomManifest(cwd, registry);
   refreshAiInstructions(
@@ -324,7 +333,16 @@ export function applyGatewayTheme(
     },
     (file, content) => fs.writeFileSync(path.join(cwd, file), content)
   );
-  return { themeId, name: applied.name, mode: applied.mode, status: buildStudioGatewayStatus(cwd) };
+  return {
+    themeId,
+    name: applied.name,
+    mode: applied.mode,
+    overwrittenSemantic: applied.overwrittenSemantic,
+    // The regeneration below rewrites the manifest/guides; an invalid
+    // component spec must be named, not blessed behind plain success.
+    specErrors: loaded.specErrors,
+    status: buildStudioGatewayStatus(cwd),
+  };
 }
 
 function refuseMalformedSsot(cwd: string, action: string): void {
@@ -378,6 +396,22 @@ export function refreshGatewayManifest(cwd: string): {
       'Nothing was written; atom.manifest.json was not regenerated. tokens/tokens.json의 참조를 고친 뒤 다시 실행하세요.'
     );
   }
+  // Same refusal as CLI instructions generation: an invalid component
+  // spec is still registered by name, so regenerating here rewrote the
+  // AI guides listing a component that cannot build, behind a success
+  // reply, while plan/MCP/studio-manifest gates refuse the registry.
+  const loaded = loadProjectRegistry(cwd);
+  if (loaded.specErrors.length > 0) {
+    const lines = loaded.specErrors
+      .flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`))
+      .slice(0, 3)
+      .join('; ');
+    throw new Error(
+      `무효한 컴포넌트 스펙 ${loaded.specErrors.length}건 — ${lines}. ` +
+      'Nothing was written; atom.manifest.json and the AI instruction blocks were not regenerated. ' +
+      'Fix or remove the file above, run `npx atomsystem sync`, then retry.'
+    );
+  }
   const instructionFiles = Object.values(AI_INSTRUCTION_TARGETS);
   const blocked = [
     ...blockedDestinations(cwd, [ATOM_MANIFEST_REL_PATH, ...instructionFiles]),
@@ -388,7 +422,7 @@ export function refreshGatewayManifest(cwd: string): {
       `Cannot refresh manifest; blocked destination(s): ${blocked.join('; ')}. Nothing was written.`
     );
   }
-  const { registry } = loadProjectRegistry(cwd);
+  const { registry } = loaded;
   writeAtomManifest(cwd, registry);
   const { manifest } = buildAtomManifest(cwd, registry);
   const refreshed = refreshAiInstructions(

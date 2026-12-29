@@ -20,7 +20,7 @@ import {
   type AiInstructionTarget,
 } from '../../lib/services/aiInstructions';
 import { loadAtomManifest } from './manifestFile';
-import { PKG_ROOT, args, blockedDestinations, copyFileSafe, destinationsOutsideProject, installWriteOutsideProject, readStdinText, refuseMalformedSsot, refuseUnresolvedSsot } from './context';
+import { PKG_ROOT, args, blockedDestinations, copyFileSafe, destinationsOutsideProject, installWriteOutsideProject, readStdinText, refuseMalformedSsot, refuseUnresolvedSsot, failOnRegistryErrors, registryErrorWarning } from './context';
 import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 import { findSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../lib/services/tokenReferenceAudit';
 
@@ -399,15 +399,28 @@ export function handleSubmit(filePathArg?: string, json = false) {
       return;
     }
 
+    const registryErrors = {
+      specErrors: result.specErrors || [],
+      templateErrors: result.templateErrors || [],
+    };
+    failOnRegistryErrors(registryErrors);
+    const registryWarning = registryErrorWarning(registryErrors);
     log(`\n✨ Registered component "${result.component?.id}" into AtomSystem SSOT!\n`);
     (result.filesWritten || []).forEach((f) => log(`  ✓ Updated ${f}`));
+    registryErrors.specErrors.forEach((e) =>
+      e.errors.forEach((err) => log(`  ⚠ Invalid spec ${e.file}: ${err}`))
+    );
+    registryErrors.templateErrors.forEach((err) => log(`  ⚠ Template: ${err}`));
+    if (registryWarning) log(`\n${registryWarning}`);
     log('');
     emit({
-      ok: true,
+      ok: !registryWarning,
       component: result.component
         ? { id: result.component.id, name: result.component.name }
         : null,
       filesWritten: result.filesWritten || [],
+      specErrors: registryErrors.specErrors,
+      templateErrors: registryErrors.templateErrors,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Unknown error';
@@ -612,15 +625,36 @@ export function handleAnalyze() {
     }
     log('\n✅ Studio SSOT 반영 완료:');
     res.filesWritten.forEach((f: string) => log(`  ✓ ${f}`));
+    if (res.brandColor) {
+      log(`  🎨 브랜드 테마 적용: ${res.activeThemeId} (${res.brandColor})`);
+      if (res.previousThemeId && res.previousThemeId !== res.activeThemeId) {
+        log(
+          `  ⚠ 활성 테마가 ${res.previousThemeId}에서 ${res.activeThemeId}(으)로 바뀌었습니다. ` +
+            `되돌리려면: npx atomsystem theme --set=${res.previousThemeId}`
+        );
+      }
+    }
     if (res.errors.length > 0) {
       console.error('  ⚠ 일부 오류:', res.errors.join(' | '));
       process.exitCode = 1;
     }
+    failOnRegistryErrors(res);
+    const registryWarning = registryErrorWarning(res);
+    res.specErrors.forEach((e) =>
+      e.errors.forEach((err) => log(`  ⚠ Invalid spec ${e.file}: ${err}`))
+    );
+    res.templateErrors.forEach((err) => log(`  ⚠ Template: ${err}`));
+    if (registryWarning) log(`\n${registryWarning}`);
     emitImport({
-      ok: res.errors.length === 0,
+      ok: res.errors.length === 0 && !registryWarning,
       imported: true,
       filesWritten: res.filesWritten,
       errors: res.errors,
+      specErrors: res.specErrors,
+      templateErrors: res.templateErrors,
+      previousThemeId: res.previousThemeId,
+      activeThemeId: res.activeThemeId,
+      brandColor: res.brandColor,
     });
   } else {
     console.log('\n💡 팁:');

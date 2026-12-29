@@ -10,9 +10,9 @@ import { COMPONENT_DEPS, isAddInstallableComponent, resolveAddName, transitiveCo
 import { RECIPES, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../../lib/services/recipes';
 import { flattenStudioTokens, searchStudioTokens } from '../../../lib/services/studioTokenSearch';
 import { nearestName } from '../../../packages/figma-plugin/src/nameSuggestion';
-import { planToCode } from '../../../lib/services/planCodegen';
+import { formatMissingComponentWarnings, planToCode, planToReactCode } from '../../../lib/services/planCodegen';
 import { validateCompositionRequest } from '../../../packages/figma-plugin/src/compositionPlan';
-import { McpToolError, manifestDrift, aiSync, requireString, optionalString, themePresets , type ToolHandler } from './shared';
+import { McpToolError, manifestDrift, aiSync, projectCodeAlias, requireString, optionalString, themePresets , type ToolHandler } from './shared';
 
 export const readHandlers: Record<string, ToolHandler> = {
   get_project_status(project) {
@@ -30,6 +30,8 @@ export const readHandlers: Record<string, ToolHandler> = {
       templates: project.manifest.templates.map((t) => t.id),
       malformedSsotFiles: project.malformedSsotFiles,
       ssotReferenceIssues: project.ssotReferenceIssues,
+      semanticPresetDivergence: project.semanticPresetDivergence,
+      specErrors: project.specErrors,
       manifestDrift: drift,
       aiInstructionsInSync: ai.inSync,
       aiInstructions: ai.files,
@@ -106,13 +108,21 @@ export const readHandlers: Record<string, ToolHandler> = {
       collectResolvedTokenValues(project.cwd),
     ).find((u) => u.id === component.id);
     const example = buildComponentExamples(project.manifest).find((e) => e.id === component.id);
+    // exampleCode is copy-paste React with '@/components/ui/*' imports:
+    // same missing-component + alias warnings as generate_code_from_plan.
+    const alias = projectCodeAlias(project.cwd);
     return {
       ...component,
       boundTokens: usage?.tokens ?? [],
       dependencies: COMPONENT_DEPS[component.id] ?? [],
       transitiveDependencies: transitiveComponentDeps([component.id]).installOrder.filter((d) => d !== component.id),
       examplePlan: example?.plan ?? null,
-      exampleCode: example?.reactCode ?? null,
+      exampleCode: example
+        ? planToReactCode(example.plan, project.manifest, { aliasStatus: alias.aliasStatus })
+        : null,
+      warnings: example
+        ? [...formatMissingComponentWarnings(example.plan, project.manifest, 'en'), ...alias.warnings]
+        : [],
       installCommand: isAddInstallableComponent(component.id) ? `npx atomsystem add ${component.id}` : null,
     };
   },
@@ -212,9 +222,16 @@ export const readHandlers: Record<string, ToolHandler> = {
     const template = project.manifest.templates.find((t) => t.id === recipe.templateId)
       ?? readAtomManifest(PKG_ROOT)?.templates.find((t) => t.id === recipe.templateId) ?? null;
     let generatedCode: string | null = null;
+    let warnings: string[] = [];
     if (template) {
       const { plan, report } = validateCompositionRequest(template.plan, project.manifest);
-      if (plan && report.ok) generatedCode = planToCode(plan, project.manifest, 'react');
+      if (plan && report.ok) {
+        // Same missing-component + alias warnings as
+        // generate_code_from_plan: generatedCode is copy-paste React.
+        const alias = projectCodeAlias(project.cwd);
+        generatedCode = planToCode(plan, project.manifest, 'react', { aliasStatus: alias.aliasStatus });
+        warnings = [...formatMissingComponentWarnings(plan, project.manifest, 'en'), ...alias.warnings];
+      }
     }
     return {
       id: recipe.id,
@@ -226,6 +243,7 @@ export const readHandlers: Record<string, ToolHandler> = {
       requiredComponents: recipeComponents(recipe, project.manifest, readAtomManifest(PKG_ROOT)),
       template: template?.plan ?? null,
       generatedCode,
+      warnings,
       installCommand: `npx atomsystem recipe ${recipe.id} --apply`,
     };
   },

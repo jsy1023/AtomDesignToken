@@ -11,7 +11,7 @@ import { missingExternalPackages } from '../../../lib/services/externalPackages'
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, refreshManifest } from '../../commands/context';
 import { applyGatewayTheme } from '../../studioGateway';
 import { findMalformedSsotFiles, malformedSsotMessage } from '../../../lib/services/studioRegistryServer';
-import { findSsotReferenceIssues, formatSsotReferenceIssueLines, hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../../lib/services/tokenReferenceAudit';
+import { findSemanticPresetDivergence, findSsotReferenceIssues, formatSsotReferenceIssueLines, hasSsotReferenceIssues, ssotReferenceIssuesMessage } from '../../../lib/services/tokenReferenceAudit';
 import { JUDGMENT_LOG_RELATIVE_PATH, appendJudgment, formatJudgmentLines, readJudgmentLog, summarizeJudgments } from '../../../lib/services/judgmentFeedback';
 import { McpToolError, requireString, optionalString, optionalStringArray, assertDestinationsInsideProject, assertPathInsideProject, targetRoot, quiet, themePresets , type ToolHandler } from './shared';
 import { writeMcpConfig } from './config';
@@ -45,7 +45,18 @@ export const executionHandlers: Record<string, ToolHandler> = {
       ...REFRESH_MANIFEST_DESTINATIONS,
     ]);
     if (dryRun) {
-      return { dryRun: true, themeId: preset.id, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite };
+      // Preview the semantic edits the apply would revert to preset
+      // values, so the agent can warn before writing (the real apply
+      // reports the same field from applyGatewayTheme).
+      let overwrittenSemantic: ReturnType<typeof findSemanticPresetDivergence> = [];
+      try {
+        overwrittenSemantic = findSemanticPresetDivergence(
+          JSON.parse(fs.readFileSync(path.join(root, 'tokens', 'tokens.json'), 'utf-8')),
+        );
+      } catch {
+        overwrittenSemantic = [];
+      }
+      return { dryRun: true, themeId: preset.id, name: preset.name, mode: preset.mode, activeThemeId, wouldWrite, overwrittenSemantic, specErrors: project.specErrors };
     }
     // Applying resyncs the manifest from the SSOT; a malformed SSOT
     // falls back to baseline defaults and would drop custom tokens.
@@ -60,6 +71,11 @@ export const executionHandlers: Record<string, ToolHandler> = {
       name: result.name,
       mode: result.mode,
       previousThemeId: activeThemeId,
+      // Semantic edits the active preset was covering, reverted to the
+      // preset value by this apply — never drop them behind a success.
+      overwrittenSemantic: result.overwrittenSemantic,
+      // Regeneration around an invalid spec must not read as clean.
+      specErrors: result.specErrors,
       wrote: wouldWrite,
       manifestDriftOk: result.status.ssot.driftOk,
       contentHash: result.status.ssot.contentHash,
