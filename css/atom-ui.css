@@ -8641,6 +8641,32 @@
   background-color: var(--atom-palette-blue-600, var(--atom-color-primary-hover));
   color: var(--atom-text-on-primary);
 }
+[data-atom-nav-theme="dark-sidebar"] .atom-sidebar {
+  background-color: var(--atom-palette-gray-900, #0f172a);
+  border-color: var(--atom-palette-gray-800, #1e293b);
+  color: var(--atom-palette-gray-200, #e2e8f0);
+  --bg-primary: var(--atom-palette-gray-900, #0f172a);
+  --bg-secondary: var(--atom-palette-gray-800, #1e293b);
+  --text-primary: var(--atom-palette-gray-200, #e2e8f0);
+  --text-secondary: color-mix(in srgb, var(--atom-palette-gray-200, #e2e8f0) 75%, transparent);
+  --text-muted: color-mix(in srgb, var(--atom-palette-gray-200, #e2e8f0) 60%, transparent);
+  --border-subtle: var(--atom-palette-gray-800, #1e293b);
+  --atom-sidebar-bordered-background: var(--atom-palette-gray-900, #0f172a);
+  --atom-sidebar-bordered-borderColor: var(--atom-palette-gray-800, #1e293b);
+  --atom-sidebar-bordered-textColor: var(--atom-palette-gray-200, #e2e8f0);
+  --atom-sidebar-bordered-activeBackground: color-mix(in srgb, var(--atom-color-primary) 24%, transparent);
+  --atom-sidebar-bordered-activeText: #ffffff;
+}
+[data-atom-nav-theme="accent-nav"] .atom-sidebar [aria-current="page"] {
+  background-color: var(--atom-color-primary);
+  color: var(--atom-text-on-primary, #ffffff);
+}
+[data-atom-nav-theme="minimal"] .atom-sidebar {
+  background-color: var(--bg-primary);
+  border-color: transparent;
+  --atom-sidebar-bordered-background: var(--bg-primary);
+  --atom-sidebar-bordered-borderColor: transparent;
+}
 /* Status defaults: Button/Input/Badge/Alert/Toast emit atom-status--*
    classes for their status prop; without these rules the classes only
    styled inside the studio engine's injected CSS, so a consumer project

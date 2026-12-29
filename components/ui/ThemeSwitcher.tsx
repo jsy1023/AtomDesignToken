@@ -28,9 +28,11 @@ function safeStorageRemove(key: string): void {
   try { window.localStorage.removeItem(key); } catch { /* sandboxed */ }
 }
 
+export type NavThemeId = 'default' | 'dark-sidebar' | 'accent-nav' | 'minimal';
+
 export interface ThemeSwitcherProps extends DataAttrs {
-  /** Visual presentation type: 'dropdown' | 'pills' | 'compact' | 'floating' */
-  variant?: 'dropdown' | 'pills' | 'compact' | 'floating';
+  /** Visual presentation type: 'dropdown' | 'pills' | 'compact' | 'floating' | 'staged' */
+  variant?: 'dropdown' | 'pills' | 'compact' | 'floating' | 'staged';
   /** Registered type (manifest): standard is the inline label + control row. */
   componentType?: 'standard';
   /** Control size */
@@ -53,6 +55,8 @@ export interface ThemeSwitcherProps extends DataAttrs {
   className?: string;
   /** Callback fired when theme changes */
   onThemeChange?: (theme: StudioTheme) => void;
+  /** Callback fired when navigation theme changes in staged mode */
+  onNavThemeChange?: (navTheme: NavThemeId) => void;
   /** Internal strings language; defaults to 'ko'. */
   locale?: AtomLocale;
 }
@@ -173,6 +177,90 @@ export function canApplyStudioThemeOnMount(
   return !rootDataTheme || rootDataTheme === themeMode;
 }
 
+export function applyBaseModeToRoot(mode: 'light' | 'dark'): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.setAttribute('data-theme', mode);
+  if (mode === 'dark') {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
+  root.style.colorScheme = mode;
+
+  const entries: Array<[string, string]> =
+    mode === 'dark'
+      ? [
+          ['--atom-bg-primary', '#0a0a0a'],
+          ['--bg-primary', '#0a0a0a'],
+          ['--atom-bg-secondary', '#141414'],
+          ['--atom-bg-surface', '#141414'],
+          ['--atom-bg-muted', '#141414'],
+          ['--bg-secondary', '#141414'],
+          ['--atom-text-primary', '#f8fafc'],
+          ['--text-primary', '#f8fafc'],
+          ['--atom-text-secondary', '#cbd5e1'],
+          ['--text-secondary', '#cbd5e1'],
+          ['--atom-text-muted', '#94a3b8'],
+          ['--text-muted', '#94a3b8'],
+          ['--atom-border-subtle', '#262626'],
+          ['--border-subtle', '#262626'],
+          ['--atom-border-strong', '#404040'],
+          ['--border-strong', '#404040'],
+          ['--atom-text-inverse', '#0a0a0a'],
+        ]
+      : [
+          ['--atom-bg-primary', '#ffffff'],
+          ['--bg-primary', '#ffffff'],
+          ['--atom-bg-secondary', '#f8fafc'],
+          ['--atom-bg-surface', '#f8fafc'],
+          ['--atom-bg-muted', '#f8fafc'],
+          ['--bg-secondary', '#f8fafc'],
+          ['--atom-text-primary', '#0f172a'],
+          ['--text-primary', '#0f172a'],
+          ['--atom-text-secondary', '#475569'],
+          ['--text-secondary', '#475569'],
+          ['--atom-text-muted', '#64748b'],
+          ['--text-muted', '#64748b'],
+          ['--atom-border-subtle', '#e2e8f0'],
+          ['--border-subtle', '#e2e8f0'],
+          ['--atom-border-strong', '#cbd5e1'],
+          ['--border-strong', '#cbd5e1'],
+          ['--atom-text-inverse', '#ffffff'],
+        ];
+
+  for (const [prop, val] of entries) {
+    root.style.setProperty(prop, val);
+  }
+}
+
+export function applyPrimaryColorToRoot(
+  primary: string,
+  primaryHover?: string,
+  primaryLight?: string
+): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const entries: Array<[string, string | undefined]> = [
+    ['--atom-color-primary', primary],
+    ['--atom-primary', primary],
+    ['--accent-primary', primary],
+    ['--atom-color-primary-hover', primaryHover || primary],
+    ['--accent-primary-hover', primaryHover || primary],
+    ['--atom-color-primary-subtle', primaryLight],
+    ['--atom-primary-light', primaryLight],
+    ['--accent-light', primaryLight],
+  ];
+  for (const [prop, val] of entries) {
+    if (val) root.style.setProperty(prop, val);
+  }
+}
+
+export function applyNavThemeToRoot(navTheme: NavThemeId): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.setAttribute('data-atom-nav-theme', navTheme);
+}
+
 /**
  * Applies a StudioTheme's semantic CSS variables and `data-atom-theme` attribute to `:root`.
  */
@@ -261,6 +349,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
   allowInProduction = false,
   className = '',
   onThemeChange,
+  onNavThemeChange,
   locale,
   ...rest
 }, ref) => {
@@ -330,6 +419,27 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
 
   const [selectedId, setSelectedId] = useState<string>(initialId);
   const [floatingOpen, setFloatingOpen] = useState(false);
+  const [stagedMode, setStagedMode] = useState<'light' | 'dark'>(() => {
+    if (typeof window !== 'undefined' && persistKey) {
+      const savedMode = safeStorageGet(`${persistKey}:mode`);
+      if (savedMode === 'light' || savedMode === 'dark') return savedMode;
+    }
+    return 'light';
+  });
+  const [stagedNavTheme, setStagedNavTheme] = useState<NavThemeId>(() => {
+    if (typeof window !== 'undefined' && persistKey) {
+      const savedNav = safeStorageGet(`${persistKey}:nav`);
+      if (
+        savedNav === 'default' ||
+        savedNav === 'dark-sidebar' ||
+        savedNav === 'accent-nav' ||
+        savedNav === 'minimal'
+      ) {
+        return savedNav;
+      }
+    }
+    return 'default';
+  });
 
   const activeThemeId = value ?? selectedId;
 
@@ -380,7 +490,70 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
     [availableThemes, onThemeChange, persistKey, ssotThemeId]
   );
 
+  const selectStagedMode = useCallback(
+    (mode: 'light' | 'dark') => {
+      setStagedMode(mode);
+      if (typeof window !== 'undefined' && persistKey) {
+        safeStorageSet(`${persistKey}:mode`, mode);
+      }
+      applyBaseModeToRoot(mode);
+    },
+    [persistKey]
+  );
+
+  const selectStagedPrimary = useCallback(
+    (theme: StudioTheme) => {
+      setSelectedId(theme.id);
+      if (typeof window !== 'undefined' && persistKey) {
+        safeStorageSet(persistKey, theme.id);
+        safeStorageSet(`${persistKey}:ssot`, ssotThemeId);
+      }
+      applyPrimaryColorToRoot(theme.colors.primary, theme.colors.primaryHover, theme.colors.primaryLight);
+      onThemeChange?.(theme);
+    },
+    [onThemeChange, persistKey, ssotThemeId]
+  );
+
+  const selectStagedNavTheme = useCallback(
+    (navTheme: NavThemeId) => {
+      setStagedNavTheme(navTheme);
+      if (typeof window !== 'undefined' && persistKey) {
+        safeStorageSet(`${persistKey}:nav`, navTheme);
+      }
+      applyNavThemeToRoot(navTheme);
+      onNavThemeChange?.(navTheme);
+    },
+    [onNavThemeChange, persistKey]
+  );
+
+  const curatedPrimaryThemes = useMemo(() => {
+    const seenColors = new Set<string>();
+    const list: StudioTheme[] = [];
+    for (const t of availableThemes) {
+      const color = (t.brandColor || t.colors.primary || '').toLowerCase();
+      if (!color || seenColors.has(color)) continue;
+      seenColors.add(color);
+      list.push(t);
+      if (list.length >= 10) break;
+    }
+    return list;
+  }, [availableThemes]);
+
   useEffect(() => {
+    if (variant !== 'staged') return;
+    applyBaseModeToRoot(stagedMode);
+    if (currentTheme) {
+      applyPrimaryColorToRoot(
+        currentTheme.colors.primary,
+        currentTheme.colors.primaryHover,
+        currentTheme.colors.primaryLight
+      );
+    }
+    applyNavThemeToRoot(stagedNavTheme);
+  }, [variant, stagedMode, stagedNavTheme, currentTheme]);
+
+  useEffect(() => {
+    if (variant === 'staged') return;
     // 프로덕션에서 숨겨지는 floating 스위처가 인라인 변수로 테마를 박으면
     // 헤더 다크 토글이 먹지 않으므로, 보일 때만 적용한다.
     if (variant === 'floating' && !allowInProduction && !isLocalHost) return;
@@ -686,6 +859,113 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
           <Palette className="atom-u-w-4 atom-u-h-4" />
           <span className="atom-u-text-xs atom-u-font-semibold">{currentTheme?.name || 'Theme'}</span>
         </Button>
+      </div>
+    );
+  }
+
+  if (variant === 'staged') {
+    const btnSize = size === 'lg' ? 'md' : 'sm';
+    const navOptions: Array<{ id: NavThemeId; label: string }> = [
+      { id: 'default', label: '기본 (배경 연동)' },
+      { id: 'dark-sidebar', label: '다크 사이드바' },
+      { id: 'accent-nav', label: '브랜드 강조' },
+      { id: 'minimal', label: '미니멀 플랫' },
+    ];
+
+    return (
+      <div
+        {...pickDataAttrs(rest)}
+        ref={ref}
+        data-component="theme-switcher"
+        data-variable="staged"
+        className={`atom-theme-switcher atom-theme-switcher--staged atom-u-space-y-5 ${className}`}
+      >
+        <div className="atom-u-space-y-2">
+          <div className="atom-u-text-xs atom-u-font-semibold atom-u-text-text-primary">
+            1. 화이트 / 블랙
+          </div>
+          <div role="radiogroup" aria-label="화이트 블랙 모드" className="atom-u-flex atom-u-flex-wrap atom-u-gap-2">
+            <Button
+              variant={stagedMode === 'light' ? 'primary' : 'outline'}
+              size={btnSize}
+              role="radio"
+              aria-checked={stagedMode === 'light'}
+              onClick={() => selectStagedMode('light')}
+              className="atom-u-gap-1-5"
+            >
+              <Sun className="atom-u-w-3-5 atom-u-h-3-5" />
+              <span>화이트</span>
+              {stagedMode === 'light' && <Check className="atom-u-w-3 atom-u-h-3" />}
+            </Button>
+            <Button
+              variant={stagedMode === 'dark' ? 'primary' : 'outline'}
+              size={btnSize}
+              role="radio"
+              aria-checked={stagedMode === 'dark'}
+              onClick={() => selectStagedMode('dark')}
+              className="atom-u-gap-1-5"
+            >
+              <Moon className="atom-u-w-3-5 atom-u-h-3-5" />
+              <span>블랙</span>
+              {stagedMode === 'dark' && <Check className="atom-u-w-3 atom-u-h-3" />}
+            </Button>
+          </div>
+        </div>
+
+        <div className="atom-u-space-y-2">
+          <div className="atom-u-text-xs atom-u-font-semibold atom-u-text-text-primary">
+            2. 메인 색상 변경
+          </div>
+          <div role="radiogroup" aria-label="메인 색상 변경" className="atom-u-flex atom-u-flex-wrap atom-u-gap-2">
+            {curatedPrimaryThemes.map((theme) => {
+              const isActive = theme.id === currentTheme?.id;
+              return (
+                <Button
+                  key={theme.id}
+                  variant={isActive ? 'primary' : 'outline'}
+                  size={btnSize}
+                  role="radio"
+                  aria-checked={isActive}
+                  onClick={() => selectStagedPrimary(theme)}
+                  className="atom-u-gap-1-5"
+                >
+                  <span
+                    className="atom-u-w-2-5 atom-u-h-2-5 atom-u-rounded-full atom-u-border atom-u-border-border-strong atom-u-shrink-0"
+                    style={{ backgroundColor: theme.brandColor || theme.colors.primary }}
+                    aria-hidden="true"
+                  />
+                  <span>{theme.name}</span>
+                  {isActive && <Check className="atom-u-w-3 atom-u-h-3" />}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="atom-u-space-y-2">
+          <div className="atom-u-text-xs atom-u-font-semibold atom-u-text-text-primary">
+            3. 네비게이션 테마 설정
+          </div>
+          <div role="radiogroup" aria-label="네비게이션 테마 설정" className="atom-u-flex atom-u-flex-wrap atom-u-gap-2">
+            {navOptions.map((opt) => {
+              const isActive = stagedNavTheme === opt.id;
+              return (
+                <Button
+                  key={opt.id}
+                  variant={isActive ? 'primary' : 'outline'}
+                  size={btnSize}
+                  role="radio"
+                  aria-checked={isActive}
+                  onClick={() => selectStagedNavTheme(opt.id)}
+                  className="atom-u-gap-1-5"
+                >
+                  <span>{opt.label}</span>
+                  {isActive && <Check className="atom-u-w-3 atom-u-h-3" />}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     );
   }
