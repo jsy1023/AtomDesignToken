@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { findMalformedSsotFiles, malformedSsotMessage } from '../../lib/services/studioRegistryServer';
+import { findMalformedSsotFiles, loadProjectRegistry, malformedSsotMessage, type AtomSpecError } from '../../lib/services/studioRegistryServer';
 import { ATOM_MANIFEST_SCHEMA_VERSION, type AtomManifest } from '../../lib/services/atomManifest';
 import { emitJsonCliError } from './context';
 import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
@@ -181,9 +181,41 @@ export function malformedSsotForOwnManifest(cwd: string, manifestPath: string): 
  */
 export function unresolvedSsotForOwnManifest(cwd: string, manifestPath: string): SsotReferenceIssues {
   if (manifestPath !== path.join(cwd, 'atom.manifest.json')) {
-    return { unresolved: [], unknownActiveTheme: null };
+    return { unresolved: [], unknownActiveTheme: null, divergence: [] };
   }
   return findSsotReferenceIssues(cwd);
+}
+
+/**
+ * Same own-manifest contract for invalid component specs: sync registers
+ * a custom component file even when it cannot build (syntax error,
+ * missing named export, duplicate id) and reports it as a specError, so
+ * check/doctor fail — but plan --check/--code/--figma read the stored
+ * manifest alone, passed, and generated an import of the broken file.
+ * An explicit external --manifest describes another tree, so it stands.
+ */
+export function specErrorsForOwnManifest(cwd: string, manifestPath: string): AtomSpecError[] {
+  if (manifestPath !== path.join(cwd, 'atom.manifest.json')) return [];
+  return loadProjectRegistry(cwd).specErrors;
+}
+
+export function specErrorsMessage(specErrors: AtomSpecError[]): string {
+  const lines = specErrors.flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`)).slice(0, 3).join('; ');
+  return `무효한 컴포넌트 스펙 ${specErrors.length}건 — ${lines}`;
+}
+
+/**
+ * The one error block manifest-only gates print for invalid component
+ * specs. A read-only --check gate reports them as a validation failure
+ * (exit 1, like drift); a refused render/write/report keeps exit 2.
+ */
+export function reportSpecErrorGate(specErrors: AtomSpecError[], detail: string, emitJson = true, exitCode = 2): void {
+  if (specErrors.length === 0) return;
+  if (emitJson) emitJsonCliError(specErrorsMessage(specErrors), { specErrors });
+  console.error(`\n❌ ${specErrorsMessage(specErrors)}`);
+  console.error('   위 파일을 고치거나 제거한 뒤 npx atomsystem sync 로 재생성하세요');
+  console.error(`   ${detail}\n`);
+  process.exitCode = exitCode;
 }
 
 /**
@@ -198,11 +230,12 @@ export function reportUnresolvedSsotGate(issues: SsotReferenceIssues, detail: st
     emitJsonCliError(ssotReferenceIssuesMessage(issues), {
       unresolved: issues.unresolved,
       unknownActiveTheme: issues.unknownActiveTheme,
+      divergence: issues.divergence,
     });
   }
   console.error(`\n❌ ${ssotReferenceIssuesMessage(issues)}`);
   formatSsotReferenceIssueLines(issues).slice(0, 10).forEach((line) => console.error(`  - ${line}`));
-  const total = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0);
+  const total = issues.unresolved.length + (issues.unknownActiveTheme ? 1 : 0) + issues.divergence.length;
   if (total > 10) console.error(`  - … 외 ${total - 10}건`);
   console.error(`   ${detail}\n`);
   process.exitCode = exitCode;

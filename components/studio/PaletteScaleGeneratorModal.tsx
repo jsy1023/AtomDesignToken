@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   generateColorPalette50to900,
+  parsePaletteBaseHex,
   GeneratedPaletteResult,
   PaletteScaleStepNumber,
   PALETTE_SCALE_STEPS,
@@ -70,10 +71,24 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
     };
   }, [isOpen, onClose]);
 
+  // An invalid base (typo, translucent alpha) must never generate — let
+  // alone apply — a substitute scale. Keep previewing the last valid
+  // color while typing, show the error, and block apply.
+  const normalizedBaseHex = parsePaletteBaseHex(baseHex);
+  const isBaseValid = normalizedBaseHex !== null;
+  const [lastValidBaseHex, setLastValidBaseHex] = useState('#6366f1');
+  useEffect(() => {
+    if (normalizedBaseHex) setLastValidBaseHex(normalizedBaseHex);
+  }, [normalizedBaseHex]);
+
   // Generate 50 ~ 900 scale dynamically with intelligent anchor placement
   const result: GeneratedPaletteResult = useMemo(() => {
-    return generateColorPalette50to900(baseHex, familyName, anchorStepOverride || undefined);
-  }, [baseHex, familyName, anchorStepOverride]);
+    return generateColorPalette50to900(
+      normalizedBaseHex ?? lastValidBaseHex,
+      familyName,
+      anchorStepOverride || undefined
+    );
+  }, [normalizedBaseHex, lastValidBaseHex, familyName, anchorStepOverride]);
 
   if (!isOpen) return null;
 
@@ -84,6 +99,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
   };
 
   const handleApply = () => {
+    if (!isBaseValid) return;
     onAddScale(result.paletteVariables, result.family);
     onClose();
   };
@@ -151,7 +167,16 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
                   setBaseHex(e.target.value);
                   setAnchorStepOverride(null);
                 }}
-                placeholder="var(--accent-primary)"
+                placeholder="#6366f1"
+                error={
+                  isBaseValid
+                    ? undefined
+                    : locale === 'ko'
+                      ? '불투명 HEX 색상을 입력하세요 (#rgb, #rrggbb, #rrggbbff).'
+                      : locale === 'ja'
+                        ? '不透明なHEXカラーを入力してください（#rgb、#rrggbb、#rrggbbff）。'
+                        : 'Enter an opaque hex color (#rgb, #rrggbb, or #rrggbbff).'
+                }
                 className="font-mono text-xs"
               />
             </div>
@@ -360,6 +385,7 @@ export const PaletteScaleGeneratorModal: React.FC<PaletteScaleGeneratorModalProp
           <Button
             variant="primary"
             size="sm"
+            disabled={!isBaseValid}
             onClick={handleApply}
             className="flex items-center gap-1.5 bg-(--accent-primary) text-(--bg-primary) font-bold"
           >

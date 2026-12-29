@@ -3,7 +3,7 @@ import path from 'path';
 import { measureBundle, formatBundleLines } from '../../lib/services/bundleSize';
 import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 import { args, emitJsonCliError } from './context';
-import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportUnresolvedSsotGate, unresolvedSsotForOwnManifest } from './manifestFile';
+import { loadAtomManifest, malformedSsotForOwnManifest, reportMalformedSsotGate, reportManifestLoadFailure, reportSpecErrorGate, reportUnresolvedSsotGate, specErrorsForOwnManifest, unresolvedSsotForOwnManifest } from './manifestFile';
 import { hasSsotReferenceIssues } from '../../lib/services/tokenReferenceAudit';
 
 /** `atomsystem bundle [--json] [--budget=<gzipKB>] [--manifest=<path>]` */
@@ -30,6 +30,11 @@ export function handleBundle() {
   const referenceIssues = unresolvedSsotForOwnManifest(cwd, manifestPath);
   if (hasSsotReferenceIssues(referenceIssues)) {
     reportUnresolvedSsotGate(referenceIssues, 'Bundle was not measured from a manifest derived from unresolved token references.');
+    return;
+  }
+  const specErrors = specErrorsForOwnManifest(cwd, manifestPath);
+  if (specErrors.length > 0) {
+    reportSpecErrorGate(specErrors, 'Bundle was not measured from a registry check/doctor refuse; a --budget gate must not pass past a component that cannot build.');
     return;
   }
   const { manifest, errors } = loadAtomManifest(manifestPath);

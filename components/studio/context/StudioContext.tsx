@@ -178,11 +178,15 @@ interface StudioContextValue {
     component: StudioComponentDefinition;
     registry: StudioRegistry;
     filesWritten: string[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
+    templateErrors?: string[];
   }) => void;
   handleImportedProject: (result: {
     registry: StudioRegistry;
     importedComponents: string[];
     filesWritten: string[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
+    templateErrors?: string[];
   }) => void;
 
   // Palette filter & view state
@@ -1013,10 +1017,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     component,
     registry,
     filesWritten,
+    specErrors,
+    templateErrors,
   }: {
     component: StudioComponentDefinition;
     registry: StudioRegistry;
     filesWritten: string[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
+    templateErrors?: string[];
   }) => {
     if (Array.isArray(registry.statusTokens) && registry.statusTokens.length > 0) {
       setStatusTokens(registry.statusTokens);
@@ -1036,10 +1044,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     emitStudioRegistryUpdated(registry);
     setExternalChange(null);
     setCaptureBaseline(true);
+    const submitWarnings = [
+      ...(specErrors || []).map((e) => `${e.file}: ${e.errors.join('; ')}`),
+      ...(templateErrors || []),
+    ];
     setStatusMessage(
-      locale === 'ko'
-        ? `✅ '${component.id}' 등록 및 프로젝트 반영 완료 (${filesWritten.join(', ')})`
-        : `✅ Registered '${component.id}' (${filesWritten.join(', ')})`
+      submitWarnings.length > 0
+        ? locale === 'ko'
+          ? `⚠ '${component.id}' 등록 완료 — 무효한 컴포넌트 스펙: ${submitWarnings.join(' / ')} — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요`
+          : `⚠ Registered '${component.id}' — invalid component specs: ${submitWarnings.join(' / ')} — the regenerated manifest/AI guides list a component that cannot build as usable`
+        : locale === 'ko'
+          ? `✅ '${component.id}' 등록 및 프로젝트 반영 완료 (${filesWritten.join(', ')})`
+          : `✅ Registered '${component.id}' (${filesWritten.join(', ')})`
     );
     setTimeout(() => setStatusMessage(null), 5000);
   };
@@ -1048,10 +1064,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     registry,
     importedComponents,
     filesWritten,
+    specErrors,
+    templateErrors,
   }: {
     registry: StudioRegistry;
     importedComponents: string[];
     filesWritten: string[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
+    templateErrors?: string[];
   }) => {
     if (Array.isArray(registry.statusTokens) && registry.statusTokens.length > 0) {
       setStatusTokens(registry.statusTokens);
@@ -1073,10 +1093,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     emitStudioRegistryUpdated(registry);
     setExternalChange(null);
     setCaptureBaseline(true);
+    const importWarnings = [
+      ...(specErrors || []).map((e) => `${e.file}: ${e.errors.join('; ')}`),
+      ...(templateErrors || []),
+    ];
     setStatusMessage(
-      locale === 'ko'
-        ? `✅ 프로젝트 분석 반영 완료: ${importedComponents.length}개 컴포넌트 (${filesWritten.length}개 파일 갱신)`
-        : `✅ Imported ${importedComponents.length} components (${filesWritten.length} files updated)`
+      importWarnings.length > 0
+        ? locale === 'ko'
+          ? `⚠ 프로젝트 분석 반영 완료 — 무효한 컴포넌트 스펙: ${importWarnings.join(' / ')} — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요`
+          : `⚠ Imported — invalid component specs: ${importWarnings.join(' / ')} — the regenerated manifest/AI guides list a component that cannot build as usable`
+        : locale === 'ko'
+          ? `✅ 프로젝트 분석 반영 완료: ${importedComponents.length}개 컴포넌트 (${filesWritten.length}개 파일 갱신)`
+          : `✅ Imported ${importedComponents.length} components (${filesWritten.length} files updated)`
     );
     setTimeout(() => setStatusMessage(null), 5000);
   };
@@ -1137,7 +1165,20 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setExternalChange(null);
       setCaptureBaseline(true);
       setSaveSuccess(true);
-      setStatusMessage(t('saveSuccessMsg'));
+      // The save regenerated manifest/AI guides; a component file that
+      // cannot build must not hide behind the plain success message.
+      const saveWarnings: string[] = [];
+      if (data?.specErrors?.length) {
+        saveWarnings.push(locale === 'ko'
+          ? `무효한 컴포넌트 스펙: ${data.specErrors.map((e) => `${e.file}: ${e.errors.join('; ')}`).join(' / ')} — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요`
+          : `Invalid component specs: ${data.specErrors.map((e) => `${e.file}: ${e.errors.join('; ')}`).join(' / ')} — the regenerated manifest/AI guides list a component that cannot build as usable`);
+      }
+      if (data?.templateErrors?.length) {
+        saveWarnings.push(locale === 'ko'
+          ? `템플릿 오류: ${data.templateErrors.join(' / ')}`
+          : `Template errors: ${data.templateErrors.join(' / ')}`);
+      }
+      setStatusMessage(saveWarnings.length ? `⚠ ${saveWarnings.join(' / ')}` : t('saveSuccessMsg'));
       setTimeout(() => {
         setSaveSuccess(false);
         setStatusMessage(null);

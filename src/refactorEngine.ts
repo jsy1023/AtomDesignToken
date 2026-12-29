@@ -688,6 +688,49 @@ const CSS_HEX_VALUE_PROPERTIES = new Set([
   'lighting-color', 'stop-color', '-webkit-text-fill-color',
 ]);
 
+// Object keys / JSX attributes whose string value is data or copy being
+// stored/shown, never a style being applied: an id that happens to look
+// like a hex, a label naming a spacing class, a name equal to a utility
+// class. Style-bearing keys (color, background, className, class, style,
+// data-color, value/defaultValue of a color input) are deliberately absent.
+const DATA_STRING_KEYS = new Set([
+  'id', 'key', 'name', 'label', 'title', 'description', 'text', 'message',
+  'placeholder', 'alt', 'children', 'content', 'code', 'snippet', 'slug',
+  'type', 'href', 'src', 'action',
+  'aria-label', 'aria-description',
+  'data-id', 'data-key', 'data-name', 'data-label', 'data-title',
+]);
+
+/**
+ * A match inside a data/copy string value is not hardcoded styling:
+ * `{id:'#1b64da', label:'p-[16px] 안내', name:'text-blue-500'}` had its
+ * id, copy, and name silently tokenized by --fix (ok:true) because only
+ * hex matches had a prose guard and it did not know data keys. Two
+ * line-local signals, same spirit as isProseHexContext: the string is
+ * assigned to a data/copy key, or the enclosing string segment contains
+ * Korean copy (class strings and style values never do).
+ */
+export function isDataStringContext(line: string, at: number, matchLength: number): boolean {
+  const before = line.slice(0, at);
+  const keyed = /(?:^|[\s{,(;])([A-Za-z_$][\w$-]*)\s*[:=]\s*["'`][^"'`]*$/.exec(before);
+  if (keyed && DATA_STRING_KEYS.has(keyed[1])) return true;
+  // Enclosing string segment: from the last quote before the match to
+  // the next quote after it. Korean inside that segment means the match
+  // is mentioned in copy, not applied as a class/style.
+  const quoteAt = Math.max(
+    before.lastIndexOf('"'),
+    before.lastIndexOf("'"),
+    before.lastIndexOf('`'),
+  );
+  if (quoteAt !== -1) {
+    const after = line.slice(at + matchLength);
+    const closeAt = after.search(/["'`]/);
+    const segment = line.slice(quoteAt + 1, closeAt === -1 ? line.length : at + matchLength + closeAt);
+    if (/[ᄀ-ᇿ㄰-㆏가-힣]/.test(segment)) return true;
+  }
+  return false;
+}
+
 export function isProseHexContext(line: string, at: number, hexLength: number): boolean {
   const before = line.slice(0, at);
   const after = line.slice(at + hexLength);
@@ -1070,9 +1113,10 @@ export function scanAndRefactorDirectory(
           const fixes = found
             .filter(
               (match) =>
-                !match[0].startsWith('#') ||
-                (!isNonColorHexContext(maskedLine, match.index ?? 0, match[0].length) &&
-                  !isProseHexContext(maskedLine, match.index ?? 0, match[0].length)),
+                !isDataStringContext(maskedLine, match.index ?? 0, match[0].length) &&
+                (!match[0].startsWith('#') ||
+                  (!isNonColorHexContext(maskedLine, match.index ?? 0, match[0].length) &&
+                    !isProseHexContext(maskedLine, match.index ?? 0, match[0].length))),
             )
             .map((match) => {
               const at = match.index ?? 0;
@@ -1140,6 +1184,7 @@ export function scanAndRefactorDirectory(
             // hex named in copy/JSX prose is not a style (isProseHexContext).
             if (isNonColorHexContext(line, at, hex.length)) continue;
             if (isProseHexContext(line, at, hex.length)) continue;
+            if (isDataStringContext(line, at, hex.length)) continue;
             if (/^\s*\{/.test(line.slice(at + hex.length))) continue;
             const suggestion = suggestNearestSemanticToken(
               hex,

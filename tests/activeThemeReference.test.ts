@@ -40,6 +40,7 @@ describe('active theme reference audit', () => {
     expect(JSON.parse(check.stdout).activeTheme).toEqual({
       ok: false,
       unknown: { activeThemeId: 'dark-cybr' },
+      divergence: [],
     });
 
     const out = path.join(dir, 'figma.json');

@@ -436,6 +436,218 @@ function splitTopLevelEntries(block: string): string[] {
 }
 
 /**
+ * `Omit<React.HTMLAttributes<HTMLDivElement>, 'title'>` is the same
+ * readable HTML-attribute passthrough as the bare attributes type:
+ * the omitted keys are normally redeclared in the member block (the
+ * submit scaffold omits the native string `title` to redeclare it
+ * as rich content). Without this, the nested generics defeated the
+ * composition check, the whole signature read as unreadable, and a
+ * submitted component registered with the invented common axes
+ * alone — its real title/description props were rejected by plan
+ * validation. Rewrite each such Omit wrapper to the bare
+ * attributes name so the composition checks below see it.
+ */
+function normalizeOmitHtmlAttributes(header: string): string {
+  // ComponentProps<'button'> / ComponentPropsWithoutRef<'div'> is
+  // the same native-attribute passthrough spelled through the tag
+  // name — the most common custom-component signature. Only a
+  // quoted tag qualifies: ComponentProps<typeof Other> carries
+  // another component's props and stays unreadable.
+  let result = header.replace(
+    /\b(?:React\.)?ComponentProps(?:WithoutRef|WithRef)?\s*<\s*(['"])[\w-]+\1\s*>/g,
+    'HTMLAttributes<>'
+  );
+  // DetailedHTMLProps<ButtonHTMLAttributes<...>, El>, HTMLProps<El>
+  // and SVGProps<El> (the icon-component spelling) are the same
+  // native-attribute passthrough under other React names; all three
+  // read as unreadable and dropped the component's real props.
+  result = result
+    .replace(
+      /\b(?:React\.)?DetailedHTMLProps\s*<\s*(?:React\.)?\w*HTMLAttributes\s*<[^<>]*>\s*,\s*[\w.]+\s*>/g,
+      'HTMLAttributes<>'
+    )
+    .replace(/\b(?:React\.)?(?:HTMLProps|SVGProps)\s*<[^<>]*>/g, 'HTMLAttributes<>');
+  let searchFrom = 0;
+  for (;;) {
+    const omit = /\b(Omit|Pick)\s*</.exec(result.slice(searchFrom));
+    if (!omit) return result;
+    omit.index += searchFrom;
+    const rest = result.slice(omit.index + omit[0].length);
+    const attrs = /^\s*(?:React\.)?(\w*HTMLAttributes)\s*</.exec(rest);
+    if (!attrs) {
+      // Omit<BaseProps, ...> is resolved by the type-expression
+      // reader below; keep scanning for a later
+      // Omit<HTMLAttributes<...>, ...> in the same header.
+      searchFrom = omit.index + omit[0].length;
+      continue;
+    }
+    // Balance the attributes' own <...> first, then the Omit<...>
+    // wrapper around it (the omitted-keys list may quote '>'-free
+    // names only, but stay quote-aware regardless).
+    let depth = 0;
+    let quote: string | null = null;
+    let end = -1;
+    for (let i = omit.index + omit[0].length - 1; i < result.length; i++) {
+      const ch = result[i];
+      if (quote) {
+        if (ch === '\\') i++;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+      else if (ch === '<') depth++;
+      else if (ch === '>') {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end === -1) return result;
+    // Pick<attrs, 'id' | 'className'> is NOT passthrough: only the
+    // picked keys are accepted. Rewrite it to a marker carrying
+    // those keys so composition checks allow it without admitting
+    // every native attribute, and callers register the keys.
+    let replacement = `${attrs[1]}<>`;
+    if (omit[1] === 'Pick') {
+      const inner = result.slice(omit.index + omit[0].length, end);
+      const keys = [...inner.matchAll(/['"]([\w-]+)['"]/g)].map((m) => `'${m[1]}'`);
+      replacement = `PickedAttributes<${keys.join('|')}>`;
+    }
+    result = result.slice(0, omit.index) + replacement + result.slice(end + 1);
+    searchFrom = omit.index + replacement.length;
+  }
+}
+
+/** Keys carried by a normalized Pick<attrs, ...> marker. */
+function pickedAttributeKeys(normalizedHeader: string): string[] {
+  const keys: string[] = [];
+  for (const marker of normalizedHeader.matchAll(/PickedAttributes<([^>]*)>/g)) {
+    for (const key of marker[1].matchAll(/'([\w-]+)'/g)) keys.push(key[1]);
+  }
+  return keys;
+}
+
+/** Split a type composition on top-level ',' and '&' only: the
+ *  commas inside Omit<Base, 'a' | 'b'> and the '&' inside a
+ *  generic argument are not composition separators. */
+function splitTopLevelComposition(expr: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let brace = 0;
+  let paren = 0;
+  let bracket = 0;
+  let angle = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\') current += expr[++i] ?? '';
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '{') brace++;
+    else if (ch === '}') brace = Math.max(0, brace - 1);
+    else if (ch === '(') paren++;
+    else if (ch === ')') paren = Math.max(0, paren - 1);
+    else if (ch === '[') bracket++;
+    else if (ch === ']') bracket = Math.max(0, bracket - 1);
+    else if (ch === '<') angle++;
+    else if (ch === '>' && expr[i - 1] !== '=') angle = Math.max(0, angle - 1);
+    if (
+      (ch === ',' || ch === '&') &&
+      brace === 0 && paren === 0 && bracket === 0 && angle === 0
+    ) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/** Split a type expression on top-level '|' only (union branches);
+ *  a '|' inside Omit<Base, 'a' | 'b'> is not a branch separator. */
+function splitTopLevelUnion(expr: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let brace = 0;
+  let paren = 0;
+  let bracket = 0;
+  let angle = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\') current += expr[++i] ?? '';
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '{') brace++;
+    else if (ch === '}') brace = Math.max(0, brace - 1);
+    else if (ch === '(') paren++;
+    else if (ch === ')') paren = Math.max(0, paren - 1);
+    else if (ch === '[') bracket++;
+    else if (ch === ']') bracket = Math.max(0, bracket - 1);
+    else if (ch === '<') angle++;
+    else if (ch === '>' && expr[i - 1] !== '=') angle = Math.max(0, angle - 1);
+    if (
+      ch === '|' &&
+      brace === 0 && paren === 0 && bracket === 0 && angle === 0
+    ) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/** The type expression starting at `start`, up to its top-level
+ *  ';' (semicolons inside inline members or generics do not end
+ *  it). Returns null when no terminating ';' is found. */
+function readTypeExprUntilSemicolon(text: string, start: number): string | null {
+  let brace = 0;
+  let paren = 0;
+  let bracket = 0;
+  let angle = 0;
+  let quote: string | null = null;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '{') brace++;
+    else if (ch === '}') brace = Math.max(0, brace - 1);
+    else if (ch === '(') paren++;
+    else if (ch === ')') paren = Math.max(0, paren - 1);
+    else if (ch === '[') bracket++;
+    else if (ch === ']') bracket = Math.max(0, bracket - 1);
+    else if (ch === '<') angle++;
+    else if (ch === '>' && text[i - 1] !== '=') angle = Math.max(0, angle - 1);
+    else if (
+      ch === ';' &&
+      brace === 0 && paren === 0 && bracket === 0 && angle === 0
+    ) {
+      return text.slice(start, i);
+    }
+  }
+  return null;
+}
+
+/**
  * Read a custom component's real prop signature from its source:
  * `*Props` interface/type members, an inline parameter type, and the
  * destructured parameter list. Auto-discovery used to register every
@@ -461,8 +673,14 @@ export function extractSourceProps(
   // on this component, so plans were forced to supply props it does
   // not accept. When the component's own *Props exists it alone is
   // authoritative; several unattributable *Props make no claim.
-  const declRe = /(?:interface|type)\s+(\w*Props)\b([^{]*?)\{/g;
-  const decls: { name: string; header: string; block: string | null; after: string }[] = [];
+  const declRe = /(?:interface|type)\s+(\w*Props)\b([^{;]*?)\{/g;
+  const decls: {
+    name: string;
+    header: string;
+    block: string | null;
+    after: string;
+    aliasExpr?: string;
+  }[] = [];
   let decl: RegExpExecArray | null;
   while ((decl = declRe.exec(sourceText)) !== null) {
     const block = balancedBlock(sourceText, declRe.lastIndex - 1);
@@ -475,6 +693,25 @@ export function extractSourceProps(
         : sourceText.slice(declRe.lastIndex + block.length + 1),
     });
   }
+  // Brace-less derivations of a named base — type XProps =
+  // Omit<Base, 'internal'>, Pick<Base, 'label'>, Partial<Base>,
+  // or a plain alias — carry no member block for the scan above,
+  // so the whole signature bailed to the invented common axes
+  // even though the base is fully readable. Register the alias
+  // expression for resolution below; an unreadable one still
+  // bails to no exact claim.
+  const braceDeclNames = new Set(decls.map((d) => d.name));
+  for (const alias of sourceText.matchAll(
+    /\btype\s+(\w*Props)\b\s*(?:<[^<>]*>)?\s*=\s*/g
+  )) {
+    if (braceDeclNames.has(alias[1])) continue;
+    const expr = readTypeExprUntilSemicolon(
+      sourceText,
+      alias.index + alias[0].length
+    );
+    if (!expr || !/^[\w.(]/.test(expr.trim())) continue;
+    decls.push({ name: alias[1], header: '', block: null, after: '', aliasExpr: expr });
+  }
   const ownDecls = componentName
     ? decls.filter((d) => d.name === `${componentName}Props`)
     : [];
@@ -484,29 +721,50 @@ export function extractSourceProps(
   const selectedDecls = ownDecls.length > 0 ? ownDecls : decls;
   const attributed = ownDecls.length > 0;
   let passthrough = attributed
-    ? selectedDecls.some((d) => /\b\w*HTMLAttributes\s*</.test(d.header))
+    ? selectedDecls.some((d) =>
+        /\b(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes)\s*</.test(
+          normalizeOmitHtmlAttributes(d.header)
+        )
+      )
     : false;
 
-  for (const { header, block, after } of selectedDecls) {
-    // Composed with another props type (extends BaseProps,
-    // type XProps = BaseProps & { ... }): the member list in this
-    // file is incomplete, so an exact claim would reject real
-    // props. HTMLAttributes / PropsWithChildren composition is
-    // readable (passthrough / children below), anything else bails.
-    const composed = header
-      .replace(/<[^<>]*>/g, '')
-      .replace(/^\s*=\s*/, '')
-      .replace(/^\s*extends\s+/, '')
-      .replace(/\s*=\s*$/, '')
-      .split(/[,&]/)
-      .map((part) => part.trim())
-      .filter(Boolean);
+  // Named bases composed into the selected declaration (extends
+  // BaseProps, type XProps = BaseProps & { ... }, trailing
+  // & BaseProps): resolved after the named-decl reader below is
+  // defined. A base declared in this file or imported from a
+  // relative file is fully readable, so its members register too;
+  // an unresolvable base still bails to no exact claim.
+  const pendingParts: string[] = [];
+  for (const { header, block, after, aliasExpr } of selectedDecls) {
+    if (aliasExpr !== undefined) {
+      pendingParts.push(aliasExpr);
+      sawSignature = true;
+      continue;
+    }
+    // HTMLAttributes / PropsWithChildren composition is readable
+    // (passthrough / children below); a plain named base or a
+    // utility derivation of one (Omit<Base, 'x'> & { ... }) is
+    // queued for resolution, anything else bails.
+    const composed = splitTopLevelComposition(
+      normalizeOmitHtmlAttributes(header)
+        .replace(/^\s*<[^<>]*>/, '')
+        .replace(/^\s*=\s*/, '')
+        .replace(/^\s*extends\s+/, '')
+        .replace(/\s*=\s*$/, '')
+    );
     // React-qualified composition (extends React.HTMLAttributes<...>,
     // React.PropsWithChildren<{ ... }>) is the same readable
     // contract as the bare imported names; bailing on it fell back
     // to the invented common axes and rejected the real props.
-    if (composed.some((part) => !/^(?:React\.)?(?:\w*HTMLAttributes|PropsWithChildren)\b/.test(part))) {
-      return null;
+    for (const part of composed) {
+      // Leading-pipe union formatting (type XProps =\n | { ... }
+      // | { ... }): the pipe rides in the header; the trailing
+      // union handling below queues the whole expression.
+      if (part === '|') continue;
+      if (/^(?:React\.)?(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes|PropsWithChildren|PropsWithRef|PropsWithoutRef|PickedAttributes)\b/.test(part)) continue;
+      if (/^\w+\s*(?:<[\s\S]*>)?$/.test(part) || /^(?:Omit|Pick|Partial|Required|Readonly)\s*</.test(part)) {
+        pendingParts.push(part);
+      } else return null;
     }
     if (block === null) continue;
     // Trailing intersection or union: type XProps = { ... } &
@@ -514,14 +772,66 @@ export function extractSourceProps(
     // member list is incomplete (or only one branch of it), so an
     // exact claim would force the first branch's required props
     // and reject the other branch's real props.
-    if (/^\s*[&|]/.test(after)) return null;
+    if (/^\s*\|/.test(after)) {
+      // Union alias whose first branch is a member block
+      // (type XProps = { label } | { text }): queue the whole
+      // union for the known-but-partial reading below instead of
+      // bailing to the invented common axes.
+      const unionRest = readTypeExprUntilSemicolon(after, 0);
+      if (!unionRest) return null;
+      pendingParts.push(`{${block}}${unionRest}`);
+      sawSignature = true;
+      continue;
+    }
+    if (/^\s*&/.test(after)) {
+      // A trailing intersection with only readable parts
+      // ({ label } & DetailedHTMLProps<...>, & Pick<...>,
+      // & Omit<Base, 'x'>) is still fully readable; a union or
+      // an unread base is not.
+      const trailingRest = after.replace(/^\s*&\s*/, '');
+      const trailingRaw = /^\s*&/.test(after)
+        ? readTypeExprUntilSemicolon(trailingRest, 0) ??
+          trailingRest.split(';')[0]
+        : null;
+      const trailing = trailingRaw
+        ? normalizeOmitHtmlAttributes(trailingRaw)
+        : null;
+      const trailingParts = trailing ? splitTopLevelComposition(trailing) : [];
+      if (!trailing || trailingParts.length === 0) {
+        return null;
+      }
+      for (const part of trailingParts) {
+        if (/^(?:React\.)?(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes|PickedAttributes)\b/.test(part)) continue;
+        if (/^\w+\s*(?:<[\s\S]*>)?$/.test(part) || /^(?:Omit|Pick|Partial|Required|Readonly)\s*</.test(part)) {
+          pendingParts.push(part);
+        } else return null;
+      }
+      if (/\b(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes)\s*</.test(trailing)) {
+        passthrough = true;
+      }
+      for (const key of pickedAttributeKeys(trailing)) {
+        if (!members.has(key)) members.set(key, false);
+      }
+    }
     sawSignature = true;
     if (!parsePropMembers(block, members)) return null;
+    for (const key of pickedAttributeKeys(normalizeOmitHtmlAttributes(header))) {
+      if (!members.has(key)) members.set(key, false);
+    }
   }
   const selectedDeclNames = new Set(selectedDecls.map((d) => d.name));
   const declKeys = new Set(members.keys());
   const knownKeys = new Set<string>();
   let declSuperseded = false;
+  // An annotation naming its own type supersedes the unattributed
+  // declaration: drop its members before merging the annotation's,
+  // so a Partial<...> annotation is not overridden by the sibling
+  // declaration's requiredness for the same names.
+  const supersedeDecl = () => {
+    if (declSuperseded) return;
+    declSuperseded = true;
+    for (const key of declKeys) members.delete(key);
+  };
 
   const mergeMembers = (from: Map<string, boolean>) => {
     for (const [name, required] of from) {
@@ -537,13 +847,25 @@ export function extractSourceProps(
   // makes the reading partial instead of exact.
   const readNamedDecl = (
     text: string,
-    name: string
+    name: string,
+    seen: Set<string> = new Set()
   ): { members: Map<string, boolean>; passthrough: boolean; partial: boolean } | null => {
+    if (seen.has(name)) return null;
+    seen.add(name);
     const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const match = new RegExp(
-      `(?:interface|type)\\s+${escapedName}\\b(?:<[^<>]*>)?([^{]*?)\\{`
+      `(?:interface|type)\\s+${escapedName}\\b(?:<[^<>]*>)?([^{;]*?)\\{`
     ).exec(text);
-    if (!match) return null;
+    if (!match) {
+      // Brace-less derivation: type MidProps = Omit<Base, 'x'> —
+      // resolve the alias expression instead of giving up.
+      const alias = new RegExp(
+        `\\btype\\s+${escapedName}\\b\\s*(?:<[^<>]*>)?\\s*=\\s*`
+      ).exec(text);
+      if (!alias) return null;
+      const expr = readTypeExprUntilSemicolon(text, alias.index + alias[0].length);
+      return expr ? readTypeExpr(text, expr, seen) : null;
+    }
     const blockStart = match.index + match[0].length - 1;
     const block = balancedBlock(text, blockStart);
     if (block === null) return null;
@@ -551,24 +873,106 @@ export function extractSourceProps(
     const found = new Map<string, boolean>();
     let declPartial = false;
     let declPassthrough = false;
-    const composed = match[1]
-      .replace(/<[^<>]*>/g, '')
-      .replace(/^\s*=\s*/, '')
-      .replace(/^\s*extends\s+/, '')
-      .replace(/\s*=\s*$/, '')
-      .split(/[,&]/)
-      .map((part) => part.trim())
-      .filter(Boolean);
+    const composed = splitTopLevelComposition(
+      normalizeOmitHtmlAttributes(match[1])
+        .replace(/^\s*=\s*/, '')
+        .replace(/^\s*extends\s+/, '')
+        .replace(/\s*=\s*$/, '')
+    );
+    // A named base declared in the same text (or, for this file,
+    // imported from a relative file) is readable: merge its members
+    // recursively instead of downgrading the whole signature to
+    // partial. An unreadable or cyclic base stays partial.
+    const mergeBase = (part: string) => {
+      const name = part.match(/^(\w+)\s*(?:<[\s\S]*>)?$/)?.[1];
+      if (!name) {
+        declPartial = true;
+        return;
+      }
+      let base = readNamedDecl(text, name, new Set(seen));
+      if (!base && text === sourceText) {
+        const imported = importMap.get(name);
+        const importedText =
+          imported && resolveImportText
+            ? resolveImportText(imported.specifier)
+            : null;
+        base = importedText
+          ? readNamedDecl(importedText, imported!.original, new Set(seen))
+          : null;
+      }
+      if (!base) {
+        declPartial = true;
+        return;
+      }
+      for (const [member, required] of base.members) {
+        if (!found.has(member) || required) found.set(member, required);
+      }
+      declPassthrough = declPassthrough || base.passthrough;
+      declPartial = declPartial || base.partial;
+    };
+    // A utility derivation composed into the declaration
+    // (type XProps = Omit<Base, 'x'> & { ... }) resolves through
+    // the same expression reader as a brace-less alias.
+    const mergeExpr = (part: string) => {
+      const result = readTypeExpr(text, part, new Set(seen));
+      if (!result) {
+        declPartial = true;
+        return;
+      }
+      for (const [member, required] of result.members) {
+        if (!found.has(member) || required) found.set(member, required);
+      }
+      declPassthrough = declPassthrough || result.passthrough;
+      declPartial = declPartial || result.partial;
+    };
     for (const part of composed) {
-      if (/^(?:React\.)?\w*HTMLAttributes\b/.test(part)) declPassthrough = true;
+      if (/^(?:React\.)?(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes)\b/.test(part)) declPassthrough = true;
       else if (/^(?:React\.)?PropsWithChildren\b/.test(part)) found.set('children', false);
-      else declPartial = true;
+      else if (/^(?:React\.)?(?:PropsWithRef|PropsWithoutRef|PickedAttributes)\b/.test(part)) {
+        // Ref wrapper adds no plan prop; picked keys added below.
+      } else if (/^(?:Omit|Pick|Partial|Required|Readonly|VariantProps|Record|ComponentProps(?:WithoutRef|WithRef)?)\s*</.test(part)) mergeExpr(part);
+      else mergeBase(part);
+    }
+    for (const key of pickedAttributeKeys(normalizeOmitHtmlAttributes(match[1]))) {
+      if (!found.has(key)) found.set(key, false);
     }
     if (!parsePropMembers(block, found)) declPartial = true;
-    if (/^\s*&/.test(after)) declPartial = true;
+    if (/^\s*&/.test(after)) {
+      const trailingRest = after.replace(/^\s*&\s*/, '');
+      const trailing = normalizeOmitHtmlAttributes(
+        readTypeExprUntilSemicolon(trailingRest, 0) ??
+          trailingRest.split(';')[0]
+      );
+      const trailingParts = splitTopLevelComposition(trailing);
+      if (trailingParts.length === 0) declPartial = true;
+      for (const part of trailingParts) {
+        if (/^(?:React\.)?(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes)\b/.test(part)) declPassthrough = true;
+        else if (/^(?:React\.)?PickedAttributes\b/.test(part)) {
+          for (const key of pickedAttributeKeys(trailing)) {
+            if (!found.has(key)) found.set(key, false);
+          }
+        } else if (
+          /^(?:Omit|Pick|Partial|Required|Readonly|VariantProps|Record|ComponentProps(?:WithoutRef|WithRef)?)\s*</.test(part) ||
+          part.startsWith('{')
+        ) mergeExpr(part);
+        else mergeBase(part);
+      }
+    }
     if (/^\s*\|/.test(after)) {
       declPartial = true;
       for (const key of found.keys()) found.set(key, false);
+      // The other branches' members are real props too; register
+      // them optional instead of rejecting them as unknown.
+      const unionRest = readTypeExprUntilSemicolon(after, 0);
+      const branches = unionRest
+        ? readTypeExpr(text, `{${block}}${unionRest}`, new Set(seen))
+        : null;
+      if (branches) {
+        for (const member of branches.members.keys()) {
+          if (!found.has(member)) found.set(member, false);
+        }
+        declPassthrough = declPassthrough || branches.passthrough;
+      }
     }
     return { members: found, passthrough: declPassthrough, partial: declPartial };
   };
@@ -588,6 +992,275 @@ export function extractSourceProps(
     }
   }
 
+  type ReadTypeResult = {
+    members: Map<string, boolean>;
+    passthrough: boolean;
+    partial: boolean;
+  };
+
+  // Variant axes of a cva()/tv() config: const chipVariants =
+  // cva('base', { variants: { tone: {...}, size: {...} } }).
+  // Returns the axis names, [] for a config without variants, or
+  // null when the definition cannot be read exactly (variants
+  // held in a variable, definition not in this file or a
+  // relative import).
+  const readVariantAxes = (text: string, name: string): string[] | null => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const clean = stripTypeComments(text);
+    const def = new RegExp(
+      `(?:const|let|var)\\s+${escaped}\\b[^=;]*=\\s*(?:[\\w.]+\\s*\\(\\s*)?(?:cva|tv)\\s*\\(`
+    ).exec(clean);
+    if (!def) {
+      if (text !== sourceText) return null;
+      const imported = importMap.get(name);
+      const importedText =
+        imported && resolveImportText
+          ? resolveImportText(imported.specifier)
+          : null;
+      return importedText ? readVariantAxes(importedText, imported!.original) : null;
+    }
+    const call = balancedParens(clean, def.index + def[0].length - 1);
+    if (call === null) return null;
+    const variantsAt = /\bvariants\s*:/.exec(call);
+    if (!variantsAt) return [];
+    const afterColon = call.slice(variantsAt.index + variantsAt[0].length);
+    const braceAt = afterColon.search(/\S/);
+    if (braceAt === -1 || afterColon[braceAt] !== '{') return null;
+    const block = balancedBlock(afterColon, braceAt);
+    if (block === null) return null;
+    const axes: string[] = [];
+    for (const entry of splitTopLevelEntries(block)) {
+      if (!entry.trim()) continue;
+      const axis = entry.trim().match(/^['"]?([A-Za-z_$][\w$-]*)['"]?\s*:/)?.[1];
+      if (!axis) return null;
+      axes.push(axis);
+    }
+    return axes;
+  };
+
+  // Read a props type expression: a named base, an inline member
+  // block, an intersection/union of those, or a utility derivation
+  // of a readable base (Omit/Pick/Partial/Required/Readonly —
+  // the standard way a custom component reuses a shared base).
+  // Returns null when nothing in the expression can be read, so
+  // callers keep the no-exact-claim fallback instead of guessing.
+  const readTypeExpr = (
+    text: string,
+    rawExpr: string,
+    seen: Set<string> = new Set()
+  ): ReadTypeResult | null => {
+    const expr = normalizeOmitHtmlAttributes(rawExpr.trim());
+    if (!expr) return null;
+    // Union: only the common reading is safe — every branch's
+    // members known, none required, never exact.
+    const unionParts = splitTopLevelUnion(expr);
+    if (unionParts.length > 1) {
+      const members = new Map<string, boolean>();
+      let passthrough = false;
+      let readAny = false;
+      for (const part of unionParts) {
+        const branch = readTypeExpr(text, part, new Set(seen));
+        if (!branch) continue;
+        readAny = true;
+        passthrough = passthrough || branch.passthrough;
+        for (const member of branch.members.keys()) members.set(member, false);
+      }
+      return readAny ? { members, passthrough, partial: true } : null;
+    }
+    const parts = splitTopLevelComposition(expr);
+    if (parts.length > 1) {
+      const members = new Map<string, boolean>();
+      let passthrough = false;
+      let partial = false;
+      let readAny = false;
+      for (const part of parts) {
+        const result = readTypeExpr(text, part, new Set(seen));
+        if (!result) {
+          partial = true;
+          continue;
+        }
+        readAny = true;
+        passthrough = passthrough || result.passthrough;
+        partial = partial || result.partial;
+        for (const [member, required] of result.members) {
+          if (!members.has(member) || required) members.set(member, required);
+        }
+      }
+      return readAny ? { members, passthrough, partial } : null;
+    }
+    if (expr.startsWith('{')) {
+      const block = balancedBlock(expr, 0);
+      if (block === null) return null;
+      const members = new Map<string, boolean>();
+      const exact = parsePropMembers(block, members);
+      return { members, passthrough: false, partial: !exact };
+    }
+    if (expr.startsWith('(') && expr.endsWith(')')) {
+      return readTypeExpr(text, expr.slice(1, -1), seen);
+    }
+    const named = expr.match(/^([\w.]+)\s*(<)?/);
+    if (!named) return null;
+    const baseName = named[1].split('.').pop()!;
+    let genericInner: string | null = null;
+    if (named[2]) {
+      const rest = expr.slice(named[0].length);
+      let depth = 1;
+      let end = -1;
+      for (let i = 0; i < rest.length; i++) {
+        if (rest[i] === '<') depth++;
+        else if (rest[i] === '>') {
+          depth--;
+          if (depth === 0) {
+            end = i;
+            break;
+          }
+        }
+      }
+      if (end === -1 || rest.slice(end + 1).trim()) return null;
+      genericInner = rest.slice(0, end);
+    } else if (expr.slice(named[0].length).trim()) {
+      return null;
+    }
+    if (
+      /^(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes|DetailedHTMLProps|HTMLProps|SVGProps)$/.test(baseName) ||
+      (/^ComponentProps(?:WithoutRef|WithRef)?$/.test(baseName) &&
+        genericInner !== null &&
+        /^\s*(['"])[\w-]+\1\s*$/.test(genericInner))
+    ) {
+      return { members: new Map(), passthrough: true, partial: false };
+    }
+    if (baseName === 'PickedAttributes' && genericInner !== null) {
+      const members = new Map<string, boolean>();
+      for (const key of pickedAttributeKeys(expr)) members.set(key, false);
+      return { members, passthrough: false, partial: false };
+    }
+    if (genericInner !== null && baseName === 'PropsWithChildren') {
+      const inner = readTypeExpr(text, genericInner, seen);
+      if (!inner) return null;
+      if (!inner.members.has('children')) inner.members.set('children', false);
+      return inner;
+    }
+    if (
+      genericInner !== null &&
+      (baseName === 'PropsWithRef' || baseName === 'PropsWithoutRef')
+    ) {
+      return readTypeExpr(text, genericInner, seen);
+    }
+    if (
+      genericInner !== null &&
+      /^(?:Omit|Pick|Partial|Required|Readonly)$/.test(baseName)
+    ) {
+      const args = splitTopLevelEntries(genericInner);
+      const inner = readTypeExpr(text, args[0], seen);
+      if (!inner) return null;
+      const members = new Map(inner.members);
+      if (baseName === 'Partial') {
+        for (const member of members.keys()) members.set(member, false);
+        return { members, passthrough: inner.passthrough, partial: inner.partial };
+      }
+      if (baseName === 'Required') {
+        for (const member of members.keys()) members.set(member, true);
+        return { members, passthrough: inner.passthrough, partial: inner.partial };
+      }
+      if (baseName === 'Readonly') {
+        return { members, passthrough: inner.passthrough, partial: inner.partial };
+      }
+      // Omit/Pick keys must be quoted literals; keyof or a computed
+      // key list cannot be read exactly.
+      const keyText = args.slice(1).join(',');
+      const keys = [...keyText.matchAll(/['"]([\w-]+)['"]/g)].map((m) => m[1]);
+      if (keys.length === 0 || /[^\s|,'"[\w-]]/.test(keyText.replace(/['"][\w-]+['"]/g, ''))) {
+        return { members, passthrough: inner.passthrough, partial: true };
+      }
+      if (baseName === 'Omit') {
+        for (const key of keys) members.delete(key);
+        return { members, passthrough: inner.passthrough, partial: inner.partial };
+      }
+      const picked = new Map<string, boolean>();
+      for (const key of keys) {
+        if (members.has(key)) picked.set(key, members.get(key)!);
+        else if (inner.passthrough) picked.set(key, false);
+      }
+      return { members: picked, passthrough: false, partial: inner.partial };
+    }
+    if (genericInner !== null && /^(?:Exclude|Extract)$/.test(baseName)) {
+      return null;
+    }
+    // VariantProps<typeof chipVariants>: the variant axes live in
+    // the cva()/tv() config object, not in a type declaration.
+    // This is the standard shadcn-style signature, yet it bailed
+    // to the invented common axes, so the real label/tone/size
+    // were rejected while invented variant/status validated.
+    // Axes are optional (defaults apply); class/className ride
+    // along. An unreadable config (variants held in a variable,
+    // definition in an unread package) stays unread, never exact.
+    if (genericInner !== null && baseName === 'VariantProps') {
+      const target = genericInner.trim().match(/^typeof\s+([\w.]+)$/)?.[1];
+      if (!target) return null;
+      const axes = readVariantAxes(text, target.split('.').pop()!);
+      if (!axes) return null;
+      const members = new Map<string, boolean>();
+      for (const axis of axes) members.set(axis, false);
+      members.set('className', false);
+      members.set('class', false);
+      return { members, passthrough: false, partial: false };
+    }
+    // Record<'label' | 'tone', string>: literal keys are required
+    // members. Record<string, ...> is an index signature —
+    // arbitrary props, so partial with no named members.
+    if (genericInner !== null && baseName === 'Record') {
+      const keyText = splitTopLevelEntries(genericInner)[0]?.trim() ?? '';
+      if (/^(?:string|number|symbol)$/.test(keyText)) {
+        return { members: new Map(), passthrough: false, partial: true };
+      }
+      const keys = [...keyText.matchAll(/['"]([\w-]+)['"]/g)].map((m) => m[1]);
+      if (keys.length === 0 || /[^\s|,'"[\w-]]/.test(keyText.replace(/['"][\w-]+['"]/g, ''))) {
+        return null;
+      }
+      const members = new Map<string, boolean>();
+      for (const key of keys) members.set(key, true);
+      return { members, passthrough: false, partial: false };
+    }
+    // ComponentProps<typeof BaseChip>: reuse of a sibling
+    // component's API. Read its *Props declaration in this file
+    // or through a relative import; an unread component stays
+    // unread instead of inventing axes.
+    if (
+      genericInner !== null &&
+      /^ComponentProps(?:WithoutRef|WithRef)?$/.test(baseName)
+    ) {
+      const target = genericInner.trim().match(/^typeof\s+([\w.]+)$/)?.[1];
+      if (!target) return null;
+      const propsName = `${target.split('.').pop()!}Props`;
+      let result = readNamedDecl(text, propsName, new Set(seen));
+      if (!result && text === sourceText) {
+        const imported = importMap.get(target.split('.').pop()!);
+        const importedText =
+          imported && resolveImportText
+            ? resolveImportText(imported.specifier)
+            : null;
+        result = importedText
+          ? readNamedDecl(importedText, `${imported!.original}Props`, new Set(seen))
+          : null;
+      }
+      return result;
+    }
+    // Plain named base (generic arguments do not change the member
+    // names): same file first, then a relative import.
+    let result = readNamedDecl(text, baseName, new Set(seen));
+    if (!result && text === sourceText) {
+      const imported = importMap.get(baseName);
+      const importedText =
+        imported && resolveImportText
+          ? resolveImportText(imported.specifier)
+          : null;
+      result = importedText
+        ? readNamedDecl(importedText, imported!.original, new Set(seen))
+        : null;
+    }
+    return result;
+  };
+
   // A parameter annotation naming a type this file does not declare
   // used to leave the destructured names claiming to be the exact
   // signature: a required prop was never enforced and a real
@@ -596,7 +1269,7 @@ export function extractSourceProps(
   // the signature is partial, never exact and never invented.
   const resolveNamedType = (localName: string) => {
     if (selectedDeclNames.has(localName)) return;
-    declSuperseded = true;
+    supersedeDecl();
     const local = readNamedDecl(sourceText, localName);
     if (local) {
       mergeMembers(local.members);
@@ -618,6 +1291,34 @@ export function extractSourceProps(
     }
     partial = true;
   };
+
+  // Resolve the selected declaration's composed parts (named
+  // bases, utility derivations, brace-less aliases). Every part
+  // must read fully (locally or through a relative import); one
+  // unread part means the member list is incomplete, so no
+  // exact claim.
+  for (const part of pendingParts) {
+    const base = readTypeExpr(sourceText, part);
+    // A union alias (type XProps = { label } | { text }) is
+    // readable as known-but-partial: every branch's members
+    // register, none required, never exact. Bailing to null
+    // replaced the real API with the invented common axes.
+    if (base?.partial && splitTopLevelUnion(part).length > 1) {
+      partial = true;
+      for (const member of base.members.keys()) {
+        members.set(member, false);
+        declKeys.add(member);
+      }
+      passthrough = passthrough || base.passthrough;
+      continue;
+    }
+    if (!base || base.partial) return null;
+    for (const [member, required] of base.members) {
+      if (!members.has(member) || required) members.set(member, required);
+      declKeys.add(member);
+    }
+    passthrough = passthrough || base.passthrough;
+  }
 
   const analyzeTypeExpr = (rawExpr: string, topLevel = true) => {
     // Cut at the first top-level ',', '=', ';' or unmatched ')':
@@ -676,7 +1377,7 @@ export function extractSourceProps(
     };
 
     if (expr.startsWith('{')) {
-      if (topLevel) declSuperseded = true;
+      if (topLevel) supersedeDecl();
       const block = balancedBlock(expr, 0);
       if (block === null) {
         partial = true;
@@ -728,15 +1429,40 @@ export function extractSourceProps(
       if (!members.has('children')) members.set('children', false);
       knownKeys.add('children');
       analyzeTypeExpr(genericInner, topLevel);
-    } else if (/^\w*HTMLAttributes$/.test(base)) {
+    } else if (
+      (base === 'PropsWithRef' || base === 'PropsWithoutRef') &&
+      genericInner !== null
+    ) {
+      analyzeTypeExpr(genericInner, topLevel);
+    } else if (
+      /^(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes|DetailedHTMLProps|HTMLProps|SVGProps)$/.test(base) ||
+      (/^ComponentProps(?:WithoutRef|WithRef)?$/.test(base) &&
+        genericInner !== null &&
+        /^\s*(['"])[\w-]+\1\s*$/.test(genericInner))
+    ) {
       passthrough = true;
-      if (topLevel) declSuperseded = true;
+      if (topLevel) supersedeDecl();
     } else if (
       genericInner !== null &&
-      /^(?:Omit|Pick|Partial|Required|Readonly|Record|Exclude|Extract)$/.test(base)
+      /^(?:Omit|Pick|Partial|Required|Readonly|Record|Exclude|Extract|VariantProps|ComponentProps(?:WithoutRef|WithRef)?)$/.test(base)
     ) {
-      if (topLevel) declSuperseded = true;
-      partial = true;
+      if (topLevel) supersedeDecl();
+      // A utility derivation of a readable base in an annotation
+      // (({ label }: Omit<BaseProps, 'internal'>)) registers the
+      // transformed members; native-attribute derivations keep
+      // their passthrough / picked-keys reading through the same
+      // expression reader. An unreadable base stays partial.
+      const result = readTypeExpr(sourceText, expr);
+      if (!result) {
+        partial = true;
+      } else {
+        passthrough = passthrough || result.passthrough;
+        partial = partial || result.partial;
+        for (const [member, required] of result.members) {
+          if (!members.has(member) || required) members.set(member, required);
+          knownKeys.add(member);
+        }
+      }
     } else {
       resolveNamedType(base);
     }
@@ -792,7 +1518,11 @@ export function extractSourceProps(
       selected = candidates;
     }
     paramScope = selected.map((c) => c.text).join('\n');
-    if (/\b\w*HTMLAttributes\s*</.test(paramScope)) {
+    if (
+      /\b(?:\w*HTMLAttributes|DOMAttributes|AriaAttributes)\s*</.test(
+        normalizeOmitHtmlAttributes(paramScope)
+      )
+    ) {
       passthrough = true;
     }
 

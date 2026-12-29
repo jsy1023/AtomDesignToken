@@ -10,6 +10,7 @@ import type {
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 import { semanticSolidFill } from './semanticSolidFill';
+import { visualTraitCssValue } from './cssValueSafety';
 import { reservedUiModuleFile } from './uiSupportModules';
 
 export { semanticSolidFill } from './semanticSolidFill';
@@ -264,6 +265,23 @@ export function validateSubmissionSpec(
           }
         }
         checkOptionalStrings(vt, ['borderRadius', 'shadow'], `types[${idx}].visualTraits`, errors);
+        // A bare word that is not a token scale name ("banana",
+        // "elevated") used to register behind success and emit an
+        // invalid declaration (`border-radius: banana;`) browsers
+        // silently drop. Scale names ("full", "sm"), --variable names,
+        // var()/calc() and raw CSS values stay accepted and are
+        // normalized at CSS emission.
+        for (const kind of ['borderRadius', 'shadow'] as const) {
+          const trait = vt[kind];
+          if (typeof trait === 'string' && trait.trim() && visualTraitCssValue(kind, trait) === null) {
+            errors.push(
+              `types[${idx}].visualTraits.${kind} ${JSON.stringify(trait)} is not a usable CSS value: ` +
+                (kind === 'borderRadius'
+                  ? 'use a radius scale name (none, xs, sm, md, lg, xl, 2xl, full), a --variable name, var()/calc(), or a CSS length.'
+                  : 'use "none", a shadow scale name (sm, md, lg, xl), a --variable name, var()/calc(), or a raw box-shadow value.')
+            );
+          }
+        }
         visualTraits = {
           ...(typeof vt.hasBorder === 'boolean' ? { hasBorder: vt.hasBorder } : {}),
           ...(typeof vt.hasBackground === 'boolean' ? { hasBackground: vt.hasBackground } : {}),

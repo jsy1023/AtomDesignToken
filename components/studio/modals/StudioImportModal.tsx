@@ -79,6 +79,8 @@ interface StudioImportModalProps {
     registry: StudioRegistry;
     importedComponents: string[];
     filesWritten: string[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
+    templateErrors?: string[];
   }) => void;
 }
 
@@ -125,6 +127,8 @@ export function StudioImportModal({
     appliedFiles: AppliedFileSummary[];
     tokenizedSnippets: TokenizedSnippetResult[];
     filesWritten: string[];
+    previousThemeId: string | null;
+    activeThemeId: string | null;
   } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -274,16 +278,27 @@ export function StudioImportModal({
         registry: data.registry,
         importedComponents: data.importedComponents || [],
         filesWritten: data.filesWritten || [],
+        specErrors: data.specErrors || [],
+        templateErrors: data.templateErrors || [],
       });
 
       const hasSnippets = Array.isArray(data.tokenizedSnippets) && data.tokenizedSnippets.length > 0;
       const hasApplied = Array.isArray(data.appliedFiles) && data.appliedFiles.length > 0;
+      // Brand-theme apply replaces the designer's chosen active theme; keep
+      // the result panel open so the switch (and how to undo it) is visible
+      // instead of closing silently.
+      const themeSwitched =
+        typeof data.previousThemeId === 'string' &&
+        typeof data.activeThemeId === 'string' &&
+        data.previousThemeId !== data.activeThemeId;
 
-      if (hasSnippets || hasApplied) {
+      if (hasSnippets || hasApplied || themeSwitched) {
         setApplyResult({
           appliedFiles: data.appliedFiles || [],
           tokenizedSnippets: data.tokenizedSnippets || [],
           filesWritten: data.filesWritten || [],
+          previousThemeId: data.previousThemeId ?? null,
+          activeThemeId: data.activeThemeId ?? null,
         });
       } else {
         onClose();
@@ -651,6 +666,17 @@ export function StudioImportModal({
                   : `Tokenization applied! (${applyResult.filesWritten.length} files updated)`}
               </span>
             </div>
+            {applyResult.previousThemeId &&
+              applyResult.activeThemeId &&
+              applyResult.previousThemeId !== applyResult.activeThemeId && (
+                <div className="text-xs text-(--atom-color-warning)">
+                  {locale === 'ko'
+                    ? `활성 테마가 ${applyResult.previousThemeId}에서 ${applyResult.activeThemeId}(으)로 바뀌었습니다. 되돌리려면: npx atomsystem theme --set=${applyResult.previousThemeId}`
+                    : locale === 'ja'
+                    ? `アクティブテーマが ${applyResult.previousThemeId} から ${applyResult.activeThemeId} に変わりました。戻すには: npx atomsystem theme --set=${applyResult.previousThemeId}`
+                    : `Active theme changed from ${applyResult.previousThemeId} to ${applyResult.activeThemeId}. To restore: npx atomsystem theme --set=${applyResult.previousThemeId}`}
+                </div>
+              )}
             {applyResult.appliedFiles.map((af) => (
               <div key={af.file} className="text-xs font-mono text-(--text-secondary)">
                 • {af.file} ({af.appliedCount}건 치환됨)

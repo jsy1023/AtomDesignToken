@@ -7,12 +7,17 @@ import { auditTokenUsage } from '../../../lib/services/tokenAudit';
 import { buildTokenCleanupReport, collectTokenCleanupSources } from '../../../lib/services/tokenCleanup';
 import { auditTokenContrast } from '../../../lib/services/tokenContrast';
 import { fixCompositionPlan } from '../../../lib/services/planFix';
-import { PLAN_CODE_FORMATS, planToCode, type PlanCodeFormat } from '../../../lib/services/planCodegen';
+import {
+  formatMissingComponentWarnings,
+  PLAN_CODE_FORMATS,
+  planToCode,
+  type PlanCodeFormat,
+} from '../../../lib/services/planCodegen';
 import { isAddInstallableComponent } from '../../../lib/services/componentDeps';
 import { validateCompositionRequest } from '../../../packages/figma-plugin/src/compositionPlan';
 import { scanAndRefactorDirectory } from '../../refactorEngine';
 import { scanSlopTargets } from '../../../lib/services/slopScan';
-import { McpToolError, manifestDrift, optionalString, requirePlan , type ToolHandler } from './shared';
+import { McpToolError, manifestDrift, optionalString, projectCodeAlias, requirePlan , type ToolHandler } from './shared';
 
 export const planHandlers: Record<string, ToolHandler> = {
   validate_plan(project, args) {
@@ -59,10 +64,23 @@ export const planHandlers: Record<string, ToolHandler> = {
         hint: 'Fix the errors (or call fix_plan) and retry; code is only generated from a valid plan.',
       };
     }
+    // Same warnings as CLI plan --code: generated React imports are
+    // '@/components/ui/*', but init creates no tsconfig alias, so an
+    // agent that only installs the missing components still gets a bare
+    // TS2307 on every import. Surface it in warnings and the code header.
+    const warnings: string[] = [];
+    let aliasStatus: ReturnType<typeof projectCodeAlias>['aliasStatus'] | undefined;
+    if (format === 'react') {
+      warnings.push(...formatMissingComponentWarnings(plan, project.manifest, 'en'));
+      const alias = projectCodeAlias(project.cwd);
+      aliasStatus = alias.aliasStatus;
+      warnings.push(...alias.warnings);
+    }
     return {
       format,
       valid: true,
-      code: planToCode(plan, project.manifest, format as PlanCodeFormat),
+      warnings,
+      code: planToCode(plan, project.manifest, format as PlanCodeFormat, { aliasStatus }),
       usedComponents: report.usedComponents,
       usedTokens: report.usedTokens,
       installCommand: (() => {
@@ -130,6 +148,8 @@ export const planHandlers: Record<string, ToolHandler> = {
       slopFindings: slop.findings.slice(0, 100),
       malformedSsotFiles: project.malformedSsotFiles,
       ssotReferenceIssues: project.ssotReferenceIssues,
+      semanticPresetDivergence: project.semanticPresetDivergence,
+      specErrors: project.specErrors,
       manifestDrift: drift,
     };
   },

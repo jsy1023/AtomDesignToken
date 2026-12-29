@@ -115,6 +115,7 @@ export function StudioOnboardingWizard() {
         missingPackages?: string[];
         keptExisting?: string[];
         keptSupportFiles?: string[];
+        specErrors?: Array<{ file: string; errors: string[] }>;
       };
       // A clean "설치 완료" hid three build-breaking outcomes: undeclared
       // packages the copies import, kept stale support modules, and
@@ -129,6 +130,11 @@ export function StudioOnboardingWizard() {
         warnings.push(isKo
           ? `기존 지원 모듈 유지(패키지 버전과 다름): ${data.keptSupportFiles.join(', ')}`
           : `Kept existing support modules (differ from packaged): ${data.keptSupportFiles.join(', ')}`);
+      }
+      if (data.specErrors?.length) {
+        warnings.push(isKo
+          ? `무효한 컴포넌트 스펙: ${data.specErrors.map((e) => `${e.file}: ${e.errors.join('; ')}`).join(' / ')} — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요`
+          : `Invalid component specs: ${data.specErrors.map((e) => `${e.file}: ${e.errors.join('; ')}`).join(' / ')} — the regenerated manifest/AI guides list a component that cannot build as usable`);
       }
       if (data.keptExisting?.length) {
         warnings.push(isKo

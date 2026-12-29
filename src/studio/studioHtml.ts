@@ -576,7 +576,14 @@ export function getStudioHtml(): string {
           document.getElementById('comp-count').textContent = registryState.components.length;
           renderComponentList();
           renderComponentDetail();
-          showToast('✓ ' + data.componentCount + '개 컴포넌트 스캔 및 CSS 재컴파일 완료');
+          var syncWarnings = [];
+          (data.specErrors || []).forEach(function (e) { syncWarnings.push('무효한 컴포넌트 스펙 ' + e.file + ': ' + (e.errors || []).join('; ')); });
+          (data.templateErrors || []).forEach(function (e) { syncWarnings.push('템플릿 오류: ' + e); });
+          if (syncWarnings.length) {
+            showToast('⚠ ' + data.componentCount + '개 컴포넌트 스캔 완료 — ' + syncWarnings.join(' / ') + ' — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요');
+          } else {
+            showToast('✓ ' + data.componentCount + '개 컴포넌트 스캔 및 CSS 재컴파일 완료');
+          }
         } else {
           showToast('❌ ' + (data.error || '컴포넌트 동기화 실패'));
         }
@@ -594,7 +601,17 @@ export function getStudioHtml(): string {
           body: JSON.stringify({ registry: registryState }),
         });
         const data = await res.json();
-        if (data.success) { tokenUsageState = null; renderComponentDetail(); showToast('✓ SSOT 레지스트리 및 CSS 저장 완료'); }
+        if (data.success) {
+          tokenUsageState = null; renderComponentDetail();
+          var saveWarnings = [];
+          (data.specErrors || []).forEach(function (e) { saveWarnings.push('무효한 컴포넌트 스펙 ' + e.file + ': ' + (e.errors || []).join('; ')); });
+          (data.templateErrors || []).forEach(function (e) { saveWarnings.push('템플릿 오류: ' + e); });
+          if (saveWarnings.length) {
+            showToast('⚠ SSOT 저장 완료 — ' + saveWarnings.join(' / ') + ' — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요');
+          } else {
+            showToast('✓ SSOT 레지스트리 및 CSS 저장 완료');
+          }
+        }
         else { showToast('❌ ' + (data.error || 'SSOT 저장 실패')); }
       } catch (e) {
         showToast('❌ SSOT 저장 실패: ' + e.message);
@@ -632,7 +649,14 @@ export function getStudioHtml(): string {
         renderComponentList();
         renderComponentDetail();
         switchTab('components');
-        showToast('✓ ' + data.component.id + ' 스캐폴딩 & 전체 반영 완료!');
+        var submitWarnings = [];
+        (data.specErrors || []).forEach(function (e) { submitWarnings.push('무효한 컴포넌트 스펙 ' + e.file + ': ' + (e.errors || []).join('; ')); });
+        (data.templateErrors || []).forEach(function (e) { submitWarnings.push('템플릿 오류: ' + e); });
+        if (submitWarnings.length) {
+          showToast('⚠ ' + data.component.id + ' 반영 완료 — ' + submitWarnings.join(' / ') + ' — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요');
+        } else {
+          showToast('✓ ' + data.component.id + ' 스캐폴딩 & 전체 반영 완료!');
+        }
       } catch (e) {
         statusEl.textContent = '❌ JSON 오류: ' + e.message;
         statusEl.style.color = 'var(--danger)';
@@ -652,13 +676,29 @@ export function getStudioHtml(): string {
       const radius = document.getElementById('quick-radius').value.trim();
       if (primary && cur.theme && cur.theme.semantic && cur.theme.semantic.primary) {
         cur.theme.semantic.primary.$value = primary;
+        // The active preset block is emitted after the semantic block
+        // and wins, so a semantic-only edit never reaches the screen
+        // (and the save gate now refuses it). Carry the quick edit
+        // into the active preset binding it customizes.
+        const preset = cur.theme.presets && cur.theme.presets[cur.theme.activeThemeId];
+        if (preset) {
+          if (preset.tokens && preset.tokens.primary) preset.tokens.primary.$value = primary;
+          if (typeof preset.brandColor === 'string') preset.brandColor = primary;
+        }
       }
       if (radius && cur.palette && cur.palette.radius && cur.palette.radius.md) {
         cur.palette.radius.md.$value = radius;
       }
       const res = await fetch('/api/tokens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cur) });
       const d = await res.json();
-      if (d.success) { tokenUsageState = null; renderComponentDetail(); showToast('✓ tokens.json & atom-ui.css 재컴파일 완료'); }
+      if (d.success) {
+        tokenUsageState = null; renderComponentDetail();
+        var tokenWarnings = [];
+        (d.specErrors || []).forEach(function (e) { tokenWarnings.push('무효한 컴포넌트 스펙 ' + e.file + ': ' + (e.errors || []).join('; ')); });
+        (d.templateErrors || []).forEach(function (e) { tokenWarnings.push('템플릿 오류: ' + e); });
+        if (tokenWarnings.length) { showToast('⚠ tokens.json & atom-ui.css 재컴파일 완료 — ' + tokenWarnings.join(' / ') + ' — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요'); }
+        else { showToast('✓ tokens.json & atom-ui.css 재컴파일 완료'); }
+      }
       else { showToast('❌ ' + (d.error || '토큰 저장 실패')); }
       } catch (e) {
         showToast('❌ 토큰 저장 실패: ' + e.message);

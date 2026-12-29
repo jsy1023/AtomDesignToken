@@ -1271,6 +1271,8 @@
     "gatewayRefreshManifest": "manifest・AI指示を再生成",
     "gatewayManifestRefreshed": "manifestとAI指示を再生成しました。",
     "gatewayThemeApplied": "既定テーマを保存しました。",
+    "gatewayThemeOverwritten": "⚠ {path} ({value}) の編集はアクティブテーマに覆われて反映されておらず、今回の適用でプリセット値に戻りました。",
+    "gatewayThemeSpecError": "⚠ 無効なコンポーネント仕様 {file}: {errors} — 再生成された manifest・AI 指示がビルドできないコンポーネントを使用可能と記載しています。",
     "gatewayDownloadDtcg": "DTCG / Figma Variablesをダウンロード",
     "gatewayFigmaPingNever": "プラグイン最終通信: まだありません",
     "gatewayFigmaPingJustNow": "プラグイン最終通信: たった今",

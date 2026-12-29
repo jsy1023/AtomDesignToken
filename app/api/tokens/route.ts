@@ -12,6 +12,10 @@ import { loadProjectRegistry } from '@/lib/services/studioRegistryServer';
 import { ATOM_MANIFEST_REL_PATH, writeAtomManifest } from '@/lib/services/atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from '@/lib/services/aiInstructions';
 import { decodeAuthoredText, parseJsonStrict } from '../../../packages/figma-plugin/src/strictJson';
+import {
+  findSemanticPresetDivergence,
+  semanticPresetDivergenceMessage,
+} from '@/lib/services/tokenReferenceAudit';
 
 export async function GET() {
   const cwd = process.cwd();
@@ -148,6 +152,15 @@ export async function POST(req: NextRequest) {
         }
       }
     }
+    // Same divergence contract as the local studio POST /api/tokens:
+    // a semantic edit the active preset overrides must not save
+    // behind a success response while the preset value keeps painting.
+    const divergence = findSemanticPresetDivergence(newTokens);
+    if (divergence.length > 0) {
+      return NextResponse.json({
+        error: `${semanticPresetDivergenceMessage(divergence)} tokens/tokens.json was not changed.`,
+      }, { status: 400 });
+    }
     const compiledCss = compileTokensToCss(newTokens);
     const customCss = typeof body.css === 'string' ? body.css : '';
     const combinedCss = customCss ? `${customCss}\n\n${compiledCss}` : compiledCss;
@@ -188,7 +201,7 @@ export async function POST(req: NextRequest) {
     // instruction blocks must be refreshed in the same save — otherwise
     // this route reports success while css/tokens.css, atom.manifest.json
     // and AGENTS.md keep describing the old tokens.
-    const { registry } = loadProjectRegistry(cwd);
+    const { registry, specErrors } = loadProjectRegistry(cwd);
     const manifestResult = writeAtomManifest(cwd, registry);
     const instructions = refreshAiInstructions(
       manifestResult.manifest,
@@ -209,6 +222,7 @@ export async function POST(req: NextRequest) {
         ...instructions.filter((s) => s.updated).map((s) => s.file),
       ],
       templateErrors: manifestResult.templateErrors,
+      specErrors,
       instructions,
     });
   } catch (error: any) {

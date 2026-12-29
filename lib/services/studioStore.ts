@@ -496,6 +496,8 @@ export class StudioPersistenceClient {
     success: boolean;
     registry?: StudioRegistry;
     filesWritten?: string[];
+    templateErrors?: string[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
   }> {
     const res = await fetch('/api/studio/save', {
       method: 'POST',
@@ -506,6 +508,8 @@ export class StudioPersistenceClient {
       success: boolean;
       registry?: StudioRegistry;
       filesWritten?: string[];
+      templateErrors?: string[];
+      specErrors?: Array<{ file: string; errors: string[] }>;
       error?: string;
       errors?: string[];
     } | null;

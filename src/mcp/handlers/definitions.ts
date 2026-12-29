@@ -39,7 +39,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'get_component_spec',
-    description: 'Full spec for one component: props/variants/types/statuses/slots, bound tokens with resolved values, dependencies, example plan + React code, install command.',
+    description: 'Full spec for one component: props/variants/types/statuses/slots, bound tokens with resolved values, dependencies, example plan + React code, install command. Check the returned warnings (not-installed components, missing tsconfig @/* alias) before writing the example code.',
     inputSchema: objectSchema({ id: stringProp('Registered component id, e.g. button.') }, ['id']),
   },
   {
@@ -59,7 +59,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'get_recipe',
-    description: 'One recipe in detail: template plan, required components, generated React code preview, install command.',
+    description: 'One recipe in detail: template plan, required components, generated React code preview, install command. Check the returned warnings (not-installed components, missing tsconfig @/* alias) before writing the generated code.',
     inputSchema: objectSchema({ id: stringProp('Recipe id or alias, e.g. login.') }, ['id']),
   },
   {
@@ -74,7 +74,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'generate_code_from_plan',
-    description: 'Generate code from a composition plan: format react (JSX importing registered components), html (pure semantic .atom-* markup), or vue (Vue 3 SFC). Only succeeds when the plan validates; otherwise returns structured errors and no code.',
+    description: 'Generate code from a composition plan: format react (JSX importing registered components), html (pure semantic .atom-* markup), or vue (Vue 3 SFC). Only succeeds when the plan validates; otherwise returns structured errors and no code. Check the returned warnings (not-installed components, missing tsconfig @/* alias) before writing the code.',
     inputSchema: objectSchema(
       {
         plan: planProp,

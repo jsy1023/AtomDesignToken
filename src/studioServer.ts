@@ -45,8 +45,10 @@ import { createExternalChangeWatcher, handleStudioEventsRoute, ssotWatchTargets 
 import { getStudioDistDir, openBrowserUrl, readProjectFile, refreshInstructionsFor } from './studio/serverUtils';
 import { parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
 import {
+  findSemanticPresetDivergence,
   findSsotReferenceIssues,
   hasSsotReferenceIssues,
+  semanticPresetDivergenceMessage,
   ssotReferenceIssuesMessage,
 } from '../lib/services/tokenReferenceAudit';
 
@@ -149,6 +151,26 @@ export function startLocalTokenStudio(
           error: ssotReferenceIssuesMessage(referenceIssues),
           unresolved: referenceIssues.unresolved,
           unknownActiveTheme: referenceIssues.unknownActiveTheme,
+          divergence: referenceIssues.divergence,
+        });
+        return;
+      }
+      // An invalid component spec (syntax error, missing export) is still
+      // registered by name, so validation blessed plans assembling the
+      // broken file while the CLI/MCP plan gates refuse. Same refusal.
+      const loaded = loadProjectRegistry(cwd);
+      if (loaded.specErrors.length > 0) {
+        const lines = loaded.specErrors
+          .flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`))
+          .slice(0, 3)
+          .join('; ');
+        sendJson(res, 409, {
+          success: false,
+          error:
+            `무효한 컴포넌트 스펙 ${loaded.specErrors.length}건 — ${lines}. ` +
+            'Plan was not validated against a registry check/doctor refuse. ' +
+            'Fix or remove the file above, run `npx atomsystem sync`, then retry.',
+          specErrors: loaded.specErrors,
         });
         return;
       }
@@ -168,8 +190,7 @@ export function startLocalTokenStudio(
           sendJson(res, 400, { success: false, error: 'Missing request or requestText.' });
           return;
         }
-        const { registry } = loadProjectRegistry(cwd);
-        const { manifest } = buildAtomManifest(cwd, registry);
+        const { manifest } = buildAtomManifest(cwd, loaded.registry);
         const result = validateCompositionRequest(request, manifest);
         sendJson(res, 200, { success: true, plan: result.plan, report: result.report });
       } catch (err: unknown) {
@@ -252,6 +273,7 @@ export function startLocalTokenStudio(
             filesWritten: result.filesWritten,
             registry: result.registry,
             templateErrors: result.templateErrors,
+            specErrors: result.specErrors,
             instructions: refreshInstructionsFor(cwd),
           });
           return;
@@ -339,6 +361,18 @@ export function startLocalTokenStudio(
             }
           }
         }
+        // A semantic edit the active preset overrides (the quick-token
+        // editor writes theme.semantic.primary) compiles clean while
+        // the preset block paints over it; refuse before writing, with
+        // the remedy, instead of toasting a successful recompile.
+        const divergence = findSemanticPresetDivergence(newTokens);
+        if (divergence.length > 0) {
+          sendJson(res, 400, {
+            success: false,
+            error: `${semanticPresetDivergenceMessage(divergence)} tokens/tokens.json was not changed.`,
+          });
+          return;
+        }
         const compiledCss = compileTokensToCss(newTokens);
 
         // Check every destination shape before the first write:
@@ -370,7 +404,7 @@ export function startLocalTokenStudio(
         if (!fs.existsSync(tokensDir)) fs.mkdirSync(tokensDir, { recursive: true });
         fs.writeFileSync(tokenJsonPath, JSON.stringify(newTokens, null, 2), 'utf-8');
         writeBundledCssAssets(cwd, compiledCss);
-        const { registry } = loadProjectRegistry(cwd);
+        const { registry, specErrors } = loadProjectRegistry(cwd);
         const manifestResult = writeAtomManifest(cwd, registry);
         // A token value change moves the manifest contentHash (per-component
         // tokenValueHash), so the generated AI instruction blocks go stale
@@ -394,6 +428,7 @@ export function startLocalTokenStudio(
             ...instructions.filter((s) => s.updated).map((s) => s.file),
           ],
           templateErrors: manifestResult.templateErrors,
+          specErrors,
           instructions,
         });
       } catch (err: unknown) {

@@ -635,6 +635,8 @@
     "gatewayRefreshManifest": "manifest·AI 지침 재생성",
     "gatewayManifestRefreshed": "manifest와 AI 지침을 재생성했어요.",
     "gatewayThemeApplied": "기본 테마를 저장했어요.",
+    "gatewayThemeOverwritten": "⚠ {path} ({value}) 편집은 활성 테마에 덮여 반영되지 않았고, 이번 적용으로 프리셋 값으로 되돌아갔어요.",
+    "gatewayThemeSpecError": "⚠ 무효한 컴포넌트 스펙 {file}: {errors} — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요.",
     "gatewayDownloadDtcg": "DTCG / Figma Variables 다운로드",
     "gatewayFigmaPingNever": "플러그인 최근 통신: 아직 없음",
     "gatewayFigmaPingJustNow": "플러그인 최근 통신: 방금 전",

@@ -160,6 +160,8 @@ export class McpServer {
                 recipeIds: RECIPES.map((r) => r.id),
                 malformedSsotFiles: project.malformedSsotFiles,
                 ssotReferenceIssues: project.ssotReferenceIssues,
+                semanticPresetDivergence: project.semanticPresetDivergence,
+                specErrors: project.specErrors,
               }),
             );
           } catch (err) {

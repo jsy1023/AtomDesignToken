@@ -8,10 +8,13 @@ import { auditTokenContrast } from './tokenContrast';
 import {
   findSsotReferenceIssues,
   hasSsotReferenceIssues,
+  findSemanticPresetDivergence,
   findUnknownActiveTheme,
   findUnresolvedTokenReferences,
+  formatSemanticPresetDivergenceLines,
   formatUnknownActiveThemeLine,
   formatUnresolvedTokenReferenceLines,
+  semanticPresetDivergenceRemedy,
 } from './tokenReferenceAudit';
 import { isUnifiedTokensDocument } from '../tokens';
 import { hasAtomCssImport } from './cssImportLink';
@@ -130,6 +133,18 @@ function blockedShape(cwd: string, rel: string): string | null {
 
 function readText(cwd: string, rel: string): string | null {
   return shapeOf(cwd, rel) === 'file' ? decodeAuthoredText(fs.readFileSync(path.join(cwd, rel))) : null;
+}
+
+/** Semantic edits the active preset would override in the project SSOT. */
+function hasSemanticPresetDivergence(cwd: string): boolean {
+  const text = readText(cwd, 'tokens/tokens.json');
+  if (text === null) return false;
+  try {
+    const tokens: unknown = parseJsonStrict(text);
+    return isUnifiedTokensDocument(tokens) && findSemanticPresetDivergence(tokens).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 function parseJsonc(text: string): unknown {
@@ -819,17 +834,27 @@ function checkContrast(cwd: string): DoctorCheck {
   // A dangling alias is invisible to the pair audit (the active preset
   // overrides the broken semantic, or the pair silently drops), so doctor
   // passed while `check` failed on the same SSOT. Judge references first.
+  // The same holds for a semantic edit the active preset overrides: the
+  // audit reads semantic values that never reach the screen, so a
+  // diverged SSOT passed here (and --fix regenerated the manifest
+  // around it) while `check` failed and build:tokens refused.
   const unresolved = findUnresolvedTokenReferences(tokens);
   const unknownTheme = findUnknownActiveTheme(tokens);
-  if (unresolved.length > 0 || unknownTheme) {
+  const divergence = findSemanticPresetDivergence(tokens);
+  if (unresolved.length > 0 || unknownTheme || divergence.length > 0) {
     const lines = [
       ...formatUnresolvedTokenReferenceLines(unresolved),
       ...(unknownTheme ? [formatUnknownActiveThemeLine(unknownTheme)] : []),
+      ...formatSemanticPresetDivergenceLines(divergence),
     ];
     return {
       id: 'contrast', label: 'WCAG AA 대비', status: 'fail', fixable: false,
-      detail: `해결되지 않는 토큰 참조 ${lines.length}건 — ${lines.slice(0, 3).join(' · ')}${lines.length > 3 ? ` · 외 ${lines.length - 3}건` : ''}`,
-      hint: 'tokens/tokens.json의 참조를 고친 뒤 다시 점검',
+      detail: divergence.length > 0 && unresolved.length === 0 && !unknownTheme
+        ? `시맨틱 토큰 편집이 활성 테마에 덮입니다 ${divergence.length}건 — ${lines.slice(0, 3).join(' · ')}${lines.length > 3 ? ` · 외 ${lines.length - 3}건` : ''}`
+        : `해결되지 않는 토큰 참조 ${lines.length}건 — ${lines.slice(0, 3).join(' · ')}${lines.length > 3 ? ` · 외 ${lines.length - 3}건` : ''}`,
+      hint: divergence.length > 0
+        ? semanticPresetDivergenceRemedy(divergence[0].activeThemeId)
+        : 'tokens/tokens.json의 참조를 고친 뒤 다시 점검',
     };
   }
   const pairs = auditTokenContrast(tokens);
@@ -1132,9 +1157,11 @@ export function applyDoctorFixes(cwd: string, checks: DoctorCheck[], fixers: Doc
 
   // A malformed SSOT loads as baseline defaults; regenerating here
   // would drop the user's custom tokens from the manifest/guides.
-  // Unresolved references would register phantom token ids instead.
-  // The checks already fail on both — leave both files untouched.
-  if ((needs('manifest-drift') || fixed.length > 0) && blockedShape(cwd, 'atom.manifest.json') === null && findMalformedSsotFiles(cwd).length === 0 && !hasSsotReferenceIssues(findSsotReferenceIssues(cwd))) {
+  // Unresolved references would register phantom token ids instead,
+  // and a diverged SSOT would register semantic values the active
+  // preset overrides on screen. The checks already fail on all
+  // three — leave both files untouched.
+  if ((needs('manifest-drift') || fixed.length > 0) && blockedShape(cwd, 'atom.manifest.json') === null && findMalformedSsotFiles(cwd).length === 0 && !hasSsotReferenceIssues(findSsotReferenceIssues(cwd)) && !hasSemanticPresetDivergence(cwd)) {
     // Any repair above (SSOT/CSS copy, component install) changes hashed
     // files, so regenerate the manifest + instruction blocks last. A
     // shape-wrong manifest/instruction path is reported by the check;

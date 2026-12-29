@@ -46,7 +46,7 @@ if (url.pathname === '/api/studio/install-components' && req.method === 'POST') 
     // Installing regenerates the manifest/guides; around unresolved
     // references that registers phantom token ids behind success.
     const referenceIssues = findSsotReferenceIssues(cwd);
-    if (hasSsotReferenceIssues(referenceIssues)) { sendJson(res, 400, { success: false, error: `${ssotReferenceIssuesMessage(referenceIssues)} Nothing was written; no components were installed.`, unresolved: referenceIssues.unresolved, unknownActiveTheme: referenceIssues.unknownActiveTheme }); return true; }
+    if (hasSsotReferenceIssues(referenceIssues)) { sendJson(res, 400, { success: false, error: `${ssotReferenceIssuesMessage(referenceIssues)} Nothing was written; no components were installed.`, unresolved: referenceIssues.unresolved, unknownActiveTheme: referenceIssues.unknownActiveTheme, divergence: referenceIssues.divergence }); return true; }
     const preview = previewSelection(ids);
     // src/studio/ via tsx, bundled into dist/cli.js when published:
     // resolve the package root by walking up to package.json.
@@ -139,7 +139,10 @@ if (url.pathname === '/api/studio/install-components' && req.method === 'POST') 
     // without the same report here the studio said "설치 완료" and the
     // designer's next build died on "Cannot find module".
     const missingPackages = missingExternalPackages(cwd, plan.map(({ code }) => code));
-    sendJson(res, 200, { success: true, installed, keptExisting, keptSupportFiles, missingPackages, addedDeps: preview.addedDeps });
+    // Regenerating the manifest/guides around an invalid component spec
+    // lists a component that cannot build as usable; name it like CLI
+    // add / MCP install_components do instead of plain success.
+    sendJson(res, 200, { success: true, installed, keptExisting, keptSupportFiles, missingPackages, addedDeps: preview.addedDeps, specErrors: loaded.specErrors });
   } catch (err: unknown) {
     sendJson(res, 400, { success: false, error: err instanceof Error ? err.message : 'Install failed' });
   }

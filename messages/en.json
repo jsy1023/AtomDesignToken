@@ -1271,6 +1271,8 @@
     "gatewayRefreshManifest": "Regenerate manifest & AI instructions",
     "gatewayManifestRefreshed": "Manifest and AI instructions regenerated.",
     "gatewayThemeApplied": "Default theme saved.",
+    "gatewayThemeOverwritten": "⚠ The {path} ({value}) edit was covered by the active theme and has been reverted to the preset value by this apply.",
+    "gatewayThemeSpecError": "⚠ Invalid component spec {file}: {errors} — the regenerated manifest/AI guides list a component that cannot build as usable.",
     "gatewayDownloadDtcg": "Download DTCG / Figma Variables",
     "gatewayFigmaPingNever": "Plugin last contact: never",
     "gatewayFigmaPingJustNow": "Plugin last contact: just now",

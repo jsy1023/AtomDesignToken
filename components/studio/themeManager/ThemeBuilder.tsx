@@ -19,6 +19,7 @@ import {
   type ThemeMood,
   type ThemeSlotKey,
 } from '@/lib/services/themeBuilder';
+import { parsePaletteBaseHex } from '@/lib/services/paletteGenerator';
 import { ThemePreviewPane } from './ThemePreviewPane';
 import { Save, X } from 'lucide-react';
 import {
@@ -149,7 +150,11 @@ export function ThemeBuilder({
   const [highlightContrast, setHighlightContrast] = useState(false);
 
   const regenerate = (nextSeed: string, nextMood: ThemeMood, nextMode: ThemeMode) => {
-    const generated = generateThemeSlots(nextSeed, nextMood, nextMode, hexPalettes);
+    // An invalid seed (typo, translucent alpha) keeps the current slots;
+    // it must not regenerate the theme from a substitute blue.
+    const normalizedSeed = parsePaletteBaseHex(nextSeed);
+    if (!normalizedSeed) return;
+    const generated = generateThemeSlots(normalizedSeed, nextMood, nextMode, hexPalettes);
     setBindings(generated.bindings);
     setColors(generated.colors);
   };
@@ -187,7 +192,9 @@ export function ThemeBuilder({
 
   const previewColors = useMemo(() => {
     if (previewMode === themeMode) return colors;
-    return generateThemeSlots(seed, mood, previewMode, hexPalettes).colors;
+    const normalizedSeed = parsePaletteBaseHex(seed);
+    if (!normalizedSeed) return colors;
+    return generateThemeSlots(normalizedSeed, mood, previewMode, hexPalettes).colors;
   }, [previewMode, themeMode, colors, seed, mood, hexPalettes]);
 
   const cleanId = slugify(id);
@@ -204,7 +211,7 @@ export function ThemeBuilder({
       description: description.trim(),
       mode: themeMode,
       category: 'custom',
-      brandColor: seed,
+      brandColor: parsePaletteBaseHex(seed) ?? colors.primary,
       borderRadius: radius,
       ...(fontFamily ? { fontFamily } : {}),
       componentTypes,
@@ -319,7 +326,7 @@ export function ThemeBuilder({
                 seed={seed}
                 onSeed={(value) => {
                   setSeed(value);
-                  if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+                  if (parsePaletteBaseHex(value)) {
                     regenerate(value, mood, themeMode);
                   }
                 }}

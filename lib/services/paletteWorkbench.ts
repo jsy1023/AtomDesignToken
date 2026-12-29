@@ -14,6 +14,7 @@ import {
   generateColorPalette50to900,
   getContrastRatio,
   hexToRgb,
+  parsePaletteBaseHex,
   hslToHex,
   rgbToHsl,
   type GeneratedPaletteStep,
@@ -65,14 +66,14 @@ export interface PaletteTokenAudit {
   contrastWarning: boolean;
 }
 
-/** Normalize `#rgb` / `#rrggbb` to lowercase `#rrggbb`; null otherwise. */
+/**
+ * Normalize `#rgb` / `#rrggbb` (and the opaque `#rgbf` / `#rrggbbff` forms
+ * design tools copy out) to lowercase `#rrggbb`; null otherwise, including
+ * translucent alpha, which an opaque token value cannot represent.
+ */
 export function normalizeHex(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  const match = trimmed.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
-  if (!match) return null;
-  const body = match[1].toLowerCase();
-  return body.length === 3 ? `#${body.split('').map((c) => c + c).join('')}` : `#${body}`;
+  if (!value || !value.trim().startsWith('#')) return null;
+  return parsePaletteBaseHex(value);
 }
 
 /**

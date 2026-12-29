@@ -703,10 +703,30 @@
           if (atomManifestDrift && !atomManifestDrift.ok) {
             log('⚠️ manifest drift 감지: 프로젝트 파일이 manifest와 어긋나 있어요. 스튜디오에서 저장하거나 `atomsystem manifest`로 재생성하세요.');
           }
-        } else {
+        } else if (!(regData.specErrors && regData.specErrors.length > 0)) {
           log('ℹ️ atom.manifest.json을 받지 못해 이름 기반 동기화로 진행합니다.');
         }
         updatePlanManifestBadge();
+
+        // An invalid component spec is still registered by name; the
+        // studio refuses the manifest for it, and generating Figma
+        // components from this registry would sync a file that cannot
+        // build. Surface it and gate component generation (token
+        // variables and push stay available).
+        const specErrors = regData.specErrors || [];
+        if (specErrors.length > 0) {
+          for (const entry of specErrors) {
+            for (const err of entry.errors || []) log(`❌ 무효한 컴포넌트 스펙 — ${entry.file}: ${err}`);
+          }
+          log('❌ 위 파일을 고치거나 제거한 뒤 `npx atomsystem sync`를 실행하고 다시 Pull하세요. 컴포넌트 생성은 차단됩니다.');
+          document.getElementById('btnCaptureCurrent').disabled = true;
+          document.getElementById('btnCaptureFullMatrix').disabled = true;
+          document.getElementById('btnBatchGenerateAll').disabled = true;
+        } else {
+          document.getElementById('btnCaptureCurrent').disabled = false;
+          document.getElementById('btnCaptureFullMatrix').disabled = false;
+          document.getElementById('btnBatchGenerateAll').disabled = false;
+        }
 
         connBadge.textContent = `Connected (${studioRegistry.components.length} Comps)`;
         connBadge.classList.add('connected');
