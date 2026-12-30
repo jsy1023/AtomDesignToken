@@ -29,6 +29,7 @@ import {
 } from '@/lib/services/studioEngine';
 import {
   ComponentCatalogService,
+  LocalComponentInfo,
   PaletteColorFamilyItem,
   PaletteRepository,
   StudioPersistenceClient,
@@ -102,6 +103,9 @@ interface StudioContextValue {
   paletteVariables: PaletteVariable[];
   components: StudioComponentDefinition[];
   filteredComponents: StudioComponentDefinition[];
+  /** Local components auto-discovered in the project (registered or excluded). */
+  localComponents: LocalComponentInfo[];
+  handleToggleLocalComponent: (id: string, registered: boolean) => Promise<void>;
   currentComponent: StudioComponentDefinition;
   currentVariable: ComponentVariable;
   currentTypes: ComponentTypeSpec[];
@@ -313,6 +317,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [statusTokens, setStatusTokens] = useState<SemanticStatusToken[]>(INITIAL_SEMANTIC_STATUS_TOKENS);
   const [paletteVariables, setPaletteVariables] = useState<PaletteVariable[]>(INITIAL_PALETTE_VARIABLES);
   const [components, setComponents] = useState<StudioComponentDefinition[]>(INITIAL_STUDIO_COMPONENTS);
+  const [localComponents, setLocalComponents] = useState<LocalComponentInfo[]>([]);
 
   const [selectedComponentId, setSelectedComponentId] = useState<string>(() =>
     resolvedUrlComp && INITIAL_STUDIO_COMPONENTS.some((c) => c.id === resolvedUrlComp)
@@ -492,6 +497,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     StudioPersistenceClient.loadRegistry().then((data) => {
       if (cancelled) return;
       if (data?.registry) setStudioApiAvailable(true);
+      if (Array.isArray(data?.localComponents)) setLocalComponents(data.localComponents);
       if (!data?.registry) return;
       const reg = data.registry;
       if (Array.isArray(reg.themes) && reg.themes.length > 0) {
@@ -621,6 +627,23 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       updateUrl('components', compId, targetVar, selectedThemeId);
     },
     [components, selectedThemeId, updateUrl]
+  );
+
+  const handleToggleLocalComponent = useCallback(
+    async (id: string, registered: boolean) => {
+      try {
+        const data = await StudioPersistenceClient.toggleLocalComponent(id, registered);
+        if (data.registry?.components) setComponents(data.registry.components);
+        if (Array.isArray(data.localComponents)) setLocalComponents(data.localComponents);
+        if (!registered && selectedComponentId === id) setSelectedComponentId('button');
+        setStatusMessage(
+          registered ? t('localComponentRegistered') : t('localComponentUnregistered')
+        );
+      } catch (err) {
+        setStatusMessage(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [selectedComponentId, t]
   );
 
   const handleSelectVariable = useCallback(
@@ -1449,6 +1472,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     paletteVariables,
     components,
     filteredComponents,
+    localComponents,
+    handleToggleLocalComponent,
     currentComponent,
     currentVariable,
     currentTypes,

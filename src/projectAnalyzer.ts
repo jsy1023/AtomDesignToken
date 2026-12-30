@@ -1046,6 +1046,32 @@ export function importAnalyzedProject(
     for (const err of result.templateErrors || []) templateErrorSet.add(err);
   };
 
+  // A named target project must exist before any write. Analyze already
+  // refuses a missing targetPath, but import used to fall back to the
+  // studio project root when the folder had moved or the path was
+  // mistyped — applyToSourceFiles then rewrote the studio project's own
+  // same-named files and the brand theme activated, all behind success.
+  let importTargetRoot: string | null = null;
+  if (options.targetPath && options.targetPath.trim()) {
+    const resolvedTarget = path.resolve(cwd, options.targetPath.trim());
+    if (!fs.existsSync(resolvedTarget)) {
+      throw new Error(
+        `Target path does not exist: ${options.targetPath}. Nothing was written; ` +
+          'check the target project path and retry.'
+      );
+    }
+    const targetStat = fs.statSync(resolvedTarget);
+    if (targetStat.isFile()) {
+      importTargetRoot = path.dirname(resolvedTarget);
+    } else if (targetStat.isDirectory()) {
+      importTargetRoot = resolvedTarget;
+    } else {
+      throw new Error(
+        `Unsupported target path type: ${options.targetPath}. Nothing was written.`
+      );
+    }
+  }
+
   // The studio import modal's brand color is a free-text HEX field, so a
   // typo must refuse before any write: a value the old {3,8} pattern did
   // not match ('3182f6' without '#') reported success while silently
@@ -1194,13 +1220,7 @@ export function importAnalyzedProject(
 
   // 2. Apply semantic token replacements directly to selected source files
   if (options.applyToSourceFiles && Array.isArray(options.targetFiles) && options.targetFiles.length > 0) {
-    let baseRoot = cwd;
-    if (options.targetPath && options.targetPath.trim()) {
-      const resolvedTarget = path.resolve(cwd, options.targetPath.trim());
-      if (fs.existsSync(resolvedTarget)) {
-        baseRoot = fs.statSync(resolvedTarget).isFile() ? path.dirname(resolvedTarget) : resolvedTarget;
-      }
-    }
+    const baseRoot = importTargetRoot ?? cwd;
 
     const normalizedBase = path.resolve(baseRoot);
     for (const relOrAbs of options.targetFiles) {

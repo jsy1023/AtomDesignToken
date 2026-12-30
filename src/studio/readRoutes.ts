@@ -263,16 +263,31 @@ export function handleStudioReadRoutes(
       const { manifest } = buildAtomManifest(cwd, registry);
       sendJson(res, 200, {
         success: true,
-        ...buildComponentPreviewList(manifest, (id) => resolveProjectComponentFile(cwd, id)),
+        ...buildComponentPreviewList(manifest, (component) =>
+          resolveProjectComponentFile(cwd, component.id, component)
+        ),
       });
     } catch (err: unknown) {
       sendJson(res, 500, { success: false, error: err instanceof Error ? err.message : 'Unknown error' });
     }
     return true;
   }
+  // Manifest entry for a preview id, when the registry loads: carries
+  // the real sourcePath/exportName so nested local components and
+  // acronym exports preview at all. Preview routes stay up on a
+  // malformed SSOT, so a failed lookup falls back to the flat search.
+  const previewHintFor = (compId: string) => {
+    try {
+      const { registry } = loadProjectRegistry(cwd);
+      const { manifest } = buildAtomManifest(cwd, registry);
+      return manifest.components.find((c) => c.id === compId);
+    } catch {
+      return undefined;
+    }
+  };
   if (url.pathname === '/api/studio/component-preview-meta' && req.method === 'GET') {
     const compId = url.searchParams.get('component') || '';
-    const resolved = resolveProjectComponentFile(cwd, compId);
+    const resolved = resolveProjectComponentFile(cwd, compId, previewHintFor(compId));
     sendJson(res, 200, {
       available: Boolean(resolved),
       relPath: resolved?.relPath || null,
@@ -281,7 +296,7 @@ export function handleStudioReadRoutes(
   }
   if (url.pathname === '/api/studio/preview-frame' && req.method === 'GET') {
     const compId = url.searchParams.get('component') || '';
-    const preview = buildComponentPreviewHtml(cwd, compId);
+    const preview = buildComponentPreviewHtml(cwd, compId, previewHintFor(compId));
     if (!preview) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Component source file not found in project');

@@ -7,6 +7,20 @@ export interface ResolvedComponentFile {
   filePath: string;
   relPath: string;
   exportName: string;
+  exportKind?: 'default';
+}
+
+/** Manifest facts about a registered component, when the caller has
+ *  them: the real source file and the identifier it actually exports.
+ *  Without them the resolver can only guess from the id, which misses
+ *  nested local components (src/components/shell/…) entirely and
+ *  reconstructs acronym exports wrong (pdf-viewer -> PdfViewer, while
+ *  the file exports PDFViewer), so the preview silently rendered the
+ *  first function export in the file instead. */
+export interface ComponentPreviewHint {
+  sourcePath?: string | null;
+  exportName?: string;
+  exportKind?: 'default';
 }
 
 function toPascalCase(id: string): string {
@@ -20,7 +34,8 @@ function toPascalCase(id: string): string {
 
 export function resolveProjectComponentFile(
   cwd: string,
-  componentId: string
+  componentId: string,
+  hint?: ComponentPreviewHint
 ): ResolvedComponentFile | null {
   const cleanId = componentId.trim();
   if (!cleanId || cleanId.includes('..') || cleanId.includes('/') || cleanId.includes('\\')) {
@@ -28,6 +43,32 @@ export function resolveProjectComponentFile(
   }
 
   const pascal = toPascalCase(cleanId);
+  const exportName = hint?.exportName ?? pascal;
+
+  // Registered component: its manifest sourcePath is the truth, wherever
+  // in the project the file lives. The path must stay inside the
+  // project (a hand-edited SSOT must not point the bundler outside);
+  // a symlinked file inside the project is the project's own choice,
+  // same as the flat search below already allowed.
+  if (hint?.sourcePath) {
+    const rel = hint.sourcePath.split('\\').join('/');
+    if (!path.isAbsolute(rel) && /\.(tsx|jsx|ts|js)$/i.test(rel)) {
+      const full = path.resolve(cwd, rel);
+      const root = path.resolve(cwd);
+      if (full.startsWith(root + path.sep)) {
+        let isFile = false;
+        try { isFile = fs.statSync(full).isFile(); } catch { /* missing/broken link */ }
+        if (isFile) {
+          return {
+            filePath: full,
+            relPath: path.relative(cwd, full).split(path.sep).join('/'),
+            exportName,
+            ...(hint.exportKind ? { exportKind: hint.exportKind } : {}),
+          };
+        }
+      }
+    }
+  }
   const candidateDirs = [
     path.join(cwd, 'src', 'components'),
     path.join(cwd, 'src', 'components', 'ui'),
@@ -59,7 +100,8 @@ export function resolveProjectComponentFile(
           return {
             filePath: full,
             relPath: path.relative(cwd, full).split(path.sep).join('/'),
-            exportName: pascal,
+            exportName,
+            ...(hint?.exportKind ? { exportKind: hint.exportKind } : {}),
           };
         }
       }
@@ -85,9 +127,10 @@ function loadEsbuild(cwd: string): typeof import('esbuild') | null {
 
 export function buildComponentPreviewHtml(
   cwd: string,
-  componentId: string
+  componentId: string,
+  hint?: ComponentPreviewHint
 ): { html: string; relPath: string } | null {
-  const resolved = resolveProjectComponentFile(cwd, componentId);
+  const resolved = resolveProjectComponentFile(cwd, componentId, hint);
   if (!resolved) return null;
 
   const esbuild = loadEsbuild(cwd);
@@ -111,10 +154,13 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Mod from ${JSON.stringify(importPath)};
 
-const Comp =
-  Mod[${JSON.stringify(resolved.exportName)}] ||
-  Mod.default ||
-  Object.values(Mod).find((v) => typeof v === 'function');
+// Pick exactly the registered export. Falling back to the first
+// function export rendered a helper (or a sibling component) as if it
+// were this component whenever the guessed name missed; showing
+// "no component export found" is honest, a wrong preview is not.
+const Comp = ${resolved.exportKind === 'default'
+    ? 'Mod.default'
+    : `Mod[${JSON.stringify(resolved.exportName)}] || Mod.default`};
 
 class PreviewErrorBoundary extends React.Component {
   constructor(props) {

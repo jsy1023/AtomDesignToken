@@ -23,6 +23,7 @@ export const PLUGIN_DATA_KEYS = {
   sceneHash: 'atomManifestSceneHash',
   tokenId: 'atomManifestTokenId',
   variantNames: 'atomManifestVariantNames',
+  syncMode: 'atomManifestSyncMode',
 } as const;
 
 /**
@@ -101,6 +102,14 @@ export function decodeVariantNamesStamp(raw: string | null | undefined): string[
 export interface ManifestComponentLike {
   id: string;
   name?: string;
+  /** 'local' = auto-discovered inside the consumer project
+   *  (e.g. src/components/**); 'package' = AtomSystem built-in.
+   *  Absent in older manifests. */
+  origin?: 'local' | 'package';
+  /** Component ids this local component composes in code (imported and
+   *  used as JSX). Drives instance-composition sync for composites. */
+  composedOf?: string[];
+  sourcePath?: string | null;
   sourceHash?: string | null;
   props?: string[];
   variants?: string[];
@@ -289,6 +298,36 @@ export function validateAtomManifest(
       if (seen.has(component.id)) errors.push(`duplicate manifest component id: ${component.id}`);
       seen.add(component.id);
     }
+    for (const component of manifest.components) {
+      if (!component || typeof component.id !== 'string') continue;
+      if (
+        component.origin !== undefined &&
+        component.origin !== 'local' &&
+        component.origin !== 'package'
+      ) {
+        errors.push(
+          `manifest component ${component.id} has unknown origin "${String(component.origin)}" (expected "local" or "package")`
+        );
+      }
+      if (component.composedOf !== undefined) {
+        if (
+          !Array.isArray(component.composedOf) ||
+          component.composedOf.some((dep) => typeof dep !== 'string' || !dep)
+        ) {
+          errors.push(`manifest component ${component.id} composedOf must be an array of component ids`);
+        } else {
+          for (const dep of component.composedOf) {
+            if (dep === component.id) {
+              errors.push(`manifest component ${component.id} composedOf lists itself`);
+            } else if (!seen.has(dep)) {
+              errors.push(
+                `manifest component ${component.id} composedOf references "${dep}", which is not in the manifest; regenerate it with \`atomsystem manifest\``
+              );
+            }
+          }
+        }
+      }
+    }
   }
   if (typeof manifest.contentHash !== 'string' || !manifest.contentHash) {
     errors.push('manifest.contentHash is missing');
@@ -355,6 +394,10 @@ export function componentFingerprint(component: ManifestComponentLike): string {
       tokenValueHash: component.tokenValueHash ?? null,
       sourceHash: component.sourceHash ?? null,
       slots: component.slots ?? null,
+      origin: component.origin ?? null,
+      composedOf: [...(component.composedOf ?? [])].sort(),
+      props: [...(component.props ?? [])].sort(),
+      requiredProps: [...(component.requiredProps ?? [])].sort(),
     })
   );
 }
@@ -565,4 +608,70 @@ export function planSlotHostFrames(
     specs.push({ slot, frameName: slotHostFrameName(slot), action: present ? 'present' : 'create' });
   }
   return specs;
+}
+
+export type CompositeSyncMode = 'instances' | 'component-set';
+
+export interface CompositeSyncPlanEntry {
+  componentId: string;
+  /** 'instances' only for a local composite in instances mode; every
+   *  other component syncs as its own component set. */
+  mode: CompositeSyncMode;
+  /** composedOf ids in manifest order (empty for non-composites). */
+  dependencies: string[];
+  /** Dependencies not in the requested selection: the adapter must
+   *  resolve them from existing Figma nodes or fail the item loudly,
+   *  never skip them silently. */
+  unselectedDependencies: string[];
+}
+
+export interface CompositeSyncPlan {
+  /** Requested components, dependencies before composites. */
+  entries: CompositeSyncPlanEntry[];
+  errors: string[];
+}
+
+/**
+ * Orders a sync selection so composedOf dependencies land before the
+ * local composite that instantiates them, and decides per component
+ * whether it syncs as an instance-composition frame or an independent
+ * component set. Composition cycles are reported, not looped on.
+ */
+export function planCompositeSync(
+  manifest: AtomManifestLike,
+  requestedIds: string[],
+  mode: CompositeSyncMode
+): CompositeSyncPlan {
+  const byId = new Map(manifest.components.map((c) => [c.id, c]));
+  const requested = [...new Set(requestedIds)].filter((id) => byId.has(id));
+  const requestedSet = new Set(requested);
+  const errors: string[] = [];
+  const entries: CompositeSyncPlanEntry[] = [];
+  const state = new Map<string, 'visiting' | 'done'>();
+
+  const visit = (id: string, trail: string[]) => {
+    if (state.get(id) === 'done') return;
+    if (state.get(id) === 'visiting') {
+      errors.push(`composedOf cycle detected: ${[...trail, id].join(' -> ')}`);
+      return;
+    }
+    state.set(id, 'visiting');
+    const component = byId.get(id);
+    const dependencies = [...new Set(component?.composedOf ?? [])];
+    for (const dep of dependencies) {
+      if (requestedSet.has(dep)) visit(dep, [...trail, id]);
+    }
+    state.set(id, 'done');
+    entries.push({
+      componentId: id,
+      mode:
+        mode === 'instances' && component?.origin === 'local' && dependencies.length > 0
+          ? 'instances'
+          : 'component-set',
+      dependencies,
+      unselectedDependencies: dependencies.filter((dep) => !requestedSet.has(dep)),
+    });
+  };
+  for (const id of requested) visit(id, []);
+  return { entries, errors };
 }

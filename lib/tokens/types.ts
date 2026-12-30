@@ -168,6 +168,8 @@ export interface ComponentTokenNode {
   $description: string;
   sourceFile?: string;
   autoDiscovered?: boolean;
+  origin?: 'local' | 'package';
+  composedOf?: string[];
   customCss?: string;
   typeGuide?: StudioComponentDefinition['typeGuide'];
   docs?: StudioComponentDefinition['docs'];
@@ -197,6 +199,9 @@ export interface UnifiedTokensDocument {
   palette: PaletteTokenTree;
   theme: ThemeTokenTree;
   components: Record<string, ComponentTokenNode>;
+  /** Local components unregistered in the studio; discovery must not
+   *  silently re-register them on the next sync. */
+  excludedComponentIds?: string[];
 }
 
 export interface ResolvedReferenceStep {

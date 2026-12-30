@@ -6,8 +6,8 @@
 
 - 전체: 180개
 - 바인딩 사용: 126개
-- 소스 참조 (바인딩 없음): 17개
-- 팔레트·스케일 기반 단계 (테마 파생·소비자 직접 사용용 유지): 37개
+- 소스 참조 (바인딩 없음): 18개
+- 팔레트·스케일 기반 단계 (테마 파생·소비자 직접 사용용 유지): 36개
 - 진짜 미사용 (검토 대상): 0개
 
 ## 진짜 미사용 토큰
@@ -26,6 +26,7 @@
 - `--atom-font-title-1` — components/docs/ComponentInteractiveStage.tsx, lib/data/components.ts
 - `--atom-font-title-2` — components/docs/ComponentInteractiveStage.tsx, lib/data/components.ts
 - `--atom-font-title-3` — components/docs/ComponentInteractiveStage.tsx, lib/data/components.ts
+- `--atom-palette-black` — css/base/surfaces.css
 - `--atom-shadow-lg` — css/base/surfaces.css, lib/data/componentTokens.ts
 - `--atom-shadow-md` — lib/data/componentTokens.ts
 - `--atom-shadow-xl` — css/base/surfaces.css, lib/data/componentTokens.ts

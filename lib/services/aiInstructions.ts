@@ -97,7 +97,7 @@ export function renderAiInstructions(manifest: AtomManifest): string {
   );
   for (const c of components) {
     lines.push(
-      `| \`${c.id}\` | ${c.name} | ${c.installed ? 'yes' : isAddInstallableComponent(c.id) ? 'no (add first)' : `no (custom: restore ${c.sourcePath ?? `components/ui/${c.id}.tsx`})`} | ${list(c.props.filter((prop) => !commonProps.includes(prop)))} | ${list(c.variants)} | ${list(c.types)} | ${list(c.statuses)} | ${list(c.slots)} |`,
+      `| \`${c.id}\` | ${c.name}${c.origin === 'local' ? ` (local${c.sourcePath ? `, source: ${c.sourcePath}` : ''}${c.composedOf?.length ? `, composed of: ${c.composedOf.join(', ')}` : ''}${c.exportName ? `, export: ${c.exportName}` : ''}${c.exportKind === 'default' ? ', default export' : ''})` : ''} | ${c.installed ? 'yes' : isAddInstallableComponent(c.id) ? 'no (add first)' : `no (custom: restore ${c.sourcePath ?? `components/ui/${c.id}.tsx`})`} | ${list(c.props.filter((prop) => !commonProps.includes(prop)))} | ${list(c.variants)} | ${list(c.types)} | ${list(c.statuses)} | ${list(c.slots)} |`,
     );
   }
   lines.push('', `### Registered tokens (${manifest.tokens.ids.length})`, '');

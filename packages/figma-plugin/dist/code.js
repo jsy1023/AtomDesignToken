@@ -9,7 +9,8 @@
     schemaVersion: "atomManifestSchemaVersion",
     sceneHash: "atomManifestSceneHash",
     tokenId: "atomManifestTokenId",
-    variantNames: "atomManifestVariantNames"
+    variantNames: "atomManifestVariantNames",
+    syncMode: "atomManifestSyncMode"
   };
   var VARIANT_NAMES_STAMP_VERSION = 1;
   var MAX_VARIANT_NAMES_STAMP_COUNT = 512;
@@ -226,6 +227,29 @@
         if (seen.has(component.id)) errors.push(`duplicate manifest component id: ${component.id}`);
         seen.add(component.id);
       }
+      for (const component of manifest.components) {
+        if (!component || typeof component.id !== "string") continue;
+        if (component.origin !== void 0 && component.origin !== "local" && component.origin !== "package") {
+          errors.push(
+            `manifest component ${component.id} has unknown origin "${String(component.origin)}" (expected "local" or "package")`
+          );
+        }
+        if (component.composedOf !== void 0) {
+          if (!Array.isArray(component.composedOf) || component.composedOf.some((dep) => typeof dep !== "string" || !dep)) {
+            errors.push(`manifest component ${component.id} composedOf must be an array of component ids`);
+          } else {
+            for (const dep of component.composedOf) {
+              if (dep === component.id) {
+                errors.push(`manifest component ${component.id} composedOf lists itself`);
+              } else if (!seen.has(dep)) {
+                errors.push(
+                  `manifest component ${component.id} composedOf references "${dep}", which is not in the manifest; regenerate it with \`atomsystem manifest\``
+                );
+              }
+            }
+          }
+        }
+      }
     }
     if (typeof manifest.contentHash !== "string" || !manifest.contentHash) {
       errors.push("manifest.contentHash is missing");
@@ -268,7 +292,11 @@
         tokenRefs: component.tokenRefs ?? [],
         tokenValueHash: component.tokenValueHash ?? null,
         sourceHash: component.sourceHash ?? null,
-        slots: component.slots ?? null
+        slots: component.slots ?? null,
+        origin: component.origin ?? null,
+        composedOf: [...component.composedOf ?? []].sort(),
+        props: [...component.props ?? []].sort(),
+        requiredProps: [...component.requiredProps ?? []].sort()
       })
     );
   }
@@ -373,6 +401,36 @@
       specs.push({ slot, frameName: slotHostFrameName(slot), action: present ? "present" : "create" });
     }
     return specs;
+  }
+  function planCompositeSync(manifest, requestedIds, mode) {
+    const byId = new Map(manifest.components.map((c) => [c.id, c]));
+    const requested = [...new Set(requestedIds)].filter((id) => byId.has(id));
+    const requestedSet = new Set(requested);
+    const errors = [];
+    const entries = [];
+    const state = /* @__PURE__ */ new Map();
+    const visit = (id, trail) => {
+      if (state.get(id) === "done") return;
+      if (state.get(id) === "visiting") {
+        errors.push(`composedOf cycle detected: ${[...trail, id].join(" -> ")}`);
+        return;
+      }
+      state.set(id, "visiting");
+      const component = byId.get(id);
+      const dependencies = [...new Set(component?.composedOf ?? [])];
+      for (const dep of dependencies) {
+        if (requestedSet.has(dep)) visit(dep, [...trail, id]);
+      }
+      state.set(id, "done");
+      entries.push({
+        componentId: id,
+        mode: mode === "instances" && component?.origin === "local" && dependencies.length > 0 ? "instances" : "component-set",
+        dependencies,
+        unselectedDependencies: dependencies.filter((dep) => !requestedSet.has(dep))
+      });
+    };
+    for (const id of requested) visit(id, []);
+    return { entries, errors };
   }
 
   // src/batchSync.ts
@@ -591,6 +649,110 @@
   function didYouMean(input, candidates) {
     const near = nearestName(input, candidates);
     return near ? `did you mean "${near}"?` : void 0;
+  }
+
+  // src/strictJson.ts
+  var joinKey = (base, key) => base ? `${base}.${key}` : key;
+  function stripUtf8Bom(text) {
+    return text.charCodeAt(0) === 65279 ? text.slice(1) : text;
+  }
+  function decodeAuthoredText(bytes) {
+    const isLe = bytes.length >= 2 && bytes[0] === 255 && bytes[1] === 254;
+    const isBe = bytes.length >= 2 && bytes[0] === 254 && bytes[1] === 255;
+    if (isLe || isBe) {
+      let out = "";
+      for (let i = 2; i + 1 < bytes.length; i += 2) {
+        out += String.fromCharCode(isLe ? bytes[i] | bytes[i + 1] << 8 : bytes[i] << 8 | bytes[i + 1]);
+      }
+      return stripUtf8Bom(out);
+    }
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 32768) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    }
+    try {
+      return stripUtf8Bom(decodeURIComponent(escape(binary)));
+    } catch {
+      const Decoder = globalThis.TextDecoder;
+      if (Decoder) {
+        try {
+          return stripUtf8Bom(new Decoder("euc-kr", { fatal: true }).decode(bytes));
+        } catch {
+        }
+      }
+      return stripUtf8Bom(binary);
+    }
+  }
+  function findDuplicateJsonKeys(rawText) {
+    const text = stripUtf8Bom(rawText);
+    const duplicates = [];
+    const stack = [];
+    const top = () => stack[stack.length - 1];
+    const valuePath = () => {
+      const frame = top();
+      if (!frame) return "";
+      return frame.kind === "array" ? `${frame.path}[${frame.index}]` : joinKey(frame.path, frame.pendingKey ?? "");
+    };
+    const afterValue = () => {
+      const frame = top();
+      if (!frame) return;
+      if (frame.kind === "array") frame.index += 1;
+      else frame.pendingKey = null;
+    };
+    let i = 0;
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === " " || ch === "\n" || ch === "\r" || ch === "	" || ch === ":" || ch === ",") {
+        if (ch === "," && top()?.kind === "object") top().expectKey = true;
+        i += 1;
+        continue;
+      }
+      if (ch === "{" || ch === "[") {
+        stack.push({
+          kind: ch === "{" ? "object" : "array",
+          path: valuePath(),
+          keys: /* @__PURE__ */ new Set(),
+          index: 0,
+          pendingKey: null,
+          expectKey: ch === "{"
+        });
+        i += 1;
+        continue;
+      }
+      if (ch === "}" || ch === "]") {
+        stack.pop();
+        afterValue();
+        i += 1;
+        continue;
+      }
+      if (ch === '"') {
+        let j = i + 1;
+        while (j < text.length && text[j] !== '"') {
+          if (text[j] === "\\") j += 1;
+          j += 1;
+        }
+        const raw = text.slice(i, j + 1);
+        const frame = top();
+        if (frame?.kind === "object" && frame.expectKey) {
+          let key = raw.slice(1, -1);
+          try {
+            key = JSON.parse(raw);
+          } catch {
+          }
+          if (frame.keys.has(key)) duplicates.push({ path: joinKey(frame.path, key), key });
+          frame.keys.add(key);
+          frame.pendingKey = key;
+          frame.expectKey = false;
+        } else {
+          afterValue();
+        }
+        i = j + 1;
+        continue;
+      }
+      while (i < text.length && !" \n\r	,}]".includes(text[i])) i += 1;
+      afterValue();
+    }
+    return duplicates;
   }
 
   // src/planOptions.ts
@@ -984,6 +1146,42 @@
   }
 
   // src/compositionPlan.ts
+  var PLAN_TEXT_PROPS = /* @__PURE__ */ new Set([
+    "children",
+    "title",
+    "description",
+    "label",
+    "placeholder",
+    "trigger",
+    "content",
+    "caption",
+    "fallback",
+    "src",
+    "alt",
+    "href",
+    "rel",
+    "name",
+    "id",
+    "error",
+    "helperText",
+    "emptyText",
+    "loadingText",
+    "removeLabel",
+    "regionLabel",
+    "pageHrefTemplate",
+    "active",
+    "selectedId",
+    "aria-label",
+    "aria-describedby",
+    "aria-labelledby"
+  ]);
+  var PLAN_TOKEN_REF_TEXT_PROPS = /* @__PURE__ */ new Set([
+    ...PLAN_TEXT_PROPS,
+    "brand",
+    "copyright",
+    "separator"
+  ]);
+  var ATOM_TOKEN_REF_VALUE = /^\s*(?:var\(\s*)?--atom-[a-z0-9-]+/i;
   var COMMON_PROPS = [
     "variant",
     "variable",
@@ -1487,7 +1685,7 @@
           });
           continue;
         }
-        if (key === "className" && value) {
+        if (key === "className") {
           errors.push({
             path: keyPath,
             code: "off-system-styling",
@@ -1497,6 +1695,15 @@
         }
         if (value !== null && typeof value === "object") {
           errors.push({ path: keyPath, code: "invalid-prop-value", message: `prop "${key}" must be a string, number or boolean` });
+          continue;
+        }
+        if (PLAN_TOKEN_REF_TEXT_PROPS.has(key) && typeof value === "string" && ATOM_TOKEN_REF_VALUE.test(value)) {
+          errors.push({
+            path: keyPath,
+            code: "invalid-prop-value",
+            message: `prop "${key}" is plain text and would render the token reference "${value.trim()}" literally; write the text itself, or put token references in tokenRefs / layout *Token fields`,
+            suggestion: `"${key}": "..."`
+          });
           continue;
         }
         if (key === "variant") {
@@ -1630,7 +1837,7 @@
           out[key] = value;
           continue;
         }
-        if ((key === "striped" || key === "hoverable") && component.id === "table" || key === "circle" && component.id === "skeleton" || key === "readOnly" || key === "required" || key === "disabled" || key === "autoFocus" || key === "loading" || key === "hidden" || key === "inert" || key === "aria-hidden" || key === "aria-atomic" || (key === "aria-expanded" || key === "aria-pressed") && component.id === "button" || key === "closeOnBackdrop" || key === "closeOnEscape" || key === "showCloseButton" || (key === "interactive" && component.id === "card" || (key === "gutters" || key === "center") && component.id === "container" || key === "fluid" && component.id === "nav" || (key === "sticky" || key === "bordered") && component.id === "navbar" || key === "wrap" && component.id === "stack" || key === "bordered" && (component.id === "media" || component.id === "section") || key === "collapsed" && component.id === "sidebar" || key === "isIconOnly" && component.id === "button" || (key === "showGrid" || key === "showPoints" || key === "showLabels" || key === "showTooltip") && component.id === "chart" || (key === "showColorSwatch" || key === "showVarId" || key === "showValueBadge") && component.id === "token-select" || key === "showModeBadge" && component.id === "theme-switcher" || (key === "clearable" && (component.id === "input" || component.id === "select" || component.id === "combobox" || component.id === "date-picker" || component.id === "rating" || component.id === "toggle-group" || component.id === "textarea" || component.id === "token-select" || component.id === "calendar") || key === "passwordToggle" && component.id === "input") || key === "autoResize" && component.id === "textarea") || key === "defaultChecked" && (component.id === "switch" || component.id === "checkbox") || key === "indeterminate" && (component.id === "progress" || component.id === "checkbox") || key === "removable" && component.id === "badge") {
+        if ((key === "striped" || key === "hoverable") && component.id === "table" || key === "circle" && component.id === "skeleton" || key === "readOnly" || key === "required" || key === "disabled" || key === "autoFocus" || key === "loading" || key === "hidden" || key === "inert" || key === "aria-hidden" || key === "aria-atomic" || (key === "aria-expanded" || key === "aria-pressed") && component.id === "button" || key === "closeOnBackdrop" || key === "closeOnEscape" || key === "showCloseButton" || (key === "interactive" && component.id === "card" || (key === "gutters" || key === "center") && component.id === "container" || key === "fluid" && component.id === "nav" || (key === "sticky" || key === "bordered") && component.id === "navbar" || key === "wrap" && component.id === "stack" || key === "bordered" && (component.id === "media" || component.id === "section") || key === "collapsed" && component.id === "sidebar" || key === "isIconOnly" && component.id === "button" || (key === "showGrid" || key === "showPoints" || key === "showLabels" || key === "showTooltip") && component.id === "chart" || (key === "showColorSwatch" || key === "showVarId" || key === "showValueBadge") && component.id === "token-select" || key === "showModeBadge" && component.id === "theme-switcher" || (key === "clearable" && (component.id === "input" || component.id === "select" || component.id === "combobox" || component.id === "date-picker" || component.id === "rating" || component.id === "toggle-group" || component.id === "textarea" || component.id === "token-select" || component.id === "calendar") || key === "passwordToggle" && component.id === "input") || key === "autoResize" && component.id === "textarea") || key === "defaultChecked" && (component.id === "switch" || component.id === "checkbox") || key === "indeterminate" && (component.id === "progress" || component.id === "checkbox") || key === "removable" && component.id === "badge" || key === "showValue" && (component.id === "progress" || component.id === "slider")) {
           if (typeof value !== "boolean") {
             errors.push({
               path: keyPath,
@@ -2049,8 +2256,17 @@
           }
           continue;
         }
+        if (PLAN_TEXT_PROPS.has(key) && typeof value !== "string") {
+          errors.push({
+            path: keyPath,
+            code: "invalid-prop-value",
+            message: `prop "${key}" must be a string`,
+            suggestion: typeof value === "number" || typeof value === "boolean" ? `"${key}": "${String(value)}"` : `"${key}": "..."`
+          });
+          continue;
+        }
         if (typeof value === "string") {
-          if (value.startsWith("--")) {
+          if (value.startsWith("--") && !PLAN_TOKEN_REF_TEXT_PROPS.has(key)) {
             const ref = resolveToken(value, keyPath);
             if (ref) out[key] = ref;
             continue;
@@ -3087,7 +3303,8 @@
     if (planTokenRefs) plan.tokenRefs = planTokenRefs;
     return { plan, report };
   }
-  function parseCompositionPlanJson(text) {
+  function parseCompositionPlanJson(rawText) {
+    const text = rawText instanceof Uint8Array ? decodeAuthoredText(rawText) : rawText;
     if (typeof text !== "string" || !text.trim()) {
       return {
         request: null,
@@ -3101,7 +3318,7 @@
     }
     let parsed;
     try {
-      parsed = JSON.parse(text);
+      parsed = JSON.parse(stripUtf8Bom(text));
     } catch (e) {
       return {
         request: null,
@@ -3110,6 +3327,19 @@
           code: "invalid-json",
           message: `JSON \uD30C\uC2F1 \uC2E4\uD328: ${e instanceof Error ? e.message : String(e)}`,
           suggestion: "\uC27C\uD45C\uC640 \uB530\uC634\uD45C, \uC911\uAD04\uD638 \uC9DD\uC744 \uD655\uC778\uD558\uC138\uC694"
+        }
+      };
+    }
+    const duplicateKeys = findDuplicateJsonKeys(text);
+    if (duplicateKeys.length > 0) {
+      const first = duplicateKeys[0];
+      return {
+        request: null,
+        error: {
+          path: first.path,
+          code: "duplicate-json-key",
+          message: `\uC911\uBCF5\uB41C JSON \uD0A4 "${first.key}" (${first.path}) \u2014 \uB4A4 \uAC12\uC774 \uC55E \uAC12\uC744 \uC870\uC6A9\uD788 \uB36E\uC5B4\uC501\uB2C8\uB2E4`,
+          suggestion: "\uAC19\uC740 \uD0A4\uB97C \uD558\uB098\uB85C \uD569\uCE5C \uB4A4 \uB2E4\uC2DC \uAC80\uC99D\uD558\uC138\uC694"
         }
       };
     }
@@ -4313,7 +4543,7 @@
     }
     return variantScenes.map((scene) => scene?.name).filter((name) => typeof name === "string" && name.trim().length > 0);
   }
-  function stampManifestData(node, componentId, fingerprint, manifest, sceneHash, variantNames) {
+  function stampManifestData(node, componentId, fingerprint, manifest, sceneHash, variantNames, syncMode) {
     setPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId, componentId);
     setPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint, fingerprint);
     if (manifest) {
@@ -4321,6 +4551,7 @@
       setPluginDataSafe(node, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
     }
     if (sceneHash) setPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash, sceneHash);
+    if (syncMode) setPluginDataSafe(node, PLUGIN_DATA_KEYS.syncMode, syncMode);
     if (variantNames) {
       setPluginDataSafe(
         node,
@@ -4664,7 +4895,8 @@
       let nodes = [];
       try {
         nodes = page.findAll(
-          (node) => node.type === "COMPONENT_SET" || node.type === "COMPONENT" && node.parent?.type !== "COMPONENT_SET"
+          (node) => node.type === "COMPONENT_SET" || node.type === "COMPONENT" && node.parent?.type !== "COMPONENT_SET" || // Instance-composition frames for local composite components.
+          node.type === "FRAME" && getPluginDataSafe(node, PLUGIN_DATA_KEYS.syncMode) === "instances"
         );
       } catch (e) {
         continue;
@@ -4883,6 +5115,20 @@
         figma: { componentSetName: pascalCaseId(setSpec.componentId || "Component") }
       }))
     };
+    const compositeMode = payload?.compositeMode === "component-set" ? "component-set" : "instances";
+    const compositePlan = planCompositeSync(
+      effectiveManifest,
+      sets.map((setSpec) => setSpec.componentId),
+      compositeMode
+    );
+    if (compositePlan.errors.length > 0) {
+      throw new Error(compositePlan.errors.join("; "));
+    }
+    const compositeEntryById = {};
+    for (const entry of compositePlan.entries) compositeEntryById[entry.componentId] = entry;
+    const setSpecById = {};
+    for (const setSpec of sets) setSpecById[setSpec.componentId] = setSpec;
+    const orderedSets = compositePlan.entries.map((entry) => setSpecById[entry.componentId]).filter(Boolean);
     const { existing, nodeById } = collectExistingFigmaComponents();
     const plan = planManifestSync(
       effectiveManifest,
@@ -4904,8 +5150,15 @@
         setPosY = Math.max(setPosY, node.y + node.height + 100);
       }
     }
+    const syncedNodeByManifestId = {};
+    for (const node of existing) {
+      if (node.manifestId && nodeById[node.nodeId]) {
+        syncedNodeByManifestId[node.manifestId] = nodeById[node.nodeId];
+      }
+    }
+    let compositeFrames = 0;
     const batchPlan = planBatchSync(
-      sets.map((setSpec) => ({ componentId: setSpec.componentId, setSpec })),
+      orderedSets.map((setSpec) => ({ componentId: setSpec.componentId, setSpec })),
       {
         batchSize: typeof payload?.batchSize === "number" ? payload.batchSize : void 0,
         completedIds: Array.isArray(payload?.completedIds) ? payload.completedIds : void 0
@@ -4917,7 +5170,68 @@
       totalVariants += variantScenes.length;
       if (!entry) return "unchanged";
       const sceneHash = sha256Hex(canonicalStringify(variantScenes));
-      const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+      let existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+      const compositeEntryPre = compositeEntryById[setSpec.componentId];
+      if (compositeEntryPre && existingNode && (compositeEntryPre.mode === "instances" && existingNode.type !== "FRAME" || compositeEntryPre.mode === "component-set" && existingNode.type === "FRAME")) {
+        existingNode.remove();
+        delete syncedNodeByManifestId[entry.componentId];
+        existingNode = null;
+      }
+      const compositeEntry = compositeEntryById[setSpec.componentId];
+      if (compositeEntry?.mode === "instances") {
+        const missing = compositeEntry.dependencies.filter(
+          (dep) => !syncedNodeByManifestId[dep]
+        );
+        if (missing.length > 0) {
+          throw new Error(
+            `${setSpec.componentId} composedOf \uC758\uC874 \uCEF4\uD3EC\uB10C\uD2B8\uAC00 Figma\uC5D0 \uC5C6\uC2B5\uB2C8\uB2E4: ${missing.join(", ")} \u2014 \uD568\uAED8 \uC120\uD0DD\uD574 \uB3D9\uAE30\uD654\uD558\uC138\uC694`
+          );
+        }
+        let frame = existingNode && existingNode.type === "FRAME" ? existingNode : null;
+        const frameExisted = Boolean(frame);
+        if (frame && entry.action === "unchanged" && frame.children.filter((c) => c.type === "INSTANCE" || c.type === "FRAME").length === compositeEntry.dependencies.length) {
+          stampManifestData(frame, entry.componentId, entry.fingerprint, manifest, sceneHash, void 0, "instances");
+          counts.unchanged++;
+          createdNodes.push(frame);
+          syncedNodeByManifestId[entry.componentId] = frame;
+          return "unchanged";
+        }
+        if (!frame) {
+          frame = figma.createFrame();
+          frame.x = 0;
+          frame.y = setPosY;
+          figma.currentPage.appendChild(frame);
+        }
+        frame.name = entry.figmaName;
+        frame.layoutMode = "VERTICAL";
+        frame.itemSpacing = 16;
+        frame.paddingTop = 16;
+        frame.paddingBottom = 16;
+        frame.paddingLeft = 16;
+        frame.paddingRight = 16;
+        frame.primaryAxisSizingMode = "AUTO";
+        frame.counterAxisSizingMode = "AUTO";
+        for (const child of [...frame.children]) {
+          child.remove();
+        }
+        for (const dep of compositeEntry.dependencies) {
+          const depNode = syncedNodeByManifestId[dep];
+          if (depNode.type === "FRAME") {
+            frame.appendChild(depNode.clone());
+            continue;
+          }
+          const mainComponent = depNode.type === "COMPONENT_SET" ? depNode.defaultVariant : depNode;
+          frame.appendChild(mainComponent.createInstance());
+        }
+        if (!frameExisted) setPosY += frame.height + 100;
+        stampManifestData(frame, entry.componentId, entry.fingerprint, manifest, sceneHash, void 0, "instances");
+        compositeFrames++;
+        if (frameExisted) counts.updated++;
+        else counts.created++;
+        createdNodes.push(frame);
+        syncedNodeByManifestId[entry.componentId] = frame;
+        return frameExisted ? "updated" : "created";
+      }
       if (existingNode && entry.action !== "create") {
         const storedSceneHash = getPluginDataSafe(existingNode, PLUGIN_DATA_KEYS.sceneHash);
         if (entry.action === "unchanged" && storedSceneHash === sceneHash) {
@@ -4927,11 +5241,13 @@
             entry.fingerprint,
             manifest,
             sceneHash,
-            variantNamesAfterSync(existingNode, variantScenes)
+            variantNamesAfterSync(existingNode, variantScenes),
+            compositeEntry ? "component-set" : void 0
           );
           slotHostsCreated += ensureSlotHostFrames(existingNode, slotsById[entry.componentId]);
           counts.unchanged++;
           createdNodes.push(existingNode);
+          syncedNodeByManifestId[entry.componentId] = existingNode;
           return "unchanged";
         }
         const result = updateExistingComponentNode(existingNode, setSpec, entry, manifest, sceneHash);
@@ -4942,6 +5258,7 @@
           retainedVariants.push(`${entry.componentId}: ${name}`);
         }
         createdNodes.push(result.node);
+        syncedNodeByManifestId[entry.componentId] = result.node;
         return "updated";
       }
       const compNodes = buildVariantComponents(setSpec);
@@ -4958,10 +5275,12 @@
           entry.fingerprint,
           manifest,
           sceneHash,
-          variantNamesAfterSync(componentSet, variantScenes)
+          variantNamesAfterSync(componentSet, variantScenes),
+          compositeEntry ? "component-set" : void 0
         );
         slotHostsCreated += ensureSlotHostFrames(componentSet, slotsById[entry.componentId]);
         createdNodes.push(componentSet);
+        syncedNodeByManifestId[entry.componentId] = componentSet;
         counts.created++;
       } else if (compNodes.length === 1) {
         const single = compNodes[0];
@@ -4975,10 +5294,12 @@
           entry.fingerprint,
           manifest,
           sceneHash,
-          variantNamesAfterSync(single, variantScenes)
+          variantNamesAfterSync(single, variantScenes),
+          compositeEntry ? "component-set" : void 0
         );
         slotHostsCreated += ensureSlotHostFrames(single, slotsById[entry.componentId]);
         createdNodes.push(single);
+        syncedNodeByManifestId[entry.componentId] = single;
         counts.created++;
       }
       return "created";
@@ -5005,6 +5326,8 @@
       unchanged: counts.unchanged,
       adopted: counts.adopted,
       slotHostsCreated,
+      compositeFrames,
+      compositeMode,
       removedComponents,
       retainedVariants,
       removedVariables: tokenSync.removedVariables,

@@ -12,38 +12,32 @@ import {
   type PlanTreeNode,
 } from '../../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from '../atomManifest';
-import { componentExportName, componentName, escapeJsxAttr, escapeJsxText, nodeLayoutCss, planDefaultLabel, planIdForComment, planLayoutCss, reactPlanFunctionName, reactPlanImports, reactStyleObject } from './shared';
+import { componentExportName, componentModulePath, componentName, escapeJsxAttr, escapeJsxText, nodeLayoutCss, planDefaultLabel, planIdForComment, planLayoutCss, reactPlanFunctionName, reactPlanImports, reactStyleObject } from './shared';
 import { AT_ALIAS_FIX, formatMissingComponentWarnings, type AtAliasStatus } from './alias';
 
-import {
-  SUPPORTS_COMPONENT_TYPE,
-  SUPPORTS_VARIANT,
-  SUPPORTS_VARIABLE,
-  SUPPORTS_SIZE,
-  SUPPORTS_STATUS,
-  INTERACTIVE_STATUSES,
-  VARIANT_VALUES,
-  GENERIC_TYPES,
-  NO_STYLE,
-  NO_CHILDREN,
-  EXPORT_NAME,
-  EXPORT_NAME_BY_ID,
-} from './reactSupport';
+import { SUPPORTS_COMPONENT_TYPE, SUPPORTS_VARIANT, SUPPORTS_VARIABLE, SUPPORTS_SIZE, SUPPORTS_STATUS, INTERACTIVE_STATUSES, VARIANT_VALUES, GENERIC_TYPES, NO_STYLE, NO_CHILDREN, EXPORT_NAME, EXPORT_NAME_BY_ID } from './reactSupport';
 
-function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Map<string, string>): string[] {
+function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Map<string, string>, defaultNames: Set<string>): string[] {
   const fileName = componentName(node.component, manifest);
-  const name = EXPORT_NAME_BY_ID[node.component] ?? EXPORT_NAME[fileName]
+  const manifestEntry = manifest.components.find((c) => c.id === node.component);
+  // A local acronym export (HTMLCard in html-card.tsx) does not
+  // survive the id round-trip; the manifest records the identifier
+  // the file actually exports, and importing the reconstructed
+  // Htmlcard would not build.
+  const name = EXPORT_NAME_BY_ID[node.component] ?? manifestEntry?.exportName
+    ?? EXPORT_NAME[fileName]
     ?? componentExportName(node.component, fileName);
   // Submit-registered components are scaffolded with every design axis;
   // the manifest records that in planAxes, and it wins over the built-in
   // name tables below (which would silently drop their axes).
-  const planAxes = manifest.components.find((c) => c.id === node.component)?.planAxes;
+  const planAxes = manifestEntry?.planAxes;
   const supportsComponentType = planAxes ? planAxes.componentType : SUPPORTS_COMPONENT_TYPE.has(name);
   const supportsVariable = planAxes ? planAxes.variable : SUPPORTS_VARIABLE.has(name);
   const supportsVariant = planAxes ? planAxes.variant : SUPPORTS_VARIANT.has(name);
   const supportsStatus = planAxes ? planAxes.status : SUPPORTS_STATUS.has(name);
   const supportedSizes = planAxes ? planAxes.sizes : SUPPORTS_SIZE[name];
-  used.set(name, fileName);
+  used.set(name, componentModulePath(node.component, manifest));
+  if (manifestEntry?.exportKind === 'default') defaultNames.add(name);
   const indent = '  '.repeat(depth);
   const attrs: string[] = [];
   const text = typeof node.props?.children === 'string' ? node.props.children : null;
@@ -330,8 +324,8 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
     const tabs: PlanTabLabel[] = parsePlanTabLabels(text).tabs
       ?? splitPlanSlashLabels(text).map((label) => ({ label }));
     if (tabs.length > 0) {
-      used.set('TabsList', 'Tabs');
-      used.set('TabsTrigger', 'Tabs');
+      used.set('TabsList', 'components/ui/Tabs');
+      used.set('TabsTrigger', 'components/ui/Tabs');
       // Plan defaultValue names the tab label; the generated trigger
       // values are tab-N, so map the label to its value (validation
       // already refused absent/disabled labels).
@@ -374,21 +368,21 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       return [`${indent}<Table${attrText} />`];
     }
     // Register imports in name order so the import line stays sorted.
-    if (table.rows || emptyText) used.set('TableBody', 'Table');
-    if (caption) used.set('TableCaption', 'Table');
-    if (table.rows || emptyText) used.set('TableCell', 'Table');
-    if (table.columns) used.set('TableHead', 'Table');
-    if (table.columns) used.set('TableHeader', 'Table');
-    used.set('TableRow', 'Table');
+    if (table.rows || emptyText) used.set('TableBody', 'components/ui/Table');
+    if (caption) used.set('TableCaption', 'components/ui/Table');
+    if (table.rows || emptyText) used.set('TableCell', 'components/ui/Table');
+    if (table.columns) used.set('TableHead', 'components/ui/Table');
+    if (table.columns) used.set('TableHeader', 'components/ui/Table');
+    used.set('TableRow', 'components/ui/Table');
     const lines = [`${indent}<Table${attrText}>`];
     if (caption) {
-      used.set('TableCaption', 'Table');
+      used.set('TableCaption', 'components/ui/Table');
       lines.push(`${indent}  <TableCaption>${escapeJsxText(caption)}</TableCaption>`);
     }
     if (table.columns) {
-      used.set('TableHeader', 'Table');
-      used.set('TableRow', 'Table');
-      used.set('TableHead', 'Table');
+      used.set('TableHeader', 'components/ui/Table');
+      used.set('TableRow', 'components/ui/Table');
+      used.set('TableHead', 'components/ui/Table');
       lines.push(
         `${indent}  <TableHeader>`,
         `${indent}    <TableRow>`,
@@ -398,9 +392,9 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
       );
     }
     if (table.rows || emptyText) {
-      used.set('TableBody', 'Table');
-      used.set('TableRow', 'Table');
-      used.set('TableCell', 'Table');
+      used.set('TableBody', 'components/ui/Table');
+      used.set('TableRow', 'components/ui/Table');
+      used.set('TableCell', 'components/ui/Table');
       lines.push(`${indent}  <TableBody>`);
       if (table.rows) {
         for (const row of table.rows) {
@@ -433,7 +427,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   }
   const lines = [`${indent}<${name}${attrText}>`];
   if (showText) lines.push(`${indent}  ${escapeJsxText(showText)}`);
-  for (const child of childNodes) lines.push(...renderNode(child, manifest, depth + 1, used));
+  for (const child of childNodes) lines.push(...renderNode(child, manifest, depth + 1, used, defaultNames));
   lines.push(`${indent}</${name}>`);
   return lines;
 }
@@ -452,8 +446,9 @@ export function planToReactCode(
   options?: { aliasStatus?: AtAliasStatus },
 ): string {
   const used = new Map<string, string>();
+  const defaultNames = new Set<string>();
   const layoutCss = planLayoutCss(plan.layout);
-  const inner = renderNode(plan.root, manifest, layoutCss.length > 0 ? 3 : 2, used);
+  const inner = renderNode(plan.root, manifest, layoutCss.length > 0 ? 3 : 2, used, defaultNames);
   const body = layoutCss.length > 0
     ? [
         `    <div style={${reactStyleObject(layoutCss)}}>`,
@@ -461,7 +456,7 @@ export function planToReactCode(
         '    </div>',
       ]
     : inner;
-  const imports = reactPlanImports(used);
+  const imports = reactPlanImports(used, defaultNames);
   const fnName = reactPlanFunctionName(plan.id);
   return [
     `// Generated by \`atomsystem plan --code\` from plan ${planIdForComment(plan.id)} (manifest ${manifest.contentHash.slice(0, 12)}).`,

@@ -90,7 +90,7 @@ npx atomsystem add realtime-chart
 | `npx atomsystem doctor [--fix] [--json]` | 설치된 프로젝트 자가 진단: 토큰/CSS 존재·전역 CSS 링크, tsconfig `@/*` alias, manifest·AI 지침 drift, `.mcp.json` 연결, 설치 컴포넌트 의존성, WCAG AA 대비. 기본은 읽기 전용, `--fix`는 기계적 문제만 고치고(대비·깨진 설정은 건드리지 않음) 다시 점검 |
 | `npx atomsystem ci init [--force] [--budget=<gzipKB>]` | `.github/workflows/atomsystem-guard.yml`을 생성해 PR에서도 로컬과 같은 게이트(`check`, `refactor --check`, `tokens --contrast`, `bundle --budget=30`)를 실행. 내용이 다른 기존 워크플로는 `--force` 없이는 유지 |
 | `npx atomsystem check [--json]` | CI 게이트: manifest·AI 지침 동기화 검증 (`--json`은 두 절반을 담은 객체 하나, 절반만은 `check manifest|instructions --json`) (`check slop [dir...] [--json]`은 Anti-AI-Slop 감사 — 그라데이션·글로우·장식 그림자·호버 리프트·카드 중첩·단조로운 3열 그리드·배지 스팸·h1/main/footer 중복·제목 단계 건너뜀·클리셰 카피, 슬롭 오류 exit 1·경고는 통과) |
-| `npx atomsystem plan --check <file|->` | composition plan을 manifest로 검증 + Anti-AI-Slop 감사(카드 중첩·3열 카드 도배·배지 스팸·클리셰 카피, 랜딩/홈페이지 plan은 h1 1개+footer 필수·`--homepage`로 강제, 슬롭 오류 exit 1·경고는 통과) (`--code` React JSX·시맨틱 HTML·Vue SFC 생성 `--format=react|html|vue`, `--figma` 조립 dry-run, `--fix` 안전 매핑 자동 수정) |
+| `npx atomsystem plan --check <file|->` | composition plan을 manifest로 검증 + Anti-AI-Slop 감사(카드 중첩·3열 카드 도배·배지 스팸·클리셰 카피, 랜딩/홈페이지 plan은 h1 1개+footer 필수·`--homepage`로 강제, 슬롭 오류 exit 1·경고는 통과) (`--code` React JSX·시맨틱 HTML·Vue SFC 생성 `--format=react|html|vue`, `--figma` 조립 dry-run(미동기화 컴포넌트 있으면 exit 1), `--fix` 안전 매핑 자동 수정) |
 | `npx atomsystem tokens --audit` | 사용/미사용 토큰 보고 (`--contrast` WCAG 감사, `--rename=<기존>=<새>` dry-run 영향) |
 | `npx atomsystem bundle` | 컴포넌트 원본/gzip 크기 보고 (`--budget=<gzipKB>` 초과 시 실패) |
 | `npx atomsystem instructions` | manifest에서 AI 지시문 블록 생성 (`--write [--json]`은 가이드 파일별 created/updated/repaired/unchanged 보고, `--check [--json]`) |

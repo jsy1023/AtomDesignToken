@@ -242,8 +242,14 @@ export function handlePlan() {
     }
     const existing = synced.map((id) => ({ nodeId: `synced:${id}`, name: id, manifestId: id, isComponentSet: true }));
     const assembly = planCompositionAssembly(plan, manifest as never, existing);
+    // Not-ready (components still unsynced) is a gate failure like
+    // release --check / plan --diff: exit 1 + ok:false. Reporting
+    // ok:true/exit 0 let a script gating Figma handoff on the exit
+    // code pass an assembly that cannot instantiate anything.
+    // Ready-but-manual-input stays exit 0 with contentComplete:false.
+    if (!assembly.ready) process.exitCode = 1;
     if (json) {
-      console.log(JSON.stringify({ ok: true, ready: assembly.ready, contentComplete: assembly.contentComplete, unappliedContentProps: assembly.unappliedContentProps, attemptedContentProps: assembly.attemptedContentProps, unappliedLayoutProps: assembly.unappliedLayoutProps, unappliedDesignProps: assembly.unappliedDesignProps, codeOnlyContentProps: assembly.codeOnlyContentProps, missingComponentIds: assembly.missingComponentIds, steps: assembly.steps }, null, 2));
+      console.log(JSON.stringify({ ok: assembly.ready, ready: assembly.ready, contentComplete: assembly.contentComplete, unappliedContentProps: assembly.unappliedContentProps, attemptedContentProps: assembly.attemptedContentProps, unappliedLayoutProps: assembly.unappliedLayoutProps, unappliedDesignProps: assembly.unappliedDesignProps, codeOnlyContentProps: assembly.codeOnlyContentProps, missingComponentIds: assembly.missingComponentIds, steps: assembly.steps }, null, 2));
     } else {
       console.log(`\n🧩 Figma 조립 dry-run · 노드 ${assembly.steps.length}개 · ${assembly.ready ? (assembly.contentComplete ? '조립 준비 완료' : `컴포넌트 준비 완료 · 수동 입력 내용 ${assembly.unappliedContentProps.length}건 · 자동 적용 시도 ${assembly.attemptedContentProps.length}건(레이어·variant 일치 시) · 수동 조정 레이아웃 ${assembly.unappliedLayoutProps.length}건 · 미적용 디자인 축 ${assembly.unappliedDesignProps.length}건`) : '동기화 필요'}`);
       for (const step of assembly.steps) {

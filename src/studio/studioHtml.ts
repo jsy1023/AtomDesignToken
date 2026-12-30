@@ -523,7 +523,7 @@ export function getStudioHtml(): string {
         nameSpan.textContent = c.name;
         const metaSpan = document.createElement('span');
         metaSpan.className = 'meta-mono';
-        metaSpan.textContent = (c.types ? c.types.length + 'T / ' : '') + c.variables.length + 'V';
+        metaSpan.textContent = (c.origin === 'local' ? 'Local · ' : '') + (c.types ? c.types.length + 'T / ' : '') + c.variables.length + 'V';
         btn.appendChild(nameSpan);
         btn.appendChild(metaSpan);
         listEl.appendChild(btn);
@@ -554,7 +554,8 @@ export function getStudioHtml(): string {
       container.innerHTML =
         '<div style="display:flex; justify-content:space-between; align-items:start; gap:12px; border-bottom:1px solid var(--border); padding-bottom:12px;">' +
           '<div><h2 style="font-size:18px; font-weight:800;">' + esc(comp.name) + '</h2><p class="desc">' + esc(comp.description) + '</p>' +
-          (comp.sourceFile ? '<div class="meta-mono" style="margin-top:4px;">📄 ' + esc(comp.sourceFile) + '</div>' : '') + '</div>' +
+          (comp.sourceFile ? '<div class="meta-mono" style="margin-top:4px;">📄 ' + esc(comp.sourceFile) + '</div>' : '') +
+          (comp.origin === 'local' ? '<div class="meta-mono" style="margin-top:4px;">내부 감지 컴포넌트 (Local)' + (comp.composedOf && comp.composedOf.length ? ' · composedOf: ' + esc(comp.composedOf.join(', ')) : '') + '</div>' : '') + '</div>' +
           '<span class="badge">' + esc(comp.category) + '</span>' +
         '</div>' +
         '<h3 style="font-size:13px; margin-top:16px;">1. Types (' + ((comp.types || []).length) + ')</h3>' +
@@ -582,7 +583,8 @@ export function getStudioHtml(): string {
           if (syncWarnings.length) {
             showToast('⚠ ' + data.componentCount + '개 컴포넌트 스캔 완료 — ' + syncWarnings.join(' / ') + ' — 재생성된 manifest·AI 지침이 빌드할 수 없는 컴포넌트를 사용 가능으로 적고 있어요');
           } else {
-            showToast('✓ ' + data.componentCount + '개 컴포넌트 스캔 및 CSS 재컴파일 완료');
+            var localCount = (data.localComponents || []).filter(function (c) { return c.registered; }).length;
+            showToast('✓ ' + data.componentCount + '개 컴포넌트 스캔 및 CSS 재컴파일 완료' + (localCount ? ' (내부 감지 ' + localCount + '개)' : ''));
           }
         } else {
           showToast('❌ ' + (data.error || '컴포넌트 동기화 실패'));

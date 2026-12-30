@@ -24,6 +24,7 @@ import {
 import { compileTokensToCss } from '../../src/tokenCompiler';
 import {
   caseVariantFile,
+  componentCodeDefaultExport,
   componentCodeExportsName,
   ensureUiBarrelExport,
   generateComponentTsx,
@@ -47,7 +48,7 @@ export const TOKENS_SSOT_REL_PATH = path.join('tokens', 'tokens.json');
 export const REGISTRY_REL_PATH = TOKENS_SSOT_REL_PATH;
 const LEGACY_REGISTRY_REL_PATH = path.join('tokens', 'studio.registry.json');
 import { writeBundledCssAssets } from './cssBundleWriter';
-import { writeAtomManifest } from './atomManifest';
+import { resolveManifestPaths, writeAtomManifest } from './atomManifest';
 import { AI_INSTRUCTION_TARGETS, refreshAiInstructions } from './aiInstructions';
 import { blockedDestinations, destinationsOutsideProject } from './destinationShape';
 import { COMPONENT_MAP } from './componentDeps';
@@ -152,6 +153,7 @@ function specToStudioDefinition(
     variables: spec.variables,
     sourceFile,
     autoDiscovered: false,
+    ...(COMPONENT_MAP[spec.id] ? {} : { origin: 'local' as const }),
     ...(spec.customCss ? { customCss: spec.customCss } : {}),
     ...(spec.docs ? { docs: spec.docs } : {}),
   };
@@ -376,6 +378,28 @@ function componentRegistrationErrors(comp: StudioComponentDefinition): string[] 
     comp.properties
   );
   const isBlank = (value: unknown) => typeof value !== 'string' || !value.trim();
+  if (comp.origin !== undefined && comp.origin !== 'local' && comp.origin !== 'package') {
+    errors.push(
+      `component "${comp.id}" origin "${String(comp.origin)}" must be "local" or "package"; ` +
+        'the studio grouping and Figma import list key off it'
+    );
+  }
+  if (comp.composedOf !== undefined) {
+    if (
+      !Array.isArray(comp.composedOf) ||
+      comp.composedOf.some((dep) => typeof dep !== 'string' || !KEBAB_ID_RE.test(dep))
+    ) {
+      errors.push(
+        `component "${comp.id}" composedOf must be an array of component ids; ` +
+          'Figma composition assembly resolves each entry against the manifest'
+      );
+    } else {
+      dupCheck('composedOf entry', comp.composedOf);
+      if (comp.composedOf.includes(comp.id)) {
+        errors.push(`component "${comp.id}" composedOf lists itself; composition must not be cyclic`);
+      }
+    }
+  }
   if (typeof comp.id !== 'string' || !KEBAB_ID_RE.test(comp.id)) {
     errors.push(
       `component id "${String(comp.id)}" must be lowercase kebab-case ` +
@@ -700,9 +724,311 @@ function uiFileSyntaxError(uiDir: string, fileName: string): string | null {
   return codeSyntaxError(code, 'tsx');
 }
 
+
+/** A local (consumer-owned) component found by discovery, registered or not. */
+export interface DiscoveredLocalComponent {
+  id: string;
+  name: string;
+  sourceFile: string;
+  registered: boolean;
+  composedOf: string[];
+  /** 'default' when the file only default-exports the component, so
+   *  generated imports must use a default import. Absent = named. */
+  exportKind?: 'default';
+}
+
+const EXCLUDED_SCAN_DIRS = new Set([
+  'node_modules',
+  '.next',
+  '.git',
+  'dist',
+  'build',
+  'coverage',
+]);
+
+/**
+ * Blank comments (and, unless keepStrings, string/template literals)
+ * while preserving length and newlines, so discovery regexes only see
+ * real code. A commented-out `export function OldShell` or a sample
+ * `"<Button />"` string is not a component or a composition; claiming
+ * either registers a ghost the manifest/AI then propose and Figma
+ * sync instantiates. Single/double-quoted strings cannot span lines,
+ * which also bounds the damage from an apostrophe in JSX text.
+ */
+function maskCommentsAndStrings(code: string, keepStrings = false): string {
+  return code.replace(
+    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (match, str: string | undefined) =>
+      str && keepStrings ? str : match.replace(/[^\n]/g, ' ')
+  );
+}
+
+/**
+ * PascalCase named value exports that can be React components:
+ * `export function Shell()`, `export const Shell = forwardRef(...)`,
+ * `export class Shell`, `export { Shell, Other as Alias }`.
+ * Type-only exports and *Props names are not components. A default
+ * export is not a named export — `export default function Shell`
+ * gives plan codegen nothing to named-import — so it is detected
+ * separately (componentCodeDefaultExport) and imported as default.
+ */
+function exportedComponentNames(rawCode: string): string[] {
+  const code = maskCommentsAndStrings(rawCode);
+  const names: string[] = [];
+  const add = (name: string | undefined) => {
+    if (!name || !/^[A-Z][A-Za-z0-9]*$/.test(name) || /Props$/.test(name)) return;
+    if (!names.includes(name)) names.push(name);
+  };
+  for (const match of code.matchAll(
+    /export\s+(?:async\s+)?function\s+([A-Z][A-Za-z0-9]*)/g
+  )) add(match[1]);
+  for (const match of code.matchAll(
+    /export\s+(?:const|let|var|class)\s+([A-Z][A-Za-z0-9]*)/g
+  )) add(match[1]);
+  for (const match of code.matchAll(/export\s*\{([^}]+)\}(?!\s*from)/g)) {
+    for (const part of match[1].split(',')) {
+      const cleaned = part.trim().replace(/^type\s+/, '');
+      if (!cleaned || part.trim().startsWith('type ')) continue;
+      const alias = cleaned.split(/\s+as\s+/);
+      add((alias[1] || alias[0]).trim());
+    }
+  }
+  return names;
+}
+
+/** Package component id for an exported name (RadioGroup -> radio). */
+function packageComponentIdForExport(exportName: string): string | null {
+  if (exportName === 'RadioGroup') return 'radio';
+  if (exportName === 'SideMenu') return 'sidebar';
+  const id = resolveStudioComponentId(toKebabCase(exportName));
+  return COMPONENT_MAP[id] ? id : null;
+}
+
+/**
+ * Registered component ids a local component composes: package or
+ * local components it imports AND uses as JSX. An unused import is
+ * not composition; a JSX tag without a matching import is not
+ * evidence either.
+ */
+function detectComposedOf(
+  rawCode: string,
+  localIdByExport: Map<string, string>,
+  relSource?: string
+): string[] {
+  // Imports keep their specifier strings; JSX usage must be real code,
+  // not a sample tag inside a string or a commented-out element.
+  const code = maskCommentsAndStrings(rawCode, true);
+  const usageCode = maskCommentsAndStrings(rawCode);
+  const composed: string[] = [];
+  const add = (id: string | null | undefined) => {
+    if (id && !composed.includes(id)) composed.push(id);
+  };
+  for (const match of code.matchAll(
+    /import\s+([^;]+?)\s+from\s*['"]([^'"]+)['"]/g
+  )) {
+    const clause = match[1];
+    const specifier = match[2];
+    const named = clause.match(/\{([^}]+)\}/);
+    const entries: Array<{ imported: string; local: string; isDefault?: boolean }> = [];
+    if (named) {
+      for (const part of named[1].split(',')) {
+        const cleaned = part.trim().replace(/^type\s+/, '');
+        if (!cleaned || part.trim().startsWith('type ')) continue;
+        const [imported, local] = cleaned.split(/\s+as\s+/).map((p) => p.trim());
+        if (imported) entries.push({ imported, local: local || imported });
+      }
+    }
+    const defaultImport = clause.replace(/\{[^}]+\}/, '').replace(/,/g, ' ').trim();
+    if (/^[A-Z][A-Za-z0-9]*$/.test(defaultImport)) {
+      entries.push({ imported: defaultImport, local: defaultImport, isDefault: true });
+    }
+    // A package component is claimed only when the import actually
+    // resolves into components/ui (or the package entry). A same-named
+    // import from the consumer's own module or another library is not
+    // the package component; claiming it would make Figma sync
+    // instantiate the wrong component.
+    const resolvedSpecifier =
+      relSource && (specifier.startsWith('./') || specifier.startsWith('../'))
+        ? path.posix.normalize(
+            path.posix.join(path.posix.dirname(relSource), specifier)
+          )
+        : specifier;
+    // Only the conventional package locations count: components/ui at
+    // the project root or under src/. A same-shaped path elsewhere
+    // (@/lib/components/ui, other-lib/components/ui) is the consumer's
+    // own or another library's component, not the package one.
+    const fromPackageUi =
+      specifier === '@/components/ui' ||
+      specifier.startsWith('@/components/ui/') ||
+      specifier === '@/src/components/ui' ||
+      specifier.startsWith('@/src/components/ui/') ||
+      specifier === '~/components/ui' ||
+      specifier.startsWith('~/components/ui/') ||
+      specifier === 'atomsystem' ||
+      specifier.startsWith('atomsystem/') ||
+      resolvedSpecifier === 'components/ui' ||
+      resolvedSpecifier.startsWith('components/ui/') ||
+      resolvedSpecifier === 'src/components/ui' ||
+      resolvedSpecifier.startsWith('src/components/ui/');
+    // Symmetrically, a local component is claimed only when the
+    // import is project-internal (relative, @/ or ~/ alias, subpath
+    // import, or a baseUrl-style src/components path). A same-named
+    // import from an external package ('some-ui-lib', '@scope/pkg')
+    // is not the consumer's local component; claiming it would make
+    // Figma sync instantiate the local one instead.
+    const fromProject =
+      specifier.startsWith('./') ||
+      specifier.startsWith('../') ||
+      specifier.startsWith('@/') ||
+      specifier.startsWith('~/') ||
+      specifier.startsWith('#') ||
+      specifier.startsWith('/') ||
+      specifier.startsWith('src/') ||
+      specifier.startsWith('components/');
+    const addLocal = (exportName: string) => {
+      if (fromProject) add(localIdByExport.get(exportName));
+    };
+    for (const { imported, local, isDefault } of entries) {
+      if (!new RegExp(`<${local}(?=[\\s/>])`).test(usageCode)) continue;
+      if (!isDefault) {
+        if (fromPackageUi) add(packageComponentIdForExport(imported));
+        else addLocal(imported);
+        continue;
+      }
+      // A default import's identity is the file it imports, not the
+      // local name: `import Price from './PriceCard'` composes
+      // price-card even though the local name matches nothing, and
+      // `import Card from '@/components/ui/Button'` composes button,
+      // not card. Resolve by the specifier's file (or its folder for
+      // an index barrel) first; the local name is only a fallback
+      // for a barrel whose path names no component.
+      const segments = specifier.replace(/\.(tsx?|jsx?)$/i, '').split('/').filter(Boolean);
+      const fileSegment =
+        segments[segments.length - 1] === 'index'
+          ? segments[segments.length - 2]
+          : segments[segments.length - 1];
+      const fileName = fileSegment ? toPascalCase(fileSegment) : '';
+      if (fromPackageUi) {
+        add(packageComponentIdForExport(fileName) ?? packageComponentIdForExport(imported));
+      } else if (fromProject) {
+        add(localIdByExport.get(fileName) ?? localIdByExport.get(imported));
+      }
+    }
+    // Namespace imports compose through member tags: <UI.Button />.
+    const namespace = clause.match(/\*\s+as\s+([A-Za-z_$][A-Za-z0-9_$]*)/);
+    if (namespace) {
+      const memberTag = new RegExp(
+        `<${namespace[1]}\\.([A-Z][A-Za-z0-9]*)(?=[\\s/>])`,
+        'g'
+      );
+      for (const member of usageCode.matchAll(memberTag)) {
+        if (fromPackageUi) add(packageComponentIdForExport(member[1]));
+        else addLocal(member[1]);
+      }
+    }
+  }
+  return composed;
+}
+
+/**
+ * Recursively collects component candidate files under the discovery
+ * dirs. Test/spec/story/index files and build/vendor dirs are
+ * excluded; a symlinked dir/file escaping the project root is
+ * reported through specErrors and skipped instead of silently
+ * registering code from outside the project. Symlinks staying inside
+ * the project are followed once (cycle-safe).
+ */
+function collectComponentFiles(
+  cwd: string,
+  relDirs: string[],
+  specErrors: AtomSpecError[]
+): { atomJsonFiles: string[]; tsxFiles: string[] } {
+  const atomJsonFiles: string[] = [];
+  const tsxFiles: string[] = [];
+  let rootReal = path.resolve(cwd);
+  try { rootReal = fs.realpathSync(cwd); } catch { /* keep resolved */ }
+  const escapes = (abs: string): boolean => {
+    try {
+      const real = fs.realpathSync(abs);
+      return real !== rootReal && !real.startsWith(`${rootReal}${path.sep}`);
+    } catch {
+      return false;
+    }
+  };
+  const visitedDirs = new Set<string>();
+  const walk = (relDir: string, isScanRoot: boolean) => {
+    const absDir = path.join(cwd, relDir);
+    let realDir: string;
+    try { realDir = fs.realpathSync(absDir); } catch { return; }
+    if (visitedDirs.has(realDir)) return;
+    visitedDirs.add(realDir);
+    let entries: fs.Dirent[];
+    try { entries = fs.readdirSync(absDir, { withFileTypes: true }); } catch { return; }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const rel = `${relDir}/${entry.name}`;
+      const abs = path.join(cwd, rel);
+      let isDir = entry.isDirectory();
+      let isFile = entry.isFile();
+      if (entry.isSymbolicLink()) {
+        try {
+          const stat = fs.statSync(abs);
+          isDir = stat.isDirectory();
+          isFile = stat.isFile();
+        } catch {
+          continue; // broken link: not a component, as before
+        }
+        // A canonical package file shared by symlink from outside
+        // the project (monorepo) stays readable for registration;
+        // install writers still refuse to write through it. Local
+        // discovery outside components/ui never follows escapes.
+        const isSharedCanonicalFile =
+          isFile &&
+          Object.values(COMPONENT_MAP).some(
+            (file) => rel.toLowerCase() === `components/ui/${file}`.toLowerCase()
+          );
+        if ((isDir || isFile) && escapes(abs) && !isSharedCanonicalFile) {
+          if (isDir || /\.(tsx|atom\.json)$/i.test(entry.name)) {
+            specErrors.push({
+              file: rel,
+              errors: [
+                `${rel} is a symlink escaping the project root; ` +
+                  'discovery does not register components from outside the project — ' +
+                  'copy the file into the project or remove the link',
+              ],
+            });
+          }
+          continue;
+        }
+      }
+      if (isDir) {
+        if (EXCLUDED_SCAN_DIRS.has(entry.name)) continue;
+        // Installed blocks have their own registry; discovering them as
+        // components would double-register every block.
+        if (isScanRoot && entry.name === 'blocks') continue;
+        walk(rel, false);
+        continue;
+      }
+      if (!isFile) continue;
+      if (/\.(test|spec|stories)\.tsx$/i.test(entry.name)) continue;
+      if (/^index\.(tsx|atom\.json)$/i.test(entry.name)) continue;
+      if (entry.name.endsWith('.atom.json')) atomJsonFiles.push(rel);
+      else if (entry.name.endsWith('.tsx')) tsxFiles.push(rel);
+    }
+  };
+  for (const relDir of relDirs) walk(relDir, true);
+  // Canonical components/ui files first so a local file colliding with
+  // a package id is the one reported, never the installed original.
+  const rank = (rel: string) => (rel.startsWith('components/ui/') ? 0 : 1);
+  tsxFiles.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  atomJsonFiles.sort();
+  return { atomJsonFiles, tsxFiles };
+}
+
 export function loadProjectRegistry(cwd: string): {
   registry: StudioRegistry;
   discoveredFiles: string[];
+  localComponents: DiscoveredLocalComponent[];
   existsOnDisk: boolean;
   specErrors: AtomSpecError[];
 } {
@@ -758,118 +1084,286 @@ export function loadProjectRegistry(cwd: string): {
     }
   }
 
-  const uiDir = path.join(cwd, 'components', 'ui');
   const discoveredFiles: string[] = [];
   const specErrors: AtomSpecError[] = [];
+  const localComponents: DiscoveredLocalComponent[] = [];
+  const excludedIds = new Set(
+    Array.isArray(registry.excludedComponentIds) ? registry.excludedComponentIds : []
+  );
+  // An unregistered local component stays out of the registry even if a
+  // hand edit left its entry in the SSOT; package components cannot be
+  // excluded (the baseline always offers them).
+  if (excludedIds.size > 0) {
+    registry.components = registry.components.filter(
+      (c) => COMPONENT_MAP[c.id] || !excludedIds.has(c.id)
+    );
+  }
 
-  // A regular file at components/ui is a broken project shape (doctor
-  // reports it as unfixable); scanning it crashed every registry load
-  // with a raw ENOTDIR stack instead of discovering nothing.
-  if (fs.existsSync(uiDir) && fs.statSync(uiDir).isDirectory()) {
-    const entries = fs.readdirSync(uiDir, { withFileTypes: true });
+  // Recursive discovery over the manifest componentsDir + conventional
+  // candidates (components/ui, src/components, components). A consumer
+  // project keeping its own components under src/components/** (the
+  // logsaver layout) was invisible to the old flat components/ui scan,
+  // so its shell/layout components never reached the studio, the
+  // manifest, or Figma sync.
+  const { componentsRelDirs } = resolveManifestPaths(cwd);
+  const { atomJsonFiles, tsxFiles } = collectComponentFiles(
+    cwd,
+    componentsRelDirs,
+    specErrors
+  );
 
-    // 1. Merge any declarative *.atom.json component specs in components/ui/
-    for (const entry of entries) {
-      if (!isFileEntry(uiDir, entry) || !entry.name.endsWith('.atom.json')) continue;
-      const specPath = path.join(uiDir, entry.name);
-      try {
-        const rawSpec = parseJsonStrict(fs.readFileSync(specPath));
-        const validation = validateSubmissionSpec(rawSpec);
-        if (validation.valid) {
-          const pascal = toPascalCase(validation.spec.id);
-          // Point at the designer's case-variant file when one exists,
-          // not at a PascalCase name that is not on disk.
-          const destName = caseVariantFile(uiDir, `${pascal}.tsx`) ?? `${pascal}.tsx`;
-          const def = specToStudioDefinition(validation.spec, `components/ui/${destName}`);
-          const idx = registry.components.findIndex((c) => c.id === def.id);
-          if (idx >= 0) {
-            registry.components[idx] = { ...registry.components[idx], ...def };
-          } else {
-            registry.components.push(def);
-          }
-          discoveredFiles.push(`components/ui/${entry.name}`);
-        } else {
-          // Never drop a spec silently: the component would vanish from the
-          // registry/manifest while every command still reports success.
-          specErrors.push({ file: `components/ui/${entry.name}`, errors: validation.errors });
-        }
-      } catch (err) {
-        specErrors.push({
-          file: `components/ui/${entry.name}`,
-          errors: [`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`],
-        });
+  // 1. Merge any declarative *.atom.json component specs.
+  const specFileById = new Map<string, string>();
+  for (const relSpec of atomJsonFiles) {
+    try {
+      const rawSpec = parseJsonStrict(fs.readFileSync(path.join(cwd, relSpec)));
+      const validation = validateSubmissionSpec(rawSpec);
+      if (!validation.valid) {
+        // Never drop a spec silently: the component would vanish from the
+        // registry/manifest while every command still reports success.
+        specErrors.push({ file: relSpec, errors: validation.errors });
+        continue;
       }
-    }
-
-    // 2. Scan *.tsx files and ensure every UI component is represented in the registry
-    const fileByRawId = new Map<string, string>();
-    for (const entry of entries) {
-      if (!isFileEntry(uiDir, entry) || !entry.name.endsWith('.tsx')) continue;
-      const base = entry.name.replace(/\.tsx$/i, '');
-      if (base.toLowerCase() === 'index') continue;
-
-      const rawId = toKebabCase(base);
-      const resolvedId = resolveStudioComponentId(rawId);
-      const relSource = `components/ui/${entry.name}`;
-      discoveredFiles.push(relSource);
-
-      // Two files with the same raw id (metric-badge.tsx left beside
-      // MetricBadge.tsx after a rename) register only the first one
-      // scanned; edits to the other file never reach the registry,
-      // manifest or generated imports while sync/check report success.
-      // Alias files (SideMenu.tsx -> sidebar) have a different raw id
-      // and stay legitimate. Report through specErrors like invalid
-      // *.atom.json specs so sync/manifest/check fail instead.
-      const firstFile = fileByRawId.get(rawId);
-      if (firstFile) {
+      const firstSpec = specFileById.get(validation.spec.id);
+      if (firstSpec) {
         specErrors.push({
-          file: relSource,
+          file: relSpec,
           errors: [
-            `duplicate component files for "${rawId}": ${firstFile} and ${relSource} both map to the same component id, ` +
-              'so only one is registered and edits to the other are silently ignored — rename or remove one file',
+            `duplicate component spec id "${validation.spec.id}": ${firstSpec} and ${relSpec} both declare it, ` +
+              'so only one is registered and edits to the other are silently ignored — rename or remove one spec',
           ],
         });
         continue;
       }
-      fileByRawId.set(rawId, relSource);
+      specFileById.set(validation.spec.id, relSpec);
+      discoveredFiles.push(relSpec);
+      const pascal = toPascalCase(validation.spec.id);
+      const specDir = relSpec.split('/').slice(0, -1).join('/');
+      // Point at the designer's case-variant file when one exists,
+      // not at a PascalCase name that is not on disk.
+      const destName =
+        caseVariantFile(path.join(cwd, specDir), `${pascal}.tsx`) ?? `${pascal}.tsx`;
+      const def = specToStudioDefinition(validation.spec, `${specDir}/${destName}`);
+      if (excludedIds.has(def.id) && !COMPONENT_MAP[def.id]) {
+        localComponents.push({
+          id: def.id,
+          name: def.name,
+          sourceFile: def.sourceFile ?? `${specDir}/${destName}`,
+          registered: false,
+          composedOf: [],
+        });
+        continue;
+      }
+      const idx = registry.components.findIndex((c) => c.id === def.id);
+      if (idx >= 0) {
+        const existing = registry.components[idx];
+        registry.components[idx] = {
+          ...existing,
+          ...def,
+          ...(existing.composedOf?.length ? { composedOf: existing.composedOf } : {}),
+        };
+      } else {
+        registry.components.push(def);
+      }
+      if (!COMPONENT_MAP[def.id]) {
+        localComponents.push({
+          id: def.id,
+          name: def.name,
+          sourceFile: def.sourceFile ?? `${specDir}/${destName}`,
+          registered: true,
+          composedOf: [],
+        });
+      }
+    } catch (err) {
+      specErrors.push({
+        file: relSpec,
+        errors: [`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`],
+      });
+    }
+  }
 
+  // 2. Scan *.tsx files and ensure every component is represented.
+  interface TsxCandidate {
+    relSource: string;
+    id: string;
+    exportName: string;
+    code: string;
+    isLocal: boolean;
+  }
+  const candidates: TsxCandidate[] = [];
+  const fileById = new Map<string, string>();
+  for (const relSource of tsxFiles) {
+    const fileName = relSource.split('/').pop()!;
+    const base = fileName.replace(/\.tsx$/i, '');
+    const fileRawId = toKebabCase(base);
+    const fileResolvedId = resolveStudioComponentId(fileRawId);
+    const isUiDir = relSource.startsWith('components/ui/');
+    let code: string;
+    try {
+      code = decodeAuthoredText(fs.readFileSync(path.join(cwd, relSource)));
+    } catch {
+      continue;
+    }
+    const hostedHere = registry.components.filter((c) => c.sourceFile === relSource);
+    const exportNames = exportedComponentNames(code);
+    const expectedFileExport = toPascalCase(fileResolvedId);
+    // A consumer's local component is often only default-exported
+    // (`export default function PriceCard`, `export default
+    // PriceCard`, anonymous arrow). Outside components/ui that is a
+    // real component to register with a default import; inside
+    // components/ui the package contract is a named export, so a
+    // default-only file stays the missing-export error below.
+    const defaultExport = isUiDir ? null : componentCodeDefaultExport(code);
+    let exportKind: 'default' | undefined;
+    let primaryExport: string | undefined;
+    if (exportNames.includes(expectedFileExport)) {
+      primaryExport = expectedFileExport;
+    } else if (defaultExport?.name === expectedFileExport) {
+      primaryExport = expectedFileExport;
+      exportKind = 'default';
+    } else if (defaultExport?.name) {
+      primaryExport = defaultExport.name;
+      exportKind = 'default';
+    } else if (defaultExport) {
+      // Anonymous default export: the file name is the identity
+      // (kebab-case files included), and it is the file's main
+      // component ahead of any named helper.
+      primaryExport = expectedFileExport;
+      exportKind = 'default';
+    } else if (exportNames[0]) {
+      primaryExport = exportNames[0];
+    }
+    if (!primaryExport && hostedHere.length === 0) {
+      // Outside components/ui a .tsx with no component export is a
+      // helper module, not a broken component. Inside components/ui
+      // every file is registered by name, so a missing export stays
+      // the spec error it always was.
+      if (!isUiDir) continue;
+      discoveredFiles.push(relSource);
       const existingIdx = registry.components.findIndex(
-        (c) => c.id === resolvedId || c.id === rawId
+        (c) => c.id === fileResolvedId || c.id === fileRawId
       );
+      const expectedName =
+        existingIdx >= 0
+          ? registeredExportName(registry.components[existingIdx])
+          : expectedFileExport;
+      // Alias files (SideMenu.tsx `export * from './Sidebar'`) export
+      // the registered name through a re-export chain; they are package
+      // plumbing, not a missing export.
+      if (uiFileExportsName(path.dirname(path.join(cwd, relSource)), fileName, expectedName)) {
+        discoveredFiles.push(relSource);
+        continue;
+      }
+      const syntaxError = codeSyntaxError(code, 'tsx');
+      specErrors.push({
+        file: relSource,
+        errors: [
+          syntaxError
+            ? `${relSource} has a syntax error (${syntaxError}); ` +
+              'plan codegen imports the registered component from this file, so the ' +
+              'generated screen would fail to build — fix the syntax or remove the file'
+            : `${relSource} does not export "${expectedName}" as a named value export; ` +
+              `plan codegen imports { ${expectedName} } from this file, so the registered ` +
+              'component would fail to build — export it by that name ' +
+              `(e.g. "export function ${expectedName}() { ... }") or rename the file`,
+        ],
+      });
+      continue;
+    }
+    // Inside components/ui the file name is the registration identity:
+    // Ghost.tsx exporting Other is a broken Ghost, not a new local
+    // "other" component. A case-variant file (metricbadge.tsx
+    // exporting MetricBadge) keeps the export's id. Outside
+    // components/ui the exported component names the local component.
+    let exportName: string;
+    let id: string;
+    if (hostedHere.length > 0) {
+      exportName = primaryExport ?? registeredExportName(hostedHere[0]);
+      id = hostedHere[0].id;
+    } else if (isUiDir) {
+      id = fileResolvedId;
+      exportName = fileResolvedId === 'radio' ? 'RadioGroup' : expectedFileExport;
+      if (primaryExport && primaryExport.toLowerCase() === base.toLowerCase()) {
+        // Case-variant file: the export name is accepted, but the
+        // auto-discovered id stays file-derived (metricbadge) so a
+        // later submit of metric-badge adopts this file instead of
+        // colliding with its own auto-registration.
+        exportName = primaryExport;
+      }
+    } else {
+      exportName = primaryExport!;
+      id =
+        exportName === expectedFileExport
+          ? fileResolvedId
+          : resolveStudioComponentId(toKebabCase(exportName));
+    }
+    const canonicalFile = COMPONENT_MAP[id];
+    const isCanonical =
+      Boolean(canonicalFile) &&
+      relSource.toLowerCase() === `components/ui/${canonicalFile}`.toLowerCase();
+    // Alias files inside components/ui (SideMenu.tsx re-exporting
+    // Sidebar) are legitimate package plumbing, not local components.
+    const isUiAlias = isUiDir && Boolean(canonicalFile) && !isCanonical && fileRawId !== id;
+    const isLocal = !canonicalFile;
+    discoveredFiles.push(relSource);
 
-      // Every scanned file is registered (or already registered) under a
-      // name plan codegen imports: `import { Ghost } from
-      // '@/components/ui/Ghost'`. A file that exports a different name,
-      // only a default, or only a type registered behind a sync/check
-      // success while the generated import could not build — the same
-      // silent failure submit rejects for componentCode. Shared files
-      // (Typography/Layout) must export each registered name they host;
-      // alias files (SideMenu) must re-export the resolved component.
-      const hostedHere = registry.components.filter(
-        (c) => c.sourceFile === relSource
-      );
+    // Two files mapping to the same component id (same name in
+    // different folders, or a local file shadowing a package id)
+    // register only the first one scanned; edits to the other never
+    // reach the registry while sync/check report success. Report
+    // through specErrors so sync/manifest/check fail instead.
+    const firstFile = fileById.get(id);
+    if (firstFile && !isUiAlias) {
+      specErrors.push({
+        file: relSource,
+        errors: [
+          `duplicate component files for "${id}": ${firstFile} and ${relSource} both map to the same component id, ` +
+            'so only one is registered and edits to the other are silently ignored — rename or remove one file',
+        ],
+      });
+      continue;
+    }
+    if (!isUiAlias) fileById.set(id, relSource);
+
+    if (canonicalFile && !isCanonical && !isUiAlias && hostedHere.length === 0) {
+      specErrors.push({
+        file: relSource,
+        errors: [
+          `${relSource} defines "${exportName}", which collides with the package component "${id}" ` +
+            `(installed at components/ui/${canonicalFile}); registering the local file under the package id ` +
+            'would silently replace the package component in the manifest and Figma sync — ' +
+            'rename the local component or remove the file',
+        ],
+      });
+      continue;
+    }
+
+    const syntaxError = codeSyntaxError(code, 'tsx');
+    if (syntaxError) {
+      specErrors.push({
+        file: relSource,
+        errors: [
+          `${relSource} has a syntax error (${syntaxError}); ` +
+            'plan codegen imports the registered component from this file, so the ' +
+            'generated screen would fail to build — fix the syntax or remove the file',
+        ],
+      });
+    } else {
+      // Shared files (Typography/Layout) must export each registered
+      // name they host; alias files must re-export the resolved name.
       const expectedNames =
         hostedHere.length > 0
           ? hostedHere.map(registeredExportName)
-          : existingIdx >= 0
-            ? [registeredExportName(registry.components[existingIdx])]
-            : [toPascalCase(resolvedId)];
-      // A file that does not parse cannot provide the export either;
-      // report the syntax error once instead of a misleading
-      // missing-export error on top of it.
-      const syntaxError = uiFileSyntaxError(uiDir, entry.name);
-      if (syntaxError) {
-        specErrors.push({
-          file: relSource,
-          errors: [
-            `${relSource} has a syntax error (${syntaxError}); ` +
-              'plan codegen imports the registered component from this file, so the ' +
-              'generated screen would fail to build — fix the syntax or remove the file',
-          ],
-        });
-      }
-      for (const expectedName of syntaxError ? [] : expectedNames) {
-        if (!uiFileExportsName(uiDir, entry.name, expectedName)) {
+          : [exportName];
+      for (const expectedName of expectedNames) {
+        // A default-only local component has no named export to
+        // check; plan codegen default-imports it (manifest
+        // exportKind), so demanding a named export would fail
+        // sync/check on a valid consumer file.
+        if (
+          exportKind !== 'default' &&
+          !uiFileExportsName(path.dirname(path.join(cwd, relSource)), fileName, expectedName)
+        ) {
           specErrors.push({
             file: relSource,
             errors: [
@@ -881,77 +1375,168 @@ export function loadProjectRegistry(cwd: string): {
           });
         }
       }
-      // A file already registered as another component's source
-      // (Heading/Text/Eyebrow share Typography.tsx) is not a new
-      // auto-discovered component named after the file.
-      if (existingIdx < 0
-        && registry.components.some((c) => c.sourceFile === relSource)) {
-        continue;
-      }
-      if (existingIdx >= 0) {
-        const existing = registry.components[existingIdx];
-        if (!existing.sourceFile) {
-          existing.sourceFile = relSource;
-        } else if (
-          // The registered file was renamed to a case/kebab variant of
-          // the same id (MetricBadge.tsx -> metric-badge.tsx): follow
-          // the file that exists instead of leaving sourceFile pointing
-          // at the deleted path, which marked the component uninstalled
-          // and generated imports for a file that is gone. Alias files
-          // (rawId !== component id, e.g. SideMenu) never move it, and
-          // a registered file that still exists (the duplicate case
-          // above) is not overridden.
-          existing.id === rawId
-          && existing.sourceFile !== relSource
-          && toKebabCase(
-            existing.sourceFile.split('/').pop()!.replace(/\.tsx?$/i, '')
-          ) === rawId
-          && !fs.existsSync(path.join(cwd, existing.sourceFile))
-        ) {
-          existing.sourceFile = relSource;
-        }
-        continue;
-      }
-
-      registry.components.push({
-        id: resolvedId,
-        name: `${base} (${resolvedId})`,
-        category: 'Form',
-        description: `components/ui/${entry.name}에서 자동 감지된 컴포넌트`,
-        types: DEFAULT_COMPONENT_TYPES[resolvedId] || [
-          {
-            id: 'standard',
-            name: 'Standard (표준형)',
-            description: '시스템 토큰에 바인딩된 기본 외형',
-            whenToUse: '일반적인 UI 배치 및 기본 인터랙션에 사용합니다.',
-          },
-        ],
-        supportedStatuses: ['default', 'hover', 'active', 'focus', 'disabled'],
-        properties: [
-          { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-white' },
-          { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
-          { key: 'borderColor', label: '테두리 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
-          { key: 'borderRadius', label: '모서리 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-md' },
-          { key: 'padding', label: '내부 패딩 (Padding)', category: 'spacing', defaultPaletteId: '--atom-space-4' },
-        ],
-        variables: [
-          {
-            id: 'default',
-            name: '기본 (Default)',
-            description: `${base} 기본 시맨틱 스타일`,
-            tokenBindings: {
-              background: '--atom-palette-white',
-              textColor: '--atom-palette-gray-900',
-              borderColor: '--atom-palette-gray-200',
-              borderRadius: '--atom-radius-md',
-              padding: '--atom-space-4',
-            },
-          },
-        ],
-        sourceFile: relSource,
-        autoDiscovered: true,
-      });
     }
+
+    if (isLocal && excludedIds.has(id)) {
+      localComponents.push({
+        id,
+        name: `${exportName} (${id})`,
+        sourceFile: relSource,
+        registered: false,
+        composedOf: [],
+        ...(exportKind ? { exportKind } : {}),
+      });
+      candidates.push({ relSource, id, exportName, code, isLocal });
+      continue;
+    }
+
+    const existingIdx = registry.components.findIndex((c) => c.id === id);
+    if (existingIdx >= 0) {
+      const existing = registry.components[existingIdx];
+      if (
+        isLocal &&
+        existing.sourceFile &&
+        existing.sourceFile !== relSource &&
+        fs.existsSync(path.join(cwd, existing.sourceFile))
+      ) {
+        specErrors.push({
+          file: relSource,
+          errors: [
+            `duplicate component files for "${id}": ${existing.sourceFile} is already registered ` +
+              `and ${relSource} also maps to the same component id, so edits to one are silently ` +
+              'ignored — rename or remove one file',
+          ],
+        });
+        continue;
+      }
+      if (
+        canonicalFile &&
+        isCanonical &&
+        existing.sourceFile &&
+        existing.sourceFile.toLowerCase() !== relSource.toLowerCase()
+      ) {
+        // A typo'd SSOT sourceFile for a built-in (Buton.tsx) would
+        // mark the installed component uninstalled while add installs
+        // to the canonical path regardless. Report instead of
+        // silently following the rename.
+        specErrors.push({
+          file: relSource,
+          errors: [
+            `"${id}" is registered with sourceFile ${existing.sourceFile}, but the installed ` +
+              `package file is ${relSource}; fix the sourceFile in the SSOT or the component ` +
+              'reads as uninstalled',
+          ],
+        });
+      } else if (!existing.sourceFile) {
+        existing.sourceFile = relSource;
+      } else if (
+        // The registered file was renamed/moved (MetricBadge.tsx ->
+        // metric-badge.tsx, or into a subfolder): follow the file that
+        // exists instead of leaving sourceFile pointing at the deleted
+        // path. Alias files never move it, and a registered file that
+        // still exists (the duplicate case above) is not overridden.
+        existing.id === id &&
+        existing.sourceFile !== relSource &&
+        !isUiAlias &&
+        !fs.existsSync(path.join(cwd, existing.sourceFile))
+      ) {
+        existing.sourceFile = relSource;
+      }
+      if (isLocal) existing.origin = 'local';
+      candidates.push({ relSource, id, exportName, code, isLocal });
+      if (isLocal) {
+        localComponents.push({
+          id,
+          name: existing.name,
+          sourceFile: relSource,
+          registered: true,
+          composedOf: [],
+          ...(exportKind ? { exportKind } : {}),
+        });
+      }
+      continue;
+    }
+
+    // A file already registered as another component's source
+    // (Heading/Text/Eyebrow share Typography.tsx) is not a new
+    // auto-discovered component named after the file.
+    if (hostedHere.length > 0) continue;
+
+    registry.components.push({
+      id,
+      name: `${exportName} (${id})`,
+      category: /Shell|Layout|Navbar|Sidebar|Header|Footer|Page/.test(exportName)
+        ? 'Layout'
+        : 'Form',
+      description: `${relSource}에서 자동 감지된 컴포넌트`,
+      types: DEFAULT_COMPONENT_TYPES[id] || [
+        {
+          id: 'standard',
+          name: 'Standard (표준형)',
+          description: '시스템 토큰에 바인딩된 기본 외형',
+          whenToUse: '일반적인 UI 배치 및 기본 인터랙션에 사용합니다.',
+        },
+      ],
+      supportedStatuses: ['default', 'hover', 'active', 'focus', 'disabled'],
+      properties: [
+        { key: 'background', label: '배경 색상 (Background)', category: 'color', defaultPaletteId: '--atom-palette-white' },
+        { key: 'textColor', label: '텍스트 색상 (Text Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-900' },
+        { key: 'borderColor', label: '테두리 색상 (Border Color)', category: 'color', defaultPaletteId: '--atom-palette-gray-200' },
+        { key: 'borderRadius', label: '모서리 곡률 (Border Radius)', category: 'radius', defaultPaletteId: '--atom-radius-md' },
+        { key: 'padding', label: '내부 패딩 (Padding)', category: 'spacing', defaultPaletteId: '--atom-space-4' },
+      ],
+      variables: [
+        {
+          id: 'default',
+          name: '기본 (Default)',
+          description: `${exportName} 기본 시맨틱 스타일`,
+          tokenBindings: {
+            background: '--atom-palette-white',
+            textColor: '--atom-palette-gray-900',
+            borderColor: '--atom-palette-gray-200',
+            borderRadius: '--atom-radius-md',
+            padding: '--atom-space-4',
+          },
+        },
+      ],
+      sourceFile: relSource,
+      autoDiscovered: true,
+      origin: 'local',
+    });
+    candidates.push({ relSource, id, exportName, code, isLocal });
+    localComponents.push({
+      id,
+      name: `${exportName} (${id})`,
+      sourceFile: relSource,
+      registered: true,
+      composedOf: [],
+      ...(exportKind ? { exportKind } : {}),
+    });
+  }
+
+  // composedOf needs the full local id set first (a shell composes a
+  // sibling local search box), so it is resolved after the scan.
+  const registeredIds = new Set(registry.components.map((c) => c.id));
+  const localIdByExport = new Map<string, string>();
+  for (const candidate of candidates) {
+    if (candidate.isLocal && registeredIds.has(candidate.id)) {
+      localIdByExport.set(candidate.exportName, candidate.id);
+    }
+  }
+  for (const candidate of candidates) {
+    if (!candidate.isLocal) continue;
+    const composedOf = detectComposedOf(candidate.code, localIdByExport, candidate.relSource).filter(
+      (depId) => depId !== candidate.id && registeredIds.has(depId)
+    );
+    const comp = registry.components.find((c) => c.id === candidate.id);
+    if (comp) {
+      if (composedOf.length > 0) comp.composedOf = composedOf;
+      else delete comp.composedOf;
+    }
+    const local = localComponents.find(
+      (c) => c.id === candidate.id && c.sourceFile === candidate.relSource
+    );
+    if (local) local.composedOf = composedOf;
   }
 
   // A built-in component's sourceFile is not a free choice: `add` installs
@@ -1020,7 +1605,7 @@ export function loadProjectRegistry(cwd: string): {
     }
   }
 
-  return { registry, discoveredFiles, existsOnDisk, specErrors };
+  return { registry, discoveredFiles, localComponents, existsOnDisk, specErrors };
 }
 
 function stripDelimitedCustomStyles(cssText: string): string {
@@ -1066,6 +1651,13 @@ export function saveProjectRegistry(
     if (!Array.isArray(value) || value.some((entry) => !isRecord(entry))) {
       throw new Error(`Invalid registry: "${field}" must be an array of objects. tokens/tokens.json was not changed.`);
     }
+  }
+  if (
+    registry.excludedComponentIds !== undefined &&
+    (!Array.isArray(registry.excludedComponentIds) ||
+      registry.excludedComponentIds.some((id) => typeof id !== 'string' || !id))
+  ) {
+    throw new Error('Invalid registry: "excludedComponentIds" must be an array of component ids. tokens/tokens.json was not changed.');
   }
   if (
     registry.themes !== undefined &&
@@ -1212,6 +1804,11 @@ export function saveProjectRegistry(
         : INITIAL_PALETTE_VARIABLES,
     components: registry.components || [],
     ...(registry.themes && registry.themes.length > 0 ? { themes: registry.themes } : {}),
+    ...(registry.excludedComponentIds !== undefined
+      ? { excludedComponentIds: registry.excludedComponentIds }
+      : baseDocument.excludedComponentIds?.length
+        ? { excludedComponentIds: baseDocument.excludedComponentIds }
+        : {}),
   };
 
   const filesWritten: string[] = [];
@@ -1230,6 +1827,7 @@ export function saveProjectRegistry(
         activeThemeId: normalizedRegistry.activeThemeId,
         themes: normalizedRegistry.themes,
         brand: normalizedRegistry.brand,
+        excludedComponentIds: normalizedRegistry.excludedComponentIds,
         baseDocument,
         version: normalizedRegistry.version,
         updatedAt,

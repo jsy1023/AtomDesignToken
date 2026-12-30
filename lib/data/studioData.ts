@@ -915,6 +915,13 @@ export interface StudioComponentDefinition {
   variables: ComponentVariable[];
   sourceFile?: string;
   autoDiscovered?: boolean;
+  /** 'local' for the consumer project's own components (discovered under
+   *  src/components etc. or submit-registered); package components omit
+   *  it and are derived from the built-in component map. */
+  origin?: 'local' | 'package';
+  /** Registered component ids this component composes (package or local),
+   *  detected from its imports + JSX usage during discovery. */
+  composedOf?: string[];
   customCss?: string;
   docs?: {
     useCases?: string[];
@@ -3269,6 +3276,10 @@ export interface StudioRegistry {
   paletteVariables: PaletteVariable[];
   components: StudioComponentDefinition[];
   themes?: StudioTheme[];
+  /** Local component ids the designer unregistered in the studio.
+   *  Discovery still lists them (registered: false) but does not
+   *  re-register them into the SSOT/manifest until re-enabled. */
+  excludedComponentIds?: string[];
 }
 
 export interface AtomComponentSubmissionSpec {

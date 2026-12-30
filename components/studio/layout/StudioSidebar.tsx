@@ -29,6 +29,8 @@ export function StudioSidebar() {
     activeTab,
     handleSelectTab,
     filteredComponents,
+    localComponents,
+    handleToggleLocalComponent,
     selectedComponentId,
     handleSelectComponent,
     searchQuery,
@@ -169,7 +171,60 @@ export function StudioSidebar() {
           </div>
 
           <div className="flex-1 px-2.5 py-2 space-y-0.5">
-            {filteredComponents.map((comp) => {
+            {localComponents.length > 0 && (
+              <div className="pb-2 mb-2 border-b border-(--border-subtle)/60">
+                <span className="text-xs font-mono font-bold text-(--text-secondary) uppercase tracking-wider block px-1 mb-1.5">
+                  {t('localComponents')}
+                </span>
+                {localComponents
+                  .filter(
+                    (local) =>
+                      !searchQuery ||
+                      local.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                      local.id.includes(searchQuery.toLowerCase())
+                  )
+                  .map((local) => {
+                    const isSelected = local.id === selectedComponentId;
+                    return (
+                      <div key={local.id} className="flex items-center gap-1">
+                        <Button
+                          variant={isSelected ? 'primary' : 'ghost'}
+                          size="sm"
+                          disabled={!local.registered}
+                          onClick={() => handleSelectComponent(local.id)}
+                          title={local.sourceFile}
+                          className={`flex-1 min-w-0 !justify-between text-left px-2.5 py-1.5 h-auto text-xs font-medium ${
+                            isSelected
+                              ? 'bg-(--text-primary) text-(--bg-primary) font-semibold'
+                              : 'hover:bg-(--bg-secondary) text-(--text-primary)'
+                          }`}
+                        >
+                          <span className="truncate text-left">{local.name}</span>
+                          <span className="text-xs font-mono opacity-60 ml-2 shrink-0">Local</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            void handleToggleLocalComponent(local.id, !local.registered)
+                          }
+                          className="shrink-0 px-2 py-1.5 h-auto text-xs border border-(--border-subtle) text-(--text-secondary) hover:text-(--text-primary)"
+                        >
+                          {local.registered ? t('unregisterComponent') : t('registerComponent')}
+                        </Button>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+            {localComponents.length > 0 && (
+              <span className="text-xs font-mono font-bold text-(--text-secondary) uppercase tracking-wider block px-1 mb-1.5">
+                {t('packageComponents')}
+              </span>
+            )}
+            {filteredComponents
+              .filter((comp) => comp.origin !== 'local')
+              .map((comp) => {
               const isSelected = comp.id === selectedComponentId;
               return (
                 <Button
@@ -191,8 +246,8 @@ export function StudioSidebar() {
                     })()}
                   </span>
                 </Button>
-              );
-            })}
+                );
+              })}
           </div>
         </div>
       )}

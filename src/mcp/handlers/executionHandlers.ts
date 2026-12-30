@@ -6,7 +6,7 @@ import path from 'path';
 import { BLOCK_MAP, COMPONENT_MAP, resolveAddName, transitiveComponentDeps } from '../../../lib/services/componentDeps';
 import { missingComponentDeps, runDoctor, runDoctorChecks } from '../../../lib/services/doctor';
 import { GLOBAL_CSS_CANDIDATES, ensureLocalCssLinked } from '../../cssLinker';
-import { componentDestinations, componentSources, installUiComponent, installedComponentFileName } from '../../commands/add';
+import { componentDestinations, componentModuleCollisions, componentSources, installUiComponent, installedComponentFileName } from '../../commands/add';
 import { missingExternalPackages } from '../../../lib/services/externalPackages';
 import { PKG_ROOT, REFRESH_MANIFEST_DESTINATIONS, blockedDestinations, refreshManifest } from '../../commands/context';
 import { applyGatewayTheme } from '../../studioGateway';
@@ -32,6 +32,7 @@ export const executionHandlers: Record<string, ToolHandler> = {
     }
     const wouldWrite = [
       'tokens/tokens.json',
+      'css/tokens.css',
       'css/atom-ui.css',
       'atom.manifest.json',
       'AI instruction blocks (existing AGENTS.md/CLAUDE.md/GEMINI.md/.cursorrules)',
@@ -140,6 +141,16 @@ export const executionHandlers: Record<string, ToolHandler> = {
     if (blocked.length > 0) {
       throw new McpToolError(
         `Cannot install: ${blocked.join('; ')}. Nothing was written — move or remove the blocking path and retry.`,
+      );
+    }
+    // Same-name module files (button.ts) would shadow the installed
+    // .tsx in extensionless imports; CLI add / recipe / init / studio
+    // refuse before writing, but here installUiComponent refused the
+    // copy while the result still claimed the component installed.
+    const collisions = componentModuleCollisions(requested, root);
+    if (collisions.length > 0) {
+      throw new McpToolError(
+        `Cannot install: ${collisions.join('; ')}. Nothing was written — rename or move the shadowing file and retry.`,
       );
     }
     // Copied components keep their imports: like CLI add and the

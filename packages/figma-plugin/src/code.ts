@@ -10,6 +10,7 @@ import {
   decodeVariantNamesStamp,
   encodeVariantNamesStamp,
   pascalCaseId,
+  planCompositeSync,
   planManifestSync,
   planSlotHostFrames,
   planRemovedVariables,
@@ -17,6 +18,7 @@ import {
   validateAtomManifest,
   variantNameMatches,
   type AtomManifestLike,
+  type CompositeSyncMode,
   type ExistingFigmaComponent,
   type ManifestSyncPlanEntry,
 } from './manifestSync';
@@ -232,7 +234,8 @@ function stampManifestData(
   fingerprint: string,
   manifest: AtomManifestLike | null,
   sceneHash?: string,
-  variantNames?: string[]
+  variantNames?: string[],
+  syncMode?: CompositeSyncMode
 ) {
   setPluginDataSafe(node, PLUGIN_DATA_KEYS.manifestId, componentId);
   setPluginDataSafe(node, PLUGIN_DATA_KEYS.fingerprint, fingerprint);
@@ -241,6 +244,7 @@ function stampManifestData(
     setPluginDataSafe(node, PLUGIN_DATA_KEYS.schemaVersion, String(manifest.schemaVersion));
   }
   if (sceneHash) setPluginDataSafe(node, PLUGIN_DATA_KEYS.sceneHash, sceneHash);
+  if (syncMode) setPluginDataSafe(node, PLUGIN_DATA_KEYS.syncMode, syncMode);
   if (variantNames) {
     // Oversized sets encode to null: clear any stale stamp so drift falls
     // back to legacy behavior instead of comparing against a partial set.
@@ -673,7 +677,10 @@ function collectExistingFigmaComponents(): {
       nodes = page.findAll(
         (node: SceneNode) =>
           node.type === 'COMPONENT_SET' ||
-          (node.type === 'COMPONENT' && node.parent?.type !== 'COMPONENT_SET')
+          (node.type === 'COMPONENT' && node.parent?.type !== 'COMPONENT_SET') ||
+          // Instance-composition frames for local composite components.
+          (node.type === 'FRAME' &&
+            getPluginDataSafe(node, PLUGIN_DATA_KEYS.syncMode) === 'instances')
       );
     } catch (e) {
       continue;
@@ -951,6 +958,28 @@ async function renderCapturedComponents(payload: any) {
       })),
     } as AtomManifestLike);
 
+  // Local composite components (origin 'local' with composedOf) sync
+  // either as a frame of instances of their dependencies or as an
+  // independent component set, per the UI choice. Dependencies are
+  // ordered first so their sets exist before the composite frame.
+  const compositeMode: CompositeSyncMode =
+    payload?.compositeMode === 'component-set' ? 'component-set' : 'instances';
+  const compositePlan = planCompositeSync(
+    effectiveManifest,
+    sets.map((setSpec: any) => setSpec.componentId),
+    compositeMode
+  );
+  if (compositePlan.errors.length > 0) {
+    throw new Error(compositePlan.errors.join('; '));
+  }
+  const compositeEntryById: Record<string, (typeof compositePlan.entries)[number]> = {};
+  for (const entry of compositePlan.entries) compositeEntryById[entry.componentId] = entry;
+  const setSpecById: Record<string, any> = {};
+  for (const setSpec of sets) setSpecById[setSpec.componentId] = setSpec;
+  const orderedSets = compositePlan.entries
+    .map((entry) => setSpecById[entry.componentId])
+    .filter(Boolean);
+
   const { existing, nodeById } = collectExistingFigmaComponents();
   const plan = planManifestSync(
     effectiveManifest,
@@ -976,8 +1005,15 @@ async function renderCapturedComponents(payload: any) {
     }
   }
 
+  const syncedNodeByManifestId: Record<string, SceneNode> = {};
+  for (const node of existing) {
+    if (node.manifestId && nodeById[node.nodeId]) {
+      syncedNodeByManifestId[node.manifestId] = nodeById[node.nodeId] as SceneNode;
+    }
+  }
+  let compositeFrames = 0;
   const batchPlan = planBatchSync<{ componentId: string; setSpec: any }>(
-    sets.map((setSpec: any) => ({ componentId: setSpec.componentId, setSpec })),
+    orderedSets.map((setSpec: any) => ({ componentId: setSpec.componentId, setSpec })),
     {
       batchSize: typeof payload?.batchSize === 'number' ? payload.batchSize : undefined,
       completedIds: Array.isArray(payload?.completedIds) ? payload.completedIds : undefined,
@@ -989,7 +1025,92 @@ async function renderCapturedComponents(payload: any) {
     totalVariants += variantScenes.length;
     if (!entry) return 'unchanged';
     const sceneHash = sha256Hex(canonicalStringify(variantScenes));
-    const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+    let existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+    const compositeEntryPre = compositeEntryById[setSpec.componentId];
+    if (
+      compositeEntryPre &&
+      existingNode &&
+      ((compositeEntryPre.mode === 'instances' &&
+        (existingNode as SceneNode).type !== 'FRAME') ||
+        (compositeEntryPre.mode === 'component-set' &&
+          (existingNode as SceneNode).type === 'FRAME'))
+    ) {
+      // The composite was synced in the other mode before: replace the
+      // old node instead of leaving a duplicate or the wrong node kind.
+      (existingNode as SceneNode).remove();
+      delete syncedNodeByManifestId[entry.componentId];
+      existingNode = null;
+    }
+
+    const compositeEntry = compositeEntryById[setSpec.componentId];
+    if (compositeEntry?.mode === 'instances') {
+      const missing = compositeEntry.dependencies.filter(
+        (dep) => !syncedNodeByManifestId[dep]
+      );
+      if (missing.length > 0) {
+        throw new Error(
+          `${setSpec.componentId} composedOf 의존 컴포넌트가 Figma에 없습니다: ${missing.join(', ')} — 함께 선택해 동기화하세요`
+        );
+      }
+      let frame: FrameNode | null =
+        existingNode && (existingNode as SceneNode).type === 'FRAME'
+          ? (existingNode as unknown as FrameNode)
+          : null;
+      const frameExisted = Boolean(frame);
+      if (
+        frame &&
+        entry.action === 'unchanged' &&
+        frame.children.filter((c) => c.type === 'INSTANCE' || c.type === 'FRAME').length ===
+          compositeEntry.dependencies.length
+      ) {
+        stampManifestData(frame, entry.componentId, entry.fingerprint, manifest, sceneHash, undefined, 'instances');
+        counts.unchanged++;
+        createdNodes.push(frame);
+        syncedNodeByManifestId[entry.componentId] = frame;
+        return 'unchanged';
+      }
+      if (!frame) {
+        frame = figma.createFrame();
+        frame.x = 0;
+        frame.y = setPosY;
+        figma.currentPage.appendChild(frame);
+      }
+      frame.name = entry.figmaName;
+      frame.layoutMode = 'VERTICAL';
+      frame.itemSpacing = 16;
+      frame.paddingTop = 16;
+      frame.paddingBottom = 16;
+      frame.paddingLeft = 16;
+      frame.paddingRight = 16;
+      frame.primaryAxisSizingMode = 'AUTO';
+      frame.counterAxisSizingMode = 'AUTO';
+      for (const child of [...frame.children]) {
+        child.remove();
+      }
+      for (const dep of compositeEntry.dependencies) {
+        const depNode = syncedNodeByManifestId[dep] as
+          | ComponentSetNode
+          | ComponentNode
+          | FrameNode;
+        if (depNode.type === 'FRAME') {
+          // Nested local composite synced as an instance frame: it has
+          // no createInstance, so embed a clone of its composition.
+          frame.appendChild(depNode.clone());
+          continue;
+        }
+        const mainComponent =
+          depNode.type === 'COMPONENT_SET' ? depNode.defaultVariant : depNode;
+        frame.appendChild(mainComponent.createInstance());
+      }
+      if (!frameExisted) setPosY += frame.height + 100;
+      stampManifestData(frame, entry.componentId, entry.fingerprint, manifest, sceneHash, undefined, 'instances');
+      compositeFrames++;
+      if (frameExisted) counts.updated++;
+      else counts.created++;
+      createdNodes.push(frame);
+      syncedNodeByManifestId[entry.componentId] = frame;
+      return frameExisted ? 'updated' : 'created';
+    }
 
     if (existingNode && entry.action !== 'create') {
       const storedSceneHash = getPluginDataSafe(existingNode, PLUGIN_DATA_KEYS.sceneHash);
@@ -1002,11 +1123,13 @@ async function renderCapturedComponents(payload: any) {
           entry.fingerprint,
           manifest,
           sceneHash,
-          variantNamesAfterSync(existingNode, variantScenes)
+          variantNamesAfterSync(existingNode, variantScenes),
+          compositeEntry ? 'component-set' : undefined
         );
         slotHostsCreated += ensureSlotHostFrames(existingNode, slotsById[entry.componentId]);
         counts.unchanged++;
         createdNodes.push(existingNode);
+        syncedNodeByManifestId[entry.componentId] = existingNode as SceneNode;
         return 'unchanged';
       }
       const result = updateExistingComponentNode(existingNode, setSpec, entry, manifest, sceneHash);
@@ -1017,6 +1140,7 @@ async function renderCapturedComponents(payload: any) {
         retainedVariants.push(`${entry.componentId}: ${name}`);
       }
       createdNodes.push(result.node);
+      syncedNodeByManifestId[entry.componentId] = result.node;
       return 'updated';
     }
 
@@ -1034,10 +1158,12 @@ async function renderCapturedComponents(payload: any) {
         entry.fingerprint,
         manifest,
         sceneHash,
-        variantNamesAfterSync(componentSet, variantScenes)
+        variantNamesAfterSync(componentSet, variantScenes),
+        compositeEntry ? 'component-set' : undefined
       );
       slotHostsCreated += ensureSlotHostFrames(componentSet, slotsById[entry.componentId]);
       createdNodes.push(componentSet);
+      syncedNodeByManifestId[entry.componentId] = componentSet;
       counts.created++;
     } else if (compNodes.length === 1) {
       const single = compNodes[0];
@@ -1051,10 +1177,12 @@ async function renderCapturedComponents(payload: any) {
         entry.fingerprint,
         manifest,
         sceneHash,
-        variantNamesAfterSync(single, variantScenes)
+        variantNamesAfterSync(single, variantScenes),
+        compositeEntry ? 'component-set' : undefined
       );
       slotHostsCreated += ensureSlotHostFrames(single, slotsById[entry.componentId]);
       createdNodes.push(single);
+      syncedNodeByManifestId[entry.componentId] = single;
       counts.created++;
     }
     return 'created';
@@ -1088,6 +1216,8 @@ async function renderCapturedComponents(payload: any) {
     unchanged: counts.unchanged,
     adopted: counts.adopted,
     slotHostsCreated,
+    compositeFrames,
+    compositeMode,
     removedComponents,
     retainedVariants,
     removedVariables: tokenSync.removedVariables,

@@ -84,7 +84,7 @@ export async function handleTheme(targetArg?: string) {
       const log = json ? console.error : console.log;
       log(`\n🎨 Theme applied: ${applied.name} (${applied.id}, ${applied.mode})`);
       log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
-      log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
+      log(`   ✓ Recompiled css/tokens.css + ${path.relative(cwd, cssPath)}`);
       if (applied.manifestRefreshed) log('   ✓ Resynced atom.manifest.json + AI instructions');
       for (const overwritten of applied.overwrittenSemantic) {
         log(`   ⚠ ${overwritten.semanticPath} (${overwritten.semanticValue}) 편집은 활성 테마에 덮여 반영되지 않았고, 이번 적용으로 프리셋 값으로 되돌아갔습니다`);
@@ -100,6 +100,7 @@ export async function handleTheme(targetArg?: string) {
           previousThemeId: activeThemeId,
           filesWritten: [
             path.relative(cwd, tokenJsonPath),
+            'css/tokens.css',
             path.relative(cwd, cssPath),
             ...(applied.manifestRefreshed ? ['atom.manifest.json'] : []),
           ],
@@ -179,7 +180,7 @@ export async function handleTheme(targetArg?: string) {
     const log = json ? console.error : console.log;
     log(`\n🎨 Theme applied: ${applied.name} (${answer.themeId}, ${applied.mode})`);
     log(`   ✓ Updated ${path.relative(cwd, tokenJsonPath)}`);
-    log(`   ✓ Recompiled ${path.relative(cwd, cssPath)}`);
+    log(`   ✓ Recompiled css/tokens.css + ${path.relative(cwd, cssPath)}`);
     if (applied.manifestRefreshed) log('   ✓ Resynced atom.manifest.json + AI instructions');
     for (const overwritten of applied.overwrittenSemantic) {
       log(`   ⚠ ${overwritten.semanticPath} (${overwritten.semanticValue}) 편집은 활성 테마에 덮여 반영되지 않았고, 이번 적용으로 프리셋 값으로 되돌아갔습니다`);
@@ -195,6 +196,7 @@ export async function handleTheme(targetArg?: string) {
         previousThemeId: activeThemeId,
         filesWritten: [
           path.relative(cwd, tokenJsonPath),
+          'css/tokens.css',
           path.relative(cwd, cssPath),
           ...(applied.manifestRefreshed ? ['atom.manifest.json'] : []),
         ],

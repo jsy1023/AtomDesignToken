@@ -65,14 +65,41 @@ export function reactStyleObject(entries: [string, string][]): string {
   return `{ ${body} }`;
 }
 
-/** Grouped `@/components/ui/*` import lines for the components a plan used. */
-export function reactPlanImports(used: Map<string, string>): string[] {
-  const byFile = new Map<string, string[]>();
-  for (const [name, fileName] of used) {
-    byFile.set(fileName, [...(byFile.get(fileName) ?? []), name]);
+/** Grouped `@/...` import lines for the components a plan used. Values
+ * are project-relative module paths without extension: package components
+ * live at `components/ui/<File>`, auto-discovered local components at
+ * their real sourcePath (e.g. `src/components/shell/LogsaverShell`) —
+ * importing those from components/ui generated a module that does not
+ * exist behind a validation pass. */
+export function reactPlanImports(
+  used: Map<string, string>,
+  defaultNames: ReadonlySet<string> = new Set(),
+): string[] {
+  const byFile = new Map<string, { named: string[]; defaults: string[] }>();
+  for (const [name, modulePath] of used) {
+    const entry = byFile.get(modulePath) ?? { named: [], defaults: [] };
+    // A local component that only default-exports its file has no
+    // named export to bind; importing { Name } from it fails to
+    // build behind a validation pass.
+    (defaultNames.has(name) ? entry.defaults : entry.named).push(name);
+    byFile.set(modulePath, entry);
   }
   return [...byFile.entries()].sort(([a], [b]) => a.localeCompare(b))
-    .map(([fileName, names]) => `import { ${names.join(', ')} } from '@/components/ui/${fileName}';`);
+    .map(([modulePath, { named, defaults }]) => {
+      const clause = [
+        ...defaults,
+        ...(named.length > 0 ? [`{ ${named.join(', ')} }`] : []),
+      ].join(', ');
+      return `import ${clause} from '@/${modulePath}';`;
+    });
+}
+
+/** Import module path for a registered component: its manifest
+ * sourcePath when known, else the package install location. */
+export function componentModulePath(id: string, manifest: AtomManifest): string {
+  const entry = manifest.components.find((c) => c.id === id);
+  if (entry?.sourcePath) return entry.sourcePath.replace(/\.tsx?$/i, '');
+  return `components/ui/${componentName(id, manifest)}`;
 }
 
 /**

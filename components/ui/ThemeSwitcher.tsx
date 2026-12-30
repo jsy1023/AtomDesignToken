@@ -181,56 +181,21 @@ export function applyBaseModeToRoot(mode: 'light' | 'dark'): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.setAttribute('data-theme', mode);
-  if (mode === 'dark') {
-    root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
-  }
+  root.classList.toggle('dark', mode === 'dark');
   root.style.colorScheme = mode;
-
-  const entries: Array<[string, string]> =
-    mode === 'dark'
-      ? [
-          ['--atom-bg-primary', '#0a0a0a'],
-          ['--bg-primary', '#0a0a0a'],
-          ['--atom-bg-secondary', '#141414'],
-          ['--atom-bg-surface', '#141414'],
-          ['--atom-bg-muted', '#141414'],
-          ['--bg-secondary', '#141414'],
-          ['--atom-text-primary', '#f8fafc'],
-          ['--text-primary', '#f8fafc'],
-          ['--atom-text-secondary', '#cbd5e1'],
-          ['--text-secondary', '#cbd5e1'],
-          ['--atom-text-muted', '#94a3b8'],
-          ['--text-muted', '#94a3b8'],
-          ['--atom-border-subtle', '#262626'],
-          ['--border-subtle', '#262626'],
-          ['--atom-border-strong', '#404040'],
-          ['--border-strong', '#404040'],
-          ['--atom-text-inverse', '#0a0a0a'],
-        ]
-      : [
-          ['--atom-bg-primary', '#ffffff'],
-          ['--bg-primary', '#ffffff'],
-          ['--atom-bg-secondary', '#f8fafc'],
-          ['--atom-bg-surface', '#f8fafc'],
-          ['--atom-bg-muted', '#f8fafc'],
-          ['--bg-secondary', '#f8fafc'],
-          ['--atom-text-primary', '#0f172a'],
-          ['--text-primary', '#0f172a'],
-          ['--atom-text-secondary', '#475569'],
-          ['--text-secondary', '#475569'],
-          ['--atom-text-muted', '#64748b'],
-          ['--text-muted', '#64748b'],
-          ['--atom-border-subtle', '#e2e8f0'],
-          ['--border-subtle', '#e2e8f0'],
-          ['--atom-border-strong', '#cbd5e1'],
-          ['--border-strong', '#cbd5e1'],
-          ['--atom-text-inverse', '#ffffff'],
-        ];
-
-  for (const [prop, val] of entries) {
-    root.style.setProperty(prop, val);
+  // Base surface/text/border values live in CSS ([data-theme="dark"]
+  // in css/base/surfaces.css, :root for light), not inline hex here.
+  // Clear inline pins a preset or live edit left behind so the CSS
+  // base mode actually takes effect.
+  for (const prop of [
+    '--atom-bg-primary', '--bg-primary', '--atom-bg-secondary',
+    '--atom-bg-surface', '--atom-bg-muted', '--bg-secondary',
+    '--atom-text-primary', '--text-primary', '--atom-text-secondary',
+    '--text-secondary', '--atom-text-muted', '--text-muted',
+    '--atom-border-subtle', '--border-subtle', '--atom-border-strong',
+    '--border-strong', '--atom-text-inverse',
+  ]) {
+    root.style.removeProperty(prop);
   }
 }
 
