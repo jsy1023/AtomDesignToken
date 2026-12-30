@@ -59,6 +59,13 @@ import {
   semanticPresetDivergenceMessage,
 } from './tokenReferenceAudit';
 import { findPropertyCategoryMismatch } from './tokenValueAudit';
+import {
+  LegacySpecFix,
+  normalizeCategoryAlias,
+  normalizeLegacySpecDocument,
+} from './legacySpecMigration';
+
+export type { LegacySpecFix } from './legacySpecMigration';
 import { nearestName } from '../../packages/figma-plugin/src/nameSuggestion';
 import { decodeAuthoredText, parseJsonStrict, stripUtf8Bom } from '../../packages/figma-plugin/src/strictJson';
 
@@ -179,6 +186,9 @@ function readExistingBaseDocument(cwd: string): UnifiedTokensDocument {
       if (raw && raw.trim()) {
         const parsed = parseJsonStrict(raw);
         if (isUnifiedTokensDocument(parsed)) {
+          // Save path: the document is about to be rewritten anyway, so
+          // legacy spellings are persisted normalized with the save.
+          normalizeLegacySpecDocument(parsed);
           return parsed;
         }
       }
@@ -1031,7 +1041,11 @@ export function loadProjectRegistry(cwd: string): {
   localComponents: DiscoveredLocalComponent[];
   existsOnDisk: boolean;
   specErrors: AtomSpecError[];
+  /** Legacy spellings normalized in memory for this read; persisting
+   * them to tokens.json is the explicit Fix & Sync action. */
+  migrationFixes: LegacySpecFix[];
 } {
+  const migrationFixes: LegacySpecFix[] = [];
   const ssotPath = path.join(cwd, TOKENS_SSOT_REL_PATH);
   const legacyPath = path.join(cwd, LEGACY_REGISTRY_REL_PATH);
   let existsOnDisk = false;
@@ -1043,6 +1057,7 @@ export function loadProjectRegistry(cwd: string): {
       if (raw && raw.trim()) {
         const parsed = parseJsonStrict(raw);
         if (isUnifiedTokensDocument(parsed)) {
+          migrationFixes.push(...normalizeLegacySpecDocument(parsed));
           existsOnDisk = true;
           registry = AtomTokenSystem.fromDocument(parsed).toRegistry();
         }
@@ -1084,6 +1099,20 @@ export function loadProjectRegistry(cwd: string): {
     }
   }
 
+  // Legacy registry documents carry the same category aliases.
+  for (const comp of registry.components) {
+    const category = normalizeCategoryAlias(comp.category);
+    if (category) {
+      migrationFixes.push({
+        path: `components.${comp.id}.category`,
+        from: String(comp.category),
+        to: category,
+        description: `${comp.id} 카테고리 "${String(comp.category)}" → "${category}"`,
+      });
+      comp.category = category as typeof comp.category;
+    }
+  }
+
   const discoveredFiles: string[] = [];
   const specErrors: AtomSpecError[] = [];
   const localComponents: DiscoveredLocalComponent[] = [];
@@ -1116,7 +1145,17 @@ export function loadProjectRegistry(cwd: string): {
   const specFileById = new Map<string, string>();
   for (const relSpec of atomJsonFiles) {
     try {
-      const rawSpec = parseJsonStrict(fs.readFileSync(path.join(cwd, relSpec)));
+      const rawSpec = parseJsonStrict(fs.readFileSync(path.join(cwd, relSpec))) as Record<string, unknown>;
+      const specCategory = normalizeCategoryAlias(rawSpec?.category);
+      if (specCategory) {
+        migrationFixes.push({
+          path: `${relSpec}:category`,
+          from: String(rawSpec.category),
+          to: specCategory,
+          description: `${relSpec} 카테고리 "${String(rawSpec.category)}" → "${specCategory}"`,
+        });
+        rawSpec.category = specCategory;
+      }
       const validation = validateSubmissionSpec(rawSpec);
       if (!validation.valid) {
         // Never drop a spec silently: the component would vanish from the
@@ -1605,7 +1644,7 @@ export function loadProjectRegistry(cwd: string): {
     }
   }
 
-  return { registry, discoveredFiles, localComponents, existsOnDisk, specErrors };
+  return { registry, discoveredFiles, localComponents, existsOnDisk, specErrors, migrationFixes };
 }
 
 function stripDelimitedCustomStyles(cssText: string): string {

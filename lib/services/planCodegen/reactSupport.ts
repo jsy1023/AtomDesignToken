@@ -61,6 +61,26 @@ export const NO_CHILDREN = new Set([
 ]);
 // File name is not always the exported component name.
 export const EXPORT_NAME: Record<string, string> = { Radio: 'RadioGroup' };
+// Required non-scalar props of a local component (array/callback/
+// object/element) cannot be carried by a plan, so the emitter fills
+// a placeholder that compiles against the declared type and is
+// obvious to wire in code. `{} as never` covers object shapes whose
+// fields the manifest does not record.
+const NON_SCALAR_PLACEHOLDER: Record<string, string> = {
+  array: '[]',
+  callback: '() => {}',
+  object: '{} as never',
+  node: '<></>',
+};
+export function nonScalarPlaceholderAttrs(
+  entry: { requiredProps?: string[]; nonScalarProps?: Record<string, string> } | undefined,
+  attrs: string[]
+): string[] {
+  if (!entry?.nonScalarProps) return [];
+  return (entry.requiredProps ?? [])
+    .filter((prop) => entry.nonScalarProps![prop] && !attrs.some((a) => a.startsWith(`${prop}=`)))
+    .map((prop) => `${prop}={${NON_SCALAR_PLACEHOLDER[entry.nonScalarProps![prop]] ?? '{} as never'}}`);
+}
 // Heading/Text/Eyebrow share Typography.tsx, so the file name cannot
 // name the export; the component id does.
 export const EXPORT_NAME_BY_ID: Record<string, string> = {

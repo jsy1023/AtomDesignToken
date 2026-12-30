@@ -59,3 +59,14 @@ describe('drift slot status display', () => {
     expect(summarizeSlotDrift(report(['fingerprint differs'])).line).toContain('누락 없음');
   });
 });
+
+describe('studio connection target', () => {
+  it('defaults to the Local Studio port 4000 and shows port + project', () => {
+    expect(ui).toContain("let studioBaseUrl = 'http://localhost:4000';");
+    expect(ui).not.toContain("let studioBaseUrl = 'http://localhost:3000';");
+    expect(ui).toContain('id="studioPortSelect"');
+    expect(ui).toContain('id="connTarget"');
+    expect(ui).toContain('regData.project');
+    expect(ui).toContain('연결 대상: localhost:4000');
+  });
+});

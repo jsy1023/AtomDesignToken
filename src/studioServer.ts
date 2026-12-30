@@ -44,7 +44,7 @@ import { handleStudioAnalyzeRoutes } from './studio/analyzeRoutes';
 import { handleStudioInstallRoute } from './studio/installRoute';
 import { handleStudioSyncRoutes } from './studio/syncRoutes';
 import { createExternalChangeWatcher, handleStudioEventsRoute, ssotWatchTargets } from './studio/eventsRoute';
-import { getStudioDistDir, openBrowserUrl, readProjectFile, refreshInstructionsFor } from './studio/serverUtils';
+import { getStudioDistDir, openBrowserUrl, readProjectFile, refreshInstructionsFor, warnIfStudioDistStale } from './studio/serverUtils';
 import { parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
 import {
   findSemanticPresetDivergence,
@@ -468,6 +468,8 @@ export function startLocalTokenStudio(
     console.log(`   Manifest      : ${ATOM_MANIFEST_REL_PATH} (GET /api/studio/manifest)`);
     console.log(`   Tokens file   : ${path.relative(cwd, tokenJsonPath)}`);
     console.log(`   Compiled CSS  : ${path.relative(cwd, cssPath)}`);
+    console.log(`   Project       : ${path.basename(cwd)} (${cwd})`);
+    warnIfStudioDistStale();
     if (options.onboarding) {
       console.log(`\n🧭 Guided Onboarding Wizard active — complete 4 steps in your browser.`);
     }

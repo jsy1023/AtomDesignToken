@@ -350,6 +350,23 @@
         <button class="btn sm" id="btnQuickPush" title="플러그인 수정 사항을 Local Studio에 저장" disabled>⬆ Push</button>
       </div>
     </div>
+    <div id="statusCard" style="margin:8px 12px 0; padding:8px 10px; border:1px solid var(--border-subtle); border-radius:8px; background:var(--bg-secondary);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <strong id="statusTitle" style="font-size:12px;">연결 확인 중</strong>
+        <span style="display:flex; gap:4px;">
+          <button class="btn sm" id="btnFixLegacy" style="display:none;">자동 수정 후 다시 불러오기</button>
+          <button class="btn secondary sm" id="btnStatusCta">다시 불러오기</button>
+        </span>
+      </div>
+      <div id="statusDetail" style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Local Studio 상태를 확인하고 있어요.</div>
+      <div style="display:flex; align-items:center; gap:6px; margin-top:6px; font-size:11px;">
+        <span id="connTarget" style="font-weight:700;">연결 대상: localhost:4000</span>
+        <select id="studioPortSelect" title="Local Studio 포트 전환" style="margin-left:auto;">
+          <option value="http://localhost:4000" selected>localhost:4000 (Studio)</option>
+          <option value="http://localhost:3000">localhost:3000 (dev 서버)</option>
+        </select>
+      </div>
+    </div>
     <div class="tabs">
       <button class="tab-btn active" data-tab="tokens">🎨 Tokens</button>
       <button class="tab-btn" data-tab="components">🧩 Components</button>
@@ -475,7 +492,7 @@
   <!-- TAB 4: SYNC & INSPECT -->
   <div class="workspace" id="tab-sync">
     <div class="section-card">
-      <div class="section-title"><span>1. Local Studio 양방향 동기화 (http://localhost:3000)</span></div>
+      <div class="section-title"><span>1. Local Studio 양방향 동기화 (기본 http://localhost:4000)</span></div>
       <p style="margin:0; font-size:11px; color:var(--text-secondary);">
         로컬 스튜디오(<code>/api/studio/registry</code>)에서 제작한 토큰·컴포넌트·테마를 불러오거나, 플러그인에서 수정한 내역을 프로젝트 파일(<code>tokens.json</code> & <code>atom-ui.css</code>)에 즉시 저장합니다.
       </p>
@@ -494,12 +511,13 @@
       <div style="display:flex; gap:8px; font-size:11px;">
         <a id="btnSelectAllComps" style="color:var(--accent); cursor:pointer; text-decoration:underline;">전체 선택</a>
         <a id="btnDeselectAllComps" style="color:var(--accent); cursor:pointer; text-decoration:underline;">선택 해제</a>
+        <a id="btnSelectLocalComps" style="color:var(--accent); cursor:pointer; text-decoration:underline;">내 프로젝트 컴포넌트만 선택</a>
         <span id="batchCompCount" style="margin-left:auto; font-weight:700;">0개 선택</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px; font-size:11px;">
         <span>내부 복합 컴포넌트(Local) 동기화 방식</span>
         <select id="compositeModeSelect" style="flex:1;">
-          <option value="instances">인스턴스 조합 프레임 (composedOf 인스턴스)</option>
+          <option value="instances">인스턴스 조합 프레임 (하위 컴포넌트 조합 포함)</option>
           <option value="component-set">독립 ComponentSet</option>
         </select>
       </div>
@@ -584,10 +602,46 @@
     let atomManifestDrift = null;
     let activeTokenCategory = 'semantic';
     let activeThemeId = 'ocean-blue';
-    let studioBaseUrl = 'http://localhost:3000';
+    let studioBaseUrl = 'http://localhost:4000';
+    let studioProjectName = '';
 
     const logBox = document.getElementById('statusLog');
     const connBadge = document.getElementById('connBadge');
+    // Partial success state: only these component ids are quarantined;
+    // every other component stays syncable.
+    let invalidComponentIds = [];
+    let migrationFixes = [];
+    let pullInFlight = null;
+
+    function updateStatusCard(title, detail, showFix) {
+      document.getElementById('statusTitle').textContent = title;
+      document.getElementById('statusDetail').textContent = detail;
+      document.getElementById('btnFixLegacy').style.display = showFix ? '' : 'none';
+    }
+
+    function computeInvalidComponentIds(specErrors) {
+      const ids = new Set();
+      for (const entry of specErrors || []) {
+        const base = String(entry.file || '').split('/').pop() || '';
+        const stem = base.replace(/\.(atom\.json|tsx|jsx|ts|js)$/i, '');
+        if (stem && !stem.includes('.')) {
+          ids.add(stem.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2').toLowerCase());
+        }
+        for (const err of entry.errors || []) {
+          for (const m of String(err).matchAll(/component "([a-z][a-z0-9-]*)"/g)) ids.add(m[1]);
+        }
+      }
+      return [...ids];
+    }
+
+    // Capture buttons gate only the selected component when it is the
+    // quarantined one; batch generation skips quarantined ids.
+    function refreshCaptureGate() {
+      const blocked = invalidComponentIds.includes(selectedCompId);
+      document.getElementById('btnCaptureCurrent').disabled = blocked;
+      document.getElementById('btnCaptureFullMatrix').disabled = blocked;
+      document.getElementById('btnBatchGenerateAll').disabled = false;
+    }
 
     function log(msg) {
       logBox.textContent += '\n> ' + msg;
@@ -656,9 +710,9 @@
     // 2. PULL & PUSH WITH LOCAL STUDIO (localhost:3000 / localhost:4000)
     // ============================================================================
     async function fetchFromLocalStudio(path, options) {
-      const candidates = studioBaseUrl === 'http://localhost:4000'
-        ? ['http://localhost:4000', 'http://localhost:3000']
-        : ['http://localhost:3000', 'http://localhost:4000'];
+      const other = studioBaseUrl === 'http://localhost:4000'
+        ? 'http://localhost:3000' : 'http://localhost:4000';
+      const candidates = [studioBaseUrl, other];
 
       let lastErr = null;
       const mergedHeaders = Object.assign(
@@ -681,8 +735,23 @@
       throw lastErr || new Error('Local Studio에 연결할 수 없습니다.');
     }
 
-    async function pullFromLocalStudio() {
-      log('Local Studio (localhost:3000 / 4000) 동기화 중...');
+    document.getElementById('studioPortSelect').onchange = (ev) => {
+      studioBaseUrl = ev.target.value;
+      document.getElementById('connTarget').textContent =
+        `연결 대상: ${studioBaseUrl.replace('http://', '')}`;
+      pullFromLocalStudio();
+    };
+
+    function pullFromLocalStudio() {
+      // Auto-pull on startup plus a manual click (or a double-mounted
+      // UI) used to run two overlapping syncs with contradictory logs.
+      if (pullInFlight) return pullInFlight;
+      pullInFlight = pullFromLocalStudioOnce().finally(() => { pullInFlight = null; });
+      return pullInFlight;
+    }
+
+    async function pullFromLocalStudioOnce() {
+      log(`Local Studio (${studioBaseUrl}) 동기화 중...`);
       try {
         const regRes = await fetchFromLocalStudio('/api/studio/registry');
         const tokRes = await fetch(`${studioBaseUrl}/api/tokens`).catch(() => null);
@@ -690,6 +759,10 @@
         const tokData = tokRes && tokRes.ok ? await tokRes.json() : {};
 
         studioRegistry = regData.registry;
+        studioProjectName = (regData.project && regData.project.name) || '';
+        document.getElementById('connTarget').textContent =
+          `연결됨: ${studioBaseUrl.replace('http://', '')}` + (studioProjectName ? ` · ${studioProjectName}` : '');
+        document.getElementById('studioPortSelect').value = studioBaseUrl;
         rawTokensJson = tokData.tokens || tokData;
 
         // atom.manifest.json contract: component identity for idempotent
@@ -708,7 +781,7 @@
         if (atomManifest) {
           log(`🧭 atom.manifest.json 로드: 컴포넌트 ${atomManifest.components.length}개 · 토큰 ${atomManifest.tokens.ids.length}개 (재가져오기 시 중복 없이 갱신)`);
           if (atomManifestDrift && !atomManifestDrift.ok) {
-            log('⚠️ manifest drift 감지: 프로젝트 파일이 manifest와 어긋나 있어요. 스튜디오에서 저장하거나 `atomsystem manifest`로 재생성하세요.');
+            log('⚠️ manifest가 프로젝트 파일과 조금 어긋나 있어요. Studio에서 한 번 저장하면 맞춰져요. 동기화는 그대로 진행합니다.');
           }
         } else if (!(regData.specErrors && regData.specErrors.length > 0)) {
           log('ℹ️ atom.manifest.json을 받지 못해 이름 기반 동기화로 진행합니다.');
@@ -721,29 +794,41 @@
         // build. Surface it and gate component generation (token
         // variables and push stay available).
         const specErrors = regData.specErrors || [];
+        migrationFixes = regData.migrationFixes || [];
+        invalidComponentIds = computeInvalidComponentIds(specErrors);
         if (specErrors.length > 0) {
           for (const entry of specErrors) {
-            for (const err of entry.errors || []) log(`❌ 무효한 컴포넌트 스펙 — ${entry.file}: ${err}`);
+            for (const err of entry.errors || []) log(`⚠️ 제외된 컴포넌트 — ${entry.file}: ${err}`);
           }
-          log('❌ 위 파일을 고치거나 제거한 뒤 `npx atomsystem sync`를 실행하고 다시 Pull하세요. 컴포넌트 생성은 차단됩니다.');
-          document.getElementById('btnCaptureCurrent').disabled = true;
-          document.getElementById('btnCaptureFullMatrix').disabled = true;
-          document.getElementById('btnBatchGenerateAll').disabled = true;
-        } else {
-          document.getElementById('btnCaptureCurrent').disabled = false;
-          document.getElementById('btnCaptureFullMatrix').disabled = false;
-          document.getElementById('btnBatchGenerateAll').disabled = false;
+          log(`⚠️ ${invalidComponentIds.join(', ') || '일부 컴포넌트'}만 제외하고 나머지는 동기화할 수 있어요.`);
         }
+        if (migrationFixes.length > 0) {
+          log(`🛠️ 구버전 표기 ${migrationFixes.length}건을 자동으로 맞춰 불러왔어요: ${migrationFixes.map(f => f.description).join(' · ')}`);
+        }
+        refreshCaptureGate();
 
-        connBadge.textContent = `Connected (${studioRegistry.components.length} Comps)`;
+        connBadge.textContent = `Connected ${studioBaseUrl.replace('http://localhost:', ':')}${studioProjectName ? ' · ' + studioProjectName : ''} (${studioRegistry.components.length} Comps)`;
         connBadge.classList.add('connected');
         document.getElementById('btnQuickPush').disabled = false;
         document.getElementById('btnPushStudio').disabled = false;
         document.getElementById('btnSyncVarsTab1').disabled = false;
 
         initAllViews();
+        refreshCaptureGate();
+        if (invalidComponentIds.length > 0) {
+          updateStatusCard('주의 필요 — 일부 컴포넌트 제외됨',
+            `${invalidComponentIds.join(', ')}는 스펙 문제로 제외됐고, 나머지 ${studioRegistry.components.length}개는 동기화할 수 있어요.`,
+            migrationFixes.length > 0);
+        } else if (migrationFixes.length > 0) {
+          updateStatusCard('동기화 가능 — 구버전 표기 자동 보정됨',
+            `${migrationFixes.length}건을 맞춰 불러왔어요. 파일에도 반영하려면 자동 수정을 눌러주세요.`, true);
+        } else {
+          updateStatusCard('연결됨 — 동기화 가능',
+            `컴포넌트 ${studioRegistry.components.length}개 · 토큰 ${studioRegistry.paletteVariables.length}개를 불러왔어요.`, false);
+        }
         log(`✅ Local Studio (${studioBaseUrl}) 로드 완료: 토큰 ${studioRegistry.paletteVariables.length}개, 컴포넌트 ${studioRegistry.components.length}개, 테마 ${(studioRegistry.themes || []).length}개`);
       } catch (err) {
+        updateStatusCard('연결 안 됨', 'Local Studio가 켜져 있는지 확인한 뒤 다시 불러오기를 눌러주세요.', false);
         log('❌ Local Studio 연결 실패: ' + err.message + ' (npx atomsystem studio 또는 npm run dev가 켜져 있는지 확인하세요)');
       }
     }
@@ -767,6 +852,22 @@
 
     document.getElementById('btnQuickPull').onclick = pullFromLocalStudio;
     document.getElementById('btnPullStudio').onclick = pullFromLocalStudio;
+    document.getElementById('btnStatusCta').onclick = pullFromLocalStudio;
+    document.getElementById('btnFixLegacy').onclick = async () => {
+      try {
+        const res = await fetch(`${studioBaseUrl}/api/studio/fix-legacy`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Atom-Client': 'figma-plugin' },
+          body: '{}'
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || `응답 오류 (${res.status})`);
+        log(`🛠️ 자동 수정 완료: ${(result.fixes || []).length}건을 파일에 반영했어요.`);
+        await pullFromLocalStudio();
+      } catch (err) {
+        log('❌ 자동 수정 실패: ' + err.message);
+      }
+    };
     document.getElementById('btnQuickPush').onclick = pushToLocalStudio;
     document.getElementById('btnPushStudio').onclick = pushToLocalStudio;
 
@@ -1660,8 +1761,10 @@
         lbl.style.gap = '4px';
         lbl.style.fontSize = '10px';
         const localBadge = c.origin === 'local' ? ' <span class="badge">Local</span>' : '';
-        if (c.composedOf && c.composedOf.length) lbl.title = 'composedOf: ' + c.composedOf.join(', ');
-        lbl.innerHTML = `<input type="checkbox" name="batchCompCb" value="${escHtml(c.id)}" checked /> <span>${escHtml(c.id)}</span>${localBadge}`;
+        if (c.composedOf && c.composedOf.length) lbl.title = '하위 컴포넌트 조합 포함: ' + c.composedOf.join(', ');
+        const quarantined = invalidComponentIds.includes(c.id);
+        if (quarantined) lbl.title = '스펙 문제로 제외된 컴포넌트예요';
+        lbl.innerHTML = `<input type="checkbox" name="batchCompCb" value="${escHtml(c.id)}" ${quarantined ? 'disabled' : 'checked'} /> <span>${escHtml(c.id)}</span>${localBadge}${quarantined ? ' <span class="badge">제외됨</span>' : ''}`;
         lbl.querySelector('input').onchange = updateBatchCount;
         grid.appendChild(lbl);
       });
@@ -1674,7 +1777,7 @@
     }
 
     document.getElementById('btnSelectAllComps').onclick = () => {
-      document.querySelectorAll('input[name="batchCompCb"]').forEach(cb => cb.checked = true);
+      document.querySelectorAll('input[name="batchCompCb"]').forEach(cb => { if (!cb.disabled) cb.checked = true; });
       updateBatchCount();
     };
     document.getElementById('btnDeselectAllComps').onclick = () => {
@@ -1682,9 +1785,19 @@
       updateBatchCount();
     };
 
+    document.getElementById('btnSelectLocalComps').onclick = () => {
+      const localIds = new Set((studioRegistry?.components || []).filter(c => c.origin === 'local').map(c => c.id));
+      document.querySelectorAll('input[name="batchCompCb"]').forEach(cb => {
+        cb.checked = !cb.disabled && localIds.has(cb.value);
+      });
+      updateBatchCount();
+    };
+
     document.getElementById('btnBatchGenerateAll').onclick = () => {
       if (!studioRegistry) return;
-      const selectedIds = Array.from(document.querySelectorAll('input[name="batchCompCb"]:checked')).map(c => c.value);
+      const selectedIds = Array.from(document.querySelectorAll('input[name="batchCompCb"]:checked'))
+        .map(c => c.value)
+        .filter(id => !invalidComponentIds.includes(id));
       if (selectedIds.length === 0) return;
 
       const sets = [];

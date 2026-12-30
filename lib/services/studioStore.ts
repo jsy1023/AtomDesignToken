@@ -479,11 +479,21 @@ export interface LocalComponentInfo {
   composedOf: string[];
 }
 
+export interface LegacyMigrationFix {
+  path: string;
+  from: string;
+  to: string;
+  description: string;
+}
+
 export class StudioPersistenceClient {
   static async loadRegistry(): Promise<{
     registry?: StudioRegistry;
     discoveredFiles?: string[];
     localComponents?: LocalComponentInfo[];
+    project?: { name: string; folder: string };
+    migrationFixes?: LegacyMigrationFix[];
+    specErrors?: Array<{ file: string; errors: string[] }>;
   } | null> {
     try {
       const res = await fetch('/api/studio/registry', { cache: 'no-store' });
@@ -492,10 +502,31 @@ export class StudioPersistenceClient {
         registry?: StudioRegistry;
         discoveredFiles?: string[];
         localComponents?: LocalComponentInfo[];
+        project?: { name: string; folder: string };
+        migrationFixes?: LegacyMigrationFix[];
+        specErrors?: Array<{ file: string; errors: string[] }>;
       };
     } catch {
       return null;
     }
+  }
+
+  /** One-click recovery: persist legacy-spec normalization server-side. */
+  static async fixLegacy(): Promise<{ fixes: LegacyMigrationFix[] }> {
+    const res = await fetch('/api/studio/fix-legacy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const data = (await res.json().catch(() => null)) as {
+      success?: boolean;
+      fixes?: LegacyMigrationFix[];
+      error?: string;
+    } | null;
+    if (!res.ok || !data || data.success === false) {
+      throw new Error(data?.error || `HTTP error! status: ${res.status}`);
+    }
+    return { fixes: data.fixes || [] };
   }
 
   static async toggleLocalComponent(

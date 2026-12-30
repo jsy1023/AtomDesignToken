@@ -67,6 +67,24 @@ export interface ManifestComponent {
    *  validation rejects a node that omits one instead of generating a
    *  call that does not compile. */
   requiredProps?: string[];
+  /** Plain primitive type per prop, read from the source signature
+   *  (`price: number`). Only unambiguous string/number/boolean members
+   *  are recorded; example generation uses it so a required numeric or
+   *  boolean prop does not get a string placeholder that fails to
+   *  compile when copied. */
+  propTypes?: Record<string, 'string' | 'number' | 'boolean' | Array<'string' | 'number' | 'boolean'>>;
+  /** Literal values a prop accepts, read from a literal-union member
+   *  (`tone: 'hot' | 'cold'`, `level: 1 | 2 | 3`). Plan validation
+   *  rejects values outside the list and example generation fills a
+   *  required one with a real option instead of example text that
+   *  does not compile. */
+  propOptions?: Record<string, Array<string | number | boolean>>;
+  /** Props whose source type no plan scalar can satisfy (`items:
+   *  string[]`, `onSelect: (id: string) => void`, `range: {…}`).
+   *  Plan validation rejects a scalar value for them instead of
+   *  generating JSX that does not compile, and codegen fills a
+   *  required one with a typed placeholder to wire in code. */
+  nonScalarProps?: Record<string, 'array' | 'callback' | 'object' | 'node'>;
   /** True when `props` is the component's complete source signature
    *  (custom component, no HTML-attribute passthrough): the common
    *  props (children/variant/size/...) must not be assumed, because the
@@ -203,9 +221,26 @@ const COMMON_COMPONENT_PROPS = [
 ];
 
 
+type PrimitivePropType = 'string' | 'number' | 'boolean';
+
+export type NonScalarPropKind = 'array' | 'callback' | 'object' | 'node';
+
+type PropTypeRecord =
+  | PrimitivePropType
+  | PrimitivePropType[]
+  | { options: Array<string | number | boolean> }
+  | { nonScalar: NonScalarPropKind }
+  | 'ambiguous';
+
 export interface ExtractedSourceProps {
   names: string[];
   required: string[];
+  /** Unambiguous primitive member types (see ManifestComponent.propTypes). */
+  types?: Record<string, PrimitivePropType | PrimitivePropType[]>;
+  /** Literal-union member values (see ManifestComponent.propOptions). */
+  options?: Record<string, Array<string | number | boolean>>;
+  /** Non-scalar member kinds (see ManifestComponent.nonScalarProps). */
+  nonScalar?: Record<string, NonScalarPropKind>;
   /** Spreads HTML attributes / rest props onto a DOM element, so the
    *  common props really are accepted. */
   passthrough: boolean;
@@ -255,7 +290,108 @@ function stripTypeComments(block: string): string {
   return out;
 }
 
-function parsePropMembers(rawBlock: string, into: Map<string, boolean>): boolean {
+/** Classify one union part whose type no plan scalar can satisfy:
+ *  arrays/tuples, callbacks, object shapes and element types. Named
+ *  types stay unknown (a `Tone` alias may be a string union), except
+ *  the few whose shape is fixed by the language/library. */
+function nonScalarKind(part: string): NonScalarPropKind | undefined {
+  const p = part.replace(/^readonly\s+/, '');
+  if (p.endsWith('[]') || /^(?:Readonly)?Array\s*</.test(p) || p.startsWith('[')) return 'array';
+  if (p.includes('=>')) return 'callback';
+  if (/^(?:React\.)?(?:ReactElement|ReactPortal)\b/.test(p) || /^(?:React\.)?JSX\.Element\b/.test(p)) return 'node';
+  if (p.startsWith('{') || /^(?:Record|Map|Set|WeakMap|WeakSet|Promise)\s*</.test(p) || p === 'Date') return 'object';
+  return undefined;
+}
+
+/** Read a member type expression as a recordable prop type: a plain
+ *  primitive, a mixed primitive union (`string | number`), or a
+ *  literal union (`'hot' | 'cold'`, `1 | 2 | 3`, `true`), ignoring
+ *  `undefined`/`null` parts. A primitive widened by literals of the
+ *  same base (`string | 'hot'`) is just the primitive. A type with
+ *  no scalar part at all (`string[]`, `(id: string) => void`,
+ *  `{ min: number }`) records its non-scalar kind so plan
+ *  validation can refuse a scalar instead of blessing JSX that
+ *  does not compile; a scalar alternative (`string | string[]`)
+ *  stays settable. Named types stay unrecorded rather than guessed. */
+function parsePropTypeRecord(rest: string): PropTypeRecord | undefined {
+  const parts: string[] = [];
+  let current = '';
+  let quote: string | null = null;
+  let depth = 0;
+  for (let i = 0; i < rest.length; i++) {
+    const ch = rest[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\') current += rest[++i] ?? '';
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') quote = ch;
+    else if ('([{<'.includes(ch)) depth++;
+    else if (')]}>'.includes(ch)) depth--;
+    if (ch === '|' && depth === 0) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  parts.push(current);
+  const primitives: PrimitivePropType[] = [];
+  const options: Array<string | number | boolean> = [];
+  const kinds: NonScalarPropKind[] = [];
+  for (const raw of parts) {
+    const part = raw.trim();
+    if (part === 'undefined' || part === 'null') continue;
+    if (part === 'string' || part === 'number' || part === 'boolean') {
+      if (!primitives.includes(part)) primitives.push(part);
+      continue;
+    }
+    const str = part.match(/^'((?:\\.|[^'\\])*)'$/) ?? part.match(/^"((?:\\.|[^"\\])*)"$/);
+    if (str) {
+      const value = str[1].replace(/\\(.)/g, '$1');
+      if (!options.includes(value)) options.push(value);
+      continue;
+    }
+    if (/^-?\d+(?:\.\d+)?$/.test(part)) {
+      const value = Number(part);
+      if (!options.includes(value)) options.push(value);
+      continue;
+    }
+    if (part === 'true' || part === 'false') {
+      const value = part === 'true';
+      if (!options.includes(value)) options.push(value);
+      continue;
+    }
+    const kind = nonScalarKind(part);
+    if (kind) {
+      if (!kinds.includes(kind)) kinds.push(kind);
+      continue;
+    }
+    return undefined;
+  }
+  if (options.length > 0 && primitives.length === 0) return { options };
+  if (primitives.length === 1 && options.every((o) => typeof o === primitives[0])) {
+    return primitives[0];
+  }
+  if (options.length === 0 && primitives.length > 1) return primitives;
+  // No scalar part: the plan cannot set this prop at all. Mixed
+  // kinds collapse to 'object', whose placeholder compiles for any.
+  if (kinds.length > 0 && primitives.length === 0 && options.length === 0) {
+    return { nonScalar: kinds.length === 1 ? kinds[0] : 'object' };
+  }
+  return undefined;
+}
+
+function samePropTypeRecord(a: PropTypeRecord, b: PropTypeRecord): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function parsePropMembers(
+  rawBlock: string,
+  into: Map<string, boolean>,
+  types?: Map<string, PropTypeRecord>
+): boolean {
   const block = stripTypeComments(rawBlock);
   // Only top-level members are props. A nested object type
   // (range?: { min: number; max: number }) used to register min/max
@@ -327,6 +463,25 @@ function parsePropMembers(rawBlock: string, into: Map<string, boolean>): boolean
       /^(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?(\?)?\s*(?:<[^<>]*>)?\s*[:(]/
     );
     if (m && !into.has(m[1])) into.set(m[1], !m[2]);
+    // Record a plain primitive, mixed primitive union, or literal
+    // union member type (`price: number`, `tone: 'hot' | 'cold'`).
+    // Anything richer stays unrecorded rather than guessed; the same
+    // name read with two different records (union branches) becomes
+    // ambiguous and is dropped.
+    if (m && types && (m[0].endsWith(':') || m[0].endsWith('('))) {
+      // Method shorthand (`onSelect(id: string): void`) is a callback
+      // prop spelled without a colon type.
+      const record = m[0].endsWith('(')
+        ? { nonScalar: 'callback' as const }
+        : parsePropTypeRecord(trimmed.slice(m[0].length));
+      if (record) {
+        const previous = types.get(m[1]);
+        types.set(
+          m[1],
+          previous && !samePropTypeRecord(previous, record) ? 'ambiguous' : record
+        );
+      }
+    }
   }
   return true;
 }
@@ -685,6 +840,7 @@ export function extractSourceProps(
   resolveImportText?: (specifier: string) => string | null
 ): ExtractedSourceProps | null {
   const members = new Map<string, boolean>();
+  const memberTypes = new Map<string, PropTypeRecord>();
   let sawSignature = false;
   let partial = false;
 
@@ -835,7 +991,7 @@ export function extractSourceProps(
       }
     }
     sawSignature = true;
-    if (!parsePropMembers(block, members)) return null;
+    if (!parsePropMembers(block, members, memberTypes)) return null;
     for (const key of pickedAttributeKeys(normalizeOmitHtmlAttributes(header))) {
       if (!members.has(key)) members.set(key, false);
     }
@@ -851,7 +1007,10 @@ export function extractSourceProps(
   const supersedeDecl = () => {
     if (declSuperseded) return;
     declSuperseded = true;
-    for (const key of declKeys) members.delete(key);
+    for (const key of declKeys) {
+      members.delete(key);
+      memberTypes.delete(key);
+    }
   };
 
   const mergeMembers = (from: Map<string, boolean>) => {
@@ -957,7 +1116,7 @@ export function extractSourceProps(
     for (const key of pickedAttributeKeys(normalizeOmitHtmlAttributes(match[1]))) {
       if (!found.has(key)) found.set(key, false);
     }
-    if (!parsePropMembers(block, found)) declPartial = true;
+    if (!parsePropMembers(block, found, memberTypes)) declPartial = true;
     if (/^\s*&/.test(after)) {
       const trailingRest = after.replace(/^\s*&\s*/, '');
       const trailing = normalizeOmitHtmlAttributes(
@@ -1113,7 +1272,7 @@ export function extractSourceProps(
       const block = balancedBlock(expr, 0);
       if (block === null) return null;
       const members = new Map<string, boolean>();
-      const exact = parsePropMembers(block, members);
+      const exact = parsePropMembers(block, members, memberTypes);
       return { members, passthrough: false, partial: !exact };
     }
     if (expr.startsWith('(') && expr.endsWith(')')) {
@@ -1405,7 +1564,7 @@ export function extractSourceProps(
         return;
       }
       const before = new Set(members.keys());
-      if (!parsePropMembers(block, members)) partial = true;
+      if (!parsePropMembers(block, members, memberTypes)) partial = true;
       const added = new Set<string>();
       for (const key of members.keys()) {
         if (!before.has(key)) {
@@ -1673,9 +1832,21 @@ export function extractSourceProps(
     }
     return null;
   }
+  const types: Record<string, PrimitivePropType | PrimitivePropType[]> = {};
+  const options: Record<string, Array<string | number | boolean>> = {};
+  const nonScalar: Record<string, NonScalarPropKind> = {};
+  for (const [name, record] of memberTypes) {
+    if (record === 'ambiguous' || !members.has(name)) continue;
+    if (typeof record === 'object' && !Array.isArray(record) && 'options' in record) options[name] = record.options;
+    else if (typeof record === 'object' && !Array.isArray(record)) nonScalar[name] = record.nonScalar;
+    else types[name] = record;
+  }
   return {
     names: [...members.keys()],
     required: [...members.entries()].filter(([, req]) => req).map(([name]) => name),
+    ...(Object.keys(types).length > 0 ? { types } : {}),
+    ...(Object.keys(options).length > 0 ? { options } : {}),
+    ...(Object.keys(nonScalar).length > 0 ? { nonScalar } : {}),
     passthrough,
     ...(partial ? { partial: true } : {}),
   };
@@ -2514,6 +2685,9 @@ export function buildAtomManifest(
         ? extractSourceProps(sourceText, actualExportName ?? pascalCase(comp.id), resolveImportText)
         : null;
       let requiredProps: string[] | undefined;
+      let propTypes: ManifestComponent['propTypes'];
+      let propOptions: ManifestComponent['propOptions'];
+      let nonScalarProps: ManifestComponent['nonScalarProps'];
       let exactProps: boolean | undefined;
       let partialProps: boolean | undefined;
       if (extracted) {
@@ -2530,6 +2704,9 @@ export function buildAtomManifest(
           exactProps = true;
         }
         if (extracted.required.length > 0) requiredProps = extracted.required;
+        if (extracted.types) propTypes = extracted.types;
+        if (extracted.options) propOptions = extracted.options;
+        if (extracted.nonScalar) nonScalarProps = extracted.nonScalar;
       } else {
         for (const prop of COMMON_COMPONENT_PROPS) {
           if (!props.includes(prop)) props.push(prop);
@@ -2592,6 +2769,9 @@ export function buildAtomManifest(
               }
             : { variant: true, variable: true, componentType: true, status: true, sizes: ['sm', 'md', 'lg'] },
         ...(requiredProps ? { requiredProps } : {}),
+        ...(propTypes ? { propTypes } : {}),
+        ...(propOptions ? { propOptions } : {}),
+        ...(nonScalarProps ? { nonScalarProps } : {}),
         ...(exactProps ? { exactProps } : {}),
         ...(partialProps ? { partialProps } : {}),
         slots: COMPONENT_SLOTS[comp.id]

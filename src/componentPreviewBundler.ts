@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
 import { decodeAuthoredText } from '../packages/figma-plugin/src/strictJson';
@@ -125,6 +126,77 @@ function loadEsbuild(cwd: string): typeof import('esbuild') | null {
   }
 }
 
+let previewStubDir: string | null = null;
+
+/** App-router hooks have no router inside a preview iframe; alias
+ *  next/* to inert stubs so navigation-aware sidebars still render
+ *  their layout instead of dying with an invariant error. Stub files
+ *  are materialized in a temp dir because esbuild's sync API cannot
+ *  run plugins. */
+function previewNextStubAliases(): Record<string, string> {
+  if (!previewStubDir) {
+    previewStubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-preview-stubs-'));
+    const stubs: Record<string, string> = {
+      'next-navigation.tsx': `
+        export function useRouter() { return { push(){}, replace(){}, back(){}, forward(){}, refresh(){}, prefetch(){} }; }
+        export function usePathname() { return '/'; }
+        export function useSearchParams() { return new URLSearchParams(); }
+        export function useParams() { return {}; }
+        export function useSelectedLayoutSegment() { return null; }
+        export function useSelectedLayoutSegments() { return []; }
+        export function redirect() {}
+        export function permanentRedirect() {}
+        export function notFound() {}
+      `,
+      'next-router.tsx': `
+        export function useRouter() { return { push(){}, replace(){}, back(){}, forward(){}, refresh(){}, prefetch(){}, pathname: '/', query: {}, asPath: '/', route: '/', events: { on(){}, off(){}, emit(){} } }; }
+        export default { push(){}, replace(){}, back(){}, pathname: '/', query: {}, asPath: '/' };
+      `,
+      'next-link.tsx': `
+        import React from 'react';
+        export default function Link(props: any) {
+          const { href, children, prefetch, replace, scroll, shallow, passHref, legacyBehavior, locale, ...rest } = props || {};
+          return React.createElement('a', { href: typeof href === 'string' ? href : (href && href.pathname) || '#', ...rest }, children);
+        }
+      `,
+      'next-image.tsx': `
+        import React from 'react';
+        export default function Image(props: any) {
+          const { src, alt, fill, priority, placeholder, blurDataURL, loader, quality, unoptimized, ...rest } = props || {};
+          return React.createElement('img', { src: typeof src === 'string' ? src : src?.src, alt: alt || '', ...rest });
+        }
+      `,
+    };
+    for (const [name, contents] of Object.entries(stubs)) {
+      fs.writeFileSync(path.join(previewStubDir, name), contents);
+    }
+  }
+  return {
+    'next/navigation': path.join(previewStubDir, 'next-navigation.tsx'),
+    'next/router': path.join(previewStubDir, 'next-router.tsx'),
+    'next/link': path.join(previewStubDir, 'next-link.tsx'),
+    'next/image': path.join(previewStubDir, 'next-image.tsx'),
+  };
+}
+
+/** The consumer's `@/*` tsconfig mapping decides what `@/components/…`
+ *  means: root layout maps to the project root, src layout to ./src.
+ *  Hardcoding the root broke previews for every src-layout consumer. */
+function previewAtAliasTarget(cwd: string): string {
+  try {
+    const raw = fs.readFileSync(path.join(cwd, 'tsconfig.json'), 'utf-8')
+      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/,\s*([}\]])/g, '$1');
+    const paths = JSON.parse(raw)?.compilerOptions?.paths;
+    const target = Array.isArray(paths?.['@/*']) ? paths['@/*'][0] : null;
+    if (typeof target === 'string') {
+      const dir = target.replace(/\/\*$/, '').replace(/^\.\//, '');
+      const full = path.resolve(cwd, dir);
+      if (full === path.resolve(cwd) || full.startsWith(path.resolve(cwd) + path.sep)) return full;
+    }
+  } catch { /* no tsconfig: root layout default */ }
+  return cwd;
+}
+
 export function buildComponentPreviewHtml(
   cwd: string,
   componentId: string,
@@ -162,6 +234,17 @@ const Comp = ${resolved.exportKind === 'default'
     ? 'Mod.default'
     : `Mod[${JSON.stringify(resolved.exportName)}] || Mod.default`};
 
+function previewGuidance(message) {
+  const m = String(message || '');
+  if (/useRouter|next\\/navigation|app router|invariant.*router/i.test(m)) {
+    return '이 컴포넌트는 페이지 이동(라우터)에 의존해요. 미리보기에서는 이동을 흉내 내지만, 실제 이동 동작은 앱에서만 확인할 수 있어요.';
+  }
+  if (/must be used within|Provider|QueryClient|useContext|context/i.test(m)) {
+    return '이 컴포넌트는 앱 전체 Provider(테마·데이터 등) 안에서만 동작해요. 순수 UI 부분만 따로 분리하면(값은 props로 받기) 미리보기와 Figma 동기화가 모두 가능해져요.';
+  }
+  return '컴포넌트를 단독으로 그리지 못했어요. 앱 상태나 Provider에 의존한다면 순수 UI 부분만 분리해 props로 값을 받아보세요.';
+}
+
 class PreviewErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -172,10 +255,24 @@ class PreviewErrorBoundary extends React.Component {
   }
   render() {
     if (this.state.error) {
+      const message = String(this.state.error?.message || this.state.error);
       return React.createElement(
         'div',
-        { style: { padding: 12, fontSize: 12, color: '#ef4444', fontFamily: 'monospace' } },
-        'Render Error: ' + String(this.state.error?.message || this.state.error)
+        {
+          style: {
+            padding: 16, fontSize: 13, lineHeight: 1.6, fontFamily: 'sans-serif',
+            border: '1px solid var(--border-subtle, #e5e7eb)', borderRadius: 8,
+            color: 'var(--text-primary, #111827)', background: 'var(--bg-secondary, #f9fafb)',
+          },
+        },
+        React.createElement('strong', null, '미리보기를 단독으로 그릴 수 없어요'),
+        React.createElement('p', { style: { margin: '6px 0' } }, previewGuidance(message)),
+        React.createElement(
+          'details',
+          { style: { fontSize: 11, color: 'var(--text-secondary, #6b7280)' } },
+          React.createElement('summary', null, '기술 정보'),
+          React.createElement('pre', { style: { whiteSpace: 'pre-wrap' } }, message)
+        )
       );
     }
     return this.props.children;
@@ -251,11 +348,13 @@ if (rootEl) {
       },
       bundle: true,
       write: false,
+      charset: 'utf8',
       format: 'iife',
       jsx: 'automatic',
       nodePaths,
       alias: {
-        '@': cwd,
+        '@': previewAtAliasTarget(cwd),
+        ...previewNextStubAliases(),
       },
       define: {
         'process.env.NODE_ENV': '"production"',
@@ -288,7 +387,7 @@ if (rootEl) {
     const msg = err instanceof Error ? err.message : String(err);
     return {
       relPath: resolved.relPath,
-      html: `<!doctype html><html><body style="font-family:monospace;padding:12px;font-size:12px;color:#ef4444;white-space:pre-wrap;">Bundle Error (${resolved.relPath}):\n${msg.replace(/</g, '&lt;')}</body></html>`,
+      html: `<!doctype html><html lang="ko"><body style="font-family:sans-serif;padding:16px;font-size:13px;line-height:1.6;color:#111827;"><div style="border:1px solid #e5e7eb;border-radius:8px;padding:16px;background:#f9fafb;"><strong>미리보기를 만들 수 없어요</strong><p>컴포넌트가 참조하는 모듈을 찾지 못했거나 앱 전용 설정에 의존해요. 순수 UI 부분만 분리하면 미리보기와 Figma 동기화가 가능해져요.</p><details style="font-size:11px;color:#6b7280;"><summary>기술 정보 (${resolved.relPath})</summary><pre style="white-space:pre-wrap;">${msg.replace(/</g, '&lt;')}</pre></details></div></body></html>`,
     };
   }
 }

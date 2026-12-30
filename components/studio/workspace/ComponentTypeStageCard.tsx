@@ -137,6 +137,11 @@ export function ComponentTypeStageCard({ typeSpec, index }: ComponentTypeStageCa
               setIsTokenEditorOpen(true);
             }}
             className="text-xs py-1 px-2.5 h-auto font-medium"
+            title={
+              locale === 'ko'
+                ? '이 Type의 토큰 값을 편집합니다. 파일 저장은 상단 프로젝트 반영에서 합니다'
+                : 'Edit token values for this Type. Save to files via Apply to Project'
+            }
           >
             {locale === 'ko' ? '토큰 편집' : 'Edit Tokens'}
           </Button>

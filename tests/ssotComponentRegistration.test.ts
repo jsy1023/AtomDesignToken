@@ -67,9 +67,9 @@ describe('SSOT component registration axes', () => {
 
   it('reports an unknown component category instead of hiding it from studio category filters', () => {
     const dir = projectWithButton((button) => {
-      button.category = 'Forms';
+      button.category = 'Widgets';
     });
-    expect(specErrorText(dir)).toContain('unknown component category "Forms"');
+    expect(specErrorText(dir)).toContain('unknown component category "Widgets"');
   });
 
   it('reports empty types instead of silently inventing preset types into the SSOT', () => {

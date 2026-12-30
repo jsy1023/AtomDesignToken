@@ -4,7 +4,7 @@
 import path from 'path';
 import { collectResolvedTokenValues, readAtomManifest } from '../../../lib/services/atomManifest';
 import { PKG_ROOT } from '../../commands/context';
-import { buildComponentExamples } from '../../../lib/services/componentExamples';
+import { buildComponentExample } from '../../../lib/services/componentExamples';
 import { buildComponentTokenUsage } from '../../../lib/services/componentTokenUsage';
 import { COMPONENT_DEPS, isAddInstallableComponent, resolveAddName, transitiveComponentDeps } from '../../../lib/services/componentDeps';
 import { RECIPES, recipeComponents, recipeTemplatePath, resolveRecipe } from '../../../lib/services/recipes';
@@ -107,7 +107,10 @@ export const readHandlers: Record<string, ToolHandler> = {
       project.manifest,
       collectResolvedTokenValues(project.cwd),
     ).find((u) => u.id === component.id);
-    const example = buildComponentExamples(project.manifest).find((e) => e.id === component.id);
+    // Only the requested component's example: building every example
+    // let one component whose example cannot validate break the spec
+    // lookup for all ids.
+    const example = buildComponentExample(project.manifest, component);
     // exampleCode is copy-paste React with '@/components/ui/*' imports:
     // same missing-component + alias warnings as generate_code_from_plan.
     const alias = projectCodeAlias(project.cwd);

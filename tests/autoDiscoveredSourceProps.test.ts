@@ -480,6 +480,7 @@ describe('auto-discovered component source props', () => {
     expect(priceTag?.props).not.toContain('variant');
     expect(priceTag?.props).not.toContain('size');
     expect(priceTag?.requiredProps).toEqual(['label']);
+    expect(priceTag?.propTypes).toEqual({ label: 'string' });
     expect(priceTag?.exactProps).toBe(true);
     // The sibling component in the same file does not leak in.
     expect(priceTag?.props).not.toContain('text');
@@ -511,6 +512,8 @@ describe('auto-discovered component source props', () => {
     expect(gauge?.props).not.toContain('min');
     expect(gauge?.props).not.toContain('max');
     expect(gauge?.requiredProps).toEqual(['value']);
+    expect(gauge?.propTypes?.value).toBe('number');
+    expect(gauge?.propTypes?.range).toBeUndefined();
     expect(gauge?.exactProps).toBe(true);
 
     // Intersection-composed props make no exact claim: the real
@@ -843,6 +846,24 @@ describe('auto-discovered component source props', () => {
     );
     expect(gaugeInvented.report.ok).toBe(false);
     expect(gaugeInvented.report.errors.map((e) => e.code)).toContain('unknown-prop');
+
+    // Recorded primitive types are enforced: a string for
+    // `value: number` used to pass and generate JSX that does not
+    // compile, even though the manifest knew the type.
+    const gaugeWrongType = validateCompositionRequest(
+      { name: '게이지', root: { component: 'gauge', props: { value: '3' } } },
+      manifest
+    );
+    expect(gaugeWrongType.report.ok).toBe(false);
+    expect(gaugeWrongType.report.errors).toContainEqual(
+      expect.objectContaining({ path: 'root.props.value', code: 'invalid-prop-value' })
+    );
+    const labelWrongType = validateCompositionRequest(
+      { name: '가격', root: { component: 'price-tag', props: { label: true } } },
+      manifest
+    );
+    expect(labelWrongType.report.ok).toBe(false);
+    expect(labelWrongType.report.errors.map((e) => e.code)).toContain('invalid-prop-value');
 
     // Required children are satisfied by child nodes.
     const withChild = validateCompositionRequest(

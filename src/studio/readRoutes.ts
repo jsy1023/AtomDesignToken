@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 import type http from 'http';
 import {
   findMalformedSsotFiles,
@@ -32,6 +33,7 @@ import {
   summarizeJudgments,
 } from '../../lib/services/judgmentFeedback';
 import { sendJson } from './security';
+import { invalidComponentIds } from '../../lib/services/legacySpecMigration';
 
 export interface StudioReadContext {
   cwd: string;
@@ -54,6 +56,52 @@ export function handleStudioReadRoutes(
   ctx: StudioReadContext
 ): boolean {
   const { cwd, tokenJsonPath, readProjectFile } = ctx;
+  // Static project fonts for sandboxed previews: CSS @font-face with
+  // url(/fonts/...) fails CORS from the opaque-origin iframe unless
+  // served with Access-Control-Allow-Origin: *.
+  if (req.method === 'GET' && url.pathname.startsWith('/fonts/')) {
+    // Origin "null" reaches this route, and that is any sandboxed
+    // iframe on any site — so serve only font files that really live
+    // inside a fonts dir. A malformed percent-encoding must 404, not
+    // throw out of the request handler and hang the studio; a symlink
+    // inside fonts/ must not escape to arbitrary project files; a
+    // non-font file sitting in fonts/ is not a public asset.
+    let rel: string | null = null;
+    try {
+      rel = decodeURIComponent(url.pathname.slice('/fonts/'.length));
+    } catch {
+      rel = null;
+    }
+    const types: Record<string, string> = {
+      '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf',
+      '.otf': 'font/otf', '.eot': 'application/vnd.ms-fontobject', '.css': 'text/css; charset=utf-8',
+    };
+    const contentType = rel ? types[path.extname(rel).toLowerCase()] : undefined;
+    if (rel && contentType) {
+      for (const base of [path.join(cwd, 'public', 'fonts'), path.join(cwd, 'fonts')]) {
+        const file = path.resolve(base, rel);
+        if (!file.startsWith(path.resolve(base) + path.sep)) continue;
+        try {
+          const realBase = fs.realpathSync(base);
+          const realFile = fs.realpathSync(file);
+          if (!realFile.startsWith(realBase + path.sep)) continue;
+          if (!fs.statSync(realFile).isFile()) continue;
+          res.writeHead(200, {
+            'Content-Type': contentType,
+            'Access-Control-Allow-Origin': '*',
+            'Cache-Control': 'public, max-age=86400',
+          });
+          res.end(fs.readFileSync(realFile));
+          return true;
+        } catch {
+          continue;
+        }
+      }
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+    res.end('Font not found');
+    return true;
+  }
   // Registry-derived reads refuse a malformed SSOT instead of serving the
   // baseline registry as the project's truth (custom components/tokens
   // silently vanished behind 200 success). Gateway/feedback/preview-frame
@@ -86,29 +134,30 @@ export function handleStudioReadRoutes(
     if (req.headers.origin === 'null') recordFigmaManifestPing(cwd);
     try {
       const loaded = loadProjectRegistry(cwd);
-      // The Figma plugin pulls this manifest as component identity for
-      // sync; an invalid spec is still registered by name, so a 200
-      // here blessed syncing a component that cannot build while the
-      // plan gates refuse it. Same refusal as plan validate.
-      if (loaded.specErrors.length > 0) {
-        const lines = loaded.specErrors
-          .flatMap((e) => e.errors.map((err) => `${e.file}: ${err}`))
-          .slice(0, 3)
-          .join('; ');
-        sendJson(res, 409, {
-          success: false,
-          error:
-            `무효한 컴포넌트 스펙 ${loaded.specErrors.length}건 — ${lines}. ` +
-            'Manifest was not served from a registry check/doctor refuse. ' +
-            'Fix or remove the file above, run `npx atomsystem sync`, then retry.',
-          specErrors: loaded.specErrors,
-        });
-        return true;
-      }
-      const { registry } = loaded;
+      // Partial success: one invalid spec used to refuse the whole
+      // manifest, so every valid component was blocked from Figma sync
+      // too. Serve the manifest built from the valid components and
+      // name the quarantined ones; the invalid entries themselves are
+      // still never synced.
+      const invalidIds = invalidComponentIds(loaded.specErrors, loaded.registry.components);
+      const registry = invalidIds.length
+        ? {
+            ...loaded.registry,
+            components: loaded.registry.components.filter(
+              (c) => !invalidIds.includes(c.id)
+            ),
+          }
+        : loaded.registry;
       const drift = checkManifestDrift(cwd, registry);
       const { manifest } = buildAtomManifest(cwd, registry);
-      sendJson(res, 200, { success: true, manifest, drift });
+      sendJson(res, 200, {
+        success: true,
+        manifest,
+        drift,
+        specErrors: loaded.specErrors,
+        invalidComponentIds: invalidIds,
+        migrationFixes: loaded.migrationFixes,
+      });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       sendJson(res, 500, { success: false, error: msg });
@@ -247,8 +296,16 @@ export function handleStudioReadRoutes(
   if (url.pathname === '/api/studio/registry' && req.method === 'GET') {
     try {
       const result = loadProjectRegistry(cwd);
+      // Project identity for the Studio top bar: designers running
+      // several studios must see which project this one edits.
+      let projectName = path.basename(cwd);
+      try {
+        const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf-8'));
+        if (typeof pkg?.name === 'string' && pkg.name) projectName = pkg.name;
+      } catch { /* folder name fallback */ }
       sendJson(res, 200, {
         ...result,
+        project: { name: projectName, folder: path.basename(cwd) },
         syncedAt: new Date().toISOString(),
       });
     } catch (err: unknown) {

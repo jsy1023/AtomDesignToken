@@ -99,6 +99,7 @@ export interface StudioGatewayStatus {
       category: string;
       componentSetName: string;
       installed: boolean;
+      origin: 'local' | 'package';
       /** Local half of drift: built manifest vs the manifest on disk. */
       drift: boolean;
     }[];
@@ -243,6 +244,7 @@ export function buildStudioGatewayStatus(
           category: c.category,
           componentSetName: c.figma.componentSetName,
           installed: c.installed,
+          origin: c.origin ?? 'package',
           drift:
             !disk ||
             disk.installed !== c.installed ||

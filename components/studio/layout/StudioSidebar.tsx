@@ -23,6 +23,10 @@ import { formatLocaleText } from '@/lib/utils/localeFormat';
 const COMPONENT_CATEGORIES = ['all', 'Form', 'Layout', 'Navigation', 'Data', 'Feedback'] as const;
 
 export function StudioSidebar() {
+  // Origin filter: consumer projects start narrowed to their own
+  // components so Local/Package are not mixed in one long list.
+  const [originFilter, setOriginFilter] = React.useState<'all' | 'local' | 'package'>('all');
+  const originFilterTouched = React.useRef(false);
   const {
     locale,
     t,
@@ -47,6 +51,12 @@ export function StudioSidebar() {
     setColorFamilyFilter,
     colorFamilies,
   } = useStudio();
+
+  React.useEffect(() => {
+    if (!originFilterTouched.current && localComponents.length > 0) {
+      setOriginFilter('local');
+    }
+  }, [localComponents.length]);
 
   const categoryLabel = (cat: string) => {
     if (cat === 'all') return t('categoryAll');
@@ -159,6 +169,38 @@ export function StudioSidebar() {
                 );
               })}
             </div>
+            {localComponents.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-2" role="group" aria-label={t('originFilterLocal')}>
+                {(
+                  [
+                    ['local', t('originFilterLocal')],
+                    ['package', t('originFilterPackage')],
+                    ['all', t('originFilterAll')],
+                  ] as const
+                ).map(([value, label]) => {
+                  const isActive = originFilter === value;
+                  return (
+                    <Button
+                      key={value}
+                      variant={isActive ? 'primary' : 'ghost'}
+                      size="sm"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        originFilterTouched.current = true;
+                        setOriginFilter(value);
+                      }}
+                      className={`text-xs px-2 py-0.5 h-6 rounded-full border ${
+                        isActive
+                          ? 'bg-(--text-primary) text-(--bg-primary) border-(--text-primary) font-semibold'
+                          : 'border-(--border-subtle) text-(--text-secondary) hover:text-(--text-primary)'
+                      }`}
+                    >
+                      {label}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
             <Button
               variant="secondary"
               size="sm"
@@ -171,7 +213,7 @@ export function StudioSidebar() {
           </div>
 
           <div className="flex-1 px-2.5 py-2 space-y-0.5">
-            {localComponents.length > 0 && (
+            {localComponents.length > 0 && originFilter !== 'package' && (
               <div className="pb-2 mb-2 border-b border-(--border-subtle)/60">
                 <span className="text-xs font-mono font-bold text-(--text-secondary) uppercase tracking-wider block px-1 mb-1.5">
                   {t('localComponents')}
@@ -217,12 +259,12 @@ export function StudioSidebar() {
                   })}
               </div>
             )}
-            {localComponents.length > 0 && (
+            {localComponents.length > 0 && originFilter !== 'local' && (
               <span className="text-xs font-mono font-bold text-(--text-secondary) uppercase tracking-wider block px-1 mb-1.5">
                 {t('packageComponents')}
               </span>
             )}
-            {filteredComponents
+            {originFilter !== 'local' && filteredComponents
               .filter((comp) => comp.origin !== 'local')
               .map((comp) => {
               const isSelected = comp.id === selectedComponentId;
