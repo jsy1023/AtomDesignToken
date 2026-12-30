@@ -195,10 +195,22 @@ export function normalizeLegacySpecDocument(doc: unknown): LegacySpecFix[] {
 
 /** Component ids named by spec errors (`component "button" …`). */
 export function invalidComponentIds(
-  specErrors: Array<{ file: string; errors: string[] }>
+  specErrors: Array<{ file: string; errors: string[] }>,
+  components: Array<{ id: string; sourceFile?: string | null }> = []
 ): string[] {
   const ids = new Set<string>();
+  // A renamed export registers under an id the file basename does not
+  // reveal (Widget.tsx -> dashboard-card); the registry entry that
+  // uses the source path names the real id to quarantine.
+  const idBySourceFile = new Map<string, string>();
+  for (const component of components) {
+    if (component.sourceFile) {
+      idBySourceFile.set(component.sourceFile.replace(/\\/g, '/'), component.id);
+    }
+  }
   for (const entry of specErrors) {
+    const registeredId = idBySourceFile.get(entry.file.replace(/\\/g, '/'));
+    if (registeredId) ids.add(registeredId);
     // A broken source file names no component id in its message; the
     // file basename is the id discovery would have registered.
     const base = entry.file.split('/').pop() ?? '';

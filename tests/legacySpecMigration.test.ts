@@ -153,5 +153,13 @@ describe('legacy spec normalization', () => {
         },
       ])
     ).toEqual(['broken', 'button']);
+    // A renamed export quarantines under its registered id, not the
+    // file basename heuristic.
+    expect(
+      invalidComponentIds(
+        [{ file: 'src/components/Widget.tsx', errors: ['syntax error'] }],
+        [{ id: 'dashboard-card', sourceFile: 'src/components/Widget.tsx' }]
+      )
+    ).toContain('dashboard-card');
   });
 });

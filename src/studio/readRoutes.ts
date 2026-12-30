@@ -139,7 +139,7 @@ export function handleStudioReadRoutes(
       // too. Serve the manifest built from the valid components and
       // name the quarantined ones; the invalid entries themselves are
       // still never synced.
-      const invalidIds = invalidComponentIds(loaded.specErrors);
+      const invalidIds = invalidComponentIds(loaded.specErrors, loaded.registry.components);
       const registry = invalidIds.length
         ? {
             ...loaded.registry,

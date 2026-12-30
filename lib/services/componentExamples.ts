@@ -55,8 +55,23 @@ function exampleNode(component: ManifestComponent): CompositionNode {
   const exact = Boolean(component.exactProps || component.partialProps);
   const supportsVariant = component.planAxes?.variant ?? !exact;
   const supportsStatus = component.planAxes?.status ?? !exact;
+  // A declared literal-union prop type wins over the registry axis
+  // list: variant: 'filled' | 'outline' with variants ['default']
+  // would otherwise exemplify variant="default", which the literal
+  // validation then rejects and MCP spec lookup throws.
+  const axisOption = (
+    axis: string,
+    values: string[],
+    preferNonDefault = false
+  ): string | undefined => {
+    const declared = component.propOptions?.[axis];
+    if (Array.isArray(declared) && declared.length > 0) return String(declared[0]);
+    return preferNonDefault
+      ? values.find((v) => v !== 'default') ?? values[0]
+      : values[0];
+  };
   const variant = supportsVariant
-    ? component.variants.find((v) => v !== 'default') ?? component.variants[0]
+    ? axisOption('variant', component.variants, true)
     : undefined;
   if (variant) props.variant = variant;
   // Only a real componentType prop with a non-generic value; the manifest
@@ -66,7 +81,8 @@ function exampleNode(component: ManifestComponent): CompositionNode {
     ? component.types.find((t) => !GENERIC_COMPONENT_TYPES.has(t))
     : undefined;
   if (type) props.componentType = type;
-  if (supportsStatus && component.statuses.length > 0) props.status = component.statuses[0];
+  const status = supportsStatus ? axisOption('status', component.statuses) : undefined;
+  if (status) props.status = status;
   // Only components with a real size prop get one; the manifest lists
   // size generically, but validation now rejects it where unsupported.
   const sizes = componentPlanSizes(component);

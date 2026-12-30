@@ -147,11 +147,27 @@ if (url.pathname === '/api/studio/components/toggle' && req.method === 'POST') {
 if (url.pathname === '/api/studio/fix-legacy' && req.method === 'POST') {
   try {
     const fixes = [];
+    // Validate every destination before writing any: a symlinked SSOT
+    // or spec escaping the project must not be rewritten by Fix &
+    // Sync before saveProjectRegistry's confine check can refuse it.
+    const pendingWrites: Array<{ file: string; content: string }> = [];
+    const queueWrite = (file: string, content: string) => {
+      let rootReal = path.resolve(cwd);
+      try { rootReal = fs.realpathSync(cwd); } catch { /* keep resolved */ }
+      const real = fs.realpathSync(file);
+      if (real !== rootReal && !real.startsWith(`${rootReal}${path.sep}`)) {
+        throw new Error(
+          `자동 수정 대상이 프로젝트 밖에 있어 거부했습니다: ${path.relative(cwd, file)}`
+        );
+      }
+      pendingWrites.push({ file, content });
+    };
     if (fs.existsSync(tokenJsonPath)) {
       const doc = parseJsonStrict(fs.readFileSync(tokenJsonPath)) as Record<string, unknown>;
-      fixes.push(...normalizeLegacySpecDocument(doc));
-      if (fixes.length > 0) {
-        fs.writeFileSync(tokenJsonPath, JSON.stringify(doc, null, 2) + '\n', 'utf-8');
+      const docFixes = normalizeLegacySpecDocument(doc);
+      fixes.push(...docFixes);
+      if (docFixes.length > 0) {
+        queueWrite(tokenJsonPath, JSON.stringify(doc, null, 2) + '\n');
       }
     }
     // *.atom.json specs carry the same category aliases.
@@ -176,12 +192,17 @@ if (url.pathname === '/api/studio/fix-legacy' && req.method === 'POST') {
               description: `${path.relative(cwd, specPath)} 카테고리 "${String(spec.category)}" → "${category}"`,
             });
             spec.category = category;
-            fs.writeFileSync(specPath, JSON.stringify(spec, null, 2) + '\n', 'utf-8');
+            queueWrite(specPath, JSON.stringify(spec, null, 2) + '\n');
           }
-        } catch {
-          // Unparseable spec stays a specError; partial success elsewhere.
+        } catch (err) {
+          // The symlink-escape refusal must abort before any write;
+          // an unparseable spec stays a specError (partial success).
+          if (err instanceof Error && err.message.includes('프로젝트 밖에 있어')) throw err;
         }
       }
+    }
+    for (const write of pendingWrites) {
+      fs.writeFileSync(write.file, write.content, 'utf-8');
     }
     const loaded = loadProjectRegistry(cwd);
     const saved = saveProjectRegistry(cwd, loaded.registry, { confineToProject: true });
