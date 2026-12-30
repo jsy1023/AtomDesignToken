@@ -8,8 +8,12 @@ const run = (extra: string[]) => runCli(['src/cli.ts', 'plan', '--figma', 'templ
 describe('atomsystem plan --figma dry-run', () => {
   it('reports missing components when nothing is synced', () => {
     const r = run(['--json']);
-    expect(r.status).toBe(0);
+    // Not-ready is a gate failure like release --check / plan --diff:
+    // exit 1 + ok:false, so a script gating Figma handoff on the exit
+    // code cannot pass an assembly that cannot instantiate.
+    expect(r.status).toBe(1);
     const report = JSON.parse(r.stdout);
+    expect(report.ok).toBe(false);
     expect(report.ready).toBe(false);
     expect(report.missingComponentIds).toContain('bottom-nav');
     expect(report.steps.length).toBe(11);
@@ -17,7 +21,9 @@ describe('atomsystem plan --figma dry-run', () => {
 
   it('ready when all used components are synced', () => {
     const r = run(['--json', '--synced=container,tabs,card,avatar,badge,progress,separator,button,bottom-nav']);
+    expect(r.status).toBe(0);
     const report = JSON.parse(r.stdout);
+    expect(report.ok).toBe(true);
     expect(report.ready).toBe(true);
     expect(report.missingComponentIds).toEqual([]);
   }, 60_000);

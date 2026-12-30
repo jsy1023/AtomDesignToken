@@ -20,6 +20,7 @@ import { writeBundledCssAssets } from '../lib/services/cssBundleWriter';
 import {
   ATOM_MANIFEST_REL_PATH,
   buildAtomManifest,
+  readAtomManifest,
   resolveManifestPaths,
   writeAtomManifest,
 } from '../lib/services/atomManifest';
@@ -41,6 +42,7 @@ import { handleStudioReadRoutes } from './studio/readRoutes';
 import { handleStudioGatewayRoutes } from './studio/gatewayRoutes';
 import { handleStudioAnalyzeRoutes } from './studio/analyzeRoutes';
 import { handleStudioInstallRoute } from './studio/installRoute';
+import { handleStudioSyncRoutes } from './studio/syncRoutes';
 import { createExternalChangeWatcher, handleStudioEventsRoute, ssotWatchTargets } from './studio/eventsRoute';
 import { getStudioDistDir, openBrowserUrl, readProjectFile, refreshInstructionsFor } from './studio/serverUtils';
 import { parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
@@ -306,25 +308,7 @@ export function startLocalTokenStudio(
       return;
     }
 
-    // 4. Auto-discover components/ui/* and recompile artifacts
-    if (url.pathname === '/api/studio/sync' && req.method === 'POST') {
-      try {
-        const loaded = loadProjectRegistry(cwd);
-        const saved = saveProjectRegistry(cwd, loaded.registry, { confineToProject: true });
-        sendJson(res, 200, {
-          success: true,
-          componentCount: saved.registry.components.length,
-          discoveredFiles: loaded.discoveredFiles,
-          filesWritten: saved.filesWritten,
-          registry: saved.registry,
-          templateErrors: saved.templateErrors,
-          specErrors: loaded.specErrors,
-          instructions: refreshInstructionsFor(cwd),
-        });
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Sync failed';
-        sendJson(res, 500, { success: false, error: msg });
-      }
+    if (await handleStudioSyncRoutes(req, res, url, cwd, tokenJsonPath)) {
       return;
     }
 

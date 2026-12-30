@@ -211,6 +211,7 @@
       "name": "Accordion (아코디언 접기)",
       "category": "Data",
       "sourcePath": "components/ui/Accordion.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "0592dd7dc9cdafb1e989b4d9d80c0171708255feb5b182886f46424d48d5776f",
       "props": [
@@ -301,6 +302,7 @@
       "name": "Alert (알림 콜아웃)",
       "category": "Feedback",
       "sourcePath": "components/ui/Alert.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "d58652720386b65cec393d6828b1c3000128744bd2b419d85980635d5e585025",
       "props": [
@@ -470,6 +472,7 @@
       "name": "Avatar (프로필 아바타)",
       "category": "Data",
       "sourcePath": "components/ui/Avatar.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "9e16724058f505e0043d921874eab1f24e89e617c05e03ecf47e71a3682c397b",
       "props": [
@@ -569,6 +572,7 @@
       "name": "Badge (배지)",
       "category": "Feedback",
       "sourcePath": "components/ui/Badge.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "bc3b1c6514af8ab36231259b9caa5d092641453001c77fed3b5f6f64c87d4c55",
       "props": [
@@ -742,6 +746,7 @@
       "name": "BottomNav (모바일 하단 내비게이션)",
       "category": "Navigation",
       "sourcePath": "components/ui/BottomNav.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "70e4cc3f5c2c8a7f9f5729612a22baf5ac0f354091e05db8fc63bc56c5086611",
       "props": [
@@ -868,6 +873,7 @@
       "name": "Breadcrumb (경로 탐색)",
       "category": "Navigation",
       "sourcePath": "components/ui/Breadcrumb.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "19b925b11b7a2ea8b145292de616bf8f63bc1e6fc5b7e1e79fdc5d8cf1bb0647",
       "props": [
@@ -948,6 +954,7 @@
       "name": "Button (버튼)",
       "category": "Form",
       "sourcePath": "components/ui/Button.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "80ff731545d9e094de953be74843996a68c8c5884016ce9cec9225da52d76233",
       "props": [
@@ -1152,6 +1159,7 @@
       "name": "Calendar (달력)",
       "category": "Data",
       "sourcePath": "components/ui/Calendar.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "e63b9a3e68be31eba29342501fc84f9fdb304971913b89d525b7a44b76422e69",
       "props": [
@@ -1258,6 +1266,7 @@
       "name": "Card (카드)",
       "category": "Layout",
       "sourcePath": "components/ui/Card.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "e2d05bcf95e0b7168655fda6898f4c063a300611168b9e39b14d1dbad066cab0",
       "props": [
@@ -1378,6 +1387,7 @@
       "name": "Chart (차트)",
       "category": "Data",
       "sourcePath": "components/ui/Chart.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "254febb48f37a45d00f4403b16aff22bbaa6e18171157c058e6c51992d71a895",
       "props": [
@@ -1554,6 +1564,7 @@
       "name": "Checkbox (체크박스)",
       "category": "Form",
       "sourcePath": "components/ui/Checkbox.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "7e27d406721d48a9c3406b4988e297c000848fa45e808a14daa5e5ac0ec811b2",
       "props": [
@@ -1659,6 +1670,7 @@
       "name": "Combobox (콤보박스)",
       "category": "Form",
       "sourcePath": "components/ui/Combobox.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "92ceb7141123ce93844dadb3813086ee90b12bc8868287c7c334a1d56f5ea71d",
       "props": [
@@ -1761,6 +1773,7 @@
       "name": "CommandPalette (명령 팔레트)",
       "category": "Navigation",
       "sourcePath": "components/ui/CommandPalette.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "85cce98995a04d937ebf24d07547c372b7e578a5c60d6a5f6908a3dc6e816bb9",
       "props": [
@@ -1853,6 +1866,7 @@
       "name": "Container (컨테이너)",
       "category": "Layout",
       "sourcePath": "components/ui/Container.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "5112bb2323b85710aae88ff0f914ce536119826331e465f0dcf6d93f08fb9170",
       "props": [
@@ -1976,6 +1990,7 @@
       "name": "DatePicker (날짜 선택)",
       "category": "Form",
       "sourcePath": "components/ui/DatePicker.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "ac924e9db6d2c2a98992d02e80bebc683380a7c4c8a059feb5c5ad21af3e1b7a",
       "props": [
@@ -2073,6 +2088,7 @@
       "name": "DropdownMenu (드롭다운 메뉴)",
       "category": "Navigation",
       "sourcePath": "components/ui/DropdownMenu.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "fe99f7350596510b2647e654b7ffec3f4425117ef1f1f3ff55536061b2fe7cfc",
       "props": [
@@ -2159,6 +2175,7 @@
       "name": "Eyebrow (아이브로우 라벨)",
       "category": "Layout",
       "sourcePath": "components/ui/Typography.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
       "props": [
@@ -2245,6 +2262,7 @@
       "name": "Footer (사이트 푸터)",
       "category": "Layout",
       "sourcePath": "components/ui/Footer.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "5b464aac010f6e179ab17bc24030b2a0f859e561aa118e61a6235dba3efd5664",
       "props": [
@@ -2334,6 +2352,7 @@
       "name": "Grid (반응형 그리드)",
       "category": "Layout",
       "sourcePath": "components/ui/Layout.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
       "props": [
@@ -2432,6 +2451,7 @@
       "name": "Heading (헤딩)",
       "category": "Layout",
       "sourcePath": "components/ui/Typography.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
       "props": [
@@ -2518,6 +2538,7 @@
       "name": "Input (입력 필드)",
       "category": "Form",
       "sourcePath": "components/ui/Input.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "9f001cbe1208d9013a812ce754ae3f99f789a5b657aec55230cfbe3f413a2538",
       "props": [
@@ -2667,6 +2688,7 @@
       "name": "Layout & Stack (레이아웃 & 스택)",
       "category": "Layout",
       "sourcePath": "components/ui/Layout.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
       "props": [
@@ -2795,6 +2817,7 @@
       "name": "Media (미디어 프레임)",
       "category": "Layout",
       "sourcePath": "components/ui/Media.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "d2c61cebe0b608bed6d6bb7e41c3f21173119a23ae4a277beaeaf6b4a87f9a59",
       "props": [
@@ -2874,6 +2897,7 @@
       "name": "Modal (모달 다이얼로그)",
       "category": "Feedback",
       "sourcePath": "components/ui/Modal.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "6b7c0325cce5a92322f653307cb828bf085acb40d1c6c7446c06e6c932832ea6",
       "props": [
@@ -2964,6 +2988,7 @@
       "name": "Nav & NavItem (유니버설 탐색)",
       "category": "Navigation",
       "sourcePath": "components/ui/Nav.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "5ceca6087322bec812780afaa886a54b498a9ee51f0894c4c411253cb4e834d0",
       "props": [
@@ -3098,6 +3123,7 @@
       "name": "Navbar (글로벌 네비게이션)",
       "category": "Navigation",
       "sourcePath": "components/ui/Navbar.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "c1d22da13fc7cef6e8dd436b2d6685776c3247acc01e4c226d422933154151fd",
       "props": [
@@ -3207,6 +3233,7 @@
       "name": "Offcanvas (오프캔버스 / 서랍)",
       "category": "Layout",
       "sourcePath": "components/ui/Offcanvas.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "cdc60fccbb810d11fadd718f688f64ccfdc2717b1dce79d99dec635642bb3a65",
       "props": [
@@ -3355,6 +3382,7 @@
       "name": "Pagination (페이지네이션)",
       "category": "Navigation",
       "sourcePath": "components/ui/Pagination.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "df0774f64b02b8ccd5147f82158cf183295786d40aa1e00b2428818dfe84e1b7",
       "props": [
@@ -3452,6 +3480,7 @@
       "name": "Progress (진행 상태 바)",
       "category": "Feedback",
       "sourcePath": "components/ui/Progress.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "295bcb8a022a39d704d0bff4f0d21182555475d99bbaaef21a1d0d16893b3da9",
       "props": [
@@ -3556,6 +3585,7 @@
       "name": "Radio (라디오 버튼)",
       "category": "Form",
       "sourcePath": "components/ui/Radio.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "7ccaa34c47e27fe3c9ce60777973b1a3cc7d9b3ae4b239e851f23f7a6a0d03cb",
       "props": [
@@ -3649,6 +3679,7 @@
       "name": "Rating (별점)",
       "category": "Form",
       "sourcePath": "components/ui/Rating.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "2c0ef20ee31e3abd99c178b5d8c886132b3cccf32413312ba63aec444f2c9875",
       "props": [
@@ -3743,6 +3774,7 @@
       "name": "Section (홈페이지 섹션)",
       "category": "Layout",
       "sourcePath": "components/ui/Layout.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
       "props": [
@@ -3844,6 +3876,7 @@
       "name": "Select (선택 상자)",
       "category": "Form",
       "sourcePath": "components/ui/Select.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "36e89bcb0ecd5e0c29e244b79ceb0d250107a30726de3e11e62bbe16c5b317f5",
       "props": [
@@ -3955,6 +3988,7 @@
       "name": "Separator (구분선)",
       "category": "Layout",
       "sourcePath": "components/ui/Separator.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "080505b26eeb74454fed73cacbcd3782bbcb35a6dc1645093a920c9950d769e5",
       "props": [
@@ -4027,6 +4061,7 @@
       "name": "Sheet (바텀시트 & 드로어)",
       "category": "Feedback",
       "sourcePath": "components/ui/Sheet.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "787bb944cf060909dffb3c0ddc08c9942169f59bb7110bb786d135536e4ec90f",
       "props": [
@@ -4139,6 +4174,7 @@
       "name": "Sidebar & SideMenu (사이드바 / 사이드메뉴)",
       "category": "Navigation",
       "sourcePath": "components/ui/Sidebar.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "acfeb9521f0fd4f23c61a610072ed54e00c07aa9b997b79bebfd1860428e4b95",
       "props": [
@@ -4284,6 +4320,7 @@
       "name": "Skeleton (스켈레톤 로더)",
       "category": "Feedback",
       "sourcePath": "components/ui/Skeleton.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "8e50d0355b814b120355cdb53ac081f79365702bea8b1cf2ec9f16f49d4e828b",
       "props": [
@@ -4363,6 +4400,7 @@
       "name": "Slider (범위 슬라이더)",
       "category": "Form",
       "sourcePath": "components/ui/Slider.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "0dbde8f96f3d994fecde1da5c40d8f1f5de36f144618ba297ba9d3a2a432c359",
       "props": [
@@ -4455,6 +4493,7 @@
       "name": "Split (비대칭 분할)",
       "category": "Layout",
       "sourcePath": "components/ui/Layout.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
       "props": [
@@ -4554,6 +4593,7 @@
       "name": "Stack (스택 레이아웃)",
       "category": "Layout",
       "sourcePath": "components/ui/Layout.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "0d8f49abd16cbababcd12d540b67a299979b0863284623ce6661179e7f93719a",
       "props": [
@@ -4655,6 +4695,7 @@
       "name": "Stepper (단계 표시)",
       "category": "Navigation",
       "sourcePath": "components/ui/Stepper.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "248548c2f55d8d98a30616e62a92e4335a2ec36e47e7bf247aaa15bd91072412",
       "props": [
@@ -4737,6 +4778,7 @@
       "name": "Switch (토글 스위치)",
       "category": "Form",
       "sourcePath": "components/ui/Switch.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "b0d0ddc03746a1a05a39d442e0a7105bb39f93462fb92552a8483fe652557e15",
       "props": [
@@ -4842,6 +4884,7 @@
       "name": "Table (데이터 테이블)",
       "category": "Data",
       "sourcePath": "components/ui/Table.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "347268da66e022bbbc143639659defd39942b4977b482e14256c6264668f0794",
       "props": [
@@ -4936,6 +4979,7 @@
       "name": "Tabs (탭 네비게이션)",
       "category": "Navigation",
       "sourcePath": "components/ui/Tabs.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "a25017785d674a2abaaf35a18af148d327937fb570d8976699da093d0197ac57",
       "props": [
@@ -5035,6 +5079,7 @@
       "name": "Text (본문 텍스트)",
       "category": "Layout",
       "sourcePath": "components/ui/Typography.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "8c9e8049493646a8ee793353cc046b44777d76799f40f35eb66c2167504521f2",
       "props": [
@@ -5121,6 +5166,7 @@
       "name": "Textarea (다중행 입력)",
       "category": "Form",
       "sourcePath": "components/ui/Textarea.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "56d1e05e403327179749b3373129522a85ef9f7e1d0037c7acb2f701d544d113",
       "props": [
@@ -5233,8 +5279,9 @@
       "name": "ThemeSwitcher (theme-switcher)",
       "category": "Form",
       "sourcePath": "components/ui/ThemeSwitcher.tsx",
+      "origin": "package",
       "installed": true,
-      "sourceHash": "3024ce2f871a7a25dcb14d0c475e4b1861fe749f15a912b04949613c13536045",
+      "sourceHash": "37649c2b02069e97492a84fe760d7aa6b219623802b19d1600f687f528582ad7",
       "props": [
         "defaultThemeId",
         "label",
@@ -5368,6 +5415,7 @@
       "name": "Toast (토스트 알림)",
       "category": "Feedback",
       "sourcePath": "components/ui/Toast.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "e4210bf4aff6e3b3563b723fc5687768ca069f3317272e8adf68f74966bd6464",
       "props": [
@@ -5553,6 +5601,7 @@
       "name": "ToggleGroup (토글 그룹)",
       "category": "Form",
       "sourcePath": "components/ui/ToggleGroup.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "29ec2d41b1bf6bca65559fa69fd15222cff7329f8086054ffd4ccc665b4930a4",
       "props": [
@@ -5648,6 +5697,7 @@
       "name": "TokenSelect (토큰 검색 드롭다운)",
       "category": "Form",
       "sourcePath": "components/ui/TokenSelect.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "946c75524c8d12339df6c4de52de3393106d6780f4a11baf6c2a1e35c5388e2a",
       "props": [
@@ -5788,6 +5838,7 @@
       "name": "Tooltip (툴팁 말풍선)",
       "category": "Feedback",
       "sourcePath": "components/ui/Tooltip.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "a3341dbb2efa6b1585437ede8b4e0b93bdb52a5e38f7ebe1109791205082ee1e",
       "props": [
@@ -5873,6 +5924,7 @@
       "name": "Tree View (트리 뷰)",
       "category": "Data",
       "sourcePath": "components/ui/Tree.tsx",
+      "origin": "package",
       "installed": true,
       "sourceHash": "7389dd5469f72274a900f8d9e6bf38631ef2886cb43007dc5989c2b77907cd40",
       "props": [
@@ -8683,7 +8735,7 @@
     "components/ui/Table.tsx": "347268da66e022bbbc143639659defd39942b4977b482e14256c6264668f0794",
     "components/ui/Tabs.tsx": "a25017785d674a2abaaf35a18af148d327937fb570d8976699da093d0197ac57",
     "components/ui/Textarea.tsx": "56d1e05e403327179749b3373129522a85ef9f7e1d0037c7acb2f701d544d113",
-    "components/ui/ThemeSwitcher.tsx": "3024ce2f871a7a25dcb14d0c475e4b1861fe749f15a912b04949613c13536045",
+    "components/ui/ThemeSwitcher.tsx": "37649c2b02069e97492a84fe760d7aa6b219623802b19d1600f687f528582ad7",
     "components/ui/Toast.tsx": "e4210bf4aff6e3b3563b723fc5687768ca069f3317272e8adf68f74966bd6464",
     "components/ui/ToggleGroup.tsx": "29ec2d41b1bf6bca65559fa69fd15222cff7329f8086054ffd4ccc665b4930a4",
     "components/ui/TokenSelect.tsx": "946c75524c8d12339df6c4de52de3393106d6780f4a11baf6c2a1e35c5388e2a",
@@ -8698,7 +8750,7 @@
     "components/ui/labels.ts": "ccc0a76e54f83e1b0442840069bc94883d6dd755cccbdb9bc2046b5e4a6e4195",
     "components/ui/linkAttrs.ts": "d65003c438cd4dbc03f58b01fade2282d33dcc24d55fa03cf85d01567d411562",
     "components/ui/overlay.ts": "a1bf2a7065f39e462c91a9eadf5203bfcdd0eb1f8f7752237aba115682fbedf3",
-    "css/atom-ui.css": "137b58d2f116ae02ab743f16bccc5e159dec777ba8a1efc0328fff685a333a99",
+    "css/atom-ui.css": "0778c2a9f64a4e4cb770b07e01345253ed399d8a8ab43aa41599fa908e9c455a",
     "css/tokens.css": "1ec13669cf5bb465aaeecb56c96ea7d1d5cf59fef3462f33e1fd725e76dac72d",
     "templates/ai-chat.template.json": "6a4e4d99e7e981cb42fc4a82d07c3cf1b1dea8951329fe9ae9c839a03f39afeb",
     "templates/dashboard.template.json": "b8fa1358f1e0b121702ee09095e092110c830271501f5cef4bd462d290e106f2",
@@ -8715,5 +8767,5 @@
     "templates/settings.template.json": "74fe63c739653c0a6f27d91fbae666d4360936b159605f944e659446fe971def",
     "tokens/tokens.json": "d244a63e2c59e70226d7555fc991a6137699aa279299595a0622939a5840766c"
   },
-  "contentHash": "78124598731fa1e8534c3f779de30eaa610c0557f4f44de1ec8d049f78d33a0e"
+  "contentHash": "97ba8bb4a02a476d46d3d60f16ace56c8036440bd388c675cbc94ec26e68ac61"
 }

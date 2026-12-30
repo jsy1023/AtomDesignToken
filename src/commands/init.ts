@@ -209,6 +209,7 @@ async function runInit(): Promise<InitResult> {
     path.join('.agents', 'skills', 'atomsystem', 'SKILL.md'),
     'atom.design.md', 'atom.components.md', 'atom.blocks.md', 'atom.uxPattern.md',
     path.join('tokens', 'tokens.json'),
+    path.join('css', 'tokens.css'),
     path.join('css', 'atom-ui.css'),
     ...INIT_TEMPLATE_NAMES.map((name) => path.join('templates', `${name}.template.json`)),
     ...(selectedComponents.length > 0 ? componentDestinations(previewSelection(selectedComponents).installOrder, cwd) : []),
@@ -301,6 +302,16 @@ async function runInit(): Promise<InitResult> {
     saveProjectRegistry(cwd, registry);
     track(path.join('tokens', 'tokens.json'), true);
     console.log('  ✓ Unified Token SSOT -> tokens/tokens.json');
+  }
+
+  // css/tokens.css is a generated output too (manifest outputs.css;
+  // theme/build:tokens/studio rewrite it), so init must create and
+  // report it like atom-ui.css. Without this a project that already
+  // had its own css/tokens.css saw it silently replaced by the first
+  // theme switch, which never named the file it overwrote.
+  const srcTokensCss = path.join(PKG_ROOT, 'css', 'tokens.css');
+  if (fs.existsSync(srcTokensCss)) {
+    track(path.join('css', 'tokens.css'), copyFileSafe(srcTokensCss, path.join(cwd, 'css', 'tokens.css'), 'Token CSS Variables (css/tokens.css)', { keepExisting: !force }));
   }
 
   const srcCss = path.join(PKG_ROOT, 'css', 'atom-ui.css');

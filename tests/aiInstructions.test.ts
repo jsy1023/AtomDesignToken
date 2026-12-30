@@ -34,6 +34,37 @@ describe('aiInstructions generation from manifest', () => {
     expect(block).toContain('plan --check');
   });
 
+  it('shows the real source path of an installed local component', () => {
+    // A local component discovered outside components/ui (e.g.
+    // src/components/shell/LogsaverShell.tsx) is registered with its real
+    // sourcePath, but the generated registry only said "installed: yes" —
+    // an AI assembling a prototype from AGENTS.md alone had no import
+    // path and would guess @/components/ui/LogsaverShell, which does not
+    // exist (same failure plan --code had before it used sourcePath).
+    const template = manifest.components.find((c) => c.id === 'button')!;
+    const withLocal: AtomManifest = {
+      ...manifest,
+      components: [
+        ...manifest.components,
+        {
+          ...template,
+          id: 'logsaver-shell',
+          name: 'LogsaverShell (logsaver-shell)',
+          sourcePath: 'src/components/shell/LogsaverShell.tsx',
+          origin: 'local' as const,
+          composedOf: ['button'],
+          installed: true,
+        },
+      ],
+    };
+    const row =
+      renderAiInstructions(withLocal)
+        .split('\n')
+        .find((l) => l.startsWith('| `logsaver-shell` |')) ?? '';
+    expect(row).toContain('src/components/shell/LogsaverShell.tsx');
+    expect(row).toContain('composed of: button');
+  });
+
   it('lists props common to every component once, not on all 50 rows', () => {
     const block = renderAiInstructions(manifest);
     // Common props (id, aria-*, tabIndex, variant, …) used to repeat on

@@ -137,6 +137,8 @@ export class ComponentTokenLayer {
         variables,
         ...(node.sourceFile ? { sourceFile: node.sourceFile } : {}),
         ...(node.autoDiscovered !== undefined ? { autoDiscovered: node.autoDiscovered } : {}),
+        ...(node.origin ? { origin: node.origin } : {}),
+        ...(node.composedOf?.length ? { composedOf: node.composedOf } : {}),
         ...(node.customCss ? { customCss: node.customCss } : {}),
         ...(node.docs ? { docs: node.docs } : {}),
       });
@@ -207,6 +209,8 @@ export class ComponentTokenLayer {
         $description: comp.description,
         ...(comp.sourceFile ? { sourceFile: comp.sourceFile } : {}),
         ...(comp.autoDiscovered !== undefined ? { autoDiscovered: comp.autoDiscovered } : {}),
+        ...(comp.origin ? { origin: comp.origin } : {}),
+        ...(comp.composedOf?.length ? { composedOf: comp.composedOf } : {}),
         ...(comp.customCss ? { customCss: comp.customCss } : {}),
         ...(comp.typeGuide ? { typeGuide: comp.typeGuide } : {}),
         ...(comp.docs ? { docs: comp.docs } : {}),

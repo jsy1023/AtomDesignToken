@@ -172,11 +172,19 @@ export function toKebabCase(name: string): string {
  * importing the registered name failed to build. A commented-out or
  * quoted export, and a type-only export, do not count.
  */
-export function componentCodeExportsName(code: string, pascalName: string): boolean {
-  const stripped = code.replace(
-    /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    (m, str) => str ?? '',
+/** Blank comments and string/template literals (length and newlines
+ * preserved) so export detection only sees real code: a sample
+ * `"export function Shell"` string or a commented-out export is not
+ * an export a generated import can bind to. */
+function maskCommentsAndStrings(code: string): string {
+  return code.replace(
+    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (match) => match.replace(/[^\n]/g, ' '),
   );
+}
+
+export function componentCodeExportsName(code: string, pascalName: string): boolean {
+  const stripped = maskCommentsAndStrings(code);
   const declaration = new RegExp(
     `(?:^|[;\\n}])\\s*export\\s+(?:async\\s+function|function|abstract\\s+class|class|const|let|var)\\s+${pascalName}\\b`,
   );
@@ -193,6 +201,91 @@ export function componentCodeExportsName(code: string, pascalName: string): bool
     }
   }
   return false;
+}
+
+/**
+ * PascalCase named value exports a file actually provides
+ * (`export function HTMLCard`, `export { PriceCard as Card }`,
+ * `export * as Shell`). Type-only exports, *Props names, and the
+ * default export are not named exports a generated import can bind.
+ * An acronym name does not survive the id round-trip (HTMLCard ->
+ * htmlcard -> Htmlcard), so callers that need the identifier must
+ * read it from the source instead of reconstructing it from the id.
+ */
+export function componentCodeExportNames(code: string): string[] {
+  const stripped = maskCommentsAndStrings(code);
+  const names: string[] = [];
+  const add = (name: string | undefined) => {
+    if (!name || !/^[A-Z][A-Za-z0-9]*$/.test(name) || /Props$/.test(name)) return;
+    if (!names.includes(name)) names.push(name);
+  };
+  for (const match of stripped.matchAll(
+    /(?:^|[;\n}])\s*export\s+(?:async\s+function|function|abstract\s+class|class|const|let|var)\s+([A-Z][A-Za-z0-9]*)/g,
+  )) add(match[1]);
+  for (const match of stripped.matchAll(
+    /(?:^|[;\n}])\s*export\s+\*\s+as\s+([A-Z][A-Za-z0-9]*)/g,
+  )) add(match[1]);
+  for (const list of stripped.matchAll(/(?:^|[;\n}])\s*export\s*\{([^}]*)\}/g)) {
+    for (const entry of list[1].split(',')) {
+      const parts = entry.trim().split(/\s+as\s+/);
+      if (/^type\s/.test(parts[0].trim())) continue;
+      add((parts[1] ?? parts[0]).trim());
+    }
+  }
+  return names;
+}
+
+/**
+ * The component a file default-exports, when it default-exports one:
+ * `{ name }` for `export default function Shell`, `export default
+ * Shell`, `export { Shell as default }`, `export default
+ * memo(Shell)`; `{ name: null }` for an anonymous component default
+ * (`export default () => ...`, identity then comes from the file
+ * name); null when there is no component default export (a
+ * default-exported config object, a re-export, or only a
+ * commented/quoted sample). Consumer projects commonly write local
+ * components this way, so discovery must register them and plan
+ * codegen must default-import them instead of skipping the file or
+ * demanding a named export the designer never wrote.
+ */
+export function componentCodeDefaultExport(
+  code: string,
+): { name: string | null } | null {
+  const stripped = maskCommentsAndStrings(code);
+  const pascal = (name: string | undefined): string | null =>
+    name && /^[A-Z][A-Za-z0-9]*$/.test(name) && !/Props$/.test(name) ? name : null;
+  // export { Shell as default } (not a re-export from another module)
+  for (const list of stripped.matchAll(
+    /(?:^|[;\n}])\s*export\s*\{([^}]*)\}(?!\s*from)/g,
+  )) {
+    for (const entry of list[1].split(',')) {
+      const parts = entry.trim().split(/\s+as\s+/);
+      if ((parts[1] ?? '').trim() === 'default' && !/^type\s/.test(parts[0].trim())) {
+        return { name: pascal(parts[0].trim()) };
+      }
+    }
+  }
+  const decl = stripped.match(
+    /(?:^|[;\n}])\s*export\s+default\s+(?:async\s+function|function|abstract\s+class|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/,
+  );
+  if (decl) return { name: pascal(decl[1]) };
+  const wrapped = stripped.match(
+    /(?:^|[;\n}])\s*export\s+default\s+(?:React\.)?(?:memo|forwardRef)\s*\(\s*(?:(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)|([A-Za-z_$][A-Za-z0-9_$]*)\s*[,)])/,
+  );
+  if (wrapped) return { name: pascal(wrapped[1] ?? wrapped[2]) };
+  const identifier = stripped.match(
+    /(?:^|[;\n}])\s*export\s+default\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:;|\n|$)/,
+  );
+  if (identifier) return { name: pascal(identifier[1]) };
+  // Anonymous component defaults: identity comes from the file name.
+  if (
+    /(?:^|[;\n}])\s*export\s+default\s+(?:(?:async\s+)?function\s*\(|(?:React\.)?(?:memo|forwardRef)\s*\(|(?:async\s*)?\([^)]*\)\s*=>|[A-Za-z_$][A-Za-z0-9_$]*\s*=>)/.test(
+      stripped,
+    )
+  ) {
+    return { name: null };
+  }
+  return null;
 }
 
 export function validateSubmissionSpec(

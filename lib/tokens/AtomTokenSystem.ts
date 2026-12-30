@@ -143,6 +143,15 @@ export class AtomTokenSystem {
       version: registry.version || options?.baseDocument?.version || ATOM_VERSION,
       updatedAt: registry.updatedAt || new Date().toISOString(),
       ...(brand ? { brand } : {}),
+      // An explicit empty list means "re-registered everything" and must
+      // clear the base document's exclusions, not resurrect them.
+      ...(registry.excludedComponentIds !== undefined
+        ? registry.excludedComponentIds.length
+          ? { excludedComponentIds: [...registry.excludedComponentIds] }
+          : {}
+        : options?.baseDocument?.excludedComponentIds?.length
+          ? { excludedComponentIds: [...options.baseDocument.excludedComponentIds] }
+          : {}),
       palette: paletteTree,
       theme: themeTree,
       components: componentsTree,
@@ -184,6 +193,9 @@ export class AtomTokenSystem {
       paletteVariables,
       components,
       ...(themes.length > 0 ? { themes } : {}),
+      ...(this.document.excludedComponentIds?.length
+        ? { excludedComponentIds: [...this.document.excludedComponentIds] }
+        : {}),
     };
   }
 }

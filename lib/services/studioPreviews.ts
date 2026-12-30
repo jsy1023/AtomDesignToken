@@ -1,4 +1,4 @@
-import type { AtomManifest } from './atomManifest';
+import type { AtomManifest, ManifestComponent } from './atomManifest';
 
 /**
  * Studio component preview list: every manifest component with whether a
@@ -32,10 +32,13 @@ export interface ComponentPreviewList {
 
 export function buildComponentPreviewList(
   manifest: AtomManifest,
-  resolvePreview: (componentId: string) => { relPath: string } | null,
+  // The resolver gets the whole manifest entry, not just the id: a
+  // nested local component or an acronym export cannot be found from
+  // the id alone (sourcePath/exportName carry the truth).
+  resolvePreview: (component: ManifestComponent) => { relPath: string } | null,
 ): ComponentPreviewList {
   const previews = manifest.components.map((component) => {
-    const resolved = resolvePreview(component.id);
+    const resolved = resolvePreview(component);
     return {
       id: component.id,
       name: component.name,

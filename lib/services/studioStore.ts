@@ -471,10 +471,19 @@ export class ComponentCatalogService {
 /**
  * HTTP client adapter communicating with `/api/studio/*` filesystem persistence endpoints.
  */
+export interface LocalComponentInfo {
+  id: string;
+  name: string;
+  sourceFile: string;
+  registered: boolean;
+  composedOf: string[];
+}
+
 export class StudioPersistenceClient {
   static async loadRegistry(): Promise<{
     registry?: StudioRegistry;
     discoveredFiles?: string[];
+    localComponents?: LocalComponentInfo[];
   } | null> {
     try {
       const res = await fetch('/api/studio/registry', { cache: 'no-store' });
@@ -482,10 +491,36 @@ export class StudioPersistenceClient {
       return (await res.json()) as {
         registry?: StudioRegistry;
         discoveredFiles?: string[];
+        localComponents?: LocalComponentInfo[];
       };
     } catch {
       return null;
     }
+  }
+
+  static async toggleLocalComponent(
+    id: string,
+    registered: boolean
+  ): Promise<{
+    success: boolean;
+    registry?: StudioRegistry;
+    localComponents?: LocalComponentInfo[];
+  }> {
+    const res = await fetch('/api/studio/components/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, registered }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      success: boolean;
+      registry?: StudioRegistry;
+      localComponents?: LocalComponentInfo[];
+      error?: string;
+    } | null;
+    if (!res.ok || !data || data.success === false) {
+      throw new Error(data?.error || `HTTP error! status: ${res.status}`);
+    }
+    return data;
   }
 
   static async saveProject(payload: {

@@ -97,6 +97,7 @@ export function exportStudioToTokensJson(
     baseDocument?: UnifiedTokensDocument;
     version?: string;
     updatedAt?: string;
+    excludedComponentIds?: string[];
   }
 ): string {
   const baseDocument = options?.baseDocument || UNIFIED_TOKENS_DOCUMENT;
@@ -111,6 +112,9 @@ export function exportStudioToTokensJson(
       paletteVariables: palette,
       components,
       ...(options?.themes ? { themes: options.themes } : {}),
+      ...(options?.excludedComponentIds !== undefined
+        ? { excludedComponentIds: options.excludedComponentIds }
+        : {}),
     },
     {
       themes: options?.themes,

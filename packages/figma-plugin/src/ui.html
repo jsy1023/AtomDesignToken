@@ -496,6 +496,13 @@
         <a id="btnDeselectAllComps" style="color:var(--accent); cursor:pointer; text-decoration:underline;">선택 해제</a>
         <span id="batchCompCount" style="margin-left:auto; font-weight:700;">0개 선택</span>
       </div>
+      <div style="display:flex; align-items:center; gap:6px; font-size:11px;">
+        <span>내부 복합 컴포넌트(Local) 동기화 방식</span>
+        <select id="compositeModeSelect" style="flex:1;">
+          <option value="instances">인스턴스 조합 프레임 (composedOf 인스턴스)</option>
+          <option value="component-set">독립 ComponentSet</option>
+        </select>
+      </div>
       <div id="batchCompGrid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; max-height:150px; overflow-y:auto; background:#fff; padding:6px; border:1px solid var(--border-subtle); border-radius:6px;"></div>
       <button class="btn full" id="btnBatchGenerateAll">🚀 선택한 컴포넌트 전체 DOM 캡처 & 피그마 생성</button>
       <div id="batchSyncProgress" style="display:none; font-size:11px; color:var(--text-secondary);">
@@ -1652,7 +1659,9 @@
         lbl.style.alignItems = 'center';
         lbl.style.gap = '4px';
         lbl.style.fontSize = '10px';
-        lbl.innerHTML = `<input type="checkbox" name="batchCompCb" value="${escHtml(c.id)}" checked /> <span>${escHtml(c.id)}</span>`;
+        const localBadge = c.origin === 'local' ? ' <span class="badge">Local</span>' : '';
+        if (c.composedOf && c.composedOf.length) lbl.title = 'composedOf: ' + c.composedOf.join(', ');
+        lbl.innerHTML = `<input type="checkbox" name="batchCompCb" value="${escHtml(c.id)}" checked /> <span>${escHtml(c.id)}</span>${localBadge}`;
         lbl.querySelector('input').onchange = updateBatchCount;
         grid.appendChild(lbl);
       });
@@ -1692,6 +1701,7 @@
             registry: studioRegistry,
             tokens: rawTokensJson,
             manifest: atomManifest,
+            compositeMode: document.getElementById('compositeModeSelect')?.value || 'instances',
             sets
           }
         }

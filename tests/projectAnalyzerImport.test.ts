@@ -188,4 +188,32 @@ describe('projectAnalyzer import, tokenization & apply', () => {
     );
     expect(fs.readFileSync(sourcePath, 'utf-8')).toBe(sourceBefore);
   });
+
+  it('rejects a nonexistent targetPath instead of rewriting the studio project', () => {
+    const { studioDir } = createTempWorkspace();
+    // The designer analyzed another project, then the folder moved (or the
+    // path was mistyped) before import. Analyze already refuses a missing
+    // targetPath, but import used to fall back to the studio project root,
+    // so applyToSourceFiles rewrote the studio project's own same-named
+    // file and the brand theme activated — all behind success.
+    fs.mkdirSync(path.join(studioDir, 'src'), { recursive: true });
+    const ownSource = path.join(studioDir, 'src', 'App.tsx');
+    const ownBefore = 'export const App = () => <div className="bg-[#3182f6]" />;\n';
+    fs.writeFileSync(ownSource, ownBefore, 'utf-8');
+    const tokensBefore = fs.readFileSync(path.join(studioDir, 'tokens', 'tokens.json'), 'utf-8');
+
+    expect(() =>
+      importAnalyzedProject(studioDir, {
+        brandColor: '#3182f6',
+        targetPath: '../does-not-exist-xyz',
+        registerToStudio: false,
+        applyToSourceFiles: true,
+        targetFiles: ['src/App.tsx'],
+      })
+    ).toThrow(/Target path does not exist/);
+    expect(fs.readFileSync(ownSource, 'utf-8')).toBe(ownBefore);
+    expect(fs.readFileSync(path.join(studioDir, 'tokens', 'tokens.json'), 'utf-8')).toBe(
+      tokensBefore
+    );
+  });
 });

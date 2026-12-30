@@ -8641,32 +8641,6 @@
   background-color: var(--atom-palette-blue-600, var(--atom-color-primary-hover));
   color: var(--atom-text-on-primary);
 }
-[data-atom-nav-theme="dark-sidebar"] .atom-sidebar {
-  background-color: var(--atom-palette-gray-900, #0f172a);
-  border-color: var(--atom-palette-gray-800, #1e293b);
-  color: var(--atom-palette-gray-200, #e2e8f0);
-  --bg-primary: var(--atom-palette-gray-900, #0f172a);
-  --bg-secondary: var(--atom-palette-gray-800, #1e293b);
-  --text-primary: var(--atom-palette-gray-200, #e2e8f0);
-  --text-secondary: color-mix(in srgb, var(--atom-palette-gray-200, #e2e8f0) 75%, transparent);
-  --text-muted: color-mix(in srgb, var(--atom-palette-gray-200, #e2e8f0) 60%, transparent);
-  --border-subtle: var(--atom-palette-gray-800, #1e293b);
-  --atom-sidebar-bordered-background: var(--atom-palette-gray-900, #0f172a);
-  --atom-sidebar-bordered-borderColor: var(--atom-palette-gray-800, #1e293b);
-  --atom-sidebar-bordered-textColor: var(--atom-palette-gray-200, #e2e8f0);
-  --atom-sidebar-bordered-activeBackground: color-mix(in srgb, var(--atom-color-primary) 24%, transparent);
-  --atom-sidebar-bordered-activeText: #ffffff;
-}
-[data-atom-nav-theme="accent-nav"] .atom-sidebar [aria-current="page"] {
-  background-color: var(--atom-color-primary);
-  color: var(--atom-text-on-primary, #ffffff);
-}
-[data-atom-nav-theme="minimal"] .atom-sidebar {
-  background-color: var(--bg-primary);
-  border-color: transparent;
-  --atom-sidebar-bordered-background: var(--bg-primary);
-  --atom-sidebar-bordered-borderColor: transparent;
-}
 /* Status defaults: Button/Input/Badge/Alert/Toast emit atom-status--*
    classes for their status prop; without these rules the classes only
    styled inside the studio engine's injected CSS, so a consumer project
@@ -10778,6 +10752,56 @@ html:has(.atom-bottom-nav) {
   line-height: 1.5;
   color: var(--atom-text-secondary);
   word-break: keep-all;
+}
+
+/* Staged ThemeSwitcher base mode: dark surface/text/border values are
+   token-derived here instead of inline hex in applyBaseModeToRoot.
+   Light mode is the :root token set. */
+[data-theme="dark"] {
+  --atom-bg-primary: color-mix(in srgb, var(--atom-palette-black, var(--atom-text-primary)) 96%, var(--atom-palette-white, var(--atom-text-primary)));
+  --bg-primary: var(--atom-bg-primary);
+  --atom-bg-secondary: color-mix(in srgb, var(--atom-palette-black, var(--atom-text-primary)) 92%, var(--atom-palette-white, var(--atom-text-primary)));
+  --atom-bg-surface: var(--atom-bg-secondary);
+  --atom-bg-muted: var(--atom-bg-secondary);
+  --bg-secondary: var(--atom-bg-secondary);
+  --atom-text-primary: var(--atom-palette-gray-50, var(--atom-text-primary));
+  --text-primary: var(--atom-text-primary);
+  --atom-text-secondary: var(--atom-palette-gray-300, var(--atom-text-primary));
+  --text-secondary: var(--atom-text-secondary);
+  --atom-text-muted: var(--atom-palette-gray-400, var(--atom-text-primary));
+  --text-muted: var(--atom-text-muted);
+  --atom-border-subtle: color-mix(in srgb, var(--atom-palette-black, var(--atom-text-primary)) 85%, var(--atom-palette-white, var(--atom-text-primary)));
+  --border-subtle: var(--atom-border-subtle);
+  --atom-border-strong: color-mix(in srgb, var(--atom-palette-black, var(--atom-text-primary)) 75%, var(--atom-palette-white, var(--atom-text-primary)));
+  --border-strong: var(--atom-border-strong);
+  --atom-text-inverse: var(--atom-bg-primary);
+}
+/* Staged ThemeSwitcher navigation themes (data-atom-nav-theme). */
+[data-atom-nav-theme="dark-sidebar"] .atom-sidebar {
+  background-color: var(--atom-palette-gray-900, var(--atom-text-primary));
+  border-color: var(--atom-palette-gray-800, var(--atom-text-primary));
+  color: var(--atom-palette-gray-200, var(--atom-text-primary));
+  --bg-primary: var(--atom-palette-gray-900, var(--atom-text-primary));
+  --bg-secondary: var(--atom-palette-gray-800, var(--atom-text-primary));
+  --text-primary: var(--atom-palette-gray-200, var(--atom-text-primary));
+  --text-secondary: color-mix(in srgb, var(--atom-palette-gray-200, var(--atom-text-primary)) 75%, transparent);
+  --text-muted: color-mix(in srgb, var(--atom-palette-gray-200, var(--atom-text-primary)) 60%, transparent);
+  --border-subtle: var(--atom-palette-gray-800, var(--atom-text-primary));
+  --atom-sidebar-bordered-background: var(--atom-palette-gray-900, var(--atom-text-primary));
+  --atom-sidebar-bordered-borderColor: var(--atom-palette-gray-800, var(--atom-text-primary));
+  --atom-sidebar-bordered-textColor: var(--atom-palette-gray-200, var(--atom-text-primary));
+  --atom-sidebar-bordered-activeBackground: color-mix(in srgb, var(--atom-color-primary) 24%, transparent);
+  --atom-sidebar-bordered-activeText: var(--atom-palette-white, var(--atom-text-primary));
+}
+[data-atom-nav-theme="accent-nav"] .atom-sidebar [aria-current="page"] {
+  background-color: var(--atom-color-primary);
+  color: var(--atom-text-on-primary);
+}
+[data-atom-nav-theme="minimal"] .atom-sidebar {
+  background-color: var(--bg-primary);
+  border-color: transparent;
+  --atom-sidebar-bordered-background: var(--bg-primary);
+  --atom-sidebar-bordered-borderColor: transparent;
 }
 
 /* === Studio Registered Component Styles Start === */

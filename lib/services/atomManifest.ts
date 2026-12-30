@@ -9,6 +9,11 @@ import { parsePlanOptions } from '../../packages/figma-plugin/src/planOptions';
 import { decodeAuthoredText, parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
 import { componentSourceTokenRefs, parseCssClassTokenRefs } from './componentCssTokens';
 import { BLOCK_MAP, COMPONENT_MAP } from './componentDeps';
+import {
+  componentCodeDefaultExport,
+  componentCodeExportNames,
+  toKebabCase,
+} from './componentScaffold';
 import { UI_SUPPORT_MODULE_FILES } from './uiSupportModules';
 
 /**
@@ -29,6 +34,22 @@ export interface ManifestComponent {
   name: string;
   category: string;
   sourcePath: string | null;
+  /** 'package' for built-in AtomSystem components, 'local' for the
+   *  consumer project's own (discovered/submit-registered) components. */
+  origin?: 'local' | 'package';
+  /** Registered component ids this component composes, when discovery
+   *  detected package/local components in its imports + JSX usage. */
+  composedOf?: string[];
+  /** 'default' when a local component's file only default-exports it:
+   *  plan codegen must default-import it, since a named import of a
+   *  name the file never exports fails to build. Absent = named. */
+  exportKind?: 'default';
+  /** The identifier the source file actually exports, when it differs
+   *  from PascalCase(id): an acronym name (HTMLCard, id htmlcard)
+   *  does not survive the id round-trip, and reconstructing it made
+   *  plan codegen import a name the file never exports. Absent =
+   *  PascalCase(id) is the export name. */
+  exportName?: string;
   /** false in a general project until `atomsystem add <id>` installs the file. */
   installed: boolean;
   sourceHash: string | null;
@@ -2467,8 +2488,30 @@ export function buildAtomManifest(
         }
         return null;
       };
+      // The identifier the file really exports for this component.
+      // PascalCase(id) loses acronyms (HTMLCard -> htmlcard ->
+      // Htmlcard): props attribution looked for HtmlcardProps, the
+      // Figma set was named Htmlcard, and plan codegen imported a
+      // name the file never exports. Read it from the source; a
+      // named export wins over the default, matching codegen.
+      const namedExports =
+        !COMPONENT_MAP[comp.id] && sourceText
+          ? componentCodeExportNames(sourceText)
+          : [];
+      const matchesId = (name: string) =>
+        toKebabCase(name) === comp.id ||
+        name.toLowerCase() === pascalCase(comp.id).toLowerCase();
+      const defaultExportName =
+        !COMPONENT_MAP[comp.id] && sourceText
+          ? componentCodeDefaultExport(sourceText)?.name ?? undefined
+          : undefined;
+      const actualExportName =
+        namedExports.find(matchesId) ??
+        (defaultExportName && matchesId(defaultExportName)
+          ? defaultExportName
+          : undefined);
       const extracted = !COMPONENT_MAP[comp.id] && declaredProps.length === 0 && sourceText
-        ? extractSourceProps(sourceText, pascalCase(comp.id), resolveImportText)
+        ? extractSourceProps(sourceText, actualExportName ?? pascalCase(comp.id), resolveImportText)
         : null;
       let requiredProps: string[] | undefined;
       let exactProps: boolean | undefined;
@@ -2500,14 +2543,34 @@ export function buildAtomManifest(
       const fileBase = sourcePath
         ? (sourcePath.split('/').pop() ?? sourcePath).replace(/\.tsx?$/i, '')
         : null;
-      const figmaName = fileBase && fileBase.toLowerCase() === comp.id.replace(/-/g, '')
-        ? fileBase
-        : pascalCase(comp.id);
+      const exportName =
+        actualExportName && actualExportName !== pascalCase(comp.id)
+          ? actualExportName
+          : undefined;
+      const figmaName = exportName
+        ?? (fileBase && fileBase.toLowerCase() === comp.id.replace(/-/g, '')
+          ? fileBase
+          : pascalCase(comp.id));
+      // Derived from the source file itself, not stored in the SSOT:
+      // a local component that only default-exports must be
+      // default-imported by plan codegen, and the file is the truth
+      // if the designer later adds a named export (or removes one).
+      const exportKind =
+        !COMPONENT_MAP[comp.id] &&
+        sourceText &&
+        !(actualExportName && namedExports.includes(actualExportName)) &&
+        componentCodeDefaultExport(sourceText)
+          ? ('default' as const)
+          : undefined;
       return {
         id: comp.id,
         name: comp.name,
         category: comp.category,
         sourcePath,
+        origin: COMPONENT_MAP[comp.id] ? 'package' : 'local',
+        ...(comp.composedOf?.length ? { composedOf: [...comp.composedOf] } : {}),
+        ...(exportKind ? { exportKind } : {}),
+        ...(exportName ? { exportName } : {}),
         installed: actualSourcePath !== null,
         sourceHash: actualSourcePath ? hashFileIfExists(actualSourcePath) : null,
         props,
@@ -2639,7 +2702,14 @@ export function buildAtomManifest(
     ssot: { tokens: 'tokens/tokens.json' },
     outputs: {
       css: ['css/tokens.css', 'css/atom-ui.css'],
-      componentsDir: 'components/ui',
+      // A consumer project that pointed componentsDir at its own layout
+      // (src/components, widgets/local, ...) keeps that choice across
+      // regeneration; resetting it to components/ui silently moved
+      // discovery back to a directory the project does not use. An
+      // escaping or root path is not a components dir and falls back.
+      componentsDir:
+        safeProjectRelDir(cwd, readAtomManifest(cwd)?.outputs?.componentsDir) ??
+        'components/ui',
       templatesDir: ATOM_TEMPLATES_REL_DIR,
     },
     tokens: { ids: tokenIds },
@@ -2756,15 +2826,47 @@ export function checkManifestDrift(
 }
 
 /**
+ * A project-relative directory from untrusted manifest data, or null
+ * when it is not a non-empty string, is the project root itself, or
+ * escapes the project (`../outside`, absolute paths elsewhere).
+ */
+function safeProjectRelDir(cwd: string, candidate: unknown): string | null {
+  if (typeof candidate !== 'string' || !candidate.trim()) return null;
+  const root = path.resolve(cwd);
+  const resolved = path.resolve(cwd, candidate.replace(/\\/g, '/'));
+  if (resolved === root || !resolved.startsWith(`${root}${path.sep}`)) return null;
+  return toPosix(path.relative(root, resolved)) || null;
+}
+
+function isExistingDir(cwd: string, relDir: string): boolean {
+  try {
+    return fs.statSync(path.join(cwd, relDir)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Resolves the project's SSOT/CSS paths from the manifest when present
  * (guarded against paths escaping the project), falling back to the
  * conventional locations. The studio uses this instead of guessing.
+ *
+ * `componentsRelDirs` is where local component discovery scans: the
+ * manifest's `outputs.componentsDir` first (when it is safe and
+ * exists), then the conventional candidates that exist
+ * (`components/ui`, `src/components`, `components`). A candidate that
+ * is an ancestor or descendant of an already-included dir is dropped
+ * — recursive scanning covers the nested tree once, so a project with
+ * both `components/ui` and `src/components` (the usual consumer
+ * layout) scans both, while the bare `components` ancestor does not
+ * re-scan `components/ui` or sweep in unrelated siblings.
  */
 export function resolveManifestPaths(cwd: string): {
   manifest: AtomManifest | null;
   tokensRelPath: string;
   cssRelPath: string;
   templatesRelDir: string;
+  componentsRelDirs: string[];
   studioPort: number;
 } {
   const manifest = readAtomManifest(cwd);
@@ -2775,11 +2877,27 @@ export function resolveManifestPaths(cwd: string): {
     if (resolved !== root && !resolved.startsWith(`${root}${path.sep}`)) return fallback;
     return toPosix(path.relative(root, resolved)) || fallback;
   };
+  const componentsRelDirs: string[] = [];
+  const includeDir = (relDir: string | null) => {
+    if (!relDir || !isExistingDir(cwd, relDir)) return;
+    const nested = componentsRelDirs.some(
+      (included) =>
+        included === relDir ||
+        relDir.startsWith(`${included}/`) ||
+        included.startsWith(`${relDir}/`)
+    );
+    if (!nested) componentsRelDirs.push(relDir);
+  };
+  includeDir(safeProjectRelDir(cwd, manifest?.outputs?.componentsDir));
+  for (const candidate of ['components/ui', 'src/components', 'components']) {
+    includeDir(candidate);
+  }
   return {
     manifest,
     tokensRelPath: safeRel(manifest?.ssot?.tokens, 'tokens/tokens.json'),
     cssRelPath: safeRel(manifest?.outputs?.css?.[manifest.outputs.css.length - 1], 'css/atom-ui.css'),
     templatesRelDir: safeRel(manifest?.outputs?.templatesDir, ATOM_TEMPLATES_REL_DIR),
+    componentsRelDirs,
     studioPort:
       typeof manifest?.studio?.port === 'number' && manifest.studio.port > 0
         ? manifest.studio.port
