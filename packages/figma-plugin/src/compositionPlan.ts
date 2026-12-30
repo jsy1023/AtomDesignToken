@@ -675,6 +675,10 @@ export function validateCompositionRequest(
   ): Record<string, string | number | boolean> | undefined => {
     const checkRequired = (input: Record<string, unknown>) => {
       for (const required of component.requiredProps ?? []) {
+        // A required non-scalar prop (array/callback/object) cannot
+        // be carried by a plan; codegen fills a typed placeholder,
+        // so omission is the correct plan spelling, not an error.
+        if (component.nonScalarProps?.[required]) continue;
         const satisfied = input[required] !== undefined
           || (required === 'children' && hasChildNodes);
         if (!satisfied) {
@@ -766,6 +770,55 @@ export function validateCompositionRequest(
           message: `prop "${key}" is plain text and would render the token reference "${value.trim()}" literally; write the text itself, or put token references in tokenRefs / layout *Token fields`,
           suggestion: `"${key}": "..."`,
         });
+        continue;
+      }
+      // A local component's recorded primitive type is part of its
+      // signature: `price: number` given "만원" used to pass plan
+      // validation and generate JSX that does not compile, even
+      // though the manifest already knew the type. Enforce it here,
+      // ahead of the design-axis branches, so a typed local prop
+      // named e.g. `variant` is judged by its own signature.
+      const nonScalarKind = component.nonScalarProps?.[key];
+      if (nonScalarKind) {
+        errors.push({
+          path: keyPath,
+          code: 'invalid-prop-value',
+          message: `prop "${key}" is ${nonScalarKind === 'array' ? 'an array' : nonScalarKind === 'callback' ? 'a callback' : nonScalarKind === 'node' ? 'a rendered element' : 'an object'} in ${component.id}'s source signature, so no plan scalar can satisfy it; generated code with ${JSON.stringify(value)} does not compile`,
+          suggestion: `remove "${key}" — generated code fills a placeholder to wire in code`,
+        });
+        continue;
+      }
+      const declaredOptions = component.propOptions?.[key];
+      if (Array.isArray(declaredOptions) && declaredOptions.length > 0) {
+        if (!declaredOptions.includes(value as string | number | boolean)) {
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be one of ${declaredOptions.map((o) => JSON.stringify(o)).join(', ')} (${component.id}'s source signature declares a literal union); generated code with ${JSON.stringify(value)} does not compile`,
+            suggestion: `"${key}": ${JSON.stringify(declaredOptions[0])}`,
+          });
+        } else {
+          out[key] = value as string | number | boolean;
+        }
+        continue;
+      }
+      const declaredType = component.propTypes?.[key];
+      const declaredTypes = Array.isArray(declaredType) ? declaredType : declaredType ? [declaredType] : [];
+      if (declaredTypes.length > 0
+        && declaredTypes.every((t) => t === 'string' || t === 'number' || t === 'boolean')) {
+        if (!declaredTypes.includes(typeof value as 'string' | 'number' | 'boolean')
+          || (typeof value === 'number' && !Number.isFinite(value))) {
+          const first = declaredTypes[0];
+          const example = first === 'number' ? '1' : first === 'boolean' ? 'false' : '"..."';
+          errors.push({
+            path: keyPath,
+            code: 'invalid-prop-value',
+            message: `prop "${key}" must be a ${declaredTypes.join(' or ')} (${component.id}'s source signature declares ${key}: ${declaredTypes.join(' | ')}); generated code with ${JSON.stringify(value)} does not compile`,
+            suggestion: `"${key}": ${example}`,
+          });
+        } else {
+          out[key] = value as string | number | boolean;
+        }
         continue;
       }
       if (key === 'variant') {

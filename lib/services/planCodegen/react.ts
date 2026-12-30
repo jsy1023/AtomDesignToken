@@ -15,7 +15,7 @@ import type { AtomManifest } from '../atomManifest';
 import { componentExportName, componentModulePath, componentName, escapeJsxAttr, escapeJsxText, nodeLayoutCss, planDefaultLabel, planIdForComment, planLayoutCss, reactPlanFunctionName, reactPlanImports, reactStyleObject } from './shared';
 import { AT_ALIAS_FIX, formatMissingComponentWarnings, type AtAliasStatus } from './alias';
 
-import { SUPPORTS_COMPONENT_TYPE, SUPPORTS_VARIANT, SUPPORTS_VARIABLE, SUPPORTS_SIZE, SUPPORTS_STATUS, INTERACTIVE_STATUSES, VARIANT_VALUES, GENERIC_TYPES, NO_STYLE, NO_CHILDREN, EXPORT_NAME, EXPORT_NAME_BY_ID } from './reactSupport';
+import { SUPPORTS_COMPONENT_TYPE, SUPPORTS_VARIANT, SUPPORTS_VARIABLE, SUPPORTS_SIZE, SUPPORTS_STATUS, INTERACTIVE_STATUSES, VARIANT_VALUES, GENERIC_TYPES, NO_STYLE, NO_CHILDREN, EXPORT_NAME, EXPORT_NAME_BY_ID, nonScalarPlaceholderAttrs } from './reactSupport';
 
 function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number, used: Map<string, string>, defaultNames: Set<string>): string[] {
   const fileName = componentName(node.component, manifest);
@@ -43,6 +43,9 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   const text = typeof node.props?.children === 'string' ? node.props.children : null;
   for (const [key, value] of Object.entries(node.props ?? {})) {
     if (key === 'children') continue;
+    // A scalar for a non-scalar prop never compiles; validation
+    // rejects it, and a hand-built plan gets the placeholder below.
+    if (manifestEntry?.nonScalarProps?.[key]) continue;
     if (key === 'componentType' && !supportsComponentType) continue;
     if (key === 'type') {
       // Plan "type" is the design type; it maps to componentType where the
@@ -273,6 +276,7 @@ function renderNode(node: CompositionNode, manifest: AtomManifest, depth: number
   // Start closed (not covering the form) but openable via its trigger.
   if (name === 'Sheet'
     && !attrs.some((a) => a.startsWith('trigger=') || a.startsWith('isOpen='))) attrs.push(`trigger="${planDefaultLabel(node.props?.locale, 'open')}"`);
+  attrs.push(...nonScalarPlaceholderAttrs(manifestEntry, attrs));
   const hasAttr = (attr: string) => attrs.some((a) => a.startsWith(`${attr}=`));
   if (name === 'Avatar' && text && !hasAttr('fallback')) attrs.push(`fallback="${escapeJsxAttr(text)}"`);
   // Form controls take their accessible name from label/aria-label, not

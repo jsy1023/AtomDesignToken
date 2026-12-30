@@ -1630,6 +1630,7 @@
     const validateProps = (props, component, path, hasChildNodes = false) => {
       const checkRequired = (input) => {
         for (const required of component.requiredProps ?? []) {
+          if (component.nonScalarProps?.[required]) continue;
           const satisfied = input[required] !== void 0 || required === "children" && hasChildNodes;
           if (!satisfied) {
             errors.push({
@@ -1704,6 +1705,47 @@
             message: `prop "${key}" is plain text and would render the token reference "${value.trim()}" literally; write the text itself, or put token references in tokenRefs / layout *Token fields`,
             suggestion: `"${key}": "..."`
           });
+          continue;
+        }
+        const nonScalarKind = component.nonScalarProps?.[key];
+        if (nonScalarKind) {
+          errors.push({
+            path: keyPath,
+            code: "invalid-prop-value",
+            message: `prop "${key}" is ${nonScalarKind === "array" ? "an array" : nonScalarKind === "callback" ? "a callback" : nonScalarKind === "node" ? "a rendered element" : "an object"} in ${component.id}'s source signature, so no plan scalar can satisfy it; generated code with ${JSON.stringify(value)} does not compile`,
+            suggestion: `remove "${key}" \u2014 generated code fills a placeholder to wire in code`
+          });
+          continue;
+        }
+        const declaredOptions = component.propOptions?.[key];
+        if (Array.isArray(declaredOptions) && declaredOptions.length > 0) {
+          if (!declaredOptions.includes(value)) {
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be one of ${declaredOptions.map((o) => JSON.stringify(o)).join(", ")} (${component.id}'s source signature declares a literal union); generated code with ${JSON.stringify(value)} does not compile`,
+              suggestion: `"${key}": ${JSON.stringify(declaredOptions[0])}`
+            });
+          } else {
+            out[key] = value;
+          }
+          continue;
+        }
+        const declaredType = component.propTypes?.[key];
+        const declaredTypes = Array.isArray(declaredType) ? declaredType : declaredType ? [declaredType] : [];
+        if (declaredTypes.length > 0 && declaredTypes.every((t) => t === "string" || t === "number" || t === "boolean")) {
+          if (!declaredTypes.includes(typeof value) || typeof value === "number" && !Number.isFinite(value)) {
+            const first = declaredTypes[0];
+            const example = first === "number" ? "1" : first === "boolean" ? "false" : '"..."';
+            errors.push({
+              path: keyPath,
+              code: "invalid-prop-value",
+              message: `prop "${key}" must be a ${declaredTypes.join(" or ")} (${component.id}'s source signature declares ${key}: ${declaredTypes.join(" | ")}); generated code with ${JSON.stringify(value)} does not compile`,
+              suggestion: `"${key}": ${example}`
+            });
+          } else {
+            out[key] = value;
+          }
           continue;
         }
         if (key === "variant") {

@@ -29,6 +29,7 @@ import {
 } from '@/lib/services/studioEngine';
 import {
   ComponentCatalogService,
+  LegacyMigrationFix,
   LocalComponentInfo,
   PaletteColorFamilyItem,
   PaletteRepository,
@@ -106,6 +107,11 @@ interface StudioContextValue {
   /** Local components auto-discovered in the project (registered or excluded). */
   localComponents: LocalComponentInfo[];
   handleToggleLocalComponent: (id: string, registered: boolean) => Promise<void>;
+  /** Project this studio edits (package.json name + folder), null on web. */
+  projectInfo: { name: string; folder: string } | null;
+  /** Legacy spellings auto-matched on load, awaiting file persistence. */
+  migrationFixes: LegacyMigrationFix[];
+  handleFixLegacy: () => Promise<void>;
   currentComponent: StudioComponentDefinition;
   currentVariable: ComponentVariable;
   currentTypes: ComponentTypeSpec[];
@@ -318,6 +324,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [paletteVariables, setPaletteVariables] = useState<PaletteVariable[]>(INITIAL_PALETTE_VARIABLES);
   const [components, setComponents] = useState<StudioComponentDefinition[]>(INITIAL_STUDIO_COMPONENTS);
   const [localComponents, setLocalComponents] = useState<LocalComponentInfo[]>([]);
+  const [projectInfo, setProjectInfo] = useState<{ name: string; folder: string } | null>(null);
+  const [migrationFixes, setMigrationFixes] = useState<LegacyMigrationFix[]>([]);
 
   const [selectedComponentId, setSelectedComponentId] = useState<string>(() =>
     resolvedUrlComp && INITIAL_STUDIO_COMPONENTS.some((c) => c.id === resolvedUrlComp)
@@ -498,6 +506,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       if (data?.registry) setStudioApiAvailable(true);
       if (Array.isArray(data?.localComponents)) setLocalComponents(data.localComponents);
+      if (data?.project) setProjectInfo(data.project);
+      if (Array.isArray(data?.migrationFixes)) setMigrationFixes(data.migrationFixes);
       if (!data?.registry) return;
       const reg = data.registry;
       if (Array.isArray(reg.themes) && reg.themes.length > 0) {
@@ -645,6 +655,16 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     },
     [selectedComponentId, t]
   );
+
+  const handleFixLegacy = useCallback(async () => {
+    try {
+      await StudioPersistenceClient.fixLegacy();
+      setMigrationFixes([]);
+      setStatusMessage(t('legacyFixDone'));
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : String(err));
+    }
+  }, [t]);
 
   const handleSelectVariable = useCallback(
     (varId: string) => {
@@ -1474,6 +1494,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     filteredComponents,
     localComponents,
     handleToggleLocalComponent,
+    projectInfo,
+    migrationFixes,
+    handleFixLegacy,
     currentComponent,
     currentVariable,
     currentTypes,

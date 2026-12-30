@@ -6,6 +6,11 @@ import {
 } from '../../lib/services/studioRegistryServer';
 import { readAtomManifest, resolveManifestPaths } from '../../lib/services/atomManifest';
 import { parseJsonStrict } from '../../packages/figma-plugin/src/strictJson';
+import {
+  normalizeCategoryAlias,
+  normalizeLegacySpecDocument,
+} from '../../lib/services/legacySpecMigration';
+import path from 'path';
 import { readRequestBody, sendJson } from './security';
 import { refreshInstructionsFor } from './serverUtils';
 
@@ -128,6 +133,71 @@ if (url.pathname === '/api/studio/components/toggle' && req.method === 'POST') {
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Toggle failed';
+    sendJson(res, 400, { success: false, error: msg });
+  }
+  return true;
+}
+
+// 4.4 Fix & Sync: persist legacy-spec normalization (category aliases,
+// $value/targetVariable realignment, fontFamily quotes) that reads
+// already apply in memory, then regenerate manifest/CSS through the
+// normal save path. This is the one-click recovery behind the Studio
+// banner and the Figma plugin button — the designer never hand-edits
+// tokens.json. Localhost origin only, like every write endpoint.
+if (url.pathname === '/api/studio/fix-legacy' && req.method === 'POST') {
+  try {
+    const fixes = [];
+    if (fs.existsSync(tokenJsonPath)) {
+      const doc = parseJsonStrict(fs.readFileSync(tokenJsonPath)) as Record<string, unknown>;
+      fixes.push(...normalizeLegacySpecDocument(doc));
+      if (fixes.length > 0) {
+        fs.writeFileSync(tokenJsonPath, JSON.stringify(doc, null, 2) + '\n', 'utf-8');
+      }
+    }
+    // *.atom.json specs carry the same category aliases.
+    const walkSpecs = (dir: string): string[] => {
+      if (!fs.existsSync(dir)) return [];
+      return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : walkSpecs(full);
+        return entry.name.endsWith('.atom.json') ? [full] : [];
+      });
+    };
+    for (const relDir of resolveManifestPaths(cwd).componentsRelDirs) {
+      for (const specPath of walkSpecs(path.join(cwd, relDir))) {
+        try {
+          const spec = parseJsonStrict(fs.readFileSync(specPath)) as Record<string, unknown>;
+          const category = normalizeCategoryAlias(spec?.category);
+          if (category) {
+            fixes.push({
+              path: `${path.relative(cwd, specPath)}:category`,
+              from: String(spec.category),
+              to: category,
+              description: `${path.relative(cwd, specPath)} 카테고리 "${String(spec.category)}" → "${category}"`,
+            });
+            spec.category = category;
+            fs.writeFileSync(specPath, JSON.stringify(spec, null, 2) + '\n', 'utf-8');
+          }
+        } catch {
+          // Unparseable spec stays a specError; partial success elsewhere.
+        }
+      }
+    }
+    const loaded = loadProjectRegistry(cwd);
+    const saved = saveProjectRegistry(cwd, loaded.registry, { confineToProject: true });
+    sendJson(res, 200, {
+      success: true,
+      fixes,
+      filesWritten: saved.filesWritten,
+      registry: saved.registry,
+      localComponents: loaded.localComponents,
+      specErrors: loaded.specErrors,
+      migrationFixes: loaded.migrationFixes,
+      manifestContentHash: readAtomManifest(cwd)?.contentHash ?? null,
+      instructions: refreshInstructionsFor(cwd),
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Fix failed';
     sendJson(res, 400, { success: false, error: msg });
   }
   return true;

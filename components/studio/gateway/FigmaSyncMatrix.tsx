@@ -10,7 +10,7 @@ import {
   type GatewayStatus,
 } from './gatewayShared';
 
-type MatrixFilter = 'all' | 'installed' | 'not-installed' | 'drift';
+type MatrixFilter = 'all' | 'local' | 'installed' | 'not-installed' | 'drift';
 
 /**
  * Step 3: Figma plugin sync console — honest last-contact time, a
@@ -43,6 +43,7 @@ export function FigmaSyncMatrix({
   }, [figma.lastFigmaPingAt, t]);
 
   const rows = figma.componentSets.filter((set) => {
+    if (filter === 'local' && set.origin !== 'local') return false;
     if (filter === 'installed' && !set.installed) return false;
     if (filter === 'not-installed' && set.installed) return false;
     if (filter === 'drift' && !set.drift) return false;
@@ -58,6 +59,7 @@ export function FigmaSyncMatrix({
 
   const filters: { id: MatrixFilter; label: string }[] = [
     { id: 'all', label: t('gatewayFilterAll') },
+    { id: 'local', label: t('gatewayFilterLocal') },
     { id: 'installed', label: t('gatewayFilterInstalled') },
     { id: 'not-installed', label: t('gatewayFilterNotInstalled') },
     { id: 'drift', label: t('gatewayFilterDrift') },
@@ -147,6 +149,7 @@ export function FigmaSyncMatrix({
                   {set.id} · {set.category}
                 </span>
               </span>
+              {set.origin === 'local' && <Badge variant="primary">Local</Badge>}
               <Badge variant={set.installed ? 'success' : 'neutral'}>
                 {set.installed ? t('gatewayInstalled') : t('gatewayNotInstalled')}
               </Badge>

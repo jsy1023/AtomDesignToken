@@ -53,3 +53,22 @@ export function openBrowserUrl(targetUrl: string) {
   }
 }
 
+
+/** A missing or stale dist/studio silently serves the fallback or an
+ *  old UI; say so up front instead of debugging a phantom build. */
+export function warnIfStudioDistStale(): void {
+  const studioIndex = path.join(getStudioDistDir(), 'index.html');
+  if (!fs.existsSync(studioIndex)) {
+    console.log('   ⚠️ Studio UI 빌드(dist/studio)가 없어 간이 화면으로 실행됩니다. 패키지 폴더에서 `npm run build:studio`를 실행하세요.');
+    return;
+  }
+  const srcDir = path.join(path.resolve(getStudioDistDir(), '..', '..'), 'components', 'studio');
+  if (!fs.existsSync(srcDir)) return;
+  const newestSrc = (dir: string): number => fs.readdirSync(dir, { withFileTypes: true })
+    .reduce((max, e) => Math.max(max, e.isDirectory()
+      ? newestSrc(path.join(dir, e.name))
+      : fs.statSync(path.join(dir, e.name)).mtimeMs), 0);
+  if (newestSrc(srcDir) > fs.statSync(studioIndex).mtimeMs) {
+    console.log('   ⚠️ Studio UI 소스가 빌드(dist/studio)보다 최신입니다. 화면이 옛 버전일 수 있어요 — `npm run build:studio` 후 다시 실행하세요.');
+  }
+}

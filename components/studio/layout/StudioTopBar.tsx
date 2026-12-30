@@ -21,6 +21,9 @@ export function StudioTopBar() {
     isSaving,
     saveSuccess,
     isDirty,
+    projectInfo,
+    migrationFixes,
+    handleFixLegacy,
   } = useStudio();
 
   const isDark = themes.find((th) => th.id === selectedThemeId)?.mode === 'dark';
@@ -30,6 +33,7 @@ export function StudioTopBar() {
     selectedThemeId !== savedThemeId || hasUnsavedThemeEdits;
 
   return (
+    <>
     <header className="shrink-0 w-full bg-(--bg-primary) border-b border-(--border-subtle) px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 z-20">
       {/* Left: Studio Title & Connection Status */}
       <div className="flex items-center gap-2.5 min-w-0">
@@ -47,6 +51,19 @@ export function StudioTopBar() {
           <span className="w-1.5 h-1.5 rounded-full bg-(--atom-color-success) inline-block" />
           <span>{locale === 'ko' ? '로컬 연결됨' : 'Connected'}</span>
         </span>
+
+        {projectInfo && (
+          <span
+            data-testid="studio-project-badge"
+            className="whitespace-nowrap text-xs px-2 py-0.5 rounded bg-(--bg-secondary) text-(--text-primary) font-semibold border border-(--border-subtle)"
+            title={`${t('currentProject')}: ${projectInfo.name} (${projectInfo.folder})`}
+          >
+            {projectInfo.name}
+            {projectInfo.folder !== projectInfo.name && (
+              <span className="font-mono font-normal text-(--text-secondary)"> · {projectInfo.folder}</span>
+            )}
+          </span>
+        )}
       </div>
 
       {/* Right: Quick Tools & Project Save */}
@@ -65,7 +82,7 @@ export function StudioTopBar() {
           <Badge
             variant="warning"
             className="text-xs whitespace-nowrap hidden md:inline-flex"
-            title={t('themeClickPreviewNote')}
+            title={t('previewScopeHint')}
           >
             {t('themePreviewUnsaved')}
           </Badge>
@@ -128,6 +145,7 @@ export function StudioTopBar() {
           size="sm"
           onClick={() => void handleSaveToProject()}
           disabled={isSaving}
+          title={t('saveScopeHint')}
           className={`flex items-center gap-1.5 text-xs py-1 px-3 h-7 font-bold ${
             saveSuccess
               ? 'bg-(--atom-color-success) text-(--atom-text-on-success)'
@@ -148,5 +166,27 @@ export function StudioTopBar() {
         </Button>
       </div>
     </header>
+    {migrationFixes.length > 0 && (
+      <div
+        data-testid="studio-legacy-fix-banner"
+        className="shrink-0 w-full bg-(--atom-color-warning)/10 border-b border-(--atom-color-warning)/30 px-4 sm:px-6 py-2 flex flex-wrap items-center gap-2"
+      >
+        <span className="text-xs text-(--text-primary)">
+          {t('legacyFixBanner', { count: migrationFixes.length })}
+        </span>
+        <span className="text-xs text-(--text-secondary) truncate">
+          {migrationFixes.map((f) => f.description).join(' · ')}
+        </span>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => void handleFixLegacy()}
+          className="text-xs py-1 px-3 h-7 font-bold bg-(--accent-primary) text-(--atom-text-on-primary)"
+        >
+          {t('legacyFixButton')}
+        </Button>
+      </div>
+    )}
+    </>
   );
 }

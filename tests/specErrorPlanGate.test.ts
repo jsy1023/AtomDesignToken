@@ -121,7 +121,7 @@ describe('invalid component spec refuses plan/MCP assembly surfaces', () => {
     }
   });
 
-  it('studio manifest refuses and the Figma plugin gates component generation', async () => {
+  it('studio manifest quarantines the broken component and the Figma plugin gates it', async () => {
     const dir = brokenProject();
     const studio = startLocalTokenStudio({ port: 0, cwd: dir });
     try {
@@ -130,26 +130,31 @@ describe('invalid component spec refuses plan/MCP assembly surfaces', () => {
         else studio.once('listening', () => resolve());
       });
       const base = `http://127.0.0.1:${(studio.address() as AddressInfo).port}`;
-      // The Figma plugin pulls this manifest for component identity; a
-      // 200 success here registered the broken file as a syncable
-      // component while every plan gate refused it.
+      // Partial success: the broken component is quarantined (named in
+      // invalidComponentIds, absent from the manifest) while every
+      // valid component stays syncable instead of the whole Pull
+      // being refused.
       const res = await fetch(`${base}/api/studio/manifest`);
-      expect(res.status).toBe(409);
+      expect(res.status).toBe(200);
       const data = await res.json();
-      expect(data.success).toBe(false);
+      expect(data.success).toBe(true);
       expect(JSON.stringify(data.specErrors)).toContain('Broken.tsx');
-      expect(data.manifest).toBeUndefined();
+      expect(data.invalidComponentIds).toContain('broken');
+      expect(data.manifest.components.some((c: any) => c.id === 'broken')).toBe(false);
+      expect(data.manifest.components.some((c: any) => c.id === 'button')).toBe(true);
 
-      // The registry payload already carried specErrors, but the plugin
-      // ignored them and enabled component generation from the broken
-      // registry. It must surface them and gate capture/batch creation.
+      // Partial success in the plugin: only the quarantined component
+      // is gated; batch generation stays available for valid ones and
+      // the status card explains the state with a Fix & Sync CTA.
       const ui = fs.readFileSync(
         path.join(REPO, 'packages', 'figma-plugin', 'src', 'ui.html'),
         'utf-8',
       );
       expect(ui).toContain('regData.specErrors');
-      expect(ui).toContain("document.getElementById('btnBatchGenerateAll').disabled = true");
-      expect(ui).toContain("document.getElementById('btnCaptureCurrent').disabled = true");
+      expect(ui).toContain('invalidComponentIds.includes(selectedCompId)');
+      expect(ui).toContain("document.getElementById('btnBatchGenerateAll').disabled = false");
+      expect(ui).toContain('btnFixLegacy');
+      expect(ui).toContain('pullInFlight');
     } finally {
       await new Promise<void>((resolve) => studio.close(() => resolve()));
       fs.rmSync(dir, { recursive: true, force: true });

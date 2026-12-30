@@ -25,6 +25,10 @@ const FIGMA_NULL_GET_PATHS = new Set([
 
 export function isFigmaNullAllowedRequest(method: string | undefined, pathname: string): boolean {
   if (pathname === '/api/studio/plan/validate') return method === 'POST' || method === 'OPTIONS';
+  // Project fonts referenced by CSS inside the sandboxed preview
+  // (opaque origin): font files are public static assets, served with
+  // Access-Control-Allow-Origin: * by the font route.
+  if (pathname.startsWith('/fonts/')) return method === 'GET' || method === 'OPTIONS';
   return (method === 'GET' || method === 'OPTIONS') && FIGMA_NULL_GET_PATHS.has(pathname);
 }
 

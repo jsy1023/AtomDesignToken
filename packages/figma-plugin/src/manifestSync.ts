@@ -122,6 +122,17 @@ export interface ManifestComponentLike {
   planAxes?: { variant: boolean; variable: boolean; componentType: boolean; status: boolean; sizes: string[] };
   /** Props the custom component's source signature requires. */
   requiredProps?: string[];
+  /** Plain primitive type per prop from the source signature
+   *  (`price: number`); plan validation rejects a value of another
+   *  type instead of generating a call that does not compile. */
+  propTypes?: Record<string, 'string' | 'number' | 'boolean' | Array<'string' | 'number' | 'boolean'>>;
+  /** Literal values a prop accepts (`tone: 'hot' | 'cold'`); plan
+   *  validation rejects values outside the list. */
+  propOptions?: Record<string, Array<string | number | boolean>>;
+  /** Props no plan scalar can satisfy (`items: string[]`, callbacks,
+   *  object shapes); plan validation rejects scalar values for them
+   *  and codegen fills required ones with a typed placeholder. */
+  nonScalarProps?: Record<string, 'array' | 'callback' | 'object' | 'node'>;
   /** `props` is the complete source signature; common props are not
    *  assumed for this component. */
   exactProps?: boolean;
