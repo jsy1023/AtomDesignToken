@@ -5170,7 +5170,13 @@
       totalVariants += variantScenes.length;
       if (!entry) return "unchanged";
       const sceneHash = sha256Hex(canonicalStringify(variantScenes));
-      const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+      let existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+      const compositeEntryPre = compositeEntryById[setSpec.componentId];
+      if (compositeEntryPre && existingNode && (compositeEntryPre.mode === "instances" && existingNode.type !== "FRAME" || compositeEntryPre.mode === "component-set" && existingNode.type === "FRAME")) {
+        existingNode.remove();
+        delete syncedNodeByManifestId[entry.componentId];
+        existingNode = null;
+      }
       const compositeEntry = compositeEntryById[setSpec.componentId];
       if (compositeEntry?.mode === "instances") {
         const missing = compositeEntry.dependencies.filter(
@@ -5183,7 +5189,7 @@
         }
         let frame = existingNode && existingNode.type === "FRAME" ? existingNode : null;
         const frameExisted = Boolean(frame);
-        if (frame && entry.action === "unchanged" && frame.children.filter((c) => c.type === "INSTANCE").length === compositeEntry.dependencies.length) {
+        if (frame && entry.action === "unchanged" && frame.children.filter((c) => c.type === "INSTANCE" || c.type === "FRAME").length === compositeEntry.dependencies.length) {
           stampManifestData(frame, entry.componentId, entry.fingerprint, manifest, sceneHash, void 0, "instances");
           counts.unchanged++;
           createdNodes.push(frame);
@@ -5206,10 +5212,14 @@
         frame.primaryAxisSizingMode = "AUTO";
         frame.counterAxisSizingMode = "AUTO";
         for (const child of [...frame.children]) {
-          if (child.type === "INSTANCE") child.remove();
+          child.remove();
         }
         for (const dep of compositeEntry.dependencies) {
           const depNode = syncedNodeByManifestId[dep];
+          if (depNode.type === "FRAME") {
+            frame.appendChild(depNode.clone());
+            continue;
+          }
           const mainComponent = depNode.type === "COMPONENT_SET" ? depNode.defaultVariant : depNode;
           frame.appendChild(mainComponent.createInstance());
         }
@@ -5231,7 +5241,8 @@
             entry.fingerprint,
             manifest,
             sceneHash,
-            variantNamesAfterSync(existingNode, variantScenes)
+            variantNamesAfterSync(existingNode, variantScenes),
+            compositeEntry ? "component-set" : void 0
           );
           slotHostsCreated += ensureSlotHostFrames(existingNode, slotsById[entry.componentId]);
           counts.unchanged++;
@@ -5264,7 +5275,8 @@
           entry.fingerprint,
           manifest,
           sceneHash,
-          variantNamesAfterSync(componentSet, variantScenes)
+          variantNamesAfterSync(componentSet, variantScenes),
+          compositeEntry ? "component-set" : void 0
         );
         slotHostsCreated += ensureSlotHostFrames(componentSet, slotsById[entry.componentId]);
         createdNodes.push(componentSet);
@@ -5282,7 +5294,8 @@
           entry.fingerprint,
           manifest,
           sceneHash,
-          variantNamesAfterSync(single, variantScenes)
+          variantNamesAfterSync(single, variantScenes),
+          compositeEntry ? "component-set" : void 0
         );
         slotHostsCreated += ensureSlotHostFrames(single, slotsById[entry.componentId]);
         createdNodes.push(single);

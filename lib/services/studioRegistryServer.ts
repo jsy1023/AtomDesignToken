@@ -1224,9 +1224,10 @@ export function loadProjectRegistry(cwd: string): {
     } else if (defaultExport?.name) {
       primaryExport = defaultExport.name;
       exportKind = 'default';
-    } else if (defaultExport && /^[A-Z]/.test(base)) {
-      // Anonymous default export: the file name is the identity, and
-      // it is the file's main component ahead of any named helper.
+    } else if (defaultExport) {
+      // Anonymous default export: the file name is the identity
+      // (kebab-case files included), and it is the file's main
+      // component ahead of any named helper.
       primaryExport = expectedFileExport;
       exportKind = 'default';
     } else if (exportNames[0]) {

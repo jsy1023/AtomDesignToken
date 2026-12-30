@@ -294,6 +294,8 @@ describe('local component discovery (src/components recursive scan)', () => {
       'src/components/cards/ChartCard.tsx',
       'export default () => null;'
     );
+    // Anonymous default in a kebab-case file: file name is identity.
+    write(root, 'src/components/cards/badge-card.tsx', 'export default () => null;');
     // A default-exported config object is not a component.
     write(root, 'src/components/cards/CardConfig.tsx', 'export default { tone: "warm" };');
     // A commented-out default export registers nothing.
@@ -304,7 +306,7 @@ describe('local component discovery (src/components recursive scan)', () => {
     );
     const loaded = loadProjectRegistry(root);
     expect(loaded.specErrors).toEqual([]);
-    for (const id of ['price-card', 'stock-card', 'news-card', 'chart-card']) {
+    for (const id of ['price-card', 'stock-card', 'news-card', 'chart-card', 'badge-card']) {
       const comp = loaded.registry.components.find((c) => c.id === id);
       expect(comp?.origin, id).toBe('local');
     }

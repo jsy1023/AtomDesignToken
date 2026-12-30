@@ -122,3 +122,21 @@ describe('figma local composite component sync', () => {
     expect(ui).toContain('Local');
   });
 });
+
+describe('figma composite adapter mode handling (source contract)', () => {
+  const adapter = fs.readFileSync(
+    path.join(__dirname, '..', 'packages/figma-plugin/src/code.ts'),
+    'utf8'
+  );
+
+  it('replaces the old node when the composite sync mode changes', () => {
+    expect(adapter).toContain("compositeEntryPre.mode === 'instances'");
+    expect(adapter).toContain("compositeEntryPre.mode === 'component-set'");
+    expect(adapter).toContain('(existingNode as SceneNode).remove()');
+  });
+
+  it('embeds nested instance-frame composites by cloning, not createInstance', () => {
+    expect(adapter).toContain("depNode.type === 'FRAME'");
+    expect(adapter).toContain('frame.appendChild(depNode.clone())');
+  });
+});

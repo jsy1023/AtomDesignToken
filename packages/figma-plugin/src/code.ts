@@ -1025,7 +1025,22 @@ async function renderCapturedComponents(payload: any) {
     totalVariants += variantScenes.length;
     if (!entry) return 'unchanged';
     const sceneHash = sha256Hex(canonicalStringify(variantScenes));
-    const existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+    let existingNode = entry.existingNodeId ? nodeById[entry.existingNodeId] : null;
+    const compositeEntryPre = compositeEntryById[setSpec.componentId];
+    if (
+      compositeEntryPre &&
+      existingNode &&
+      ((compositeEntryPre.mode === 'instances' &&
+        (existingNode as SceneNode).type !== 'FRAME') ||
+        (compositeEntryPre.mode === 'component-set' &&
+          (existingNode as SceneNode).type === 'FRAME'))
+    ) {
+      // The composite was synced in the other mode before: replace the
+      // old node instead of leaving a duplicate or the wrong node kind.
+      (existingNode as SceneNode).remove();
+      delete syncedNodeByManifestId[entry.componentId];
+      existingNode = null;
+    }
 
     const compositeEntry = compositeEntryById[setSpec.componentId];
     if (compositeEntry?.mode === 'instances') {
@@ -1045,7 +1060,7 @@ async function renderCapturedComponents(payload: any) {
       if (
         frame &&
         entry.action === 'unchanged' &&
-        frame.children.filter((c) => c.type === 'INSTANCE').length ===
+        frame.children.filter((c) => c.type === 'INSTANCE' || c.type === 'FRAME').length ===
           compositeEntry.dependencies.length
       ) {
         stampManifestData(frame, entry.componentId, entry.fingerprint, manifest, sceneHash, undefined, 'instances');
@@ -1070,10 +1085,19 @@ async function renderCapturedComponents(payload: any) {
       frame.primaryAxisSizingMode = 'AUTO';
       frame.counterAxisSizingMode = 'AUTO';
       for (const child of [...frame.children]) {
-        if (child.type === 'INSTANCE') child.remove();
+        child.remove();
       }
       for (const dep of compositeEntry.dependencies) {
-        const depNode = syncedNodeByManifestId[dep] as ComponentSetNode | ComponentNode;
+        const depNode = syncedNodeByManifestId[dep] as
+          | ComponentSetNode
+          | ComponentNode
+          | FrameNode;
+        if (depNode.type === 'FRAME') {
+          // Nested local composite synced as an instance frame: it has
+          // no createInstance, so embed a clone of its composition.
+          frame.appendChild(depNode.clone());
+          continue;
+        }
         const mainComponent =
           depNode.type === 'COMPONENT_SET' ? depNode.defaultVariant : depNode;
         frame.appendChild(mainComponent.createInstance());
@@ -1099,7 +1123,8 @@ async function renderCapturedComponents(payload: any) {
           entry.fingerprint,
           manifest,
           sceneHash,
-          variantNamesAfterSync(existingNode, variantScenes)
+          variantNamesAfterSync(existingNode, variantScenes),
+          compositeEntry ? 'component-set' : undefined
         );
         slotHostsCreated += ensureSlotHostFrames(existingNode, slotsById[entry.componentId]);
         counts.unchanged++;
@@ -1133,7 +1158,8 @@ async function renderCapturedComponents(payload: any) {
         entry.fingerprint,
         manifest,
         sceneHash,
-        variantNamesAfterSync(componentSet, variantScenes)
+        variantNamesAfterSync(componentSet, variantScenes),
+        compositeEntry ? 'component-set' : undefined
       );
       slotHostsCreated += ensureSlotHostFrames(componentSet, slotsById[entry.componentId]);
       createdNodes.push(componentSet);
@@ -1151,7 +1177,8 @@ async function renderCapturedComponents(payload: any) {
         entry.fingerprint,
         manifest,
         sceneHash,
-        variantNamesAfterSync(single, variantScenes)
+        variantNamesAfterSync(single, variantScenes),
+        compositeEntry ? 'component-set' : undefined
       );
       slotHostsCreated += ensureSlotHostFrames(single, slotsById[entry.componentId]);
       createdNodes.push(single);
