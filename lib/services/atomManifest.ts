@@ -2230,13 +2230,19 @@ function collectTokenIdsFromDocument(node: unknown, into: Set<string>): void {
 
 function collectTokenIds(cwd: string, registry: StudioRegistry): string[] {
   const ids = new Set<string>();
+  // Only CSS variable names are token ids. A literal semantic value
+  // (the imported brand hex) surfaces as paletteId '#ff0000' when the
+  // registry is loaded back from disk; adding it made the manifest
+  // written during analyze --import drift from the next check and
+  // listed raw hexes as referenceable token ids.
+  const addId = (id: string | undefined) => {
+    if (id && id.startsWith('--')) ids.add(id);
+  };
   for (const variable of registry.paletteVariables || []) {
-    if (variable.id) ids.add(variable.id);
+    addId(variable.id);
   }
   for (const token of registry.statusTokens || []) {
-    [token.id, token.paletteId, token.hoverPaletteId, token.subtlePaletteId].forEach(
-      (id) => id && ids.add(id)
-    );
+    [token.id, token.paletteId, token.hoverPaletteId, token.subtlePaletteId].forEach(addId);
   }
   // Semantic variables (e.g. --atom-color-primary-subtle) live only in the
   // SSOT document, so index every `variable` leaf of tokens/tokens.json.
@@ -2482,6 +2488,11 @@ export function validateTemplate(
         errors.push(`${relPath}: ${where}.props must be an object`);
       }
       for (const required of component.requiredProps ?? []) {
+        // Same spelling as plan validation: a required non-scalar
+        // prop (items: string[]) cannot be carried by a template
+        // scalar, and codegen fills a typed placeholder, so
+        // omission is correct — requiring it forced a wrong scalar.
+        if (component.nonScalarProps?.[required]) continue;
         const satisfied = (isTemplateRecord(node.props) && node.props[required] !== undefined)
           || (required === 'children'
             && ((Array.isArray(node.children) && node.children.length > 0)
@@ -2501,6 +2512,38 @@ export function validateTemplate(
           );
         }
         checkToken(value, `${where}.props.${key}`);
+        // Recorded local signature types hold in templates exactly
+        // as in plans: price="만원" for `price: number`, a value
+        // outside a literal union, or a scalar for `items: string[]`
+        // used to pass manifest generation and generate JSX that
+        // does not compile, even though the manifest knew the type.
+        const nonScalarKind = component.nonScalarProps?.[key];
+        if (nonScalarKind) {
+          errors.push(
+            `${relPath}: ${where} (${node.component}) prop "${key}" is ${nonScalarKind === 'array' ? 'an array' : nonScalarKind === 'callback' ? 'a callback' : nonScalarKind === 'node' ? 'a rendered element' : 'an object'} in its source signature, so no template scalar can satisfy it; remove "${key}" — generated code fills a placeholder to wire in code`
+          );
+          continue;
+        }
+        const declaredOptions = component.propOptions?.[key];
+        if (Array.isArray(declaredOptions) && declaredOptions.length > 0) {
+          if (!declaredOptions.includes(value as string | number | boolean)) {
+            errors.push(
+              `${relPath}: ${where} (${node.component}) prop "${key}" must be one of ${declaredOptions.map((o) => JSON.stringify(o)).join(', ')} (its source signature declares a literal union); generated code with ${JSON.stringify(value)} does not compile`
+            );
+          }
+          continue;
+        }
+        const declaredType = component.propTypes?.[key];
+        const declaredTypes = Array.isArray(declaredType) ? declaredType : declaredType ? [declaredType] : [];
+        if (declaredTypes.length > 0) {
+          if (!declaredTypes.includes(typeof value as 'string' | 'number' | 'boolean')
+            || (typeof value === 'number' && !Number.isFinite(value))) {
+            errors.push(
+              `${relPath}: ${where} (${node.component}) prop "${key}" must be a ${declaredTypes.join(' or ')} (its source signature declares ${key}: ${declaredTypes.join(' | ')}); generated code with ${JSON.stringify(value)} does not compile`
+            );
+          }
+          continue;
+        }
         if (key === 'options' || key === 'items') {
           const parsed = parsePlanOptions(value, key, undefined, { allowHref: component.id === 'bottom-nav' || component.id === 'dropdown-menu' || component.id === 'stepper' || component.id === 'command-palette', allowBadge: component.id === 'bottom-nav' });
           if (parsed.error) errors.push(`${relPath}: ${where} (${node.component}) ${parsed.error}`);

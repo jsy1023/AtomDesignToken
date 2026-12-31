@@ -47,6 +47,29 @@ function list(values: string[]): string {
   return values.length > 0 ? values.join(', ') : '—';
 }
 
+/**
+ * Prop name plus the recorded contract plan/template validation enforces
+ * for custom components (required, primitive type, literal options,
+ * non-scalar kind). Without it the registry listed names only, so an AI
+ * assembling from these instructions alone learned price is a required
+ * number — or that items must be omitted from the plan — only from a
+ * rejected plan, for facts the manifest already knew.
+ */
+function propLabel(
+  component: AtomManifest['components'][number],
+  prop: string,
+): string {
+  const notes: string[] = [];
+  if (component.requiredProps?.includes(prop)) notes.push('required');
+  const options = component.propOptions?.[prop];
+  const type = component.propTypes?.[prop];
+  const nonScalar = component.nonScalarProps?.[prop];
+  if (options?.length) notes.push(`one of ${options.join('/')}`);
+  else if (type) notes.push(Array.isArray(type) ? type.join('/') : type);
+  else if (nonScalar) notes.push(`${nonScalar}: omit in plan`);
+  return notes.length > 0 ? `${prop} (${notes.join(', ')})` : prop;
+}
+
 function tokenGroups(ids: string[]): Array<[string, string[]]> {
   const groups = new Map<string, string[]>();
   for (const id of [...ids].sort()) {
@@ -97,7 +120,7 @@ export function renderAiInstructions(manifest: AtomManifest): string {
   );
   for (const c of components) {
     lines.push(
-      `| \`${c.id}\` | ${c.name}${c.origin === 'local' ? ` (local${c.sourcePath ? `, source: ${c.sourcePath}` : ''}${c.composedOf?.length ? `, composed of: ${c.composedOf.join(', ')}` : ''}${c.exportName ? `, export: ${c.exportName}` : ''}${c.exportKind === 'default' ? ', default export' : ''})` : ''} | ${c.installed ? 'yes' : isAddInstallableComponent(c.id) ? 'no (add first)' : `no (custom: restore ${c.sourcePath ?? `components/ui/${c.id}.tsx`})`} | ${list(c.props.filter((prop) => !commonProps.includes(prop)))} | ${list(c.variants)} | ${list(c.types)} | ${list(c.statuses)} | ${list(c.slots)} |`,
+      `| \`${c.id}\` | ${c.name}${c.origin === 'local' ? ` (local${c.sourcePath ? `, source: ${c.sourcePath}` : ''}${c.composedOf?.length ? `, composed of: ${c.composedOf.join(', ')}` : ''}${c.exportName ? `, export: ${c.exportName}` : ''}${c.exportKind === 'default' ? ', default export' : ''})` : ''} | ${c.installed ? 'yes' : isAddInstallableComponent(c.id) ? 'no (add first)' : `no (custom: restore ${c.sourcePath ?? `components/ui/${c.id}.tsx`})`} | ${list(c.props.filter((prop) => !commonProps.includes(prop) || propLabel(c, prop) !== prop).map((prop) => propLabel(c, prop)))} | ${list(c.variants)} | ${list(c.types)} | ${list(c.statuses)} | ${list(c.slots)} |`,
     );
   }
   lines.push('', `### Registered tokens (${manifest.tokens.ids.length})`, '');

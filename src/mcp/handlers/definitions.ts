@@ -30,7 +30,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'list_components',
-    description: 'List registered components with props/variants/types/statuses/slots; filter by category, query, or installedOnly.',
+    description: 'List registered components with props/variants/types/statuses/slots; local components also carry their recorded contract (origin, requiredProps, propTypes, propOptions, nonScalarProps) that plan validation enforces. Filter by category, query, or installedOnly.',
     inputSchema: objectSchema({
       category: stringProp('Component category filter, e.g. form, feedback, navigation.'),
       query: stringProp('Substring match on component id/name/category.'),

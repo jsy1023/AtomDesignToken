@@ -12,7 +12,7 @@ import {
 } from '../../../packages/figma-plugin/src/planOptions';
 import type { AtomManifest } from '../atomManifest';
 import { escapeJsxAttr, escapeJsxText, planLayoutCss } from './shared';
-import { HTML_ELEMENT, HTML_FORM_CONTROLS, HTML_NO_TEXT, htmlClasses, htmlContext, htmlLayoutStyle, newTabHint, nextGeneratedId, planHeaderComment, type HtmlContext, type HtmlNodeContext } from './htmlShared';
+import { HTML_ELEMENT, HTML_FORM_CONTROLS, HTML_NO_TEXT, htmlClasses, htmlContext, htmlLayoutStyle, localPropAttrs, newTabHint, nextGeneratedId, planHeaderComment, type HtmlContext, type HtmlNodeContext } from './htmlShared';
 import { renderHtmlFormControl } from './htmlForm';
 import { renderHtmlDisplay } from './htmlDisplay';
 import { renderHtmlStructured } from './htmlStructured';
@@ -301,6 +301,9 @@ function renderHtmlNode(
     }
     return lines;
   };
+  // Local components have no static-markup equivalent; preserve their
+  // scalar props as data-atom-prop-* instead of an empty box.
+  attrs.push(...localPropAttrs(node, ctx, attrs));
   // Author data-* hooks (data-testid, analytics) survive into static
   // markup on the component root. Merged last so an emitter-owned
   // data-* behavior marker (data-center, data-label, …) is never
@@ -457,27 +460,27 @@ function renderHtmlNode(
 }
 
 /** Root markup, wrapped in the plan-level layout frame when declared. */
-function renderPlanBody(plan: CompositionPlan, depth: number): string[] {
+function renderPlanBody(plan: CompositionPlan, depth: number, manifest: AtomManifest): string[] {
   const layoutCss = planLayoutCss(plan.layout);
-  if (layoutCss.length === 0) return renderHtmlNode(plan.root, depth, htmlContext(plan));
+  if (layoutCss.length === 0) return renderHtmlNode(plan.root, depth, htmlContext(plan, manifest));
   const indent = '  '.repeat(depth);
   const style = layoutCss.map(([prop, value]) => `${prop}: ${value}`).join('; ');
   return [
     `${indent}<div style="${style}">`,
-    ...renderHtmlNode(plan.root, depth + 1, htmlContext(plan)),
+    ...renderHtmlNode(plan.root, depth + 1, htmlContext(plan, manifest)),
     `${indent}</div>`,
   ];
 }
 
 /** Emits pure semantic HTML (.atom-* classes) from a validated plan. */
 export function planToHtmlCode(plan: CompositionPlan, manifest: AtomManifest): string {
-  const body = renderPlanBody(plan, 0);
+  const body = renderPlanBody(plan, 0, manifest);
   return [...planHeaderComment(plan, manifest, 'html'), ...body, ''].join('\n');
 }
 
 /** Emits a Vue 3 single-file component from a validated plan. */
 export function planToVueCode(plan: CompositionPlan, manifest: AtomManifest): string {
-  const body = renderPlanBody(plan, 1);
+  const body = renderPlanBody(plan, 1, manifest);
   return [
     ...planHeaderComment(plan, manifest, 'vue'),
     '<script setup lang="ts">',

@@ -14,6 +14,7 @@ import {
   type SemanticPresetDivergence,
 } from '../lib/services/tokenReferenceAudit';
 import { decodeAuthoredText, parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
+import { listenLocalServer } from './serverListen';
 
 export interface FloatingThemeServerOptions {
   port?: number;
@@ -635,7 +636,12 @@ export function startFloatingThemeServer(options: FloatingThemeServerOptions = {
     res.end(getFloatingWidgetHtml());
   });
 
-  server.listen(port, host, () => {
+  listenLocalServer(server, {
+    port,
+    host,
+    label: '플로팅 테마 메뉴',
+    retryCommand: 'theme',
+    onListening: () => {
     const url = `http://localhost:${port}`;
     console.log(`\n🎨 AtomSystem Floating Theme Menu running at:`);
     console.log(`   👉 ${url} (bound to ${host})\n`);
@@ -645,6 +651,7 @@ export function startFloatingThemeServer(options: FloatingThemeServerOptions = {
     if (options.openBrowser !== false) {
       openUrlInBrowser(url);
     }
+    },
   });
 
   return server;
