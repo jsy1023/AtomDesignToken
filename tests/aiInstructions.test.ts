@@ -65,6 +65,44 @@ describe('aiInstructions generation from manifest', () => {
     expect(row).toContain('composed of: button');
   });
 
+  it('shows required, typed, literal-option and non-scalar local props', () => {
+    // Plan/template validation enforces the recorded local prop contract
+    // (requiredProps/propTypes/propOptions/nonScalarProps), but the
+    // generated AGENTS.md registry listed only prop names — an AI
+    // assembling a prototype from the instructions alone could not know
+    // price is a required number, tone only takes hot/cold, or items
+    // must be omitted from the plan, so its first plan was rejected for
+    // facts the manifest already knew.
+    const template = manifest.components.find((c) => c.id === 'button')!;
+    const withLocal: AtomManifest = {
+      ...manifest,
+      components: [
+        ...manifest.components,
+        {
+          ...template,
+          id: 'price-tag',
+          name: 'PriceTag (price-tag)',
+          origin: 'local' as const,
+          sourcePath: 'src/components/PriceTag.tsx',
+          installed: true,
+          props: ['price', 'tone', 'items', 'label'],
+          requiredProps: ['price', 'tone', 'items'],
+          propTypes: { price: 'number', label: 'string' },
+          propOptions: { tone: ['hot', 'cold'] },
+          nonScalarProps: { items: 'array' },
+        },
+      ],
+    };
+    const row =
+      renderAiInstructions(withLocal)
+        .split('\n')
+        .find((l) => l.startsWith('| `price-tag` |')) ?? '';
+    expect(row).toContain('price (required, number)');
+    expect(row).toContain('tone (required, one of hot/cold)');
+    expect(row).toContain('items (required, array: omit in plan)');
+    expect(row).toContain('label (string)');
+  });
+
   it('lists props common to every component once, not on all 50 rows', () => {
     const block = renderAiInstructions(manifest);
     // Common props (id, aria-*, tabIndex, variant, …) used to repeat on

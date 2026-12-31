@@ -30,7 +30,12 @@ export const HTML_NO_TEXT = new Set([
 ]);
 const SAFE_CLASS_VALUE = /^[a-z0-9][a-z0-9-]*$/i;
 
-export interface HtmlContext { fieldSeq: number; usedIds: Set<string> }
+export interface HtmlContext {
+  fieldSeq: number;
+  usedIds: Set<string>;
+  /** Local (non-package) component id -> its registered prop names. */
+  localProps: Map<string, string[]>;
+}
 
 /**
  * Next generated id (`<prefix>-<n>`) that neither the plan nor an
@@ -414,6 +419,35 @@ function planClaimedIds(node: CompositionNode, into = new Set<string>()): Set<st
   return into;
 }
 
-export function htmlContext(plan: CompositionPlan): HtmlContext {
-  return { fieldSeq: 0, usedIds: planClaimedIds(plan.root) };
+/**
+ * A local component has no static-markup equivalent: without this, a
+ * validated plan's scalar props (price, tone, …) silently vanish and
+ * HTML/Vue output is an empty box. Preserve them as data-atom-prop-*
+ * for whoever wires the real component, like the data-duration /
+ * data-position behavior markers for package components.
+ */
+export function localPropAttrs(
+  node: CompositionNode, ctx: HtmlContext, existing: string[],
+): string[] {
+  const names = ctx.localProps.get(node.component);
+  if (!names) return [];
+  const props = node.props ?? {};
+  const attrs: string[] = [];
+  for (const key of names) {
+    if (key.startsWith('aria-') || key.startsWith('data-')) continue;
+    const value = props[key];
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') continue;
+    const attr = `data-atom-prop-${key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+    if (existing.some((a) => a.startsWith(`${attr}=`))) continue;
+    attrs.push(`${attr}="${escapeJsxAttr(String(value))}"`);
+  }
+  return attrs;
+}
+
+export function htmlContext(plan: CompositionPlan, manifest?: AtomManifest): HtmlContext {
+  const localProps = new Map<string, string[]>();
+  for (const component of manifest?.components ?? []) {
+    if (component.origin === 'local') localProps.set(component.id, component.props ?? []);
+  }
+  return { fieldSeq: 0, usedIds: planClaimedIds(plan.root), localProps };
 }

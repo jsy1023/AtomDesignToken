@@ -295,6 +295,57 @@ export function fixCompositionPlan(
           p.size = fixEnum(p.size, componentPlanSizes(component), `${path}.props.size`, 'size');
         }
       }
+      // A local component's recorded prop contract (literal options /
+      // primitive types) is enforced by validation, so --fix must speak
+      // it too: case-only option spellings and unambiguous scalar
+      // spellings ("12000" for number, "true" for boolean, 12000 for
+      // string) are the same safe rewrites as variant casing. Values
+      // with no such spelling ("만원", "yes", "warm") stay errors.
+      const numericString = (value: unknown): number | null => {
+        if (typeof value !== 'string') return null;
+        const trimmed = value.trim();
+        if (!/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(trimmed)) return null;
+        const parsed = Number(trimmed);
+        return Number.isFinite(parsed) ? parsed : null;
+      };
+      for (const key of Object.keys(p)) {
+        const options = component.propOptions?.[key];
+        if (Array.isArray(options) && options.length > 0 && !options.includes(p[key] as never)) {
+          const stringOptions = options.filter((o): o is string => typeof o === 'string');
+          if (typeof p[key] === 'string' && stringOptions.length > 0) {
+            p[key] = fixEnum(p[key], stringOptions, `${path}.props.${key}`, key);
+          }
+          if (!options.includes(p[key] as never)) {
+            const asNumber = numericString(p[key]);
+            const coerced = asNumber !== null && options.includes(asNumber as never)
+              ? asNumber
+              : (p[key] === 'true' || p[key] === 'false') && options.includes((p[key] === 'true') as never)
+                ? p[key] === 'true'
+                : undefined;
+            if (coerced !== undefined) {
+              fixes.push({ path: `${path}.props.${key}`, code: `${key}-fixed`, message: `${key} ${JSON.stringify(p[key])} -> ${JSON.stringify(coerced)}` });
+              p[key] = coerced;
+            }
+          }
+          continue;
+        }
+        const declared = component.propTypes?.[key];
+        const types = Array.isArray(declared) ? declared : declared ? [declared] : [];
+        if (types.length === 0 || types.includes(typeof p[key] as never)) continue;
+        let coerced: string | number | boolean | undefined;
+        if (types.includes('number')) coerced = numericString(p[key]) ?? undefined;
+        if (coerced === undefined && types.includes('boolean') && (p[key] === 'true' || p[key] === 'false')) {
+          coerced = p[key] === 'true';
+        }
+        if (coerced === undefined && types.length === 1 && types[0] === 'string'
+          && (typeof p[key] === 'number' || typeof p[key] === 'boolean')) {
+          coerced = String(p[key]);
+        }
+        if (coerced !== undefined) {
+          fixes.push({ path: `${path}.props.${key}`, code: `${key}-fixed`, message: `${key} ${JSON.stringify(p[key])} -> ${JSON.stringify(coerced)}` });
+          p[key] = coerced;
+        }
+      }
       for (const [key, value] of Object.entries(p)) {
         if (typeof value === 'string' && (value.startsWith('--') || value.startsWith('var(--'))) {
           p[key] = fixToken(value, `${path}.props.${key}`);

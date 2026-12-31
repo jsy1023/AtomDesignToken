@@ -7,6 +7,8 @@ import {
   importAnalyzedProject,
   tokenizeComponentSource,
 } from '../src/projectAnalyzer';
+import { checkManifestDrift, readAtomManifest } from '../lib/services/atomManifest';
+import { loadProjectRegistry } from '../lib/services/studioRegistryServer';
 
 const tempDirs: string[] = [];
 
@@ -215,5 +217,31 @@ describe('projectAnalyzer import, tokenization & apply', () => {
     expect(fs.readFileSync(path.join(studioDir, 'tokens', 'tokens.json'), 'utf-8')).toBe(
       tokensBefore
     );
+  });
+
+  it('brand import leaves the manifest in sync and token ids variable-only', () => {
+    // A designer importing an existing project (analyze --import) got a
+    // success report, then `atomsystem check` immediately failed with
+    // manifest drift: the brand hex lives as a literal semantic $value,
+    // loadProjectRegistry surfaces it as paletteId '#ff0000', and
+    // collectTokenIds added the raw hexes as token ids only on the
+    // regenerate-from-disk path — so the manifest written by the import
+    // never matched the next check, and regenerated manifests listed
+    // '#ff0000' as a token id a plan could reference.
+    const { studioDir } = createTempWorkspace();
+    const res = importAnalyzedProject(studioDir, {
+      brandColor: '#ff0000',
+      registerToStudio: false,
+    });
+    expect(res.errors).toEqual([]);
+    const manifest = readAtomManifest(studioDir);
+    expect(manifest).not.toBeNull();
+    for (const id of manifest!.tokens.ids) {
+      expect(id.startsWith('--')).toBe(true);
+    }
+    const { registry } = loadProjectRegistry(studioDir);
+    const drift = checkManifestDrift(studioDir, registry);
+    expect(drift.changedPaths).toEqual([]);
+    expect(drift.ok).toBe(true);
   });
 });

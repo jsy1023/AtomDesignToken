@@ -46,6 +46,7 @@ import { handleStudioSyncRoutes } from './studio/syncRoutes';
 import { createExternalChangeWatcher, handleStudioEventsRoute, ssotWatchTargets } from './studio/eventsRoute';
 import { getStudioDistDir, openBrowserUrl, readProjectFile, refreshInstructionsFor, warnIfStudioDistStale } from './studio/serverUtils';
 import { parseJsonStrict } from '../packages/figma-plugin/src/strictJson';
+import { listenLocalServer } from './serverListen';
 import {
   findSemanticPresetDivergence,
   findSsotReferenceIssues,
@@ -458,7 +459,13 @@ export function startLocalTokenStudio(
   });
 
   server.on('close', () => externalChanges.close());
-  server.listen(port, host, () => {
+  listenLocalServer(server, {
+    port,
+    host,
+    label: '로컬 토큰 스튜디오',
+    retryCommand: 'studio',
+    onError: () => externalChanges.close(),
+    onListening: () => {
     const baseUrl = `http://localhost:${port}`;
     const launchUrl = options.onboarding ? `${baseUrl}/?onboarding=1` : baseUrl;
 
@@ -478,6 +485,7 @@ export function startLocalTokenStudio(
     if (options.openBrowser) {
       openBrowserUrl(launchUrl);
     }
+    },
   });
 
   return server;

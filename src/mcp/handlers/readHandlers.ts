@@ -77,6 +77,15 @@ export const readHandlers: Record<string, ToolHandler> = {
         installed: c.installed,
         sourcePath: c.sourcePath,
         props: c.props,
+        // Recorded source contract for local/custom components: plan
+        // validation enforces required/type/options/non-scalar, so the
+        // discovery list agents assemble from must carry it, not prop
+        // names alone. Absent on package components, as in the manifest.
+        ...(c.origin ? { origin: c.origin } : {}),
+        ...(c.requiredProps ? { requiredProps: c.requiredProps } : {}),
+        ...(c.propTypes ? { propTypes: c.propTypes } : {}),
+        ...(c.propOptions ? { propOptions: c.propOptions } : {}),
+        ...(c.nonScalarProps ? { nonScalarProps: c.nonScalarProps } : {}),
         variants: c.variants,
         types: c.types,
         statuses: c.statuses,

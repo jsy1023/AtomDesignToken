@@ -22,6 +22,41 @@ export interface ComponentPreviewHint {
   sourcePath?: string | null;
   exportName?: string;
   exportKind?: 'default';
+  /** Recorded prop contract (local components): the preview host seeds
+   *  a placeholder for every required prop, or a healthy component
+   *  crashes on undefined (price.toLocaleString, items.map) and the
+   *  error boundary blames a missing Provider. */
+  requiredProps?: string[];
+  propTypes?: Record<string, 'string' | 'number' | 'boolean' | Array<'string' | 'number' | 'boolean'>>;
+  propOptions?: Record<string, Array<string | number | boolean>>;
+  nonScalarProps?: Record<string, 'array' | 'callback' | 'object' | 'node'>;
+}
+
+/** JS literal entries seeding recorded required props in the preview
+ *  host, mirroring the example/codegen placeholders: first literal
+ *  option, typed scalar, [] / noop / {} / export name for node. */
+function requiredPropSeedEntries(hint: ComponentPreviewHint | undefined, exportName: string): string {
+  const seeded = new Set(['children', 'label', 'title', 'selected', 'symbol', 'onSelect', 'onChange']);
+  const entries: string[] = [];
+  for (const prop of hint?.requiredProps ?? []) {
+    if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(prop) || seeded.has(prop)) continue;
+    seeded.add(prop);
+    const options = hint?.propOptions?.[prop];
+    const nonScalar = hint?.nonScalarProps?.[prop];
+    const declared = hint?.propTypes?.[prop];
+    const type = Array.isArray(declared) ? declared[0] : declared;
+    let value: string;
+    if (options?.length) value = JSON.stringify(options[0]);
+    else if (nonScalar === 'array') value = '[]';
+    else if (nonScalar === 'callback') value = '() => {}';
+    else if (nonScalar === 'object') value = '{}';
+    else if (nonScalar === 'node') value = JSON.stringify(exportName);
+    else if (type === 'number') value = '1';
+    else if (type === 'boolean') value = 'false';
+    else value = JSON.stringify(exportName);
+    entries.push(`${prop}: ${value},`);
+  }
+  return entries.length ? `\n    ${entries.join('\n    ')}` : '';
 }
 
 function toPascalCase(id: string): string {
@@ -287,7 +322,7 @@ function PreviewHost() {
     selected: 'NVDA',
     symbol: 'NVDA',
     onSelect: () => {},
-    onChange: () => {},
+    onChange: () => {},${requiredPropSeedEntries(hint, resolved.exportName)}
   });
 
   React.useEffect(() => {
