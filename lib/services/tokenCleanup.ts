@@ -73,13 +73,39 @@ export function extractTokenReferences(text: string): string[] {
 }
 
 /**
- * Hand-written source scanned for var(--atom-*) references. Generated
- * bundles (css/atom-ui.css, css/tokens.css) define every token, so they
- * must not count as usage. Shared by the CLI and the docs sync test so
+ * Source scanned for var(--atom-*) references, plus the shipped
+ * css/atom-ui.css bundle. The bundle defines every token, but a
+ * definition is not a var() reference to itself: its class rules and
+ * alias declarations are real shipped usage (a minimal consumer has
+ * no css/base and few installed components, yet .atom-switch-thumb
+ * already renders with var(--atom-color-white) before switch is
+ * added). Excluding it reported such tokens truly-unused, and
+ * deleting one left the class variable undefined while check passed.
+ * A token nothing references stays truly-unused. Copies of the
+ * bundle elsewhere (root atom-ui.css, css/tokens.css) still do not
+ * count. Shared by the CLI and the docs sync test so
  * docs/token-cleanup.md cannot drift from the report it claims to be.
  */
+// Same source surface analyze/refactor/slop scan: a narrower set here
+// (.scss/.less/Svelte/Astro/.mts screens, root index.html) reported
+// tokens referenced only there as truly-unused removal candidates.
+const SOURCE_EXTENSIONS = new Set([
+  '.tsx', '.jsx', '.ts', '.js', '.mts', '.cts', '.mjs', '.cjs',
+  '.css', '.scss', '.sass', '.less', '.vue', '.svelte', '.astro', '.html',
+]);
+// Generated bundles define/reference every token internally; counting
+// them would rescue genuinely unused tokens wherever they are copied.
+const GENERATED_BUNDLES = new Set(['atom-ui.css', 'tokens.css']);
+
 export function collectTokenCleanupSources(root: string): Array<{ path: string; text: string }> {
   const sources: Array<{ path: string; text: string }> = [];
+  const isSourceFile = (name: string) =>
+    SOURCE_EXTENSIONS.has(path.extname(name).toLowerCase()) && !GENERATED_BUNDLES.has(name.toLowerCase());
+  const readSource = (full: string) => {
+    try {
+      sources.push({ path: path.relative(root, full), text: decodeAuthoredText(fs.readFileSync(full)) });
+    } catch { /* unreadable entry: skip, never crash the report */ }
+  };
   // Dirent type checks are false for symlinks: a shared source tree linked
   // into components/ was silently skipped, so tokens used only there were
   // reported truly-unused (removal candidates), and a broken *.css link
@@ -98,11 +124,7 @@ export function collectTokenCleanupSources(root: string): Array<{ path: string; 
       let stat: fs.Stats;
       try { stat = fs.statSync(full); } catch { continue; }
       if (stat.isDirectory()) walk(full);
-      else if (stat.isFile() && /\.(css|ts|tsx|js|jsx|mjs|vue|html)$/.test(entry.name)) {
-        try {
-          sources.push({ path: path.relative(root, full), text: decodeAuthoredText(fs.readFileSync(full)) });
-        } catch { /* unreadable entry: skip, never crash the report */ }
-      }
+      else if (stat.isFile() && isSourceFile(entry.name)) readSource(full);
     }
   };
   // Same source surface the slop/refactor scans cover: a consumer on
@@ -110,6 +132,26 @@ export function collectTokenCleanupSources(root: string): Array<{ path: string; 
   // tokens just as really as app/*.tsx does, and missing those trees
   // reported live tokens as truly-unused removal candidates.
   for (const dir of ['css/base', 'components', 'app', 'pages', 'styles', 'lib', 'src']) walk(path.join(root, dir));
+  // The shipped bundle at its canonical path only (see header): its
+  // class/alias var() references are usage even for components not
+  // yet installed in this project.
+  const bundle = path.join(root, 'css', 'atom-ui.css');
+  try {
+    if (fs.statSync(bundle).isFile()) readSource(bundle);
+  } catch { /* no bundle installed: hand-written sources only */ }
+  // Root-level authored files sit outside every tree above: a Vite
+  // index.html inline <style> or a root theme file referencing a token
+  // was invisible, so the token read as a removal candidate. Files
+  // only, never other root dirs.
+  let rootEntries: fs.Dirent[] = [];
+  try { rootEntries = fs.readdirSync(root, { withFileTypes: true }); } catch { /* unreadable root: trees above already reported */ }
+  for (const entry of rootEntries) {
+    if (!isSourceFile(entry.name)) continue;
+    const full = path.join(root, entry.name);
+    let stat: fs.Stats;
+    try { stat = fs.statSync(full); } catch { continue; }
+    if (stat.isFile()) readSource(full);
+  }
   return sources;
 }
 
@@ -194,7 +236,7 @@ export function renderTokenCleanupMarkdown(report: TokenCleanupReport): string {
     '# 미사용 토큰 정리 리포트',
     '',
     '`atomsystem tokens --cleanup`으로 생성. manifest 바인딩만이 아니라',
-    '소스(css/base, components, app, pages, styles, lib, src)의 `var(--atom-*)` 참조까지',
+    '소스(css/base, components, app, pages, styles, lib, src)와 배포 번들 css/atom-ui.css의 `var(--atom-*)` 참조까지',
     '교차 확인한 결과다. 자동 삭제는 하지 않는다.',
     '',
     `- 전체: ${report.totalTokens}개`,

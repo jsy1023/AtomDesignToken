@@ -48,5 +48,13 @@ export function onPrimaryColor(primary: string): string {
   const withWhite = contrastRatio(primary, ON_PRIMARY_LIGHT);
   const withDark = contrastRatio(primary, ON_PRIMARY_DARK);
   if (withWhite === null || withDark === null) return ON_PRIMARY_LIGHT;
-  return withDark > withWhite ? ON_PRIMARY_DARK : ON_PRIMARY_LIGHT;
+  const best = withDark > withWhite ? ON_PRIMARY_DARK : ON_PRIMARY_LIGHT;
+  if (Math.max(withWhite, withDark) >= 4.5) return best;
+  // Narrow mid-luminance band (#777777: white 4.48:1, #111111 4.22:1)
+  // misses AA with both endpoints while pure black passes.
+  const black = '#000000'; // atom-ignore: contrast endpoint, must stay a raw hex value
+  const withBlack = contrastRatio(primary, black);
+  return withBlack !== null && withBlack > Math.max(withWhite, withDark)
+    ? black
+    : best;
 }

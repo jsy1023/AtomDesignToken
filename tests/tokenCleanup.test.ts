@@ -75,6 +75,78 @@ describe('token cleanup report', () => {
     }
   });
 
+  it('collects scss/less/SFC/module-variant and root files, not only tsx/css', () => {
+    // A consumer referencing a token only from styles/card.scss, a
+    // Svelte screen, or the root index.html inline style used to see
+    // that live token reported truly-unused (review-remove), while
+    // analyze/refactor/slop already scan those surfaces. Generated
+    // bundles must still not count as usage.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-cleanup-'));
+    try {
+      fs.mkdirSync(path.join(root, 'styles'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'styles', 'card.scss'), 'var(--atom-text-muted)');
+      fs.writeFileSync(path.join(root, 'styles', 'theme.less'), 'var(--atom-bg-muted)');
+      fs.writeFileSync(path.join(root, 'src', 'Card.svelte'), 'var(--atom-border-strong)');
+      fs.writeFileSync(path.join(root, 'src', 'Page.astro'), 'var(--atom-color-primary)');
+      fs.writeFileSync(path.join(root, 'src', 'theme.mts'), 'var(--atom-color-success)');
+      fs.writeFileSync(path.join(root, 'styles', 'UPPER.SCSS'), 'var(--atom-color-danger)');
+      fs.writeFileSync(path.join(root, 'index.html'), '<style>.a{color:var(--atom-color-warning)}</style>');
+      fs.writeFileSync(path.join(root, 'atom-ui.css'), '.a{color:var(--atom-text-subtle)}');
+      const fake = {
+        tokens: {
+          ids: [
+            '--atom-text-muted', '--atom-bg-muted', '--atom-border-strong',
+            '--atom-color-primary', '--atom-color-success', '--atom-color-danger',
+            '--atom-color-warning', '--atom-text-subtle',
+          ],
+        },
+        components: [],
+        templates: [],
+      } as unknown as AtomManifest;
+      const report = buildTokenCleanupReport(fake, collectTokenCleanupSources(root));
+      expect(report.entries.map((e) => e.classification)).toEqual([
+        'source-used', 'source-used', 'source-used', 'source-used',
+        'source-used', 'source-used', 'source-used', 'truly-unused',
+      ]);
+      expect(report.trulyUnused).toEqual(['--atom-text-subtle']);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('counts shipped css/atom-ui.css references, not only installed sources', () => {
+    // A minimal consumer has no css/base and only a few installed
+    // components, but css/atom-ui.css ships every component class:
+    // .atom-switch-thumb renders with var(--atom-color-white) even
+    // before switch is added. Excluding the bundle reported that
+    // token (and text-inverse / measure-* / *-subtle aliases) as
+    // truly-unused; deleting it left the switch thumb variable
+    // undefined while `check` still passed. A token nothing in the
+    // bundle references stays a removal candidate.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-cleanup-'));
+    try {
+      fs.mkdirSync(path.join(root, 'css'), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, 'css', 'atom-ui.css'),
+        ':root{--atom-color-white:#fff;--atom-info-light:var(--atom-color-info-subtle);--atom-text-subtle:#888}' +
+          '.atom-switch-thumb{background:var(--atom-color-white)}'
+      );
+      const fake = {
+        tokens: { ids: ['--atom-color-white', '--atom-color-info-subtle', '--atom-text-subtle'] },
+        components: [],
+        templates: [],
+      } as unknown as AtomManifest;
+      const report = buildTokenCleanupReport(fake, collectTokenCleanupSources(root));
+      expect(report.entries.map((e) => e.classification)).toEqual([
+        'source-used', 'source-used', 'truly-unused',
+      ]);
+      expect(report.trulyUnused).toEqual(['--atom-text-subtle']);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('docs/token-cleanup.md is in sync with the generated report', () => {
     // The committed doc once kept listing wired-up motion tokens as
     // truly-unused (deletion candidates) after they gained var() refs.

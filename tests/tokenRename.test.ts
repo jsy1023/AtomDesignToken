@@ -34,6 +34,18 @@ describe('token rename dry-run', () => {
     expect(formatTokenRenameLines(planTokenRename(manifest, ssot, '--atom-color-primary', 'brand')).join('\n'))
       .toContain('--atom-');
   });
+  it('reports source references outside manifest bindings', () => {
+    // --atom-color-white is bound to no component in a minimal
+    // consumer manifest, yet the shipped css/atom-ui.css renders
+    // .atom-switch-thumb with it; the dry-run used to report zero
+    // impact. Source texts passed by the CLI must be listed.
+    const impact = planTokenRename(manifest, ssot, '--atom-color-white', '--atom-color-paper', [
+      { path: 'css/atom-ui.css', text: '.atom-switch-thumb{background:var(--atom-color-white)}' },
+      { path: 'src/app.tsx', text: 'color:var(--atom-color-white-hover)' },
+    ]);
+    expect(impact.sourceReferencePaths).toEqual(['css/atom-ui.css']);
+    expect(formatTokenRenameLines(impact).join('\n')).toContain('css/atom-ui.css');
+  });
   it('blocks collisions and unknown tokens', () => {
     expect(planTokenRename(manifest, ssot, '--atom-color-primary', '--atom-color-secondary').safe).toBe(false);
     expect(planTokenRename(manifest, ssot, '--atom-nope', '--atom-new').oldExists).toBe(false);

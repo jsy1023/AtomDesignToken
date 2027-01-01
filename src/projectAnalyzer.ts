@@ -15,7 +15,7 @@ import {
   submitComponentSpec,
 } from '../lib/services/studioRegistryServer';
 import { blockedDestinations, destinationsOutsideProject } from '../lib/services/destinationShape';
-import { mixHex } from '../lib/services/tokenContrast';
+import { mixHex, parseCssColor } from '../lib/services/tokenContrast';
 import { BLOCK_MAP } from '../lib/services/componentDeps';
 import { KEBAB_ID_RE, toKebabCase, toPascalCase } from '../lib/services/componentScaffold';
 import { TOKEN_REPLACEMENTS, maskComments, maskStringLiterals } from './refactorEngine';
@@ -82,7 +82,29 @@ const IGNORE_DIRS = new Set([
   'test-results',
 ]);
 
-const SOURCE_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.css', '.scss']);
+// Every authored surface a legacy project may declare its brand in.
+// Scanning only tsx/js/css/scss made a Less (@primary-color), Sass,
+// Vue/Svelte/Astro SFC, plain HTML, or .mts/.mjs theme file invisible,
+// so --import activated whichever status color repeated most in the
+// files it did scan instead of the declared brand.
+const SOURCE_EXTENSIONS = new Set([
+  '.tsx',
+  '.jsx',
+  '.ts',
+  '.js',
+  '.mts',
+  '.cts',
+  '.mjs',
+  '.cjs',
+  '.css',
+  '.scss',
+  '.sass',
+  '.less',
+  '.vue',
+  '.svelte',
+  '.astro',
+  '.html',
+]);
 
 const TAILWIND_COLOR_HEX: Record<string, string> = {
   'blue-500': '#3b82f6',
@@ -141,11 +163,103 @@ const BRAND_CHROMA_MIN = 0.05;
 // Counting every hex the regex saw made --import activate the overridden
 // first `--brand` value, and a palette-aliased brand lost to whichever
 // status color happened to repeat most.
+// One nested level so color-mix(in srgb, rgb(…) 80%, white) and
+// light-dark(var(--x), …) captures stay whole. A quoted bare word is
+// captured as a candidate named color and validated by cssColorToHex
+// (primary: 'crimson'); an unquoted word is a JS variable reference,
+// not a color, so it is deliberately not captured. A quoted key
+// ("primary": … in a JSON-style config object) is the same declaration,
+// and a var() value (primary: 'var(--violet-600)') is captured whole and
+// resolved against the custom-property definitions after the scan.
 const DECLARED_BRAND_RE =
-  /(?<![-\w$])(?:brand|primary|accent)(?:-color|Color)?\s*[:=]\s*['"]?(#[0-9a-fA-F]{3,6})\b/g;
+  /(?<![-\w$])(?:['"](?:brand|primary|accent)(?:-color|Color)?['"]|(?:brand|primary|accent)(?:-color|Color)?)\s*[:=]\s*['"]?(#[0-9a-fA-F]{3,6}\b|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var)\((?:[^()]|\([^()]*\))*\)|-?\d+(?:\.\d+)?(?:deg|rad|grad|turn)?[\s,]+\d+(?:\.\d+)?%[\s,]+\d+(?:\.\d+)?%(?:\s*\/\s*[\d.]+%?)?|\d+(?:\.\d+)?%?[\s,]+\d+(?:\.\d+)?%?[\s,]+\d+(?:\.\d+)?%?(?:\s*\/\s*[\d.]+%?)?|['"][a-zA-Z]+['"]|[$@][\w-]+)/gi;
 
-const CUSTOM_PROPERTY_DEF_RE = /(--[\w-]+|\$[\w-]+)\s*:\s*([^;{}\n]+)/g;
-const BRAND_PROPERTY_NAME_RE = /^(?:--|\$)(?:brand|primary|accent)(?:-color|Color)?$/;
+/**
+ * Any opaque CSS color notation a legacy project may declare its brand
+ * in — hex, rgb()/hsl()/hwb()/lab()/lch()/oklab()/oklch(), or a named
+ * color — normalized to #rrggbb. Translucent colors return null: an
+ * rgba(…, 0.5) overlay or shadow is not a brand fill, the same reason
+ * 8-digit hex never counted. Scanning only hex made a project whose
+ * `--brand: rgb(124, 58, 237)` (or hsl()) declaration is unambiguous
+ * import whichever status hex repeated most as its primary instead.
+ */
+function splitTopLevelComma(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth -= 1;
+    else if (ch === ',' && depth === 0) {
+      parts.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start));
+  return parts;
+}
+
+function cssColorToHex(value: string): string | null {
+  const trimmed = value.trim();
+  // light-dark(light, dark) declares the same brand in two modes; the
+  // light value is the default-scope brand, matching how a `.dark`
+  // override is treated in custom-property resolution below. Judging
+  // only complete color functions ignored that declaration entirely.
+  const lightDark = trimmed.match(/^light-dark\(([\s\S]+)\)$/i);
+  if (lightDark) {
+    const [light] = splitTopLevelComma(lightDark[1]);
+    return light ? cssColorToHex(light) : null;
+  }
+  // Bare HSL channels (`262 83% 58%`, comma form included) are how
+  // shadcn-style variables store a color: the declaration holds only
+  // the channels and use sites wrap them in hsl(var(--primary)).
+  // Bare RGB channels (`124 58 237`, percent form included) are the
+  // same storage pattern for rgb(var(--primary) / alpha) use sites.
+  // Judging only complete color functions ignored those declarations
+  // and --import activated whichever status hex repeated most instead.
+  // Only declared values reach this helper as whole strings, so a
+  // channel triplet in running text is never counted as a color.
+  const hslChannels = trimmed.match(
+    /^(-?\d+(?:\.\d+)?(?:deg|rad|grad|turn)?)[\s,]+(\d+(?:\.\d+)?)%[\s,]+(\d+(?:\.\d+)?)%(?:\s*\/\s*([\d.]+%?))?$/i
+  );
+  const rgbChannels = hslChannels
+    ? null
+    : trimmed.match(
+        /^(\d+(?:\.\d+)?%?)[\s,]+(\d+(?:\.\d+)?%?)[\s,]+(\d+(?:\.\d+)?%?)(?:\s*\/\s*([\d.]+%?))?$/
+      );
+  // Mixed percent/plain RGB channels are not a CSS color; require all
+  // three channels in the same unit.
+  const rgbUnitConsistent =
+    rgbChannels !== null &&
+    [rgbChannels[1], rgbChannels[2], rgbChannels[3]].every(
+      (channel) => channel.endsWith('%') === rgbChannels[1].endsWith('%')
+    );
+  const parsed = hslChannels
+    ? parseCssColor(
+        `hsl(${hslChannels[1]} ${hslChannels[2]}% ${hslChannels[3]}%${hslChannels[4] ? ` / ${hslChannels[4]}` : ''})`
+      )
+    : rgbChannels && rgbUnitConsistent
+      ? parseCssColor(
+          `rgb(${rgbChannels[1]} ${rgbChannels[2]} ${rgbChannels[3]}${rgbChannels[4] ? ` / ${rgbChannels[4]}` : ''})`
+        )
+      : parseCssColor(trimmed);
+  if (!parsed || parsed.alpha < 1) return null;
+  return `#${parsed.rgb.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// color() is counted here; color-mix()/light-dark() wrappers are not,
+// because their ingredient colors are already extracted individually and
+// counting the wrapper too would double-count the same use. Declared
+// brand names still resolve those wrappers (DECLARED_BRAND_RE above).
+const FUNCTIONAL_COLOR_RE = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)/gi;
+
+// Custom properties (--brand), SCSS variables ($brand), and Less
+// variables (@primary-color, the Ant Design spelling) are the same
+// declaration in three syntaxes. At-rules never match: @media/@supports
+// carry a parenthesized prelude, not a colon value.
+const CUSTOM_PROPERTY_DEF_RE = /(--[\w-]+|[$@][\w-]+)\s*:\s*([^;{}\n]+)/g;
+const BRAND_PROPERTY_NAME_RE = /^(?:--|[$@])(?:brand|primary|accent)(?:-color|Color)?$/;
 const DARK_SCOPE_RE = /\.dark\b|data-theme\s*=\s*['"]?dark|prefers-color-scheme\s*:\s*dark/;
 
 interface CustomPropertyDef {
@@ -164,10 +278,31 @@ function resolveCustomPropertyValue(
     .trim()
     .replace(/^['"]+|['"]+$/g, '')
     .trim();
-  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(cleaned)) {
-    return normalizeHex(cleaned);
+  const literal = cssColorToHex(cleaned);
+  if (literal) return literal;
+  // light-dark(var(--violet), …): the light branch is the default-scope
+  // brand; it may itself be a var() reference the literal path cannot
+  // judge, so resolve it through the same cascade rules.
+  const lightDark = cleaned.match(/^light-dark\(([\s\S]+)\)$/i);
+  if (lightDark) {
+    const [light] = splitTopLevelComma(lightDark[1]);
+    return light ? resolveCustomPropertyValue(light, defs, seen) : null;
   }
-  const varMatch = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/);
+  // rgb(var(--violet-rgb)) / hsl(var(--primary)): the referenced
+  // property holds bare channels, so substitute its raw effective value
+  // (or the var() fallback channels) into the wrapping function.
+  const wrappedVar = cleaned.match(
+    /^(rgba?|hsla?)\(\s*var\(\s*(--[\w-]+)\s*(?:,([\s\S]*?))?\)\s*(?:\/\s*([\d.]+%?))?\)$/i
+  );
+  if (wrappedVar) {
+    const raw =
+      resolveChannelRaw(wrappedVar[2], defs, seen) ?? wrappedVar[3]?.trim();
+    if (!raw) return null;
+    return cssColorToHex(
+      `${wrappedVar[1]}(${raw}${wrappedVar[4] ? ` / ${wrappedVar[4]}` : ''})`
+    );
+  }
+  const varMatch = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/i);
   if (varMatch) {
     const resolved = resolveCustomProperty(varMatch[1], defs, seen);
     if (resolved) return resolved;
@@ -175,18 +310,69 @@ function resolveCustomPropertyValue(
     // value the browser would use.
     return varMatch[2] ? resolveCustomPropertyValue(varMatch[2], defs, seen) : null;
   }
-  if (/^\$[\w-]+$/.test(cleaned)) {
+  if (/^[$@][\w-]+$/.test(cleaned)) {
     return resolveCustomProperty(cleaned, defs, seen);
+  }
+  // A var() ingredient inside a wrapper — color-mix(in srgb,
+  // var(--violet) 80%, white), light-dark(color-mix(…var(--violet)…), …)
+  // — declares the brand through the palette it references. Substitute
+  // each reference with the hex it resolves to (or its fallback), then
+  // judge the completed function; an unresolvable reference makes the
+  // whole declaration invalid, as in the browser, so it declares
+  // nothing instead of falling back to whichever status color repeats.
+  if (/var\(/i.test(cleaned)) {
+    const substituted = substituteVarReferences(cleaned, defs, seen);
+    return substituted ? cssColorToHex(substituted) : null;
   }
   return null;
 }
 
-function resolveCustomProperty(
-  name: string,
+/** Replace every var(--name[, fallback]) with the hex it resolves to. */
+function substituteVarReferences(
+  value: string,
   defs: Map<string, CustomPropertyDef[]>,
   seen: Set<string>
 ): string | null {
-  if (seen.has(name)) return null;
+  let out = '';
+  let i = 0;
+  while (i < value.length) {
+    const at = value.slice(i).search(/var\(/i);
+    const atAbs = at < 0 ? -1 : i + at;
+    if (atAbs < 0) {
+      out += value.slice(i);
+      break;
+    }
+    out += value.slice(i, atAbs);
+    let depth = 0;
+    let end = atAbs;
+    for (; end < value.length; end += 1) {
+      if (value[end] === '(') depth += 1;
+      else if (value[end] === ')') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    if (depth !== 0) return null;
+    const inner = value.slice(atAbs + 4, end);
+    const [namePart, ...fallbackParts] = splitTopLevelComma(inner);
+    const name = namePart.trim();
+    if (!/^--[\w-]+$/.test(name)) return null;
+    const resolved =
+      resolveCustomProperty(name, defs, seen) ??
+      (fallbackParts.length > 0
+        ? resolveCustomPropertyValue(fallbackParts.join(','), defs, seen)
+        : null);
+    if (!resolved) return null;
+    out += resolved;
+    i = end + 1;
+  }
+  return out;
+}
+
+function effectiveCustomPropertyValue(
+  name: string,
+  defs: Map<string, CustomPropertyDef[]>
+): string | null {
   const declarations = defs.get(name);
   if (!declarations || declarations.length === 0) return null;
   // Default-scope declarations describe the brand; a `.dark` override is
@@ -195,7 +381,42 @@ function resolveCustomProperty(
   const effective =
     [...declarations].reverse().find((def) => !def.darkScoped) ??
     declarations[declarations.length - 1];
-  return resolveCustomPropertyValue(effective.value, defs, new Set([...seen, name]));
+  return effective.value;
+}
+
+/** Raw channel text behind a var() reference, following var() aliases. */
+function resolveChannelRaw(
+  name: string,
+  defs: Map<string, CustomPropertyDef[]>,
+  seen: Set<string>
+): string | null {
+  if (seen.has(name)) return null;
+  const raw = effectiveCustomPropertyValue(name, defs);
+  if (raw === null) return null;
+  const cleaned = raw
+    .trim()
+    .replace(/!(?:important|default)\s*$/, '')
+    .trim();
+  const alias = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/i);
+  if (alias) {
+    return (
+      resolveChannelRaw(alias[1], defs, new Set([...seen, name])) ??
+      alias[2]?.trim() ??
+      null
+    );
+  }
+  return cleaned;
+}
+
+function resolveCustomProperty(
+  name: string,
+  defs: Map<string, CustomPropertyDef[]>,
+  seen: Set<string>
+): string | null {
+  if (seen.has(name)) return null;
+  const effective = effectiveCustomPropertyValue(name, defs);
+  if (effective === null) return null;
+  return resolveCustomPropertyValue(effective, defs, new Set([...seen, name]));
 }
 
 const INSTALLED_BLOCK_FILES = new Set(Object.values(BLOCK_MAP).map((block) => block.file));
@@ -346,6 +567,39 @@ function collectSourceFiles(rootDir: string): { files: string[]; errors: string[
 
   for (const target of scanTargets) {
     walk(target);
+  }
+  // Root-level authored files sit outside every candidate root: a Vite
+  // index.html inline <style>, a root theme config. Scanning only the
+  // candidate dirs made their declared brand invisible while status
+  // colors under src/ voted instead. Files only, never other root dirs.
+  if (candidateRoots.length > 0) {
+    let rootEntries: fs.Dirent[] = [];
+    try {
+      rootEntries = fs.readdirSync(rootDir, { withFileTypes: true });
+    } catch (err) {
+      scanError(rootDir, err);
+    }
+    for (const entry of rootEntries) {
+      if (!SOURCE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) continue;
+      const fullPath = path.join(rootDir, entry.name);
+      let stats: fs.Stats;
+      try {
+        stats = fs.statSync(fullPath);
+      } catch (err) {
+        if (entry.isSymbolicLink()) scanError(fullPath, err);
+        continue;
+      }
+      if (!stats.isFile()) continue;
+      let realFile = fullPath;
+      try {
+        realFile = fs.realpathSync(fullPath);
+      } catch {
+        // statSync already succeeded; keep the link path as identity.
+      }
+      if (seenFiles.has(realFile)) continue;
+      seenFiles.add(realFile);
+      results.push(fullPath);
+    }
   }
   return { files: results, errors };
 }
@@ -651,7 +905,11 @@ export function analyzeProject(
   const colorMap = new Map<string, { count: number; sources: Set<string> }>();
   const radiusMap = new Map<string, number>();
   const declaredBrandColors: string[] = [];
+  // Bare declared values containing var() can only be judged once every
+  // custom-property definition has been collected, so they wait here.
+  const pendingDeclaredBrandValues: string[] = [];
   const customPropertyDefs = new Map<string, CustomPropertyDef[]>();
+  const atPropertyInitialValues = new Map<string, string>();
 
   const rawPatternDefs: Array<{
     id: string;
@@ -752,11 +1010,15 @@ export function analyzeProject(
     const evidence = maskComments(content, ext);
     const codeOnly = maskStringLiterals(evidence);
 
-    // 1. Extract HEX colors
+    // 1. Extract colors in every opaque notation (hex and functional
+    // rgb()/hsl()/…), normalized to #rrggbb so the same color written
+    // two ways counts once per use, not as two rival colors.
     const hexMatches = evidence.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
-    for (const rawHex of hexMatches) {
-      if (rawHex.length !== 4 && rawHex.length !== 7) continue;
-      const norm = normalizeHex(rawHex);
+    const functionalMatches = evidence.match(FUNCTIONAL_COLOR_RE) || [];
+    for (const rawColor of [...hexMatches, ...functionalMatches]) {
+      if (rawColor.startsWith('#') && rawColor.length !== 4 && rawColor.length !== 7) continue;
+      const norm = cssColorToHex(rawColor);
+      if (!norm) continue;
       const entry = colorMap.get(norm) || { count: 0, sources: new Set<string>() };
       entry.count += 1;
       entry.sources.add(relFile);
@@ -767,10 +1029,14 @@ export function analyzeProject(
     DECLARED_BRAND_RE.lastIndex = 0;
     let declaredMatch: RegExpExecArray | null;
     while ((declaredMatch = DECLARED_BRAND_RE.exec(evidence)) !== null) {
-      const rawHex = declaredMatch[1];
-      if (rawHex.length !== 4 && rawHex.length !== 7) continue;
-      const norm = normalizeHex(rawHex);
-      if (!declaredBrandColors.includes(norm)) declaredBrandColors.push(norm);
+      const rawColor = declaredMatch[1].replace(/^['"]|['"]$/g, '');
+      if (rawColor.startsWith('#') && rawColor.length !== 4 && rawColor.length !== 7) continue;
+      if (/var\(/i.test(rawColor) || /^[$@][\w-]+$/.test(rawColor)) {
+        pendingDeclaredBrandValues.push(rawColor);
+        continue;
+      }
+      const norm = cssColorToHex(rawColor);
+      if (norm && !declaredBrandColors.includes(norm)) declaredBrandColors.push(norm);
     }
 
     // 1c. Custom property / SCSS variable declarations, with the
@@ -793,12 +1059,43 @@ export function analyzeProject(
         }
         scanPos += 1;
       }
+      // A formatter breaks a long color-mix()/light-dark() value across
+      // lines; the declaration regex stops at the first newline, leaving
+      // an unbalanced "color-mix(" that resolves to nothing. Extend the
+      // captured value until its parentheses balance.
+      let value = defMatch[2];
+      let depth = 0;
+      for (const ch of value) {
+        if (ch === '(') depth += 1;
+        else if (ch === ')') depth -= 1;
+      }
+      if (depth > 0) {
+        let i = CUSTOM_PROPERTY_DEF_RE.lastIndex;
+        while (i < evidence.length && depth > 0 && evidence[i] !== '}') {
+          if (evidence[i] === '(') depth += 1;
+          else if (evidence[i] === ')') depth -= 1;
+          i += 1;
+        }
+        value += evidence.slice(CUSTOM_PROPERTY_DEF_RE.lastIndex, i);
+        CUSTOM_PROPERTY_DEF_RE.lastIndex = i;
+      }
       const declarations = customPropertyDefs.get(defMatch[1]) || [];
       declarations.push({
-        value: defMatch[2],
+        value,
         darkScoped: selectorStack.some((selector) => DARK_SCOPE_RE.test(selector)),
       });
       customPropertyDefs.set(defMatch[1], declarations);
+    }
+
+    // 1d. @property registrations: the initial-value is the property's
+    // value until a real declaration sets it, so it declares the brand
+    // (or the palette a --brand var() points at) only when no ordinary
+    // declaration exists. Merged after the scan, below.
+    const atPropertyRe = /@property\s+(--[\w-]+)\s*\{([^}]*)\}/g;
+    let atPropertyMatch: RegExpExecArray | null;
+    while ((atPropertyMatch = atPropertyRe.exec(evidence)) !== null) {
+      const initial = atPropertyMatch[2].match(/initial-value\s*:\s*([^;]+)/);
+      if (initial) atPropertyInitialValues.set(atPropertyMatch[1], initial[1]);
     }
 
     // 2. Extract Tailwind named colors (e.g. bg-blue-600, text-indigo-500)
@@ -945,6 +1242,17 @@ export function analyzeProject(
   // only near-neutral ink/surface colors exist there is no brand color
   // to import, and brandColorDetected stays false instead of silently
   // turning the text color into the primary palette.
+  for (const [name, initialValue] of atPropertyInitialValues) {
+    if (!customPropertyDefs.has(name)) {
+      customPropertyDefs.set(name, [{ value: initialValue, darkScoped: false }]);
+    }
+  }
+  for (const pending of pendingDeclaredBrandValues) {
+    const resolved = resolveCustomPropertyValue(pending, customPropertyDefs, new Set());
+    if (resolved && !declaredBrandColors.includes(resolved)) {
+      declaredBrandColors.push(resolved);
+    }
+  }
   for (const name of customPropertyDefs.keys()) {
     if (!BRAND_PROPERTY_NAME_RE.test(name)) continue;
     const resolved = resolveCustomProperty(name, customPropertyDefs, new Set());
@@ -1072,21 +1380,20 @@ export function importAnalyzedProject(
     }
   }
 
-  // The studio import modal's brand color is a free-text HEX field, so a
+  // The studio import modal's brand color is a free-text field, so a
   // typo must refuse before any write: a value the old {3,8} pattern did
   // not match ('3182f6' without '#') reported success while silently
   // skipping the brand theme, and one it did match but CSS cannot use
   // ('#12345') failed at the token save gate only after spec registration
-  // and source rewrites had already landed. Only #rgb / #rrggbb can be
-  // normalized and mixed into hover/subtle derivations downstream.
+  // and source rewrites had already landed. Any opaque notation the
+  // analyzer itself recognizes (hex, rgb(), hsl(), …) is normalized to
+  // #rrggbb here so it can be mixed into hover/subtle derivations
+  // downstream; anything else refuses up front.
   const brandColorInput =
-    options.brandColor === undefined ? undefined : options.brandColor.trim();
-  if (
-    brandColorInput !== undefined &&
-    !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(brandColorInput)
-  ) {
+    options.brandColor === undefined ? undefined : cssColorToHex(options.brandColor.trim());
+  if (options.brandColor !== undefined && !brandColorInput) {
     throw new Error(
-      `Invalid brandColor ${JSON.stringify(options.brandColor)}: expected a HEX color like #3182f6. Nothing was written; fix the brand color and retry.`
+      `Invalid brandColor ${JSON.stringify(options.brandColor)}: expected an opaque color like #3182f6 or rgb(49, 130, 246). Nothing was written; fix the brand color and retry.`
     );
   }
 
@@ -1106,7 +1413,7 @@ export function importAnalyzedProject(
   // surface only after earlier files were already changed.
   const willSave =
     (options.registerToStudio !== false && (options.specs?.length ?? 0) > 0) ||
-    brandColorInput !== undefined;
+    Boolean(brandColorInput);
   if (willSave) {
     const blocked = [
       ...blockedDestinations(cwd, REGISTRY_SAVE_DESTINATIONS),
@@ -1201,7 +1508,7 @@ export function importAnalyzedProject(
   const effectiveCustomReplacements: Record<string, string> = {
     ...(options.customReplacements || {}),
   };
-  if (brandColorInput !== undefined) {
+  if (brandColorInput) {
     const hex = brandColorInput;
     const brandMap: Record<string, string> = {
       [`bg-[${hex}]`]: 'bg-(--accent-primary)',
@@ -1296,7 +1603,7 @@ export function importAnalyzedProject(
   const previousThemeId = registry.activeThemeId ?? null;
   let appliedBrandColor: string | null = null;
 
-  if (brandColorInput !== undefined) {
+  if (brandColorInput) {
     const brandHex = normalizeHex(brandColorInput);
     appliedBrandColor = brandHex;
     const themeId = 'imported-project-theme';

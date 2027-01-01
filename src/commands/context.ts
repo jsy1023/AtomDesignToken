@@ -87,6 +87,87 @@ export function applyCwdFlag(): boolean {
   return true;
 }
 
+/**
+ * Project commands that operate on the whole project. init/skill
+ * deliberately create a project where they are run, and
+ * refactor/analyze/feedback/release target the caller's own files.
+ */
+const PROJECT_ROOT_COMMANDS = new Set([
+  'add', 'check', 'theme', 'recipe', 'sync', 'manifest', 'instructions',
+  'doctor', 'ci', 'studio', 'editor', 'mcp', 'build:tokens', 'compile',
+  'plan', 'submit', 'register', 'tokens', 'bundle',
+]);
+
+/** Commands whose positional arguments are file paths (plan files, a
+ * submit spec), plus the path-valued flags any of them accept. These
+ * keep resolving against the caller's directory when the project root
+ * is an ancestor: they are absolutized before the chdir. */
+const POSITIONAL_PATH_COMMANDS = new Set(['plan', 'submit', 'register']);
+const PATH_FLAGS = ['--out=', '--manifest=', '--report=', '--import='];
+
+/**
+ * `dev <sub>` groups project commands (sync/theme/submit/…) under one
+ * verb; discovery must judge the subcommand, or `dev sync` from a
+ * subdirectory recreates the fragment system plain `sync` no longer
+ * makes. Returns the effective command and, for `dev`, the index of
+ * the subcommand token so path absolutizing never rewrites it.
+ */
+function effectiveCommand(): { name: string; subIndex: number } {
+  if (command !== 'dev') return { name: command, subIndex: -1 };
+  const subIndex = args.findIndex((a, i) => i > 0 && !a.startsWith('-'));
+  return { name: subIndex >= 0 ? args[subIndex] : command, subIndex };
+}
+
+function absolutizePathArgs(start: string, name: string, subIndex: number): void {
+  for (let i = 1; i < args.length; i += 1) {
+    if (i === subIndex) continue;
+    const a = args[i];
+    const flag = PATH_FLAGS.find((f) => a.startsWith(f));
+    if (flag) {
+      const value = a.slice(flag.length);
+      if (value && value !== '-' && !path.isAbsolute(value)) {
+        args[i] = `${flag}${path.resolve(start, value)}`;
+      }
+    } else if (POSITIONAL_PATH_COMMANDS.has(name) && !a.startsWith('-') && a !== '-') {
+      args[i] = path.resolve(start, a);
+    }
+  }
+}
+
+function isProjectRoot(dir: string): boolean {
+  return fs.existsSync(path.join(dir, 'atom.manifest.json'))
+    || fs.existsSync(path.join(dir, 'tokens', 'tokens.json'));
+}
+
+/**
+ * Run from a subdirectory of an initialized project, `add` used to
+ * report success while installing a fragment system under
+ * src/pages/components/ui that the project root (and its passing
+ * `check`) never saw, and theme/recipe refused outright. Like git/npm,
+ * resolve the nearest ancestor project root instead. An explicit
+ * --cwd always wins, and with no ancestor project the command keeps
+ * running in place (add-before-init stays supported).
+ */
+export function applyProjectRootDiscovery(): void {
+  const { name, subIndex } = effectiveCommand();
+  if (!PROJECT_ROOT_COMMANDS.has(name)) return;
+  if (args.some((a) => a === '--cwd' || a.startsWith('--cwd='))) return;
+  const start = process.cwd();
+  if (isProjectRoot(start)) return;
+  let dir = path.dirname(start);
+  while (true) {
+    if (isProjectRoot(dir)) {
+      absolutizePathArgs(start, name, subIndex);
+      process.chdir(dir);
+      console.error(`ℹ 프로젝트 루트 ${dir}에서 실행합니다 (하위 폴더에서 실행됨).`);
+      return;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) return;
+    dir = parent;
+  }
+}
+
 /** inquirer rejects with ExitPromptError when the user Ctrl+C's (or the
  * stdin closes) at a prompt. That is a cancellation, not a crash: callers
  * report it plainly and exit 130 instead of leaking the raw stack. */

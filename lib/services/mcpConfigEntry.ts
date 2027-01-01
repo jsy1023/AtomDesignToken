@@ -25,6 +25,41 @@ function isAtomsystemSpec(token: string): boolean {
   return token === 'atomsystem' || token.startsWith('atomsystem@');
 }
 
+/**
+ * A local build launched by path (`node ../atomdesignsystem/dist/cli.js
+ * mcp`, a fork checkout, a monorepo package) has no `atomsystem` path
+ * segment, so the segment check judged it "not this project's server"
+ * and doctor --fix / mcp --write-config replaced the entry — env and
+ * all — with the published npx snippet. The script's own package name
+ * is the evidence: accept when the nearest package.json above the
+ * script is the atomsystem package. A script that does not exist, or
+ * whose nearest package is something else, stays a repair case.
+ */
+function scriptBelongsToAtomsystemPackage(script: string, cwd: string): boolean {
+  const resolved = path.resolve(cwd, script);
+  try {
+    if (!fs.statSync(resolved).isFile()) return false;
+  } catch {
+    return false;
+  }
+  let dir = path.dirname(resolved);
+  for (let depth = 0; depth < 6; depth += 1) {
+    const pkgPath = path.join(dir, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8').replace(/^\uFEFF/, ''));
+        return pkg?.name === 'atomsystem';
+      } catch {
+        return false;
+      }
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) return false;
+    dir = parent;
+  }
+  return false;
+}
+
 function sameDir(a: string, b: string): boolean {
   const resolve = (p: string) => {
     try {
@@ -63,7 +98,10 @@ export function evaluateAtomsystemMcpEntry(entry: unknown, cwd: string): McpEntr
     }
   } else if (bin === 'node') {
     const script = argv[0] ?? '';
-    if (script.split(/[\\/]/).includes('atomsystem') && argv[1] === 'mcp') rest = argv.slice(2);
+    if (
+      argv[1] === 'mcp'
+      && (script.split(/[\\/]/).includes('atomsystem') || scriptBelongsToAtomsystemPackage(script, cwd))
+    ) rest = argv.slice(2);
   }
   if (rest === null) {
     return { ok: false, reason: `atomsystem mcp 실행이 아님 (${command} ${argv.join(' ')})`.trim() };

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { applyCwdFlag, args, command, unknownNameError } from './commands/context';
+import { applyCwdFlag, applyProjectRootDiscovery, args, command, unknownNameError } from './commands/context';
 import { KNOWN_COMMANDS, flagsAreValid, helpArgsAreValid, showCommandHelp, showHelp, showHelpJson, showVersion } from './commands/help';
 import { handleAddMany, handleList } from './commands/add';
 import { handleBundle } from './commands/bundle';
@@ -42,7 +42,9 @@ if (wantsSubcommandHelp && !helpArgsAreValid()) {
   // Unknown flag: error already printed, exit code 2, nothing ran.
 } else if (!applyCwdFlag()) {
   // --cwd=<missing dir>: error already printed, exit code 2, nothing ran.
-} else switch (command) {
+} else {
+  applyProjectRootDiscovery();
+  switch (command) {
   case 'postinstall':
     handlePostinstall();
     break;
@@ -153,4 +155,5 @@ if (wantsSubcommandHelp && !helpArgsAreValid()) {
     unknownNameError('command', command, KNOWN_COMMANDS,
       'Run "npx atomsystem help --all" for every command.');
     break;
+}
 }

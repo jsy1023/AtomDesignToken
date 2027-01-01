@@ -9,7 +9,7 @@ import {
   assertSafeCdnUrl,
   assertSafeCssValue,
 } from '../lib/services/cssValueSafety';
-import { ON_PRIMARY_DARK, accessibleAccentText, accessibleTextColor, accentTextBackgrounds, contrastRatio, parseCssColor, pickOnPrimaryColor } from '../lib/services/tokenContrast';
+import { ON_PRIMARY_DARK, ON_PRIMARY_LIGHT, accessibleAccentText, accessibleTextColor, accentTextBackgrounds, contrastRatio, parseCssColor, pickOnPrimaryColor } from '../lib/services/tokenContrast';
 import { findInvalidTokenValues, formatInvalidTokenValueLines } from '../lib/services/tokenValueAudit';
 import { findDuplicateTokenVariables, findInvalidTokenVariables, formatDuplicateTokenVariableLines, formatInvalidTokenVariableLines } from '../lib/services/tokenVariableAudit';
 import { findUnknownActiveTheme, findUnresolvedTokenReferences, formatUnknownActiveThemeLine, formatUnresolvedTokenReferenceLines } from '../lib/services/tokenReferenceAudit';
@@ -236,9 +236,12 @@ function buildPresetCssVars(
       ? primary
       : resolver.getNode(primary.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '')?.$value;
     if (primaryHex && parseCssColor(primaryHex)) {
-      const onPrimary = pickOnPrimaryColor(primaryHex) === ON_PRIMARY_DARK
+      const pickedOnPrimary = pickOnPrimaryColor(primaryHex);
+      const onPrimary = pickedOnPrimary === ON_PRIMARY_DARK
         ? 'var(--atom-palette-gray-900)'
-        : 'var(--atom-palette-white)';
+        : pickedOnPrimary === ON_PRIMARY_LIGHT
+          ? 'var(--atom-palette-white)'
+          : pickedOnPrimary;
       vars.push(cssDeclaration('--atom-text-on-primary', onPrimary));
     }
   }
@@ -252,9 +255,12 @@ function buildPresetCssVars(
       ? fill
       : resolver.getNode(fill.match(/^var\((--[\w-]+)\)$/)?.[1] ?? '')?.$value;
     if (!hex || !parseCssColor(hex)) return;
-    const onFill = pickOnPrimaryColor(hex) === ON_PRIMARY_DARK
+    const pickedOnFill = pickOnPrimaryColor(hex);
+    const onFill = pickedOnFill === ON_PRIMARY_DARK
       ? 'var(--atom-palette-gray-900)'
-      : 'var(--atom-palette-white)';
+      : pickedOnFill === ON_PRIMARY_LIGHT
+        ? 'var(--atom-palette-white)'
+        : pickedOnFill;
     vars.push(cssDeclaration(varName, onFill));
   };
   emitOnFill('--atom-text-on-success', statusSuccess);

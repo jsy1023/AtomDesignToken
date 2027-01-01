@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   ON_PRIMARY_DARK,
+  ON_PRIMARY_LIGHT,
   accessibleTextColor,
   contrastRatio,
   parseCssColor,
@@ -444,9 +445,12 @@ export function semanticColorTokens(tokensDoc: unknown): SemanticColorToken[] {
       } else if (relPath === 'secondary') {
         value = presetValue('secondary') ?? presetValue('bgSecondary') ?? value;
       } else if (relPath === 'text.onPrimary' && presetPrimary && parseCssColor(presetPrimary)) {
-        value = pickOnPrimaryColor(presetPrimary) === ON_PRIMARY_DARK
+        const pickedOnPrimary = pickOnPrimaryColor(presetPrimary);
+        value = pickedOnPrimary === ON_PRIMARY_DARK
           ? resolveTokenValue(tokensDoc, '{palette.color.gray.900}') ?? ON_PRIMARY_DARK
-          : resolveTokenValue(tokensDoc, '{palette.color.neutral.white}') ?? '#ffffff';
+          : pickedOnPrimary === ON_PRIMARY_LIGHT
+            ? resolveTokenValue(tokensDoc, '{palette.color.neutral.white}') ?? '#ffffff'
+            : pickedOnPrimary;
       } else if (PRESET_TOKEN_KEYS[relPath]) {
         const override = presetValue(PRESET_TOKEN_KEYS[relPath]);
         if (override) {
@@ -613,7 +617,13 @@ const FIXED_HEX_LITERALS = new Set([
   '#f59e0b', '#b45309', '#92400e',
 ]);
 
-const SCAN_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.css', '.html']);
+// Same source surface analyze scans (projectAnalyzer SOURCE_EXTENSIONS):
+// a narrower set here let hardcoded values in .scss/.less/SFC/.mts
+// screens pass `refactor --check` without ever being opened.
+const SCAN_EXTENSIONS = new Set([
+  '.tsx', '.jsx', '.ts', '.js', '.mts', '.cts', '.mjs', '.cjs',
+  '.css', '.scss', '.sass', '.less', '.vue', '.svelte', '.astro', '.html',
+]);
 const IGNORE_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 'coverage', '.gemini']);
 // Files that define the token roots or theme palettes themselves (must keep raw hex/css values)
 const IGNORE_FILES = new Set([
@@ -827,7 +837,10 @@ export function isNonColorHexContext(line: string, at: number, hexLength = 0): b
 export function maskComments(content: string, ext: string): string {
   const lineComments = ext !== '.css' && ext !== '.html';
   const blockComments = ext !== '.html';
-  const htmlComments = ext === '.html';
+  // SFC templates (Vue/Svelte/Astro) carry HTML comments next to their
+  // script/style blocks; a retired brand recorded in one is history,
+  // not evidence, exactly as in plain .html.
+  const htmlComments = ext === '.html' || ext === '.vue' || ext === '.svelte' || ext === '.astro';
   const out = content.split('');
   let state: 'code' | 'line' | 'block' | 'html' | 'single' | 'double' | 'template' = 'code';
   for (let i = 0; i < content.length; i++) {
@@ -1054,7 +1067,7 @@ export function scanAndRefactorDirectory(
       // target (or single file) is still scanned as requested.
       if (isNonProductionScanPath(path.relative(rootDir, currentPath))) return;
 
-      const ext = path.extname(currentPath);
+      const ext = path.extname(currentPath).toLowerCase();
       if (!SCAN_EXTENSIONS.has(ext)) return;
 
       let content: string;
@@ -1221,7 +1234,7 @@ export function scanAndRefactorDirectory(
       // v2 pass 2: raw HTML tags -> @/components/ui migration hints.
       // Report-only: migrating a tag needs prop/label judgment, so --fix
       // never rewrites these.
-      if (options.rawHtmlHints && ['.tsx', '.jsx', '.html'].includes(ext)) {
+      if (options.rawHtmlHints && ['.tsx', '.jsx', '.html', '.vue', '.svelte', '.astro'].includes(ext)) {
         // Match on the full path segments, not root-relative: the CLI
         // scans app/components/css/lib as separate roots, so a
         // root-relative check missed the exemption entirely and told
