@@ -19,14 +19,16 @@ export function refreshInstructionsFor(cwd: string) {
 
 export function getStudioDistDir(): string {
   try {
-    if (typeof __dirname !== 'undefined') {
-      // Bundled: __dirname is dist/. Source (tests/dev): src/studio/.
-      return path.basename(__dirname) === 'studio' && path.basename(path.dirname(__dirname)) === 'src'
-        ? path.resolve(process.cwd(), 'dist', 'studio')
-        : path.resolve(__dirname, 'studio');
-    }
-    const currentFile = fileURLToPath(import.meta.url);
-    return path.resolve(path.dirname(currentFile), 'studio');
+    const moduleDir = typeof __dirname !== 'undefined'
+      ? __dirname
+      : path.dirname(fileURLToPath(import.meta.url));
+    // Bundled: moduleDir is dist/. Source (tests/dev): src/studio/, so
+    // the SPA build lives in the package's own dist/studio — never in
+    // the consumer project's cwd, where `npm run build:studio` in the
+    // package folder would have no effect on what gets served.
+    return path.basename(moduleDir) === 'studio' && path.basename(path.dirname(moduleDir)) === 'src'
+      ? path.resolve(moduleDir, '..', '..', 'dist', 'studio')
+      : path.resolve(moduleDir, 'studio');
   } catch {
     return path.resolve(process.cwd(), 'dist', 'studio');
   }

@@ -10,7 +10,13 @@ import { auditSlopSource, type SlopFinding } from './slopAudit';
 import { isNonProductionScanPath } from './nonProductionSource';
 import { decodeAuthoredText } from '../../packages/figma-plugin/src/strictJson';
 
-const SCAN_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.mjs', '.css', '.html', '.vue']);
+// Same source surface analyze/refactor scan: a narrower set let
+// slop in .scss/.less/.svelte/.astro/.mts screens pass the gate
+// without ever being opened.
+const SCAN_EXTENSIONS = new Set([
+  '.tsx', '.jsx', '.ts', '.js', '.mts', '.cts', '.mjs', '.cjs',
+  '.css', '.scss', '.sass', '.less', '.vue', '.svelte', '.astro', '.html',
+]);
 const IGNORE_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 'coverage', '.gemini']);
 const IGNORE_FILES = new Set(['atom-ui.css', 'tokens.css']);
 
@@ -29,7 +35,7 @@ function isInstalledUiSource(relPath: string): boolean {
 function collectFiles(root: string, target: string, out: string[], scanRoot: string = target): void {
   const stat = fs.statSync(target);
   if (stat.isFile()) {
-    if (SCAN_EXTENSIONS.has(path.extname(target)) && !IGNORE_FILES.has(path.basename(target))) out.push(target);
+    if (SCAN_EXTENSIONS.has(path.extname(target).toLowerCase()) && !IGNORE_FILES.has(path.basename(target))) out.push(target);
     return;
   }
   for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
@@ -37,7 +43,7 @@ function collectFiles(root: string, target: string, out: string[], scanRoot: str
       if (!IGNORE_DIRS.has(entry.name)) collectFiles(root, path.join(target, entry.name), out, scanRoot);
     } else if (entry.isFile()) {
       const full = path.join(target, entry.name);
-      if (!SCAN_EXTENSIONS.has(path.extname(entry.name)) || IGNORE_FILES.has(entry.name)) continue;
+      if (!SCAN_EXTENSIONS.has(path.extname(entry.name).toLowerCase()) || IGNORE_FILES.has(entry.name)) continue;
       if (isInstalledUiSource(path.relative(root, full))) continue;
       // Tests/fixtures/vendor/minified files never ship as screens;
       // failing the gate on them blocks landing for non-production

@@ -137,6 +137,17 @@ describe('projectAnalyzer import, tokenization & apply', () => {
     expect(css).not.toContain('--atom-palette-blue-500: #facc15;');
   });
 
+  it('accepts a brand color written in rgb() and normalizes it to hex', () => {
+    const { studioDir } = createTempWorkspace();
+    const result = importAnalyzedProject(studioDir, { brandColor: 'rgb(124, 58, 237)' });
+    expect(result.success).toBe(true);
+    const css = fs.readFileSync(path.join(studioDir, 'css', 'tokens.css'), 'utf-8');
+    const activeBlock = (css.split('Active Theme Preset (imported-project-theme)')[1] ?? '').split(
+      '\n}'
+    )[0];
+    expect(activeBlock).toContain('--atom-color-primary: #7c3aed;');
+  });
+
   it('restores blue-500 polluted by an earlier import when re-importing', () => {
     const { studioDir } = createTempWorkspace();
     expect(importAnalyzedProject(studioDir, { brandColor: '#facc15' }).success).toBe(true);

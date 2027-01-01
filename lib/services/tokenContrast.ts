@@ -355,9 +355,18 @@ export const ON_PRIMARY_DARK = '#0f172a'; // atom-ignore: contrast endpoint
  *  better on the fill. Brand presets with a light primary (yellow, white,
  *  blue.400) otherwise render white-on-light button labels. */
 export function pickOnPrimaryColor(primaryHex: string): string {
-  return contrastRatio(ON_PRIMARY_DARK, primaryHex) > contrastRatio(ON_PRIMARY_LIGHT, primaryHex)
-    ? ON_PRIMARY_DARK
-    : ON_PRIMARY_LIGHT;
+  const darkRatio = contrastRatio(ON_PRIMARY_DARK, primaryHex);
+  const lightRatio = contrastRatio(ON_PRIMARY_LIGHT, primaryHex);
+  const best = darkRatio > lightRatio ? ON_PRIMARY_DARK : ON_PRIMARY_LIGHT;
+  if (Math.max(darkRatio, lightRatio) >= 4.5) return best;
+  // Mid-luminance fills (pure red #ff0000: white 4.0:1, gray-900 4.46:1)
+  // miss AA with both standard endpoints while pure black passes; the
+  // foreground is system-chosen, so fall back to black instead of
+  // shipping a below-AA button label on an untouched brand fill.
+  const black = '#000000'; // atom-ignore: contrast endpoint
+  return contrastRatio(black, primaryHex) > Math.max(darkRatio, lightRatio)
+    ? black
+    : best;
 }
 /** Mix two hex colors; `amount` is the share of `b` (0..1). */
 export function mixHex(a: string, b: string, amount: number): string {

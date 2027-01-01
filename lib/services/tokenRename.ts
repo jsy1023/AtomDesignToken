@@ -20,6 +20,9 @@ export interface TokenRenameImpact {
   templateIds: string[];
   /** JSON paths in the SSOT whose string value references the old id. */
   ssotReferencePaths: string[];
+  /** Source files referencing the old id outside manifest bindings
+   *  (e.g. shipped css/atom-ui.css classes for uninstalled components). */
+  sourceReferencePaths: string[];
   /** Safe to rename (old exists, no collision); impact may still be > 0. */
   safe: boolean;
 }
@@ -66,6 +69,7 @@ export function planTokenRename(
   ssot: unknown,
   oldId: string,
   newId: string,
+  sources: Array<{ path: string; text: string }> = [],
 ): TokenRenameImpact {
   const ids = new Set(manifest.tokens.ids);
   const componentIds = manifest.components
@@ -78,6 +82,10 @@ export function planTokenRename(
     .sort();
   const ssotReferencePaths: string[] = [];
   collectSsotRefs(ssot, oldId, '', ssotReferencePaths);
+  const sourceReferencePaths = sources
+    .filter((source) => referencesToken(source.text, oldId))
+    .map((source) => source.path)
+    .sort();
   const oldExists = ids.has(oldId);
   const newCollides = ids.has(newId);
   const newIdValid = TOKEN_ID_PATTERN.test(newId);
@@ -90,6 +98,7 @@ export function planTokenRename(
     componentIds,
     templateIds,
     ssotReferencePaths,
+    sourceReferencePaths,
     safe: oldExists && !newCollides && newIdValid && oldId !== newId,
   };
 }
@@ -103,6 +112,8 @@ export function formatTokenRenameLines(impact: TokenRenameImpact): string[] {
   lines.push(`- 영향 컴포넌트 ${impact.componentIds.length}개${impact.componentIds.length ? `: ${impact.componentIds.join(', ')}` : ''}`);
   lines.push(`- 영향 템플릿 ${impact.templateIds.length}개${impact.templateIds.length ? `: ${impact.templateIds.join(', ')}` : ''}`);
   lines.push(`- SSOT 참조 ${impact.ssotReferencePaths.length}곳${impact.ssotReferencePaths.length ? `: ${impact.ssotReferencePaths.slice(0, 8).join(', ')}${impact.ssotReferencePaths.length > 8 ? ', …' : ''}` : ''}`);
+  const sourceRefs = impact.sourceReferencePaths ?? [];
+  lines.push(`- 소스 참조 ${sourceRefs.length}곳${sourceRefs.length ? `: ${sourceRefs.slice(0, 8).join(', ')}${sourceRefs.length > 8 ? ', …' : ''}` : ''}`);
   lines.push(impact.safe
     ? '✅ 이름 변경 가능: SSOT에서 바꾸고 manifest·instructions를 재생성하세요'
     : '⛔ 이름 변경 불가: 위 문제를 먼저 해결하세요');

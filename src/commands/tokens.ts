@@ -287,7 +287,7 @@ export function handleTokens() {
       const ssot = fs.existsSync(path.join(process.cwd(), 'tokens', 'tokens.json'))
         ? readSsotTokens()
         : null;
-      const impact = planTokenRename(manifest, ssot, oldId, newId);
+      const impact = planTokenRename(manifest, ssot, oldId, newId, collectTokenCleanupSources(process.cwd()));
       if (json) console.log(JSON.stringify(impact, null, 2));
       else { console.log(''); formatTokenRenameLines(impact).forEach((l) => console.log(l)); console.log(''); }
       if (!impact.safe) process.exitCode = 1;

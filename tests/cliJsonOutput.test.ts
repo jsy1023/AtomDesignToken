@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { runCli } from './helpers/runCli';
@@ -121,7 +122,10 @@ describe('sync gate commands accept --json', () => {
   }, 60_000);
 
   it('drift still exits 1 with parseable JSON naming the missing manifest', () => {
-    const dir = fs.mkdtempSync(path.join(REPO, '.tmp-check-json-'));
+    // Outside the repo: a temp dir inside it is a subdirectory of an
+    // initialized project, so root discovery (correctly) checks the
+    // repo's own manifest instead of reporting this dir's missing one.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atom-check-json-'));
     try {
       const r = runCli([path.join(REPO, 'src/cli.ts'), 'manifest', '--check', '--json'], { cwd: dir, encoding: 'utf-8', timeout: 60_000 });
       expect(r.status).toBe(1);

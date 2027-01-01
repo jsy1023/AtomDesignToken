@@ -623,8 +623,49 @@ export function handleAnalyze() {
       process.exitCode = 2;
       return;
     }
+    // Import is also the onboarding path for a project that never ran
+    // init: registering components/theme is not enough to use them.
+    // Without a CSS link the imported components render unstyled, and
+    // without any AI instruction file the next `check` fails on the
+    // missing generated block — both behind this success banner. Link
+    // the generated CSS into the global stylesheet (like init) and
+    // seed AGENTS.md when no instruction file exists yet (existing
+    // guides were already refreshed by the registry save).
+    const cssLink = ensureLocalCssLinked(cwd);
+    const instructionsCreated: string[] = [];
+    const hasInstructionFile = (Object.values(AI_INSTRUCTION_TARGETS) as string[]).some((rel) =>
+      fs.existsSync(path.join(cwd, rel))
+    );
+    // A dangling AGENTS.md symlink reads as "missing" to existsSync but
+    // writeFileSync would follow it out of the project; leave it alone.
+    const agentsDangling = (() => {
+      try {
+        return fs.lstatSync(path.join(cwd, AI_INSTRUCTION_TARGETS.agents)).isSymbolicLink();
+      } catch {
+        return false;
+      }
+    })();
+    if (!hasInstructionFile && !agentsDangling) {
+      const { manifest } = loadAtomManifest(path.join(cwd, 'atom.manifest.json'));
+      if (manifest) {
+        fs.writeFileSync(
+          path.join(cwd, AI_INSTRUCTION_TARGETS.agents),
+          upsertAiInstructions('', renderAiInstructions(manifest))
+        );
+        instructionsCreated.push(AI_INSTRUCTION_TARGETS.agents);
+      }
+    }
+    const filesWritten = [
+      ...new Set([...res.filesWritten, ...cssLink.updatedFiles, ...instructionsCreated]),
+    ];
     log('\n✅ Studio SSOT 반영 완료:');
-    res.filesWritten.forEach((f: string) => log(`  ✓ ${f}`));
+    filesWritten.forEach((f: string) => log(`  ✓ ${f}`));
+    if (cssLink.foundCssFiles.length === 0) {
+      log(
+        '  ⚠ 전역 CSS 파일(app/globals.css 등)을 찾지 못해 css/atom-ui.css를 연결하지 못했습니다. ' +
+          '전역 CSS에 css/atom-ui.css를 가리키는 @import를 추가하세요. 연결 전에는 컴포넌트 스타일이 적용되지 않습니다.'
+      );
+    }
     if (res.brandColor) {
       log(`  🎨 브랜드 테마 적용: ${res.activeThemeId} (${res.brandColor})`);
       if (res.previousThemeId && res.previousThemeId !== res.activeThemeId) {
@@ -648,7 +689,9 @@ export function handleAnalyze() {
     emitImport({
       ok: res.errors.length === 0 && !registryWarning,
       imported: true,
-      filesWritten: res.filesWritten,
+      filesWritten,
+      cssLink,
+      instructionsCreated,
       errors: res.errors,
       specErrors: res.specErrors,
       templateErrors: res.templateErrors,
