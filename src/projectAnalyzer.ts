@@ -302,7 +302,7 @@ function resolveCustomPropertyValue(
       `${wrappedVar[1]}(${raw}${wrappedVar[4] ? ` / ${wrappedVar[4]}` : ''})`
     );
   }
-  const varMatch = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/);
+  const varMatch = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/i);
   if (varMatch) {
     const resolved = resolveCustomProperty(varMatch[1], defs, seen);
     if (resolved) return resolved;
@@ -320,7 +320,7 @@ function resolveCustomPropertyValue(
   // judge the completed function; an unresolvable reference makes the
   // whole declaration invalid, as in the browser, so it declares
   // nothing instead of falling back to whichever status color repeats.
-  if (cleaned.includes('var(')) {
+  if (/var\(/i.test(cleaned)) {
     const substituted = substituteVarReferences(cleaned, defs, seen);
     return substituted ? cssColorToHex(substituted) : null;
   }
@@ -336,14 +336,15 @@ function substituteVarReferences(
   let out = '';
   let i = 0;
   while (i < value.length) {
-    const at = value.indexOf('var(', i);
-    if (at < 0) {
+    const at = value.slice(i).search(/var\(/i);
+    const atAbs = at < 0 ? -1 : i + at;
+    if (atAbs < 0) {
       out += value.slice(i);
       break;
     }
-    out += value.slice(i, at);
+    out += value.slice(i, atAbs);
     let depth = 0;
-    let end = at;
+    let end = atAbs;
     for (; end < value.length; end += 1) {
       if (value[end] === '(') depth += 1;
       else if (value[end] === ')') {
@@ -352,7 +353,7 @@ function substituteVarReferences(
       }
     }
     if (depth !== 0) return null;
-    const inner = value.slice(at + 4, end);
+    const inner = value.slice(atAbs + 4, end);
     const [namePart, ...fallbackParts] = splitTopLevelComma(inner);
     const name = namePart.trim();
     if (!/^--[\w-]+$/.test(name)) return null;
@@ -396,7 +397,7 @@ function resolveChannelRaw(
     .trim()
     .replace(/!(?:important|default)\s*$/, '')
     .trim();
-  const alias = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/);
+  const alias = cleaned.match(/^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/i);
   if (alias) {
     return (
       resolveChannelRaw(alias[1], defs, new Set([...seen, name])) ??
@@ -1030,7 +1031,7 @@ export function analyzeProject(
     while ((declaredMatch = DECLARED_BRAND_RE.exec(evidence)) !== null) {
       const rawColor = declaredMatch[1].replace(/^['"]|['"]$/g, '');
       if (rawColor.startsWith('#') && rawColor.length !== 4 && rawColor.length !== 7) continue;
-      if (rawColor.includes('var(') || /^[$@][\w-]+$/.test(rawColor)) {
+      if (/var\(/i.test(rawColor) || /^[$@][\w-]+$/.test(rawColor)) {
         pendingDeclaredBrandValues.push(rawColor);
         continue;
       }

@@ -97,6 +97,17 @@ describe('analyze brand color detection', () => {
     expect(analyzeProject(tmp).suggestedBrandColor).toBe('#7c3aed');
   });
 
+  it('resolves an uppercase VAR() brand alias like var()', () => {
+    const tmp = makeProject({
+      'src/theme.css': [
+        ':root{--violet-600:#7c3aed;--brand:VAR(--violet-600);--success:#16a34a}',
+        '.btn{background:VAR(--brand)}',
+        '.ok{color:#16a34a;border-color:#16a34a;background:#16a34a}',
+      ].join('\n'),
+    });
+    expect(analyzeProject(tmp).suggestedBrandColor).toBe('#7c3aed');
+  });
+
   it('uses the var() fallback when the referenced property is undefined', () => {
     const tmp = makeProject({
       'src/theme.css': [
